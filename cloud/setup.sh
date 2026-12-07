@@ -33,10 +33,16 @@ if [ -f package-lock.json ]; then
 	npm ci --no-audit --no-fund
 fi
 
-# LongMemEval-S dataset (about 280 MB, from huggingface.co, which must be in the allowed domains).
+# LongMemEval-S dataset (about 280 MB). huggingface.co redirects the file to its CDN, so the allowed
+# domains need both huggingface.co and *.hf.co (e.g. us.aws.cdn.hf.co).
 # Downloaded only when a run needs it: set FETCH_LME=1, or the routine prompt calls this with it set.
 if [ "${FETCH_LME:-0}" = "1" ] && [ ! -s data/longmemeval_s_cleaned.json ]; then
 	mkdir -p data
-	curl -fsSL -o data/longmemeval_s_cleaned.json 		"https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/resolve/main/longmemeval_s_cleaned.json"
+	if ! curl -fsSL -o data/longmemeval_s_cleaned.json \
+		"https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/resolve/main/longmemeval_s_cleaned.json"; then
+		rm -f data/longmemeval_s_cleaned.json
+		echo "ERROR: LongMemEval-S download failed. Allow huggingface.co and *.hf.co in the environment's network access." >&2
+		exit 1
+	fi
 	echo "downloaded LongMemEval-S: $(du -h data/longmemeval_s_cleaned.json | cut -f1)"
 fi

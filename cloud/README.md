@@ -14,6 +14,7 @@ Facts below come from the Claude Code docs (routines and cloud environments page
      - `openrouter.ai` if models go through OpenRouter
      - `api.openai.com` for OpenAI models
      - `nodejs.org` if the setup script has to install Node
+     - `huggingface.co` **and** `*.hf.co` for LongMemEval runs (Hugging Face redirects the dataset download to `us.aws.cdn.hf.co`)
    - **Model credentials for pi.** pi calls the model API itself, so it needs its own key. That key is billed separately from the routine's subscription usage. Two ways:
      - **Network secret (preferred):** the proxy adds the key to requests for a listed host, and the key is never in the VM. pi still needs to see *some* key to select the provider, so also set a placeholder env var, e.g. `OPENROUTER_API_KEY=placeholder`. **Unverified:** whether the proxy replaces pi's placeholder header rather than adding a second one. Test it with `scenarios/smoke.json` first.
      - **Plain env var:** `OPENROUTER_API_KEY=...` or `ANTHROPIC_API_KEY=...`. Simple, but anyone using the environment, and any command the agent runs, can read it. Use a dedicated key with a spending limit.
