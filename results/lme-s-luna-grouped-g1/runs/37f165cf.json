@@ -1,0 +1,105 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:21",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "I can’t find a record tying novels to January and March. The reading history I found mentions *The Power* at **341 pages** (read in December) and an unnamed novel at **416 pages**, but doesn’t say whether those are the two you mean.",
+  "session_count": 45,
+  "turns": 567,
+  "ingest_ms": 41,
+  "query_ms": 16748,
+  "totals": {
+    "input": 21,
+    "output": 1681,
+    "cacheRead": 68138,
+    "cacheWrite": 20191,
+    "cost": 0.0040478549999999995,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "January novel pages",
+        "limit": 10
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "March novel pages",
+        "limit": 10
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "finished book January March",
+        "limit": 10
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "January AND pages",
+        "limit": 30,
+        "scope": "past"
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "March AND pages AND finished",
+        "limit": 30,
+        "scope": "past"
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "January AND novel AND read",
+        "limit": 30,
+        "scope": "past"
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "March AND novel AND read",
+        "limit": 30,
+        "scope": "past"
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "\"January\"",
+        "limit": 30,
+        "role": "user",
+        "kind": "text",
+        "scope": "past"
+      }
+    },
+    {
+      "name": "sessions_read",
+      "args": {
+        "session_id": "9b2b1e_1",
+        "from_seq": 0,
+        "to_seq": 20
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.role, substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.content LIKE '%January%' OR e.content LIKE '%January%' OR e.content LIKE '%March%' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, substr(e.content,1,1800) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%page%' OR lower(e.content) LIKE '%novel%' OR lower(e.content) LIKE '%finished reading%' OR lower(e.content) LIKE '%read in%') ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    }
+  ]
+}

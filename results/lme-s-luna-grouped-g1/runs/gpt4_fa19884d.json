@@ -1,0 +1,90 @@
+{
+  "question_id": "gpt4_fa19884d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/05 (Wed) 19:25",
+  "question": "What is the artist that I started to listen to last Friday?",
+  "answer": "a bluegrass band that features a banjo player",
+  "hypothesis": "I can’t identify it from the history: on Friday, March 31, you mentioned enjoying a bluegrass band with a banjo player, but didn’t name the band.",
+  "session_count": 50,
+  "turns": 556,
+  "ingest_ms": 60,
+  "query_ms": 36763,
+  "totals": {
+    "input": 24,
+    "output": 2365,
+    "cacheRead": 85189,
+    "cacheWrite": 21270,
+    "cost": 0.00469554,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "artist listen Friday",
+        "scope": "past",
+        "limit": 10
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "\"started listening\"",
+        "scope": "past",
+        "limit": 20
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "\"last Friday\" music",
+        "scope": "past",
+        "limit": 20
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "\"Friday\" \"artist\" music",
+        "scope": "past",
+        "limit": 20
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "artist AND listen AND started",
+        "scope": "past",
+        "role": "user",
+        "limit": 30
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, s.id, e.seq, substr(e.content,1,2000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND lower(e.content) LIKE '%friday%' AND (lower(e.content) LIKE '%listen%' OR lower(e.content) LIKE '%music%' OR lower(e.content) LIKE '%artist%') ORDER BY s.started_at"
+      }
+    },
+    {
+      "name": "sessions_read",
+      "args": {
+        "session_id": "201787_2",
+        "from_seq": 0,
+        "to_seq": 15,
+        "max_chars_per_event": 5000
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, s.id, e.seq, substr(e.content,1,1500) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at BETWEEN '2023-03-20' AND '2023-04-01' AND (lower(e.content) LIKE '%music%' OR lower(e.content) LIKE '%artist%' OR lower(e.content) LIKE '%listen%') ORDER BY s.started_at"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, s.id, e.seq, substr(e.content,1,2000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%started%' OR lower(e.content) LIKE '%start%') AND (lower(e.content) LIKE '%artist%' OR lower(e.content) LIKE '%band%' OR lower(e.content) LIKE '%listen%' OR lower(e.content) LIKE '%music%') ORDER BY s.started_at"
+      }
+    }
+  ]
+}
