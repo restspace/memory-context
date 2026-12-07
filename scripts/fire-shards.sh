@@ -9,6 +9,17 @@
 # Limits (research preview): 30 Run-now/API fires per routine per hour, 100 API fires per account per hour.
 set -euo pipefail
 
+# Credentials live outside the repo (never commit them). Default: ~/.secrets/memory-context.env containing
+#   ROUTINE_FIRE_URL='https://api.anthropic.com/v1/claude_code/routines/trig_.../fire'
+#   ROUTINE_TOKEN='...'
+secrets=${MEMORY_CONTEXT_SECRETS:-$HOME/.secrets/memory-context.env}
+if [ -f "$secrets" ]; then
+	set -a # export what the file assigns, with or without "export"
+	# shellcheck disable=SC1090
+	. "$secrets"
+	set +a
+fi
+
 n=${1:?usage: fire-shards.sh <n-shards> [config] [scenarios] [model] [tag]}
 config=${2:-memory}; config=${config:-memory}
 scenarios=${3:-scenarios/smoke.json}; scenarios=${scenarios:-scenarios/smoke.json}
