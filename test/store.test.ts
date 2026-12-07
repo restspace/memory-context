@@ -213,3 +213,26 @@ test("search format: grouped layout, full user text, hint, flat default", async 
 		done();
 	}
 });
+
+test("search order: newest/oldest re-order the most relevant matches by time", () => {
+	const { store, done } = fresh();
+	try {
+		const add = (id: string, date: string, content: string) => {
+			store.upsertSession({ id, startedAt: `${date}T10:00:00.000Z` });
+			store.append([{ sessionId: id, ts: `${date}T10:00:00.000Z`, role: "user", kind: "text", content }]);
+		};
+		add("s1", "2023-03-11", "I recently got a new 50mm prime camera lens, a great camera lens for portraits.");
+		add("s2", "2023-05-19", "Thinking about which camera lens to use for astrophotography.");
+		add("s3", "2023-08-30", "I just bought a 70-200mm zoom lens for my camera.");
+		const rel = store.search("camera lens").hits.map((h) => h.sessionId);
+		assert.equal(rel[0], "s1"); // most term matches
+		assert.deepEqual(store.search("camera lens", { order: "newest" }).hits.map((h) => h.sessionId), ["s3", "s2", "s1"]);
+		assert.deepEqual(store.search("camera lens", { order: "oldest", limit: 2 }).hits.map((h) => h.sessionId), ["s1", "s2"]);
+		// Grouped: newest lists sessions newest first; per-session hits still chosen by relevance.
+		assert.deepEqual(store.searchGrouped("camera lens", { order: "newest" }).groups.map((g) => g.sessionId), ["s3", "s2", "s1"]);
+		assert.deepEqual(store.searchGrouped("camera lens").groups.map((g) => g.sessionId), ["s1", "s2", "s3"]);
+	} finally {
+		store.close();
+		done();
+	}
+});

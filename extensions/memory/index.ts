@@ -11,6 +11,7 @@
 //   PI_MEMORY_SEARCH_FORMAT=grouped  group search results by session, oldest first (default: flat ranked list)
 //   PI_MEMORY_USER_FULL=1            show matching user messages in full (up to PI_MEMORY_USER_MAX_CHARS, default 800)
 //   PI_MEMORY_SEARCH_HINT=1          grouped layout: remind the model to check every listed session
+//   PI_MEMORY_ORDER=1                give sessions_search an order parameter: relevance | newest | oldest
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
@@ -19,7 +20,7 @@ import { join } from "node:path";
 import { messageToEvents } from "./events.ts";
 import { importSessions } from "./importer.ts";
 import { day, eventLabel as label, formatFlat, formatGrouped, searchFormatFromEnv, shortId as short } from "./format.ts";
-import { MemoryStore, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
+import { MemoryStore, RECENCY_POOL, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
 
 const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
 const dbPath = () => process.env.PI_MEMORY_DB ?? join(agentDir(), "memory", "memory.db");
@@ -41,6 +42,7 @@ export default function memoryExtension(pi: ExtensionAPI) {
 	const defaultScope = process.env.PI_MEMORY_SCOPE === "past" ? "past" : "all";
 	const fmt = searchFormatFromEnv();
 	const grouped = fmt.layout === "grouped";
+	const orderParam = process.env.PI_MEMORY_ORDER === "1";
 
 	const getStore = () => (store ??= new MemoryStore(dbPath()));
 
@@ -139,6 +141,11 @@ export default function memoryExtension(pi: ExtensionAPI) {
 				"Use sessions_search when the user refers to earlier work, decisions, preferences or facts that are not in the current context, before saying you don't know.",
 				"After sessions_search, use sessions_read on the most relevant hits to see the exact surrounding events before relying on them; snippets are partial.",
 				"Search memory with several short keyword queries (identifiers, file names, distinctive words) rather than one long natural-language question.",
+				...(orderParam
+					? [
+							'When a fact may have changed over time (the current, latest or most recent value, "still", "now", "usually"), search with order: "newest" and prefer the latest statement; for "first" or "originally", use order: "oldest".',
+						]
+					: []),
 			],
 			parameters: Type.Object({
 				query: Type.String({ description: "FTS5 query, e.g. auth AND middleware, \"rate limit\", migrat*" }),
@@ -149,9 +156,20 @@ export default function memoryExtension(pi: ExtensionAPI) {
 				kind: Type.Optional(Type.String({ description: "text | thinking | tool_call | tool_result | custom" })),
 				since: Type.Optional(Type.String({ description: "ISO date/time lower bound" })),
 				until: Type.Optional(Type.String({ description: "ISO date/time upper bound" })),
+				...(orderParam
+					? {
+							order: Type.Optional(
+								Type.Union([Type.Literal("relevance"), Type.Literal("newest"), Type.Literal("oldest")], {
+									description: `"relevance" (default, best BM25 match first); "newest" or "oldest": the ${RECENCY_POOL} best matches, ordered by time`,
+								}),
+							),
+						}
+					: {}),
 			}),
 			async execute(_id, params) {
 				const s = getStore();
+				const order = orderParam ? ((params as { order?: "relevance" | "newest" | "oldest" }).order ?? "relevance") : "relevance";
+				const orderNote = order === "relevance" ? "" : `(${order} first among the ${RECENCY_POOL} best matches)\n`;
 				let only: string | undefined;
 				if (params.session_id) {
 					only = s.resolveSessionId(params.session_id);
@@ -165,10 +183,11 @@ export default function memoryExtension(pi: ExtensionAPI) {
 					kind: params.kind,
 					since: params.since,
 					until: params.until,
+					order,
 				};
 				if (grouped) {
 					const res = s.searchGrouped(params.query, { ...filter, sessions: params.limit });
-					return text(formatGrouped(res, fmt, params.query, sessionId), {
+					return text(orderNote + formatGrouped(res, fmt, params.query, sessionId), {
 						mode: res.mode,
 						sessions: res.totalSessions,
 						shown: res.groups.length,
@@ -176,7 +195,7 @@ export default function memoryExtension(pi: ExtensionAPI) {
 					});
 				}
 				const res = s.search(params.query, { ...filter, limit: params.limit });
-				return text(formatFlat(res, fmt, sessionId), { mode: res.mode, hits: res.hits.length, query: res.ftsQuery });
+				return text(orderNote + formatFlat(res, fmt, sessionId), { mode: res.mode, hits: res.hits.length, query: res.ftsQuery, order });
 			},
 		});
 

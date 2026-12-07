@@ -20,6 +20,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
 	base: {},
 	grouped: { PI_MEMORY_SEARCH_FORMAT: "grouped", PI_MEMORY_USER_FULL: "1" },
 	"grouped-hint": { PI_MEMORY_SEARCH_FORMAT: "grouped", PI_MEMORY_USER_FULL: "1", PI_MEMORY_SEARCH_HINT: "1" },
+	recency: { PI_MEMORY_ORDER: "1" },
 };
 
 const { values: args } = parseArgs({
@@ -32,6 +33,7 @@ const { values: args } = parseArgs({
 		sample: { type: "string" }, // keep every Nth question of this shard (deterministic, spread over types)
 		limit: { type: "string" },
 		ids: { type: "string" }, // comma-separated question ids
+		types: { type: "string" }, // comma-separated question types, e.g. knowledge-update
 		out: { type: "string" },
 		timeout: { type: "string", default: "600" },
 		"keep-db": { type: "boolean", default: false },
@@ -58,6 +60,10 @@ let items = all.filter((_, i) => i % sn === si - 1);
 if (args.ids) {
 	const want = new Set(args.ids.split(","));
 	items = all.filter((x) => want.has(x.question_id));
+}
+if (args.types) {
+	const types = new Set(args.types.split(","));
+	items = items.filter((x) => types.has(x.question_type));
 }
 if (args.sample) items = items.filter((_, i) => i % Number(args.sample) === 0);
 if (args.limit) items = items.slice(0, Number(args.limit));
@@ -135,6 +141,7 @@ const summary = {
 	variantEnv,
 	shard: args.shard,
 	sample: args.sample ?? null,
+	types: args.types ?? null,
 	count: records.length,
 	errors: records.filter((r) => r.error).length,
 	startedAt,

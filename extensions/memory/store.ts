@@ -67,7 +67,12 @@ export interface SearchOptions {
 	kind?: string;
 	since?: string;
 	until?: string;
+	/** "relevance" (BM25, default); "newest"/"oldest": the RECENCY_POOL most relevant matches, ordered by time. */
+	order?: "relevance" | "newest" | "oldest";
 }
+
+/** How many of the most relevant matches are re-ordered by time for order "newest"/"oldest". */
+export const RECENCY_POOL = 50;
 
 export interface SearchHit {
 	id: number;
@@ -311,9 +316,10 @@ export class MemoryStore {
 				name: x.name,
 				matches: x.matches,
 				rank: i + 1,
-				hits: this.runSearch(q, { ...opts, sessionId: x.sessionId, limit: per }).sort((a, b) => a.seq - b.seq),
+				hits: this.runSearch(q, { ...opts, order: "relevance", sessionId: x.sessionId, limit: per }).sort((a, b) => a.seq - b.seq),
 			}))
 			.sort((a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? "") || a.rank - b.rank);
+		if (opts.order === "newest") groups.reverse();
 		return {
 			groups,
 			totalSessions: all.length,
@@ -376,18 +382,22 @@ export class MemoryStore {
 
 	private runSearch(ftsQuery: string, opts: SearchOptions): SearchHit[] {
 		const { where, params } = this.filters(ftsQuery, opts);
-		params.push(Math.max(1, Math.min(opts.limit ?? 10, 50)));
-		const rows = this.db
-			.prepare(
-				`SELECT e.id, e.session_id, e.seq, e.ts, e.role, e.kind, e.tool_name, e.content,
-				        snippet(events_fts, 0, '[', ']', ' … ', 32) AS snippet,
-				        bm25(events_fts) AS score
-				 FROM events_fts JOIN events e ON e.id = events_fts.rowid
-				 WHERE ${where}
-				 ORDER BY score
-				 LIMIT ?`,
-			)
-			.all(...params) as Array<Record<string, unknown>>;
+		const limit = Math.max(1, Math.min(opts.limit ?? 10, 50));
+		const select = `SELECT e.id, e.session_id, e.seq, e.ts, e.role, e.kind, e.tool_name, e.content,
+		                       snippet(events_fts, 0, '[', ']', ' … ', 32) AS snippet,
+		                       bm25(events_fts) AS score
+		                FROM events_fts JOIN events e ON e.id = events_fts.rowid
+		                WHERE ${where}
+		                ORDER BY score`;
+		const order = opts.order ?? "relevance";
+		// newest/oldest: keep relevance as the filter (the RECENCY_POOL best matches), then order those by time,
+		// so weak matches from an any-word fallback do not crowd out the relevant ones just for being recent.
+		const sql =
+			order === "relevance"
+				? `${select} LIMIT ?`
+				: `WITH top AS MATERIALIZED (${select} LIMIT ${RECENCY_POOL})
+				   SELECT * FROM top ORDER BY ts ${order === "newest" ? "DESC" : "ASC"}, score LIMIT ?`;
+		const rows = this.db.prepare(sql).all(...params, limit) as Array<Record<string, unknown>>;
 		return rows.map((r) => ({
 			id: Number(r.id),
 			sessionId: String(r.session_id),
