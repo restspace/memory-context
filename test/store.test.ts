@@ -143,3 +143,73 @@ test("toOrQuery", () => {
 	assert.equal(toOrQuery("src/auth/login.ts AND fail"), '"src" OR "auth" OR "login" OR "ts" OR "fail"');
 	assert.equal(toOrQuery("!!!"), "");
 });
+
+test("grouped search: sessions oldest first, full count, omitted range, fallback", () => {
+	const { store, done } = fresh();
+	try {
+		const add = (id: string, date: string, texts: [string, string][]) => {
+			store.upsertSession({ id, startedAt: `${date}T10:00:00.000Z` });
+			store.append(texts.map(([role, content]) => ({ sessionId: id, ts: `${date}T10:00:00.000Z`, role: role as "user", kind: "text" as const, content })));
+		};
+		// The newest session has the strongest match, so relevance order and date order differ.
+		add("s-old", "2023-03-02", [["user", "I missed the fun run on March 5 because of work."], ["assistant", "Sorry to hear that."]]);
+		add("s-mid", "2023-03-28", [["user", "Work got in the way again: no fun run on March 26."], ["assistant", "Fun run training tips: fun run pacing."]]);
+		add("s-new", "2023-04-20", [["user", "fun run fun run fun run"], ["assistant", "ok"]]);
+		add("s-other", "2023-04-21", [["user", "Unrelated: my bike chain broke."]]);
+
+		const all = store.searchGrouped('"fun run"', { sessions: 8 });
+		assert.equal(all.totalSessions, 3);
+		assert.deepEqual(all.groups.map((g) => g.sessionId), ["s-old", "s-mid", "s-new"]); // oldest first
+		assert.equal(all.groups.find((g) => g.sessionId === "s-mid")!.matches, 2);
+		assert.equal(all.omitted.count, 0);
+		const mid = all.groups.find((g) => g.sessionId === "s-mid")!;
+		assert.deepEqual(mid.hits.map((h) => h.seq), [0, 1]); // seq order within a session
+		assert.match(mid.hits[0].content, /March 26/);
+
+		// Only the 2 best sessions shown; the third is counted and its date reported.
+		const top = store.searchGrouped('"fun run"', { sessions: 2 });
+		assert.equal(top.groups.length, 2);
+		assert.equal(top.totalSessions, 3);
+		assert.equal(top.omitted.count, 1);
+		assert.ok(top.omitted.first);
+		assert.ok(top.groups.every((g, i, a) => i === 0 || (a[i - 1].startedAt ?? "") <= (g.startedAt ?? "")));
+
+		// Filters apply; an all-words query with no match falls back to OR.
+		assert.equal(store.searchGrouped('"fun run"', { since: "2023-04-01" }).totalSessions, 1);
+		const fb = store.searchGrouped("bike marathon");
+		assert.equal(fb.mode, "or");
+		assert.deepEqual(fb.groups.map((g) => g.sessionId), ["s-other"]);
+		assert.equal(store.searchGrouped("zzzz").groups.length, 0);
+	} finally {
+		store.close();
+		done();
+	}
+});
+
+test("search format: grouped layout, full user text, hint, flat default", async () => {
+	const { formatGrouped, formatFlat, searchFormatFromEnv } = await import("../extensions/memory/format.ts");
+	const { store, done } = fresh();
+	try {
+		store.upsertSession({ id: "0190aaaa-bbbb-7ccc-8ddd-000000000001", startedAt: "2023-03-02T10:00:00.000Z" });
+		const long = `I missed the fun run on March 5. ${"filler words ".repeat(100)}`;
+		store.append([
+			{ sessionId: "0190aaaa-bbbb-7ccc-8ddd-000000000001", role: "user", kind: "text", content: long },
+			{ sessionId: "0190aaaa-bbbb-7ccc-8ddd-000000000001", role: "assistant", kind: "text", content: `A fun run is a casual race. ${"more text ".repeat(200)}` },
+		]);
+		assert.equal(searchFormatFromEnv({}).layout, "flat");
+		const f = searchFormatFromEnv({ PI_MEMORY_SEARCH_FORMAT: "grouped", PI_MEMORY_USER_FULL: "1", PI_MEMORY_USER_MAX_CHARS: "300", PI_MEMORY_SEARCH_HINT: "1" });
+		const out = formatGrouped(store.searchGrouped('"fun run"'), f, '"fun run"');
+		assert.match(out, /^Matches in 1 session for "fun run" \(2023-03-02 → 2023-03-02\), oldest first/);
+		assert.match(out, /00000001 {2}Thu 2023-03-02 10:00 {2}\(2 matching events, rank 1\)/);
+		assert.match(out, /#0 user: I missed the fun run on March 5\. filler/); // full text, not a snippet
+		assert.match(out, /more chars\]/); // capped at 300
+		assert.match(out, /#1 assistant: .*\[fun run\]/); // assistant keeps the snippet
+		assert.match(out, /check every relevant session/);
+		const plain = formatFlat(store.search('"fun run"'), searchFormatFromEnv({}));
+		assert.match(plain, /^\[00000001 #\d\] \S+ \S+ (user|assistant)/);
+		assert.ok(plain.length < 700, "flat default shows snippets, not full text"); // the user event alone is ~1.3k chars
+	} finally {
+		store.close();
+		done();
+	}
+});

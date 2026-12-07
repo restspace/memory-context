@@ -8,6 +8,9 @@
 //   PI_MEMORY_DB          database path (default: <agent dir>/memory/memory.db)
 //   PI_MEMORY_TOOLS=0     log events but do not give the agent the tools (a "no memory" baseline)
 //   PI_MEMORY_SCOPE=past  default search scope: "all" (default) or "past" (exclude the current session)
+//   PI_MEMORY_SEARCH_FORMAT=grouped  group search results by session, oldest first (default: flat ranked list)
+//   PI_MEMORY_USER_FULL=1            show matching user messages in full (up to PI_MEMORY_USER_MAX_CHARS, default 800)
+//   PI_MEMORY_SEARCH_HINT=1          grouped layout: remind the model to check every listed session
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
@@ -15,27 +18,16 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { messageToEvents } from "./events.ts";
 import { importSessions } from "./importer.ts";
+import { day, eventLabel as label, formatFlat, formatGrouped, searchFormatFromEnv, shortId as short } from "./format.ts";
 import { MemoryStore, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
 
 const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
 const dbPath = () => process.env.PI_MEMORY_DB ?? join(agentDir(), "memory", "memory.db");
-// pi session ids are UUIDv7: the leading characters are a timestamp shared by nearby sessions,
-// so the short form uses the random tail.
-const short = (id: string) => id.replace(/-/g, "").slice(-8);
-const day = (ts: string | null) => (ts ? ts.replace("T", " ").slice(0, 16) : "?");
 
 const MAX_TOOL_OUTPUT = 40_000;
 
 function clip(text: string, max: number): string {
 	return text.length <= max ? text : `${text.slice(0, max)}\n… [${text.length - max} more chars]`;
-}
-
-function label(e: { role: string; kind: string; tool_name?: string | null; toolName?: string | null }): string {
-	const tool = e.tool_name ?? e.toolName;
-	if (e.kind === "tool_call") return `call ${tool}`;
-	if (e.kind === "tool_result") return `result ${tool}`;
-	if (e.kind === "thinking") return "assistant thinking";
-	return e.role;
 }
 
 function text(t: string, details: Record<string, unknown> = {}) {
@@ -47,6 +39,8 @@ export default function memoryExtension(pi: ExtensionAPI) {
 	let sessionId: string | undefined;
 	const toolsEnabled = process.env.PI_MEMORY_TOOLS !== "0";
 	const defaultScope = process.env.PI_MEMORY_SCOPE === "past" ? "past" : "all";
+	const fmt = searchFormatFromEnv();
+	const grouped = fmt.layout === "grouped";
 
 	const getStore = () => (store ??= new MemoryStore(dbPath()));
 
@@ -137,7 +131,9 @@ export default function memoryExtension(pi: ExtensionAPI) {
 				"Full-text search (SQLite FTS5, BM25 ranking) over the raw log of every past session: user messages, assistant text and thinking, tool calls and tool results. " +
 				"Accepts FTS5 syntax: terms are ANDed; use OR, NOT, \"exact phrase\", prefix*, NEAR(a b, 5). " +
 				"If the query is invalid FTS5 or matches nothing, it is retried as an OR of its words. " +
-				"Each hit gives a session id and seq; open the surrounding events with sessions_read.",
+				(grouped
+					? "Results are grouped by session, oldest first, with each session's date, its number of matching events and its best hits; open more of a session with sessions_read."
+					: "Each hit gives a session id and seq; open the surrounding events with sessions_read."),
 			promptSnippet: "Search the raw log of all past sessions (FTS5)",
 			promptGuidelines: [
 				"Use sessions_search when the user refers to earlier work, decisions, preferences or facts that are not in the current context, before saying you don't know.",
@@ -146,7 +142,7 @@ export default function memoryExtension(pi: ExtensionAPI) {
 			],
 			parameters: Type.Object({
 				query: Type.String({ description: "FTS5 query, e.g. auth AND middleware, \"rate limit\", migrat*" }),
-				limit: Type.Optional(Type.Number({ description: "Max hits (default 10, max 50)" })),
+				limit: Type.Optional(Type.Number({ description: grouped ? "Max sessions shown (default 8, max 30)" : "Max hits (default 10, max 50)" })),
 				session_id: Type.Optional(Type.String({ description: "Only this session (full or short id)" })),
 				scope: Type.Optional(Type.String({ description: '"all" sessions or "past" (exclude the current session)' })),
 				role: Type.Optional(Type.String({ description: "user | assistant | tool | custom" })),
@@ -162,22 +158,25 @@ export default function memoryExtension(pi: ExtensionAPI) {
 					if (!only) throw new Error(`Unknown or ambiguous session id: ${params.session_id}`);
 				}
 				const scope = params.scope ?? defaultScope;
-				const res = s.search(params.query, {
-					limit: params.limit,
+				const filter = {
 					sessionId: only,
 					excludeSessionId: scope === "past" ? sessionId : undefined,
 					role: params.role,
 					kind: params.kind,
 					since: params.since,
 					until: params.until,
-				});
-				const head = res.mode === "or" ? `(no hits for the query as written; searched: ${res.ftsQuery})\n` : "";
-				if (res.hits.length === 0) return text(`${head}No matches.`, { mode: res.mode, hits: 0 });
-				const lines = res.hits.map(
-					(h) =>
-						`[${short(h.sessionId)} #${h.seq}] ${day(h.ts)} ${label(h)}${h.sessionId === sessionId ? " (current session)" : ""}\n    ${h.snippet.replace(/\s+/g, " ")}`,
-				);
-				return text(head + lines.join("\n"), { mode: res.mode, hits: res.hits.length, query: res.ftsQuery });
+				};
+				if (grouped) {
+					const res = s.searchGrouped(params.query, { ...filter, sessions: params.limit });
+					return text(formatGrouped(res, fmt, params.query, sessionId), {
+						mode: res.mode,
+						sessions: res.totalSessions,
+						shown: res.groups.length,
+						query: res.ftsQuery,
+					});
+				}
+				const res = s.search(params.query, { ...filter, limit: params.limit });
+				return text(formatFlat(res, fmt, sessionId), { mode: res.mode, hits: res.hits.length, query: res.ftsQuery });
 			},
 		});
 

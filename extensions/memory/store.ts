@@ -78,7 +78,39 @@ export interface SearchHit {
 	kind: string;
 	toolName: string | null;
 	snippet: string;
+	/** The full event text (the snippet is a short excerpt of it). */
+	content: string;
 	score: number;
+}
+
+export interface SessionGroup {
+	sessionId: string;
+	startedAt: string | null;
+	name: string | null;
+	/** Matching events in this session. */
+	matches: number;
+	/** Rank (1 = best) of this session among all matching sessions, by its best hit. */
+	rank: number;
+	/** The session's best hits, in seq order. */
+	hits: SearchHit[];
+}
+
+export interface GroupedSearchResult {
+	/** The best-ranked sessions, oldest first. */
+	groups: SessionGroup[];
+	/** All sessions that match, including those not shown. */
+	totalSessions: number;
+	/** Matching sessions not shown, with their date range. */
+	omitted: { count: number; first: string | null; last: string | null };
+	mode: "raw" | "or";
+	ftsQuery: string;
+}
+
+export interface GroupedSearchOptions extends SearchOptions {
+	/** Sessions to show (default 8, max 30). */
+	sessions?: number;
+	/** Hits shown per session (default 3, max 10). */
+	hitsPerSession?: number;
 }
 
 export interface SearchResult {
@@ -244,20 +276,69 @@ export class MemoryStore {
 	}
 
 	search(query: string, opts: SearchOptions = {}): SearchResult {
+		const r = this.withFallback(query, (q) => {
+			const hits = this.runSearch(q, opts);
+			return { value: hits, empty: hits.length === 0 };
+		});
+		return { hits: r.value ?? [], mode: r.mode, ftsQuery: r.ftsQuery };
+	}
+
+	/**
+	 * Search, then group matches by session: the best-ranked sessions (by their best hit), returned
+	 * oldest first, each with its top hits. Every matching session is counted, so callers can say what
+	 * was left out.
+	 */
+	searchGrouped(query: string, opts: GroupedSearchOptions = {}): GroupedSearchResult {
+		const want = Math.max(1, Math.min(opts.sessions ?? 8, 30));
+		const per = Math.max(1, Math.min(opts.hitsPerSession ?? 3, 10));
+		const r = this.withFallback(query, (q) => {
+			const all = this.matchingSessions(q, opts);
+			return { value: { q, all }, empty: all.length === 0 };
+		});
+		if (!r.value) return { groups: [], totalSessions: 0, omitted: { count: 0, first: null, last: null }, mode: r.mode, ftsQuery: r.ftsQuery };
+		const { q, all } = r.value;
+		const byRank = [...all].sort((a, b) => a.best - b.best);
+		const shown = byRank.slice(0, want);
+		const restDates = byRank
+			.slice(want)
+			.map((x) => x.startedAt ?? "")
+			.filter(Boolean)
+			.sort();
+		const groups: SessionGroup[] = shown
+			.map((x, i) => ({
+				sessionId: x.sessionId,
+				startedAt: x.startedAt,
+				name: x.name,
+				matches: x.matches,
+				rank: i + 1,
+				hits: this.runSearch(q, { ...opts, sessionId: x.sessionId, limit: per }).sort((a, b) => a.seq - b.seq),
+			}))
+			.sort((a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? "") || a.rank - b.rank);
+		return {
+			groups,
+			totalSessions: all.length,
+			omitted: { count: byRank.length - shown.length, first: restDates[0] ?? null, last: restDates.at(-1) ?? null },
+			mode: r.mode,
+			ftsQuery: r.ftsQuery,
+		};
+	}
+
+	/** Try the query as FTS5 syntax; on a syntax error or no results, retry it as an OR of its words. */
+	private withFallback<T>(query: string, run: (q: string) => { value: T; empty: boolean }): { value?: T; mode: "raw" | "or"; ftsQuery: string } {
 		const raw = query.trim();
-		if (!raw) return { hits: [], mode: "raw", ftsQuery: "" };
+		if (!raw) return { mode: "raw", ftsQuery: "" };
 		try {
-			const hits = this.runSearch(raw, opts);
-			if (hits.length > 0) return { hits, mode: "raw", ftsQuery: raw };
+			const r = run(raw);
+			if (!r.empty) return { value: r.value, mode: "raw", ftsQuery: raw };
 		} catch {
 			// FTS5 syntax error (e.g. a path with '/' or an unbalanced quote): fall through to OR mode.
 		}
 		const orQuery = toOrQuery(raw);
-		if (!orQuery || orQuery === raw) return { hits: [], mode: "or", ftsQuery: orQuery };
-		return { hits: this.runSearch(orQuery, opts), mode: "or", ftsQuery: orQuery };
+		if (!orQuery || orQuery === raw) return { mode: "or", ftsQuery: orQuery };
+		return { value: run(orQuery).value, mode: "or", ftsQuery: orQuery };
 	}
 
-	private runSearch(ftsQuery: string, opts: SearchOptions): SearchHit[] {
+	private filters(ftsQuery: string, opts: SearchOptions): { where: string; params: (string | number)[] } {
 		const where: string[] = ["events_fts MATCH ?"];
 		const params: (string | number)[] = [ftsQuery];
 		if (opts.sessionId) (where.push("e.session_id = ?"), params.push(opts.sessionId));
@@ -266,14 +347,43 @@ export class MemoryStore {
 		if (opts.kind) (where.push("e.kind = ?"), params.push(opts.kind));
 		if (opts.since) (where.push("e.ts >= ?"), params.push(opts.since));
 		if (opts.until) (where.push("e.ts <= ?"), params.push(opts.until));
+		return { where: where.join(" AND "), params };
+	}
+
+	/** Every session with a match: its best (lowest) bm25 score, number of matching events and start time. */
+	private matchingSessions(ftsQuery: string, opts: SearchOptions) {
+		const { where, params } = this.filters(ftsQuery, opts);
+		// bm25() is only valid inside the FTS query, so score in a materialized CTE and aggregate outside it.
+		const rows = this.db
+			.prepare(
+				`WITH m AS MATERIALIZED (
+				   SELECT e.session_id AS sid, bm25(events_fts) AS score
+				   FROM events_fts JOIN events e ON e.id = events_fts.rowid
+				   WHERE ${where})
+				 SELECT m.sid, MIN(m.score) AS best, COUNT(*) AS n, s.started_at, s.name
+				 FROM m LEFT JOIN sessions s ON s.id = m.sid
+				 GROUP BY m.sid`,
+			)
+			.all(...params) as Array<Record<string, unknown>>;
+		return rows.map((r) => ({
+			sessionId: String(r.sid),
+			best: Number(r.best),
+			matches: Number(r.n),
+			startedAt: (r.started_at as string | null) ?? null,
+			name: (r.name as string | null) ?? null,
+		}));
+	}
+
+	private runSearch(ftsQuery: string, opts: SearchOptions): SearchHit[] {
+		const { where, params } = this.filters(ftsQuery, opts);
 		params.push(Math.max(1, Math.min(opts.limit ?? 10, 50)));
 		const rows = this.db
 			.prepare(
-				`SELECT e.id, e.session_id, e.seq, e.ts, e.role, e.kind, e.tool_name,
+				`SELECT e.id, e.session_id, e.seq, e.ts, e.role, e.kind, e.tool_name, e.content,
 				        snippet(events_fts, 0, '[', ']', ' … ', 32) AS snippet,
 				        bm25(events_fts) AS score
 				 FROM events_fts JOIN events e ON e.id = events_fts.rowid
-				 WHERE ${where.join(" AND ")}
+				 WHERE ${where}
 				 ORDER BY score
 				 LIMIT ?`,
 			)
@@ -287,6 +397,7 @@ export class MemoryStore {
 			kind: String(r.kind),
 			toolName: (r.tool_name as string | null) ?? null,
 			snippet: String(r.snippet),
+			content: String(r.content ?? ""),
 			score: Number(r.score),
 		}));
 	}

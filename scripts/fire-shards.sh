@@ -2,7 +2,7 @@
 # Fire one Cloud Routine run per shard through the routine's API trigger.
 #
 #   ROUTINE_FIRE_URL=... ROUTINE_TOKEN=... scripts/fire-shards.sh <n-shards> [config] [scenarios] [model] [tag]
-#   BENCHMARK=lme-s SAMPLE=10 ... scripts/fire-shards.sh 10 "" "" openrouter/openai/gpt-6-luna lme1
+#   BENCHMARK=lme-s VARIANT=grouped SAMPLE=10 ... scripts/fire-shards.sh 10 "" "" openrouter/openai/gpt-6-luna lme1
 #
 # Copy the Fire URL and Token from the routine's API trigger (claude.ai/code/routines -> task -> Edit -> Trigger + -> API).
 # The token is shown only once. ROUTINE_ID (the trig_... part of the URL) also works instead of the URL.
@@ -30,7 +30,7 @@ tag=${5:-run}
 
 for i in $(seq 1 "$n"); do
 	if [ "${BENCHMARK:-scenarios}" = "lme-s" ]; then
-		payload="benchmark=lme-s shard=$i/$n tag=$tag${model:+ model=$model}${SAMPLE:+ sample=$SAMPLE}"
+		payload="benchmark=lme-s shard=$i/$n tag=$tag variant=${VARIANT:-base}${model:+ model=$model}${SAMPLE:+ sample=$SAMPLE}"
 	else
 		payload="config=$config shard=$i/$n scenarios=$scenarios tag=$tag${model:+ model=$model}"
 	fi

@@ -15,6 +15,13 @@ import { parseArgs } from "node:util";
 import { MEMORY_TOOLS, ROOT, addUsage, emptyUsage, pool, runPi } from "../lib/pi.ts";
 import { type Item, lmeIngest } from "./ingest.ts";
 
+// Named settings for the memory extension, so every run records exactly what it tested.
+export const VARIANTS: Record<string, Record<string, string>> = {
+	base: {},
+	grouped: { PI_MEMORY_SEARCH_FORMAT: "grouped", PI_MEMORY_USER_FULL: "1" },
+	"grouped-hint": { PI_MEMORY_SEARCH_FORMAT: "grouped", PI_MEMORY_USER_FULL: "1", PI_MEMORY_SEARCH_HINT: "1" },
+};
+
 const { values: args } = parseArgs({
 	options: {
 		dataset: { type: "string", default: "data/longmemeval_s_cleaned.json" },
@@ -28,6 +35,7 @@ const { values: args } = parseArgs({
 		out: { type: "string" },
 		timeout: { type: "string", default: "600" },
 		"keep-db": { type: "boolean", default: false },
+		variant: { type: "string", default: "base" }, // named memory-extension settings, see VARIANTS
 	},
 });
 
@@ -39,6 +47,9 @@ const APPEND_PROMPT = [
 	"For multi-session, temporal or knowledge-update questions, check session dates and whether later sessions updated earlier facts.",
 	"Answer concisely and directly. If memory does not contain enough information to answer, say so clearly.",
 ].join("\n");
+
+const variantEnv = VARIANTS[args.variant];
+if (!variantEnv) throw new Error(`unknown --variant ${args.variant}; one of ${Object.keys(VARIANTS).join(", ")}`);
 
 const all: Item[] = JSON.parse(readFileSync(resolve(ROOT, args.dataset), "utf8"));
 const [si, sn] = args.shard.split("/").map(Number);
@@ -58,7 +69,7 @@ const runsDir = join(outDir, "runs");
 const workDir = join(outDir, "work");
 mkdirSync(runsDir, { recursive: true });
 
-console.log(`LongMemEval-${split.toUpperCase()}: ${items.length} questions, model ${args.model}, concurrency ${args.concurrency} -> ${outDir}`);
+console.log(`LongMemEval-${split.toUpperCase()}: ${items.length} questions, model ${args.model}, variant ${args.variant}, concurrency ${args.concurrency} -> ${outDir}`);
 const startedAt = new Date().toISOString();
 let done = 0;
 
@@ -87,6 +98,7 @@ const records = await pool(items, Number(args.concurrency), async (item) => {
 			PI_MEMORY_DB: dbPath,
 			PI_MEMORY_SCOPE: "past", // the question session itself is logged too; keep it out of search
 			PI_CODING_AGENT_SESSION_DIR: join(dir, "sessions"),
+			...variantEnv,
 		},
 		logFile: join(dir, "trajectory.jsonl"),
 		timeoutMs: Number(args.timeout) * 1000,
@@ -119,6 +131,8 @@ const summary = {
 	mode: "pi_memory_extension_sessions",
 	model: args.model,
 	thinking: args.thinking,
+	variant: args.variant,
+	variantEnv,
 	shard: args.shard,
 	sample: args.sample ?? null,
 	count: records.length,
