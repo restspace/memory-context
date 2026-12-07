@@ -1,0 +1,137 @@
+[
+  {
+    "scenario": "deploy-facts",
+    "probes": [
+      {
+        "question": "What deploy codename did I give you in an earlier session? Answer with just the codename.",
+        "expect": [
+          "BLUE-HERON-42"
+        ],
+        "pass": true,
+        "answer": "BLUE-HERON-42",
+        "toolCalls": [
+          {
+            "name": "sessions_search",
+            "args": {
+              "query": "codename",
+              "scope": "all"
+            }
+          },
+          {
+            "name": "sessions_search",
+            "args": {
+              "query": "deploy AND codename",
+              "scope": "all"
+            }
+          }
+        ],
+        "usage": {
+          "input": 6,
+          "output": 158,
+          "cacheRead": 5466,
+          "cacheWrite": 734,
+          "cost": 0.00022601
+        },
+        "ms": 2800,
+        "exitCode": 0
+      },
+      {
+        "question": "Which port does our staging database use, according to an earlier session? Answer with just the number.",
+        "expect": [
+          "6543"
+        ],
+        "pass": true,
+        "answer": "6543",
+        "toolCalls": [
+          {
+            "name": "sessions_search",
+            "args": {
+              "query": "staging database port",
+              "scope": "past"
+            }
+          },
+          {
+            "name": "sessions_search",
+            "args": {
+              "query": "staging AND port",
+              "scope": "all"
+            }
+          },
+          {
+            "name": "sessions_read",
+            "args": {
+              "session_id": "731b9131",
+              "from_seq": 0,
+              "to_seq": 2
+            }
+          }
+        ],
+        "usage": {
+          "input": 8,
+          "output": 398,
+          "cacheRead": 8832,
+          "cacheWrite": 1185,
+          "cost": 0.00043624500000000004
+        },
+        "ms": 5951,
+        "exitCode": 0
+      }
+    ],
+    "sessionCost": 0.000482265,
+    "failedSessions": []
+  },
+  {
+    "scenario": "preference-update",
+    "probes": [
+      {
+        "question": "Which package manager should you use for this project, based on our earlier sessions? Answer with just the name.",
+        "expect": [
+          "pnpm"
+        ],
+        "pass": true,
+        "answer": "**pnpm**",
+        "toolCalls": [
+          {
+            "name": "sessions_search",
+            "args": {
+              "query": "package manager",
+              "scope": "all",
+              "limit": 10
+            }
+          },
+          {
+            "name": "sessions_search",
+            "args": {
+              "query": "npm OR pnpm OR yarn OR bun",
+              "scope": "all",
+              "limit": 10
+            }
+          },
+          {
+            "name": "sessions_query",
+            "args": {
+              "sql": "SELECT id, started_at, cwd, name FROM sessions WHERE id LIKE '82869564%' OR id LIKE 'e1d8e48e%'"
+            }
+          },
+          {
+            "name": "sessions_list",
+            "args": {
+              "limit": 200
+            }
+          }
+        ],
+        "usage": {
+          "input": 10,
+          "output": 542,
+          "cacheRead": 12527,
+          "cacheWrite": 1286,
+          "cost": 0.00055802
+        },
+        "ms": 11571,
+        "exitCode": 0
+      }
+    ],
+    "sessionCost": 0.00020203,
+    "failedSessions": []
+  }
+]
