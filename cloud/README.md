@@ -24,13 +24,13 @@ Facts below come from the Claude Code docs (routines and cloud environments page
 3. **Create the routine** (`/schedule` in Claude Code, or on claude.ai):
    - Repository: this repo. Environment: the one above.
    - Prompt: paste `cloud/routine-prompt.md`.
-   - Trigger: **API**. Copy the routine id and token into `ROUTINE_ID` and `ROUTINE_TOKEN` locally. You can also add a schedule, e.g. a nightly regression run of the smoke set.
+   - Trigger: **API**. This can only be added on the web: open claude.ai/code/routines, click the task, open the menu next to its name, choose **Edit**, then in the **Trigger** row click **+** and choose **API**. Copy the **Fire URL**, then click **Generate token** and copy the token, which is shown only once. Set them locally as `ROUTINE_FIRE_URL` and `ROUTINE_TOKEN`. You can also add a schedule, e.g. a nightly regression run of the smoke set.
    - Allow pushes to `claude/` branches. Protect `main` with a GitHub ruleset.
 
 ## Running a parallel sweep
 
 ```bash
-export ROUTINE_ID=... ROUTINE_TOKEN=...
+export ROUTINE_FIRE_URL=... ROUTINE_TOKEN=...
 scripts/fire-shards.sh 8 memory   scenarios/smoke.json "" sweep1
 scripts/fire-shards.sh 8 log-only scenarios/smoke.json "" sweep1
 # when the runs finish:
