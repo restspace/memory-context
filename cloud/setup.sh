@@ -32,3 +32,11 @@ node -e 'const {DatabaseSync}=require("node:sqlite");new DatabaseSync(":memory:"
 if [ -f package-lock.json ]; then
 	npm ci --no-audit --no-fund
 fi
+
+# LongMemEval-S dataset (about 280 MB, from huggingface.co, which must be in the allowed domains).
+# Downloaded only when a run needs it: set FETCH_LME=1, or the routine prompt calls this with it set.
+if [ "${FETCH_LME:-0}" = "1" ] && [ ! -s data/longmemeval_s_cleaned.json ]; then
+	mkdir -p data
+	curl -fsSL -o data/longmemeval_s_cleaned.json 		"https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/resolve/main/longmemeval_s_cleaned.json"
+	echo "downloaded LongMemEval-S: $(du -h data/longmemeval_s_cleaned.json | cut -f1)"
+fi

@@ -2,6 +2,7 @@
 # Fire one Cloud Routine run per shard through the routine's API trigger.
 #
 #   ROUTINE_FIRE_URL=... ROUTINE_TOKEN=... scripts/fire-shards.sh <n-shards> [config] [scenarios] [model] [tag]
+#   BENCHMARK=lme-s SAMPLE=10 ... scripts/fire-shards.sh 10 "" "" openrouter/openai/gpt-6-luna lme1
 #
 # Copy the Fire URL and Token from the routine's API trigger (claude.ai/code/routines -> task -> Edit -> Trigger + -> API).
 # The token is shown only once. ROUTINE_ID (the trig_... part of the URL) also works instead of the URL.
@@ -9,15 +10,19 @@
 set -euo pipefail
 
 n=${1:?usage: fire-shards.sh <n-shards> [config] [scenarios] [model] [tag]}
-config=${2:-memory}
-scenarios=${3:-scenarios/smoke.json}
+config=${2:-memory}; config=${config:-memory}
+scenarios=${3:-scenarios/smoke.json}; scenarios=${scenarios:-scenarios/smoke.json}
 model=${4:-}
 tag=${5:-run}
 : "${ROUTINE_FIRE_URL:=https://api.anthropic.com/v1/claude_code/routines/${ROUTINE_ID:?set ROUTINE_FIRE_URL or ROUTINE_ID}/fire}"
 : "${ROUTINE_TOKEN:?set ROUTINE_TOKEN}"
 
 for i in $(seq 1 "$n"); do
-	payload="config=$config shard=$i/$n scenarios=$scenarios tag=$tag${model:+ model=$model}"
+	if [ "${BENCHMARK:-scenarios}" = "lme-s" ]; then
+		payload="benchmark=lme-s shard=$i/$n tag=$tag${model:+ model=$model}${SAMPLE:+ sample=$SAMPLE}"
+	else
+		payload="config=$config shard=$i/$n scenarios=$scenarios tag=$tag${model:+ model=$model}"
+	fi
 	body=$(node -e 'process.stdout.write(JSON.stringify({text: process.argv[1]}))' "$payload")
 	echo "firing: $payload"
 	curl -sS -X POST "$ROUTINE_FIRE_URL" \

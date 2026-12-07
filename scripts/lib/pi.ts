@@ -1,0 +1,133 @@
+// Run one pi process in JSON mode and collect its answer, tool calls and usage.
+
+import { spawn } from "node:child_process";
+import { createWriteStream } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+export const PI_CLI = join(ROOT, "node_modules", "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js");
+export const MEMORY_EXTENSION = join(ROOT, "extensions", "memory");
+export const MEMORY_TOOLS = ["sessions_list", "sessions_search", "sessions_read", "sessions_query"];
+
+export interface Usage {
+	input: number;
+	output: number;
+	cacheRead: number;
+	cacheWrite: number;
+	cost: number;
+	modelCalls: number;
+}
+
+export interface PiRun {
+	answer: string;
+	toolCalls: { name: string; args: unknown }[];
+	usage: Usage;
+	exitCode: number | null;
+	ms: number;
+	stderr: string;
+	timedOut: boolean;
+}
+
+export interface PiOptions {
+	prompts: string[];
+	model: string;
+	tools: string[];
+	cwd: string;
+	env: NodeJS.ProcessEnv;
+	logFile: string;
+	thinking?: string;
+	appendSystemPrompt?: string;
+	timeoutMs?: number;
+}
+
+export function emptyUsage(): Usage {
+	return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0, modelCalls: 0 };
+}
+
+export function addUsage(a: Usage, b: Usage): Usage {
+	return {
+		input: a.input + b.input,
+		output: a.output + b.output,
+		cacheRead: a.cacheRead + b.cacheRead,
+		cacheWrite: a.cacheWrite + b.cacheWrite,
+		cost: a.cost + b.cost,
+		modelCalls: a.modelCalls + b.modelCalls,
+	};
+}
+
+export function runPi(o: PiOptions): Promise<PiRun> {
+	const args = [PI_CLI, "-e", MEMORY_EXTENSION, "--model", o.model, "--tools", o.tools.join(","), "--mode", "json"];
+	if (o.thinking) args.push("--thinking", o.thinking);
+	if (o.appendSystemPrompt) args.push("--append-system-prompt", o.appendSystemPrompt);
+	args.push("-p", ...o.prompts);
+
+	const run: PiRun = { answer: "", toolCalls: [], usage: emptyUsage(), exitCode: null, ms: 0, stderr: "", timedOut: false };
+	const t0 = Date.now();
+	return new Promise((resolvePromise) => {
+		const child = spawn(process.execPath, args, { cwd: o.cwd, env: o.env, stdio: ["ignore", "pipe", "pipe"] });
+		const log = createWriteStream(o.logFile);
+		let buffer = "";
+		const handleLine = (line: string) => {
+			if (!line.trim()) return;
+			let e: any;
+			try {
+				e = JSON.parse(line);
+			} catch {
+				return;
+			}
+			if (e.type === "tool_execution_start") run.toolCalls.push({ name: e.toolName, args: e.args });
+			if (e.type === "message_end" && e.message?.role === "assistant") {
+				const u = e.message.usage ?? {};
+				run.usage.input += u.input ?? 0;
+				run.usage.output += u.output ?? 0;
+				run.usage.cacheRead += u.cacheRead ?? 0;
+				run.usage.cacheWrite += u.cacheWrite ?? 0;
+				run.usage.cost += u.cost?.total ?? 0;
+				run.usage.modelCalls++;
+				const t = (e.message.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+				if (t.trim()) run.answer = t;
+			}
+		};
+		child.stdout.on("data", (chunk: Buffer) => {
+			log.write(chunk);
+			buffer += chunk.toString("utf8");
+			let nl: number;
+			while ((nl = buffer.indexOf("\n")) >= 0) {
+				handleLine(buffer.slice(0, nl));
+				buffer = buffer.slice(nl + 1);
+			}
+		});
+		child.stderr.on("data", (chunk: Buffer) => {
+			run.stderr = (run.stderr + chunk.toString("utf8")).slice(-4000);
+		});
+		const timer = o.timeoutMs
+			? setTimeout(() => {
+					run.timedOut = true;
+					child.kill();
+				}, o.timeoutMs)
+			: undefined;
+		child.on("close", (code) => {
+			if (timer) clearTimeout(timer);
+			handleLine(buffer);
+			log.end();
+			run.exitCode = code;
+			run.ms = Date.now() - t0;
+			resolvePromise(run);
+		});
+	});
+}
+
+/** Run tasks with at most `limit` in flight. */
+export async function pool<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+	const out: R[] = new Array(items.length);
+	let next = 0;
+	const worker = async () => {
+		while (next < items.length) {
+			const i = next++;
+			out[i] = await fn(items[i], i);
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+	return out;
+}
