@@ -1,0 +1,250 @@
+// pi extension: raw event-log memory with FTS5 search.
+//
+// Every message pi finalizes is appended verbatim to a SQLite event log. The agent gets four
+// tools, named after Hatchery's `sessions` tool set so results stay comparable:
+//   sessions_list, sessions_search, sessions_read, sessions_query
+//
+// Config (env):
+//   PI_MEMORY_DB          database path (default: <agent dir>/memory/memory.db)
+//   PI_MEMORY_TOOLS=0     log events but do not give the agent the tools (a "no memory" baseline)
+//   PI_MEMORY_SCOPE=past  default search scope: "all" (default) or "past" (exclude the current session)
+
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { messageToEvents } from "./events.ts";
+import { importSessions } from "./importer.ts";
+import { MemoryStore, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
+
+const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
+const dbPath = () => process.env.PI_MEMORY_DB ?? join(agentDir(), "memory", "memory.db");
+// pi session ids are UUIDv7: the leading characters are a timestamp shared by nearby sessions,
+// so the short form uses the random tail.
+const short = (id: string) => id.replace(/-/g, "").slice(-8);
+const day = (ts: string | null) => (ts ? ts.replace("T", " ").slice(0, 16) : "?");
+
+const MAX_TOOL_OUTPUT = 40_000;
+
+function clip(text: string, max: number): string {
+	return text.length <= max ? text : `${text.slice(0, max)}\n… [${text.length - max} more chars]`;
+}
+
+function label(e: { role: string; kind: string; tool_name?: string | null; toolName?: string | null }): string {
+	const tool = e.tool_name ?? e.toolName;
+	if (e.kind === "tool_call") return `call ${tool}`;
+	if (e.kind === "tool_result") return `result ${tool}`;
+	if (e.kind === "thinking") return "assistant thinking";
+	return e.role;
+}
+
+function text(t: string, details: Record<string, unknown> = {}) {
+	return { content: [{ type: "text" as const, text: clip(t, MAX_TOOL_OUTPUT) }], details };
+}
+
+export default function memoryExtension(pi: ExtensionAPI) {
+	let store: MemoryStore | undefined;
+	let sessionId: string | undefined;
+	const toolsEnabled = process.env.PI_MEMORY_TOOLS !== "0";
+	const defaultScope = process.env.PI_MEMORY_SCOPE === "past" ? "past" : "all";
+
+	const getStore = () => (store ??= new MemoryStore(dbPath()));
+
+	const updateStatus = (ctx: { hasUI: boolean; ui: { setStatus: (k: string, v: string) => void } }) => {
+		if (!ctx.hasUI || !store) return;
+		const s = store.stats();
+		ctx.ui.setStatus("memory", `mem ${s.events.toLocaleString()} ev / ${s.sessions} sess`);
+	};
+
+	// ---- write path -------------------------------------------------------------------------
+
+	pi.on("session_start", async (_event, ctx) => {
+		const sm = ctx.sessionManager;
+		sessionId = sm.getSessionId();
+		const header = sm.getHeader() as { timestamp?: string; parentSession?: string } | null;
+		getStore().upsertSession({
+			id: sessionId,
+			cwd: sm.getCwd(),
+			startedAt: header?.timestamp,
+			name: sm.getSessionName() ?? undefined,
+			sessionFile: sm.getSessionFile() ?? undefined,
+			parentSession: header?.parentSession,
+		});
+		updateStatus(ctx);
+	});
+
+	pi.on("message_end", async (event, ctx) => {
+		if (!sessionId) return;
+		try {
+			getStore().append(messageToEvents(sessionId, event.message));
+			updateStatus(ctx);
+		} catch (err) {
+			// Never break the agent loop because logging failed.
+			if (ctx.hasUI) ctx.ui.notify(`memory: failed to log message: ${(err as Error).message}`, "warning");
+		}
+	});
+
+	pi.on("session_compact", async (event) => {
+		if (!sessionId) return;
+		const summary = (event.compactionEntry as { summary?: string }).summary;
+		if (summary) {
+			getStore().append([
+				{ sessionId, role: "custom", kind: "custom", content: summary, meta: { customType: "compaction", reason: event.reason } },
+			]);
+		}
+	});
+
+	pi.on("session_info_changed", async (event) => {
+		if (sessionId && event.name) getStore().upsertSession({ id: sessionId, name: event.name });
+	});
+
+	pi.on("session_shutdown", async () => {
+		if (sessionId) store?.endSession(sessionId);
+		store?.close();
+		store = undefined;
+		sessionId = undefined;
+	});
+
+	// ---- read path: tools ---------------------------------------------------------------------
+
+	if (toolsEnabled) {
+		pi.registerTool({
+			name: "sessions_list",
+			label: "Memory: list sessions",
+			description:
+				"List past sessions in long-term memory, newest first: id, start time, working directory, event count and the first user message.",
+			promptSnippet: "List past sessions stored in long-term memory",
+			parameters: Type.Object({
+				since: Type.Optional(Type.String({ description: "ISO date/time; only sessions started at or after this" })),
+				until: Type.Optional(Type.String({ description: "ISO date/time; only sessions started at or before this" })),
+				limit: Type.Optional(Type.Number({ description: "Max sessions (default 30, max 200)" })),
+			}),
+			async execute(_id, params) {
+				const rows = getStore().listSessions(params);
+				if (rows.length === 0) return text("No sessions in memory.");
+				const lines = rows.map(
+					(r) =>
+						`${short(r.id)}  ${day(r.started_at)}  ${r.events} events  ${r.cwd ?? ""}${r.name ? `  "${r.name}"` : ""}${r.id === sessionId ? "  (current)" : ""}\n    ${(r.first_user ?? "").replace(/\s+/g, " ").slice(0, 140)}`,
+				);
+				return text(lines.join("\n"), { count: rows.length });
+			},
+		});
+
+		pi.registerTool({
+			name: "sessions_search",
+			label: "Memory: search",
+			description:
+				"Full-text search (SQLite FTS5, BM25 ranking) over the raw log of every past session: user messages, assistant text and thinking, tool calls and tool results. " +
+				"Accepts FTS5 syntax: terms are ANDed; use OR, NOT, \"exact phrase\", prefix*, NEAR(a b, 5). " +
+				"If the query is invalid FTS5 or matches nothing, it is retried as an OR of its words. " +
+				"Each hit gives a session id and seq; open the surrounding events with sessions_read.",
+			promptSnippet: "Search the raw log of all past sessions (FTS5)",
+			promptGuidelines: [
+				"Use sessions_search when the user refers to earlier work, decisions, preferences or facts that are not in the current context, before saying you don't know.",
+				"After sessions_search, use sessions_read on the most relevant hits to see the exact surrounding events before relying on them; snippets are partial.",
+				"Search memory with several short keyword queries (identifiers, file names, distinctive words) rather than one long natural-language question.",
+			],
+			parameters: Type.Object({
+				query: Type.String({ description: "FTS5 query, e.g. auth AND middleware, \"rate limit\", migrat*" }),
+				limit: Type.Optional(Type.Number({ description: "Max hits (default 10, max 50)" })),
+				session_id: Type.Optional(Type.String({ description: "Only this session (full or short id)" })),
+				scope: Type.Optional(Type.String({ description: '"all" sessions or "past" (exclude the current session)' })),
+				role: Type.Optional(Type.String({ description: "user | assistant | tool | custom" })),
+				kind: Type.Optional(Type.String({ description: "text | thinking | tool_call | tool_result | custom" })),
+				since: Type.Optional(Type.String({ description: "ISO date/time lower bound" })),
+				until: Type.Optional(Type.String({ description: "ISO date/time upper bound" })),
+			}),
+			async execute(_id, params) {
+				const s = getStore();
+				let only: string | undefined;
+				if (params.session_id) {
+					only = s.resolveSessionId(params.session_id);
+					if (!only) throw new Error(`Unknown or ambiguous session id: ${params.session_id}`);
+				}
+				const scope = params.scope ?? defaultScope;
+				const res = s.search(params.query, {
+					limit: params.limit,
+					sessionId: only,
+					excludeSessionId: scope === "past" ? sessionId : undefined,
+					role: params.role,
+					kind: params.kind,
+					since: params.since,
+					until: params.until,
+				});
+				const head = res.mode === "or" ? `(no hits for the query as written; searched: ${res.ftsQuery})\n` : "";
+				if (res.hits.length === 0) return text(`${head}No matches.`, { mode: res.mode, hits: 0 });
+				const lines = res.hits.map(
+					(h) =>
+						`[${short(h.sessionId)} #${h.seq}] ${day(h.ts)} ${label(h)}${h.sessionId === sessionId ? " (current session)" : ""}\n    ${h.snippet.replace(/\s+/g, " ")}`,
+				);
+				return text(head + lines.join("\n"), { mode: res.mode, hits: res.hits.length, query: res.ftsQuery });
+			},
+		});
+
+		pi.registerTool({
+			name: "sessions_read",
+			label: "Memory: read events",
+			description:
+				"Read the verbatim events of one session from seq from_seq to to_seq (inclusive), in order. Use it to expand a sessions_search hit, e.g. from_seq = hit - 5, to_seq = hit + 10.",
+			promptSnippet: "Read verbatim events from a past session",
+			parameters: Type.Object({
+				session_id: Type.String({ description: "Session id, or the short id shown in results" }),
+				from_seq: Type.Number(),
+				to_seq: Type.Number(),
+				max_chars_per_event: Type.Optional(Type.Number({ description: "Truncate each event (default 4000)" })),
+			}),
+			async execute(_id, params) {
+				const s = getStore();
+				const id = s.resolveSessionId(params.session_id);
+				if (!id) throw new Error(`Unknown or ambiguous session id: ${params.session_id}`);
+				const from = Math.max(0, Math.floor(params.from_seq));
+				const to = Math.min(Math.floor(params.to_seq), from + 200);
+				const rows: EventRow[] = s.read(id, from, to);
+				if (rows.length === 0) return text(`No events in ${short(id)} between #${from} and #${to}.`);
+				const per = params.max_chars_per_event ?? 4000;
+				const out = rows.map((r) => `--- #${r.seq} ${day(r.ts)} ${label(r)}${r.is_error ? " (error)" : ""}\n${clip(r.content, per)}`);
+				return text(`session ${id}\n${out.join("\n")}`, { session: id, from, to, count: rows.length });
+			},
+		});
+
+		pi.registerTool({
+			name: "sessions_query",
+			label: "Memory: SQL",
+			description: `Run one read-only SQL SELECT (or WITH) over the memory database; at most 200 rows are returned. Use it for counts, time ranges, joins and filters that search cannot express.\n${SCHEMA_DESCRIPTION}`,
+			promptSnippet: "Read-only SQL over the memory database",
+			parameters: Type.Object({ sql: Type.String({ description: "A single SELECT or WITH statement" }) }),
+			async execute(_id, params) {
+				const { columns, rows, truncated } = getStore().query(params.sql);
+				if (rows.length === 0) return text(`(0 rows)  columns: ${columns.join(", ")}`);
+				const cell = (v: unknown) => (v === null ? "NULL" : String(v).replace(/\s+/g, " ").slice(0, 500));
+				const body = [columns.join("\t"), ...rows.map((r) => columns.map((c) => cell(r[c])).join("\t"))].join("\n");
+				return text(`${body}${truncated ? "\n… (truncated at 200 rows)" : ""}`, { rows: rows.length, truncated });
+			},
+		});
+	}
+
+	// ---- commands ---------------------------------------------------------------------------
+
+	pi.registerCommand("memory", {
+		description: "Memory: show stats, or `/memory import [dir]` to backfill from pi session files",
+		handler: async (args, ctx) => {
+			const s = getStore();
+			const [sub, ...rest] = (args ?? "").trim().split(/\s+/).filter(Boolean);
+			if (sub === "import") {
+				const dir = rest.join(" ") || process.env.PI_CODING_AGENT_SESSION_DIR || join(agentDir(), "sessions");
+				const r = importSessions(s, dir);
+				ctx.ui.notify(
+					`memory import from ${dir}: ${r.imported} sessions (${r.events} events) imported, ${r.skipped} already present, ${r.errors.length} errors`,
+					r.errors.length ? "warning" : "info",
+				);
+			} else {
+				const st = s.stats();
+				ctx.ui.notify(
+					`memory ${s.path}: ${st.sessions} sessions, ${st.events} events (${st.indexed} indexed), ${(st.bytes / 1e6).toFixed(1)} MB text; tools ${toolsEnabled ? "on" : "off"}`,
+					"info",
+				);
+			}
+			updateStatus(ctx);
+		},
+	});
+}

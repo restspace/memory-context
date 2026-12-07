@@ -1,0 +1,145 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { MemoryStore, toOrQuery } from "../extensions/memory/store.ts";
+import { messageToEvents } from "../extensions/memory/events.ts";
+import { importSessions } from "../extensions/memory/importer.ts";
+
+function fresh() {
+	const dir = mkdtempSync(join(tmpdir(), "pi-mem-"));
+	return { dir, store: new MemoryStore(join(dir, "m.db")), done: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test("append, search, read round trip", () => {
+	const { store, done } = fresh();
+	try {
+		store.upsertSession({ id: "sess-aaaa-1111", cwd: "/proj" });
+		store.append([
+			{ sessionId: "sess-aaaa-1111", role: "user", kind: "text", content: "The staging database password rotates every Tuesday." },
+			{ sessionId: "sess-aaaa-1111", role: "assistant", kind: "tool_call", toolName: "bash", content: 'bash {"command":"npm test src/auth/login.test.ts"}' },
+			{ sessionId: "sess-aaaa-1111", role: "tool", kind: "tool_result", toolName: "bash", content: "FAIL src/auth/login.test.ts expected 401 got 500" },
+		]);
+		const r = store.search("rotates Tuesday");
+		assert.equal(r.mode, "raw");
+		assert.equal(r.hits.length, 1);
+		assert.equal(r.hits[0].seq, 0);
+
+		// Porter stemming: "rotating" finds "rotates".
+		assert.equal(store.search("rotating").hits.length, 1);
+
+		// A path is invalid FTS5 syntax; it falls back to OR mode and still finds the events.
+		const p = store.search("src/auth/login.test.ts");
+		assert.equal(p.mode, "or");
+		assert.ok(p.hits.length >= 2);
+
+		const rows = store.read("sess-aaaa-1111", 1, 2);
+		assert.deepEqual(rows.map((x) => x.seq), [1, 2]);
+		assert.equal(store.resolveSessionId("sess-aaaa"), "sess-aaaa-1111");
+		// UUIDv7-style ids share a time prefix; the short id is the random tail.
+		store.upsertSession({ id: "01a2500a-25f9-7405-9671-1243ea000c93" });
+		store.upsertSession({ id: "01a2500a-37b3-70d5-95bd-d5fb15f31552" });
+		assert.equal(store.resolveSessionId("01a2500a"), undefined);
+		assert.equal(store.resolveSessionId("ea000c93"), "01a2500a-25f9-7405-9671-1243ea000c93");
+	} finally {
+		store.close();
+		done();
+	}
+});
+
+test("memory tool results are logged but not indexed", () => {
+	const { store, done } = fresh();
+	try {
+		store.upsertSession({ id: "s1" });
+		store.append([
+			{ sessionId: "s1", role: "tool", kind: "tool_result", toolName: "sessions_search", content: "zebra hit from an earlier search" },
+			{ sessionId: "s1", role: "user", kind: "text", content: "zebra crossing" },
+		]);
+		const hits = store.search("zebra").hits;
+		assert.equal(hits.length, 1);
+		assert.equal(hits[0].kind, "text");
+		assert.equal(store.stats().events, 2);
+	} finally {
+		store.close();
+		done();
+	}
+});
+
+test("seq continues across store instances (resumed session)", () => {
+	const { dir, store, done } = fresh();
+	try {
+		store.upsertSession({ id: "s1" });
+		store.append([{ sessionId: "s1", role: "user", kind: "text", content: "one" }]);
+		store.close();
+		const again = new MemoryStore(join(dir, "m.db"));
+		again.append([{ sessionId: "s1", role: "user", kind: "text", content: "two" }]);
+		assert.deepEqual(again.read("s1", 0, 10).map((r) => r.seq), [0, 1]);
+		again.close();
+	} finally {
+		done();
+	}
+});
+
+test("read-only query rejects writes and multiple statements", () => {
+	const { store, done } = fresh();
+	try {
+		store.upsertSession({ id: "s1" });
+		store.append([{ sessionId: "s1", role: "user", kind: "text", content: "hello" }]);
+		assert.equal(store.query("SELECT COUNT(*) AS n FROM events").rows[0].n, 1);
+		assert.throws(() => store.query("DELETE FROM events"));
+		assert.throws(() => store.query("SELECT 1; DELETE FROM events"));
+		// Even a WITH that smuggles a write is refused by the read-only connection.
+		assert.throws(() => store.query("WITH x AS (SELECT 1) INSERT INTO sessions(id) VALUES ('evil')"));
+		assert.equal(store.stats().sessions, 1);
+	} finally {
+		store.close();
+		done();
+	}
+});
+
+test("messageToEvents splits assistant messages", () => {
+	const ev = messageToEvents("s", {
+		role: "assistant",
+		content: [
+			{ type: "thinking", thinking: "consider the cache" },
+			{ type: "text", text: "Running tests." },
+			{ type: "toolCall", id: "c1", name: "bash", arguments: { command: "npm test" } },
+		],
+		model: "m",
+		provider: "p",
+		stopReason: "toolUse",
+		timestamp: 0,
+	});
+	assert.deepEqual(ev.map((e) => e.kind), ["thinking", "text", "tool_call"]);
+	assert.equal(ev[2].toolCallId, "c1");
+	assert.equal(messageToEvents("s", { role: "system", content: "x" }).length, 0);
+});
+
+test("importSessions backfills and skips known sessions", () => {
+	const { dir, store, done } = fresh();
+	try {
+		const sessDir = join(dir, "sessions", "--proj--");
+		mkdirSync(sessDir, { recursive: true });
+		const lines = [
+			{ type: "session", version: 3, id: "imp-1", timestamp: "2026-12-01T10:00:00.000Z", cwd: "/proj" },
+			{ type: "message", id: "a", parentId: null, timestamp: "2026-12-01T10:00:01.000Z", message: { role: "user", content: "use pnpm not npm", timestamp: 1 } },
+			{ type: "message", id: "b", parentId: "a", timestamp: "2026-12-01T10:00:02.000Z", message: { role: "assistant", content: [{ type: "text", text: "Noted." }], stopReason: "stop", timestamp: 2 } },
+		];
+		writeFileSync(join(sessDir, "x.jsonl"), lines.map((l) => JSON.stringify(l)).join("\n"));
+		const r1 = importSessions(store, join(dir, "sessions"));
+		assert.equal(r1.imported, 1);
+		assert.equal(r1.events, 2);
+		assert.equal(store.search("pnpm").hits[0].ts, "2026-12-01T10:00:01.000Z");
+		const r2 = importSessions(store, join(dir, "sessions"));
+		assert.equal(r2.skipped, 1);
+	} finally {
+		store.close();
+		done();
+	}
+});
+
+test("toOrQuery", () => {
+	assert.equal(toOrQuery("src/auth/login.ts AND fail"), '"src" OR "auth" OR "login" OR "ts" OR "fail"');
+	assert.equal(toOrQuery("!!!"), "");
+});

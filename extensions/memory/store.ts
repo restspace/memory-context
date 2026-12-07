@@ -1,0 +1,378 @@
+// Raw event-log memory: an append-only SQLite table with an FTS5 index.
+// No pi imports here, so the store can be tested and reused outside pi.
+
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+
+const require = createRequire(import.meta.url);
+
+// node:sqlite prints an ExperimentalWarning on load, which would corrupt the pi TUI.
+function loadSqlite(): typeof import("node:sqlite") {
+	const original = process.emitWarning;
+	process.emitWarning = ((warning: unknown, ...rest: unknown[]) => {
+		const text = typeof warning === "string" ? warning : (warning as Error)?.message ?? "";
+		if (text.includes("SQLite")) return;
+		return (original as (...a: unknown[]) => void).call(process, warning, ...rest);
+	}) as typeof process.emitWarning;
+	try {
+		return require("node:sqlite");
+	} finally {
+		process.emitWarning = original;
+	}
+}
+
+const sqlite = loadSqlite();
+type Db = InstanceType<typeof sqlite.DatabaseSync>;
+
+export const SCHEMA_VERSION = 1;
+
+/** Tool names whose results are logged but not indexed, so searches don't find earlier searches. */
+export const MEMORY_TOOL_NAMES = new Set(["sessions_list", "sessions_search", "sessions_read", "sessions_query"]);
+
+export const SCHEMA_DESCRIPTION = `Tables (SQLite):
+  sessions(id TEXT PK, cwd TEXT, started_at TEXT ISO-8601, ended_at TEXT, name TEXT, session_file TEXT, parent_session TEXT)
+  events(id INTEGER PK, session_id TEXT, seq INTEGER (order within session, from 0), ts TEXT ISO-8601,
+         role TEXT  -- 'user' | 'assistant' | 'tool' | 'custom'
+         kind TEXT  -- 'text' | 'thinking' | 'tool_call' | 'tool_result' | 'custom'
+         tool_name TEXT, tool_call_id TEXT, is_error INTEGER, content TEXT, meta TEXT JSON, indexed INTEGER)
+  events_fts  -- FTS5 index over events.content (rowid = events.id); use: events_fts MATCH '...' and bm25(events_fts)`;
+
+export interface EventInput {
+	sessionId: string;
+	ts?: string;
+	role: "user" | "assistant" | "tool" | "custom";
+	kind: "text" | "thinking" | "tool_call" | "tool_result" | "custom";
+	toolName?: string;
+	toolCallId?: string;
+	isError?: boolean;
+	content: string;
+	meta?: Record<string, unknown>;
+}
+
+export interface SessionInput {
+	id: string;
+	cwd?: string;
+	startedAt?: string;
+	name?: string;
+	sessionFile?: string;
+	parentSession?: string;
+}
+
+export interface SearchOptions {
+	limit?: number;
+	sessionId?: string;
+	excludeSessionId?: string;
+	role?: string;
+	kind?: string;
+	since?: string;
+	until?: string;
+}
+
+export interface SearchHit {
+	id: number;
+	sessionId: string;
+	seq: number;
+	ts: string;
+	role: string;
+	kind: string;
+	toolName: string | null;
+	snippet: string;
+	score: number;
+}
+
+export interface SearchResult {
+	hits: SearchHit[];
+	/** "raw" = query used as FTS5 syntax; "or" = rewritten as OR of quoted terms after an error or zero hits. */
+	mode: "raw" | "or";
+	ftsQuery: string;
+}
+
+export interface EventRow {
+	id: number;
+	session_id: string;
+	seq: number;
+	ts: string;
+	role: string;
+	kind: string;
+	tool_name: string | null;
+	tool_call_id: string | null;
+	is_error: number;
+	content: string;
+	meta: string | null;
+}
+
+export interface SessionSummary {
+	id: string;
+	cwd: string | null;
+	started_at: string | null;
+	ended_at: string | null;
+	name: string | null;
+	events: number;
+	first_user: string | null;
+}
+
+/** Cap stored content per event; raw logs are the point, but a 50 MB tool dump is not. */
+const MAX_EVENT_CHARS = 1_000_000;
+
+export class MemoryStore {
+	readonly path: string;
+	private db: Db;
+	private ro: Db | undefined;
+	private nextSeq = new Map<string, number>();
+
+	constructor(path: string) {
+		this.path = path;
+		if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+		this.db = new sqlite.DatabaseSync(path);
+		this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;");
+		this.migrate();
+	}
+
+	private migrate() {
+		this.db.exec(`
+			CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+			CREATE TABLE IF NOT EXISTS sessions (
+				id TEXT PRIMARY KEY,
+				cwd TEXT,
+				started_at TEXT,
+				ended_at TEXT,
+				name TEXT,
+				session_file TEXT,
+				parent_session TEXT
+			);
+			CREATE TABLE IF NOT EXISTS events (
+				id INTEGER PRIMARY KEY,
+				session_id TEXT NOT NULL,
+				seq INTEGER NOT NULL,
+				ts TEXT NOT NULL,
+				role TEXT NOT NULL,
+				kind TEXT NOT NULL,
+				tool_name TEXT,
+				tool_call_id TEXT,
+				is_error INTEGER NOT NULL DEFAULT 0,
+				content TEXT NOT NULL,
+				meta TEXT,
+				indexed INTEGER NOT NULL DEFAULT 1,
+				UNIQUE (session_id, seq)
+			);
+			CREATE INDEX IF NOT EXISTS events_session_ts ON events (session_id, ts);
+			CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts5(
+				content,
+				content = 'events',
+				content_rowid = 'id',
+				tokenize = 'porter unicode61 remove_diacritics 2'
+			);
+		`);
+		this.db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', ?)").run(String(SCHEMA_VERSION));
+	}
+
+	upsertSession(s: SessionInput) {
+		this.db
+			.prepare(
+				`INSERT INTO sessions (id, cwd, started_at, name, session_file, parent_session)
+				 VALUES (?, ?, ?, ?, ?, ?)
+				 ON CONFLICT (id) DO UPDATE SET
+				   cwd = COALESCE(excluded.cwd, cwd),
+				   name = COALESCE(excluded.name, name),
+				   session_file = COALESCE(excluded.session_file, session_file),
+				   parent_session = COALESCE(excluded.parent_session, parent_session),
+				   ended_at = NULL`,
+			)
+			.run(s.id, s.cwd ?? null, s.startedAt ?? new Date().toISOString(), s.name ?? null, s.sessionFile ?? null, s.parentSession ?? null);
+	}
+
+	endSession(id: string, at = new Date().toISOString()) {
+		this.db.prepare("UPDATE sessions SET ended_at = ? WHERE id = ?").run(at, id);
+	}
+
+	hasSession(id: string): boolean {
+		return this.db.prepare("SELECT 1 FROM sessions WHERE id = ?").get(id) !== undefined;
+	}
+
+	private seqFor(sessionId: string): number {
+		let next = this.nextSeq.get(sessionId);
+		if (next === undefined) {
+			const row = this.db.prepare("SELECT MAX(seq) AS m FROM events WHERE session_id = ?").get(sessionId) as { m: number | null };
+			next = row.m === null ? 0 : row.m + 1;
+		}
+		this.nextSeq.set(sessionId, next + 1);
+		return next;
+	}
+
+	/** Append events atomically, in order. Returns their row ids. */
+	append(events: EventInput[]): number[] {
+		if (events.length === 0) return [];
+		const ids: number[] = [];
+		const insert = this.db.prepare(
+			`INSERT INTO events (session_id, seq, ts, role, kind, tool_name, tool_call_id, is_error, content, meta, indexed)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		);
+		const index = this.db.prepare("INSERT INTO events_fts (rowid, content) VALUES (?, ?)");
+		this.db.exec("BEGIN IMMEDIATE");
+		try {
+			for (const e of events) {
+				let content = e.content;
+				if (content.length > MAX_EVENT_CHARS) {
+					content = `${content.slice(0, MAX_EVENT_CHARS)}\n[truncated ${content.length - MAX_EVENT_CHARS} chars]`;
+				}
+				const indexed = !(e.toolName && MEMORY_TOOL_NAMES.has(e.toolName)) && content.trim().length > 0;
+				const r = insert.run(
+					e.sessionId,
+					this.seqFor(e.sessionId),
+					e.ts ?? new Date().toISOString(),
+					e.role,
+					e.kind,
+					e.toolName ?? null,
+					e.toolCallId ?? null,
+					e.isError ? 1 : 0,
+					content,
+					e.meta ? JSON.stringify(e.meta) : null,
+					indexed ? 1 : 0,
+				);
+				const id = Number(r.lastInsertRowid);
+				if (indexed) index.run(id, content);
+				ids.push(id);
+			}
+			this.db.exec("COMMIT");
+		} catch (err) {
+			this.db.exec("ROLLBACK");
+			this.nextSeq.clear(); // cached sequence numbers may now be ahead of the table
+			throw err;
+		}
+		return ids;
+	}
+
+	search(query: string, opts: SearchOptions = {}): SearchResult {
+		const raw = query.trim();
+		if (!raw) return { hits: [], mode: "raw", ftsQuery: "" };
+		try {
+			const hits = this.runSearch(raw, opts);
+			if (hits.length > 0) return { hits, mode: "raw", ftsQuery: raw };
+		} catch {
+			// FTS5 syntax error (e.g. a path with '/' or an unbalanced quote): fall through to OR mode.
+		}
+		const orQuery = toOrQuery(raw);
+		if (!orQuery || orQuery === raw) return { hits: [], mode: "or", ftsQuery: orQuery };
+		return { hits: this.runSearch(orQuery, opts), mode: "or", ftsQuery: orQuery };
+	}
+
+	private runSearch(ftsQuery: string, opts: SearchOptions): SearchHit[] {
+		const where: string[] = ["events_fts MATCH ?"];
+		const params: (string | number)[] = [ftsQuery];
+		if (opts.sessionId) (where.push("e.session_id = ?"), params.push(opts.sessionId));
+		if (opts.excludeSessionId) (where.push("e.session_id != ?"), params.push(opts.excludeSessionId));
+		if (opts.role) (where.push("e.role = ?"), params.push(opts.role));
+		if (opts.kind) (where.push("e.kind = ?"), params.push(opts.kind));
+		if (opts.since) (where.push("e.ts >= ?"), params.push(opts.since));
+		if (opts.until) (where.push("e.ts <= ?"), params.push(opts.until));
+		params.push(Math.max(1, Math.min(opts.limit ?? 10, 50)));
+		const rows = this.db
+			.prepare(
+				`SELECT e.id, e.session_id, e.seq, e.ts, e.role, e.kind, e.tool_name,
+				        snippet(events_fts, 0, '[', ']', ' … ', 32) AS snippet,
+				        bm25(events_fts) AS score
+				 FROM events_fts JOIN events e ON e.id = events_fts.rowid
+				 WHERE ${where.join(" AND ")}
+				 ORDER BY score
+				 LIMIT ?`,
+			)
+			.all(...params) as Array<Record<string, unknown>>;
+		return rows.map((r) => ({
+			id: Number(r.id),
+			sessionId: String(r.session_id),
+			seq: Number(r.seq),
+			ts: String(r.ts),
+			role: String(r.role),
+			kind: String(r.kind),
+			toolName: (r.tool_name as string | null) ?? null,
+			snippet: String(r.snippet),
+			score: Number(r.score),
+		}));
+	}
+
+	read(sessionId: string, fromSeq: number, toSeq: number): EventRow[] {
+		return this.db
+			.prepare("SELECT * FROM events WHERE session_id = ? AND seq BETWEEN ? AND ? ORDER BY seq")
+			.all(sessionId, fromSeq, toSeq) as unknown as EventRow[];
+	}
+
+	/** Resolve a full id, a unique prefix, or the short id (last 8 hex chars, dashes ignored) shown to the model. */
+	resolveSessionId(idOrShort: string): string | undefined {
+		const key = idOrShort.trim();
+		if (!key) return undefined;
+		const rows = this.db
+			.prepare(
+				`SELECT id FROM sessions
+				 WHERE id = ?1 OR id LIKE ?2 OR replace(id, '-', '') LIKE ?3
+				 LIMIT 3`,
+			)
+			.all(key, `${key}%`, `%${key.replace(/-/g, "")}`) as Array<{ id: string }>;
+		const exact = rows.find((r) => r.id === key);
+		if (exact) return exact.id;
+		return rows.length === 1 ? rows[0].id : undefined;
+	}
+
+	listSessions(opts: { since?: string; until?: string; limit?: number } = {}): SessionSummary[] {
+		const where: string[] = [];
+		const params: (string | number)[] = [];
+		if (opts.since) (where.push("s.started_at >= ?"), params.push(opts.since));
+		if (opts.until) (where.push("s.started_at <= ?"), params.push(opts.until));
+		params.push(Math.max(1, Math.min(opts.limit ?? 30, 200)));
+		return this.db
+			.prepare(
+				`SELECT s.id, s.cwd, s.started_at, s.ended_at, s.name,
+				        (SELECT COUNT(*) FROM events e WHERE e.session_id = s.id) AS events,
+				        (SELECT substr(content, 1, 160) FROM events e
+				          WHERE e.session_id = s.id AND e.role = 'user' ORDER BY seq LIMIT 1) AS first_user
+				 FROM sessions s
+				 ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+				 ORDER BY s.started_at DESC
+				 LIMIT ?`,
+			)
+			.all(...params) as unknown as SessionSummary[];
+	}
+
+	/** Run one read-only SELECT/WITH statement on a separate read-only connection. */
+	query(sql: string, maxRows = 200): { columns: string[]; rows: Record<string, unknown>[]; truncated: boolean } {
+		const trimmed = sql.trim().replace(/;\s*$/, "");
+		if (!/^(select|with)\b/i.test(trimmed)) throw new Error("Only a single SELECT or WITH statement is allowed.");
+		if (/;\s*\S/.test(trimmed)) throw new Error("Only one statement is allowed.");
+		if (this.path === ":memory:") throw new Error("Read-only queries need a file-backed database.");
+		this.ro ??= new sqlite.DatabaseSync(this.path, { readOnly: true });
+		const stmt = this.ro.prepare(trimmed);
+		const rows: Record<string, unknown>[] = [];
+		let truncated = false;
+		for (const row of stmt.iterate() as Iterable<Record<string, unknown>>) {
+			if (rows.length >= maxRows) {
+				truncated = true;
+				break;
+			}
+			rows.push(row);
+		}
+		const columns = rows.length ? Object.keys(rows[0]) : stmt.columns().map((c) => c.name);
+		return { columns, rows, truncated };
+	}
+
+	stats(): { sessions: number; events: number; indexed: number; bytes: number } {
+		const r = this.db
+			.prepare(
+				`SELECT (SELECT COUNT(*) FROM sessions) AS sessions, COUNT(*) AS events,
+				        COALESCE(SUM(indexed), 0) AS indexed, COALESCE(SUM(length(content)), 0) AS bytes FROM events`,
+			)
+			.get() as Record<string, number>;
+		return { sessions: Number(r.sessions), events: Number(r.events), indexed: Number(r.indexed), bytes: Number(r.bytes) };
+	}
+
+	close() {
+		this.ro?.close();
+		this.db.close();
+	}
+}
+
+/** Rewrite free text as an OR of quoted terms, which is always valid FTS5 syntax. */
+export function toOrQuery(text: string): string {
+	const terms = text.match(/[\p{L}\p{N}_]+/gu) ?? [];
+	const unique = [...new Set(terms.map((t) => t.toLowerCase()))].filter((t) => !["and", "or", "not", "near"].includes(t));
+	return unique.map((t) => `"${t}"`).join(" OR ");
+}
