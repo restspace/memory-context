@@ -1,0 +1,112 @@
+{
+  "question_id": "c8090214_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/30 (Tue) 05:17",
+  "question": "How many days before I bought my iPad did I attend the Holiday Market?",
+  "answer": "The information provided is not enough. You mentioned getting the iPhone 13 Pro and attending the market, but you did not mention buying an iPad.",
+  "hypothesis": "The Holiday Market was **7 days before Black Friday**. I found a note that you bought an **iPhone 13 Pro** on Black Friday, but no record of an iPad purchase—so that’s 7 days if you meant the iPhone.",
+  "session_count": 53,
+  "turns": 506,
+  "ingest_ms": 52,
+  "query_ms": 20348,
+  "totals": {
+    "input": 21,
+    "output": 1388,
+    "cacheRead": 53708,
+    "cacheWrite": 17221,
+    "cost": 0.0033858050000000004,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "\"Holiday Market\"",
+        "scope": "all",
+        "limit": 10
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "iPad bought",
+        "scope": "all",
+        "limit": 10
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "iPad purchase",
+        "scope": "all",
+        "limit": 10
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "iPad",
+        "scope": "past",
+        "limit": 30
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "bought tablet",
+        "scope": "past",
+        "limit": 20
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "bought Apple",
+        "scope": "past",
+        "limit": 20
+      }
+    },
+    {
+      "name": "sessions_search",
+      "args": {
+        "query": "purchased iPad",
+        "scope": "past",
+        "limit": 20
+      }
+    },
+    {
+      "name": "sessions_read",
+      "args": {
+        "session_id": "08_abs_1",
+        "from_seq": 0,
+        "to_seq": 15
+      }
+    },
+    {
+      "name": "sessions_list",
+      "args": {
+        "limit": 200
+      }
+    },
+    {
+      "name": "sessions_read",
+      "args": {
+        "session_id": "08_abs_2",
+        "from_seq": 0,
+        "to_seq": 12
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%ipad%' ORDER BY s.started_at LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.role, substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%tablet%' OR lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%black friday%' OR lower(e.content) LIKE '%holiday market%') ORDER BY s.started_at LIMIT 100;"
+      }
+    }
+  ]
+}
