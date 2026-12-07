@@ -36,8 +36,9 @@ for i in $(seq 1 "$n"); do
 	fi
 	body=$(node -e 'process.stdout.write(JSON.stringify({text: process.argv[1]}))' "$payload")
 	echo "firing: $payload"
-	curl -sS -X POST "$ROUTINE_FIRE_URL" \
+	curl -sS --fail-with-body -X POST "$ROUTINE_FIRE_URL" \
 		-H "Authorization: Bearer $ROUTINE_TOKEN" \
+		-H "anthropic-version: 2023-06-01" \
 		-H "anthropic-beta: experimental-cc-routine-2026-04-01" \
 		-H "content-type: application/json" \
 		--data-binary "$body"
