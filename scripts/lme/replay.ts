@@ -1,0 +1,111 @@
+// Retrieval diagnostic for a LongMemEval run: rebuild each question's memory DB (no LLM cost), replay the
+// agent's own sessions_search / sessions_read calls, and measure how much of the labelled evidence
+// (answer_session_ids, turns with has_answer) those calls actually surfaced.
+//
+//   node scripts/lme/replay.ts --run-dir results/lme-s-luna-full1 [--ids a,b] [--out replay.json]
+//
+// "hit" = the evidence turn appeared in a search result (snippet only); "read" = it was inside a sessions_read range.
+
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { MemoryStore } from "../../extensions/memory/store.ts";
+import { ROOT } from "../lib/pi.ts";
+import { lmeIngest } from "./ingest.ts";
+
+const { values: args } = parseArgs({
+	options: {
+		"run-dir": { type: "string" },
+		dataset: { type: "string", default: "data/longmemeval_s_cleaned.json" },
+		ids: { type: "string" },
+		out: { type: "string" },
+	},
+});
+if (!args["run-dir"]) throw new Error("--run-dir is required");
+const runDir = resolve(args["run-dir"]);
+const data: any[] = JSON.parse(readFileSync(resolve(ROOT, args.dataset), "utf8"));
+const byId = new Map(data.map((d) => [d.question_id, d]));
+const want = args.ids ? new Set(args.ids.split(",")) : undefined;
+const tmp = mkdtempSync(join(tmpdir(), "lme-replay-"));
+
+const rows: any[] = [];
+for (const f of readdirSync(join(runDir, "runs")).sort()) {
+	const run = JSON.parse(readFileSync(join(runDir, "runs", f), "utf8"));
+	if (want && !want.has(run.question_id)) continue;
+	const item = byId.get(run.question_id);
+	const grade = existsSync(join(runDir, "grades", f)) ? JSON.parse(readFileSync(join(runDir, "grades", f), "utf8")) : {};
+	const dbPath = join(tmp, "m.db");
+	const { evidence } = lmeIngest(item, dbPath); // evidence: Map<sessionId, Set<seq>> of has_answer turns
+	const store = new MemoryStore(dbPath);
+	const evSessions = new Set(item.answer_session_ids.map((s: string) => [...evidence.keys()].find((k) => k === s || k.startsWith(`${s}__`)) ?? s));
+	const key = (s: string, q: number) => `${s}#${q}`;
+	const evTurns = new Set<string>();
+	for (const [s, seqs] of evidence) for (const q of seqs) evTurns.add(key(s, q));
+	const hitTurns = new Set<string>(), readTurns = new Set<string>(), hitSessions = new Set<string>(), readSessions = new Set<string>();
+	let searches = 0, zeroHit = 0, orFallback = 0, hitsTotal = 0;
+	for (const c of run.tool_calls) {
+		const a: any = c.args ?? {};
+		try {
+			if (c.name === "sessions_search") {
+				searches++;
+				const only = a.session_id ? store.resolveSessionId(a.session_id) : undefined;
+				const res = store.search(String(a.query ?? ""), { limit: a.limit, sessionId: only, role: a.role, kind: a.kind, since: a.since, until: a.until });
+				if (res.mode === "or") orFallback++;
+				if (!res.hits.length) zeroHit++;
+				hitsTotal += res.hits.length;
+				for (const h of res.hits) (hitSessions.add(h.sessionId), hitTurns.add(key(h.sessionId, h.seq)));
+			} else if (c.name === "sessions_read") {
+				const id = store.resolveSessionId(String(a.session_id));
+				if (!id) continue;
+				const from = Math.max(0, Math.floor(a.from_seq)), to = Math.min(Math.floor(a.to_seq), from + 200);
+				const evs = store.read(id, from, to);
+				if (evs.length) readSessions.add(id);
+				for (const e of evs) readTurns.add(key(id, e.seq));
+			}
+		} catch {
+			/* invalid call in the original run too */
+		}
+	}
+	store.close();
+	rmSync(dbPath, { force: true });
+	const count = (s: Set<string>, of: Set<string>) => [...of].filter((x) => s.has(x)).length;
+	rows.push({
+		question_id: run.question_id,
+		type: run.question_type,
+		passed: !!grade.passed,
+		calls: run.tool_calls.length,
+		searches,
+		zeroHit,
+		orFallback,
+		meanHits: searches ? hitsTotal / searches : 0,
+		evSessions: evSessions.size,
+		evSessionsHit: count(hitSessions, evSessions as Set<string>),
+		evSessionsRead: count(readSessions, evSessions as Set<string>),
+		evTurns: evTurns.size,
+		evTurnsHit: count(hitTurns, evTurns),
+		evTurnsRead: count(readTurns, evTurns),
+	});
+}
+rmSync(tmp, { recursive: true, force: true });
+if (args.out) writeFileSync(args.out, JSON.stringify(rows, null, 2));
+
+// Summary: evidence coverage for passed vs failed questions, and the multi-session ones.
+const agg = (rs: any[]) => {
+	const s = (k: string) => rs.reduce((a, r) => a + r[k], 0);
+	return {
+		n: rs.length,
+		calls: +(s("calls") / Math.max(1, rs.length)).toFixed(1),
+		evSessHit: +(s("evSessionsHit") / Math.max(1, s("evSessions"))).toFixed(3),
+		evSessRead: +(s("evSessionsRead") / Math.max(1, s("evSessions"))).toFixed(3),
+		evTurnHit: +(s("evTurnsHit") / Math.max(1, s("evTurns"))).toFixed(3),
+		evTurnRead: +(s("evTurnsRead") / Math.max(1, s("evTurns"))).toFixed(3),
+		allEvSessRead: +(rs.filter((r) => r.evSessionsRead === r.evSessions).length / Math.max(1, rs.length)).toFixed(3),
+	};
+};
+const groups: Record<string, any[]> = { passed: rows.filter((r) => r.passed), failed: rows.filter((r) => !r.passed) };
+for (const t of [...new Set(rows.map((r) => r.type))].sort()) {
+	groups[`${t} pass`] = rows.filter((r) => r.type === t && r.passed);
+	groups[`${t} fail`] = rows.filter((r) => r.type === t && !r.passed);
+}
+console.table(Object.fromEntries(Object.entries(groups).filter(([, v]) => v.length).map(([k, v]) => [k, agg(v)])));
