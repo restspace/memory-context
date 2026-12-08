@@ -101,20 +101,33 @@ export function runPi(o: PiOptions): Promise<PiRun> {
 		child.stderr.on("data", (chunk: Buffer) => {
 			run.stderr = (run.stderr + chunk.toString("utf8")).slice(-4000);
 		});
-		const timer = o.timeoutMs
-			? setTimeout(() => {
-					run.timedOut = true;
-					child.kill();
-				}, o.timeoutMs)
-			: undefined;
-		child.on("close", (code) => {
+		let settled = false;
+		let forceTimer: NodeJS.Timeout | undefined;
+		const finish = (code: number | null) => {
+			if (settled) return;
+			settled = true;
 			if (timer) clearTimeout(timer);
+			if (forceTimer) clearTimeout(forceTimer);
 			handleLine(buffer);
 			log.end();
 			run.exitCode = code;
 			run.ms = Date.now() - t0;
 			resolvePromise(run);
-		});
+		};
+		const timer = o.timeoutMs
+			? setTimeout(() => {
+					run.timedOut = true;
+					child.kill();
+					// On Windows a killed child's pipes can stay open (e.g. a stuck network retry), so "close"
+					// may never come: give up waiting after 10 s and report the timeout anyway.
+					forceTimer = setTimeout(() => {
+						child.stdout.destroy();
+						child.stderr.destroy();
+						finish(null);
+					}, 10_000);
+				}, o.timeoutMs)
+			: undefined;
+		child.on("close", (code) => finish(code));
 	});
 }
 

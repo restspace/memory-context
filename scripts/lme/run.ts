@@ -21,6 +21,17 @@ export const VARIANTS: Record<string, Record<string, string>> = {
 	grouped: { PI_MEMORY_SEARCH_FORMAT: "grouped", PI_MEMORY_USER_FULL: "1" },
 	"grouped-hint": { PI_MEMORY_SEARCH_FORMAT: "grouped", PI_MEMORY_USER_FULL: "1", PI_MEMORY_SEARCH_HINT: "1" },
 	recency: { PI_MEMORY_ORDER: "1" },
+	readall: {},
+};
+
+// Extra system-prompt text for a variant, appended after APPEND_PROMPT.
+export const VARIANT_PROMPTS: Record<string, string> = {
+	readall: [
+		"Before answering a question about a count, a total, a list, an order of events, or the current or latest value of something:",
+		"read in full (sessions_read) every session your searches surfaced that could be relevant, newest first, not just the first or best match.",
+		"Facts are often spread over several sessions, later sessions can update earlier ones, and an update may be worded differently from the original, so a relevant turn may not contain your search words.",
+		"If the specific thing the question asks about (a named place, item, person, size or role) never appears in memory, say that the information is not available instead of answering about something similar.",
+	].join(" "),
 };
 
 const { values: args } = parseArgs({
@@ -97,7 +108,7 @@ const records = await pool(items, Number(args.concurrency), async (item) => {
 		model: args.model,
 		tools: MEMORY_TOOLS,
 		thinking: args.thinking,
-		appendSystemPrompt: APPEND_PROMPT,
+		appendSystemPrompt: VARIANT_PROMPTS[args.variant] ? `${APPEND_PROMPT}\n${VARIANT_PROMPTS[args.variant]}` : APPEND_PROMPT,
 		cwd,
 		env: {
 			...process.env,
@@ -139,6 +150,7 @@ const summary = {
 	thinking: args.thinking,
 	variant: args.variant,
 	variantEnv,
+	variantPrompt: VARIANT_PROMPTS[args.variant] ?? null,
 	shard: args.shard,
 	sample: args.sample ?? null,
 	types: args.types ?? null,

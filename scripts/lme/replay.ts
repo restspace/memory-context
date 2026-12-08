@@ -6,7 +6,8 @@
 //
 // "hit" = the evidence turn appeared in a search result; "full" = its whole text was shown in the result
 // (--format grouped shows user turns in full); "read" = it was inside a sessions_read range;
-// "seen" = full or read, i.e. the agent had the evidence text in front of it.
+// "seen" = full or read, i.e. the agent had the evidence text in front of it;
+// "ifReadAll" = the ceiling if the agent had read every session its searches surfaced.
 // --format replays the same queries under another search layout (limit is then read as sessions).
 
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -109,6 +110,8 @@ for (const f of readdirSync(join(runDir, "runs")).sort()) {
 		evTurnsRead: count(readTurns, evTurns),
 		evTurnsFull: count(fullTurns, evTurns),
 		evTurnsSeen: count(new Set([...fullTurns, ...readTurns]), evTurns),
+		// Ceiling: the evidence the agent would have had if it read in full every session its searches surfaced.
+		evTurnsReadAll: [...evTurns].filter((t) => readTurns.has(t) || hitSessions.has(t.slice(0, t.lastIndexOf("#")))).length,
 	});
 }
 rmSync(tmp, { recursive: true, force: true });
@@ -127,6 +130,7 @@ const agg = (rs: any[]) => {
 		evTurnFull: +(s("evTurnsFull") / Math.max(1, s("evTurns"))).toFixed(3),
 		evTurnSeen: +(s("evTurnsSeen") / Math.max(1, s("evTurns"))).toFixed(3),
 		allEvTurnsSeen: +(rs.filter((r) => r.evTurnsSeen === r.evTurns).length / Math.max(1, rs.length)).toFixed(3),
+		allEvIfReadAll: +(rs.filter((r) => r.evTurnsReadAll === r.evTurns).length / Math.max(1, rs.length)).toFixed(3),
 		allEvSessRead: +(rs.filter((r) => r.evSessionsRead === r.evSessions).length / Math.max(1, rs.length)).toFixed(3),
 	};
 };
