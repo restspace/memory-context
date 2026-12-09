@@ -1,0 +1,34 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:53",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi ride was **$6 more** than your $6 train fare—it cost twice as much.",
+  "session_count": 479,
+  "turns": 4907,
+  "ingest_ms": 1342,
+  "query_ms": 11296,
+  "totals": {
+    "input": 9,
+    "output": 412,
+    "cacheRead": 12892,
+    "cacheWrite": 16940,
+    "cost": 0.00245332,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'commut* OR taxi OR taxicab OR train OR fare OR ride OR daily'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events e JOIN sessions s ON s.id=e.session_id\nWHERE e.session_id IN ('6b7dff68b904f0ff','6fa0676e3144089e')\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

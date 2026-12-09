@@ -1,0 +1,59 @@
+{
+  "question_id": "gpt4_d6585ce8",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/22 (Sat) 04:33",
+  "question": "What is the order of the concerts and musical events I attended in the past two months, starting from the earliest?",
+  "answer": "The order of the concerts I attended is: 1. Billie Eilish concert at the Wells Fargo Center in Philly, 2. Free outdoor concert series in the park, 3. Music festival in Brooklyn, 4. Jazz night at a local bar, 5. Queen + Adam Lambert concert at the Prudential Center in Newark, NJ.",
+  "hypothesis": "From earliest to latest:\n\n1. **March 18** — Billie Eilish concert at the Wells Fargo Center in Philadelphia.\n2. **March 25** — Free outdoor concert series in the park.\n3. **Around April 1** — Music festival in Brooklyn, where you saw Glass Animals. The exact date wasn’t specified.\n4. **April 8** — Jazz night at a local bar.\n5. **Around April 15** — Queen + Adam Lambert at the Prudential Center in Newark. The exact concert date wasn’t specified.\n\nI left out the concert you mentioned on **February 17**, since it falls just before the two-month window starting February 22. You also mentioned performing in *The Sound of Music* at community theater, but didn’t give the production dates.",
+  "session_count": 474,
+  "turns": 4859,
+  "ingest_ms": 1440,
+  "query_ms": 40100,
+  "totals": {
+    "input": 21,
+    "output": 2759,
+    "cacheRead": 92324,
+    "cacheWrite": 34279,
+    "cost": 0.006589715,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'concert* OR music* OR gig* OR perform* OR orchestra OR opera OR musical OR festival OR attended' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'concert* OR gig* OR ",
+        "limit": 20
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'concert* OR gig* OR \"music festival\" OR \"live music\" OR \"music event\" OR \"musical\" OR \"saw live\" OR \"attended\"' AND e.role='user' AND s.started_at >= '2023-02-22' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'concert* OR festival* OR gig* OR \"jazz night\" OR \"music event\" OR \"live music\" OR orchestra OR opera OR musical OR \"saw live\"' AND e.role='user' AND s.started_at >= '2023-02-22' AND s.started_at < '2023-04-23' AND (events_fts MATCH 'concert* OR festival* OR gig* OR \"jazz night\" OR \"music event\" OR \"live music\" OR orchestra OR opera OR musical OR \"saw live\") ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'concert* OR festival* OR gig* OR \"jazz night\" OR \"music event\" OR \"live music\" OR orchestra OR opera OR musical OR \"saw live\"' AND e.role='user' AND s.started_at >= '2023-02-22' AND s.started_at < '2023-04-23' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'attend* OR \"went to\" OR \"just saw\" OR \"saw live\" OR concert* OR festival* OR gig* OR \"jazz night\" OR \"music event\" OR \"live music\" OR theatre OR theater OR opera' AND e.role='user' AND s.started_at >= '2023-04-08' AND s.started_at < '2023-04-23' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

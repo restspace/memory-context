@@ -1,0 +1,58 @@
+{
+  "question_id": "25e5aa4f",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:21",
+  "question": "Where did I complete my Bachelor's degree in Computer Science?",
+  "answer": "University of California, Los Angeles (UCLA)",
+  "hypothesis": "You said you completed your undergraduate degree in Computer Science at **UCLA**.",
+  "session_count": 473,
+  "turns": 4935,
+  "ingest_ms": 1286,
+  "query_ms": 28392,
+  "totals": {
+    "input": 21,
+    "output": 1031,
+    "cacheRead": 63730,
+    "cacheWrite": 21752,
+    "cost": 0.0038739,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Bachelor* OR undergraduate OR degree OR \"computer science\" OR university OR college' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"computer science\" AND (bachelor* OR BSc OR BS OR undergraduate OR graduated OR studied OR education)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bachelor* OR BSc OR \"B.S.\" OR \"B. Sc\" OR \"undergraduate degree\" OR \"computer science degree\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,600) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"computer science\" OR \"software engineering\" OR \"bachelor degree\" OR \"bachelor of\" OR \"bachelor s\" OR \"bachelor's\" OR \"B Sc\" OR \"BS in\"' AND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,600) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"computer science\" OR \"software engineering\" OR \"bachelor degree\" OR \"bachelor of\" OR BSc OR undergraduate' AND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='e24cf71d8862d328' ORDER BY seq;"
+      }
+    }
+  ]
+}

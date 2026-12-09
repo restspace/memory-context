@@ -1,0 +1,34 @@
+{
+  "question_id": "8cf4d046",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "What is the average GPA of my undergraduate and graduate studies?",
+  "answer": "3.83",
+  "hypothesis": "Your undergraduate GPA was **3.86/4.0**, and your graduate GPA was **3.80/4.0**. Their simple average is **3.83/4.0**.",
+  "session_count": 476,
+  "turns": 4865,
+  "ingest_ms": 1541,
+  "query_ms": 13044,
+  "totals": {
+    "input": 9,
+    "output": 581,
+    "cacheRead": 11909,
+    "cacheWrite": 13117,
+    "cost": 0.002050115,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'GPA OR grade* OR undergraduate OR graduate OR college OR university OR bachelor* OR master*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"3.8\" OR \"3.86\" OR \"83%\" OR \"First-Class\" OR GPA OR undergraduate OR graduate' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

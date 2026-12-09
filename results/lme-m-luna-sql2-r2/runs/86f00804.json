@@ -1,0 +1,52 @@
+{
+  "question_id": "86f00804",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "What book am I currently reading?",
+  "answer": "The Seven Husbands of Evelyn Hugo",
+  "hypothesis": "You were reading **_The Seven Husbands of Evelyn Hugo_**.",
+  "session_count": 472,
+  "turns": 4806,
+  "ingest_ms": 1541,
+  "query_ms": 33457,
+  "totals": {
+    "input": 18,
+    "output": 1198,
+    "cacheRead": 64147,
+    "cacheWrite": 26570,
+    "cost": 0.00456352,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'read* OR book* OR novel*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"currently reading\" OR \"reading right now\" OR \"reading now\" OR \"currently read\" OR \"I am reading\" OR \"I\\'m reading\" OR \"reading\"' AND s.started_at >= '2023-05-24' ORDER BY s.started_at DESC, e.seq LIMIT 150;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'currently OR read* OR book*' AND s.started_at >= '2023-05-25' ORDER BY s.started_at DESC, e.seq LIMIT 150;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"currently reading\" OR \"currently devouring\" OR \"I am reading\" OR \"I\\'m currently\"' ORDER BY s.started_at DESC, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"currently reading\" OR \"currently devouring\" OR currently' ORDER BY s.started_at DESC, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

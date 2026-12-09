@@ -1,0 +1,34 @@
+{
+  "question_id": "2311e44b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:03",
+  "question": "How many pages do I have left to read in 'The Nightingale'?",
+  "answer": "190",
+  "hypothesis": "Based on your last reported progress—page 250 of 440—you have **190 pages left** to read.",
+  "session_count": 481,
+  "turns": 5035,
+  "ingest_ms": 1744,
+  "query_ms": 15005,
+  "totals": {
+    "input": 9,
+    "output": 427,
+    "cacheRead": 12697,
+    "cacheWrite": 14020,
+    "cost": 0.0020938700000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'Nightingale OR \"Nightingale\" OR pages OR read* OR book*'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"The Nightingale\"' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

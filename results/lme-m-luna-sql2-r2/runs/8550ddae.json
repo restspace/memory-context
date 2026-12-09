@@ -1,0 +1,28 @@
+{
+  "question_id": "8550ddae",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "What type of cocktail recipe did I try last weekend?",
+  "answer": "lavender gin fizz",
+  "hypothesis": "You tried a **lavender gin fizz** recipe last weekend.",
+  "session_count": 471,
+  "turns": 4960,
+  "ingest_ms": 1566,
+  "query_ms": 14374,
+  "totals": {
+    "input": 6,
+    "output": 229,
+    "cacheRead": 1529,
+    "cacheWrite": 11278,
+    "cost": 0.00154014,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'cocktail OR recipe OR mixolog* OR drink* OR weekend OR \"last weekend\"'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq\nLIMIT 200;"
+      }
+    }
+  ]
+}

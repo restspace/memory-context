@@ -1,0 +1,40 @@
+{
+  "question_id": "51c32626",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:38",
+  "question": "When did I submit my research paper on sentiment analysis?",
+  "answer": "February 1st",
+  "hypothesis": "You said ACL’s submission date was **February 1st**, but you didn’t state the exact date you personally submitted your paper.",
+  "session_count": 475,
+  "turns": 4937,
+  "ingest_ms": 1366,
+  "query_ms": 12673,
+  "totals": {
+    "input": 12,
+    "output": 647,
+    "cacheRead": 12587,
+    "cacheWrite": 15229,
+    "cost": 0.002354195,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sentiment AND analys*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sentiment OR paper OR research OR submit* OR submission' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('39060d3b900619c2','9fe11447b4d8e22b') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

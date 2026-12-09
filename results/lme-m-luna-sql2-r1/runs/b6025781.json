@@ -1,0 +1,34 @@
+{
+  "question_id": "b6025781",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "I'm planning my meal prep next week, any suggestions for new recipes?",
+  "answer": "The user would prefer responses that suggest healthy meal prep recipes, especially those that incorporate quinoa and roasted vegetables, and offer variations in protein sources. They might appreciate suggestions that build upon their existing preferences, such as new twists on chicken Caesar salads or turkey and avocado wraps. The user may not prefer responses that suggest unhealthy or high-calorie meal prep options, or those that deviate significantly from their established healthy eating habits.",
+  "hypothesis": "Since you tend to enjoy plant-forward meals, quinoa, sweet potatoes, and Korean-inspired flavors, you could try:\n\n- **Gochujang tofu bowls:** Bake tofu in a gochujang–soy–rice vinegar glaze; serve with rice and roasted broccoli. Pack the sauce separately.\n- **Chickpea shawarma bowls:** Roast spiced chickpeas with peppers, then pair with quinoa, cucumber, and lemon-tahini sauce.\n- **Sweet potato and black bean enchilada bake:** Layer roasted sweet potato, black beans, tortillas, and enchilada sauce; portion it out after baking.\n- **Lemony white bean and kale soup:** A hearty, freezer-friendly change of pace from lentil soup—add carrots, garlic, broth, and lemon.\n\nFor Sunday prep, make two dishes and a batch of grains, then freeze a couple of portions so the later-week meals stay fresh.",
+  "session_count": 478,
+  "turns": 4915,
+  "ingest_ms": 1546,
+  "query_ms": 26719,
+  "totals": {
+    "input": 9,
+    "output": 1114,
+    "cacheRead": 14665,
+    "cacheWrite": 21609,
+    "cost": 0.003405675,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'meal OR prep* OR recipe* OR cook* OR food OR dinner OR lunch' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'meal prep OR recipe* OR vegan OR lentil* OR quinoa OR sweet potato*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

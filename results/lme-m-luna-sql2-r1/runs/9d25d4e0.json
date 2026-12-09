@@ -1,0 +1,40 @@
+{
+  "question_id": "9d25d4e0",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:48",
+  "question": "How many pieces of jewelry did I acquire in the last two months?",
+  "answer": 3,
+  "hypothesis": "You acquired **3 items**: a silver necklace with a pendant, an engagement ring, and a pair of emerald earrings.",
+  "session_count": 477,
+  "turns": 4846,
+  "ingest_ms": 1361,
+  "query_ms": 17487,
+  "totals": {
+    "input": 12,
+    "output": 1195,
+    "cacheRead": 32366,
+    "cacheWrite": 29630,
+    "cost": 0.00462611,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jewel* OR jewelry OR earring* OR necklace* OR bracelet* OR ring* OR pendant* OR bought OR purchas* OR acquire*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jewel* OR earring* OR necklace* OR bracelet* OR ring OR rings OR pendant* OR brooch* OR watch* OR accessory*' AND e.role = 'user' AND s.started_at >= '2023-03-30' AND s.started_at < '2023-05-31' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(jewel* OR earring* OR necklace* OR bracelet* OR engagement OR aquamarine OR emerald) AND (got OR get OR bought OR purchas* OR acquired OR received OR new)' AND e.role='user' AND s.started_at >= '2023-03-30' AND s.started_at < '2023-05-31' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

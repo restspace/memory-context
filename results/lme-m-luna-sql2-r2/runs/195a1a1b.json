@@ -1,0 +1,40 @@
+{
+  "question_id": "195a1a1b",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "Can you suggest some activities that I can do in the evening?",
+  "answer": "The user would prefer suggestions that involve relaxing activities that can be done in the evening, preferably before 9:30 pm. They would not prefer suggestions that involve using their phone or watching TV, as these activities have been affecting their sleep quality.",
+  "hypothesis": "Here are a few evening ideas that fit things you’ve mentioned enjoying:\n\n- **Take a relaxed walk with an audiobook**—a nice way to get outside without making the evening feel like a workout.\n- **Practice guitar for 20–30 minutes**, perhaps learning one new song or polishing a favorite.\n- **Do some gentle yoga or stretching** to unwind; save a vigorous jog for earlier in the evening if it tends to leave you energized.\n- **Read a few chapters** or listen to an audiobook at home with a cup of tea.\n- **Try a short creative session**, like journaling, sketching, or planning a small project.\n\nFor a low-key evening, you could combine a short walk, a little guitar practice, and some reading before bed.",
+  "session_count": 466,
+  "turns": 4719,
+  "ingest_ms": 1478,
+  "query_ms": 24920,
+  "totals": {
+    "input": 12,
+    "output": 1061,
+    "cacheRead": 31181,
+    "cacheWrite": 28995,
+    "cost": 0.0044678849999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'evening OR night OR activities OR activity OR after* OR leisure OR hobby*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"evening activities\" OR \"in the evening\" OR \"evening time\" OR \"free evening\" OR \"evenings\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'guitar OR jog* OR yoga OR pilates OR audiobook* OR walk* OR read* OR fitness OR relax*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

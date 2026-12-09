@@ -1,0 +1,53 @@
+{
+  "question_id": "129d1232",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:59",
+  "question": "How much money did I raise in total through all the charity events I participated in?",
+  "answer": "$5,850",
+  "hypothesis": "The reported fundraising totals add up to **$55,850**: $50,000 from the gala, $5,000 from the Bike-a-Thon, $600 from the yoga event, and $250 from the charity walk. The gala and Bike-a-Thon amounts were event/team totals, not necessarily money you personally raised.",
+  "session_count": 482,
+  "turns": 5111,
+  "ingest_ms": 1488,
+  "query_ms": 23219,
+  "totals": {
+    "input": 18,
+    "output": 1622,
+    "cacheRead": 54797,
+    "cacheWrite": 18758,
+    "cost": 0.0037055199999999995,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR rais* OR donation* OR event* OR money' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charit* AND (rais* OR fundrais* OR donat* OR amount OR money OR total)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rais* OR fundrais* OR charity OR charit* OR ",
+        "limit": 200
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rais* OR fundrais* OR charit* OR \"5k\" OR \"$\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rais* OR fundrais* OR \"raised\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

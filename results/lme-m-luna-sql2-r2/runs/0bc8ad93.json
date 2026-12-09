@@ -1,0 +1,46 @@
+{
+  "question_id": "0bc8ad93",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/11 (Sat) 08:11",
+  "question": "I mentioned visiting a museum two months ago. Did I visit with a friend or not?",
+  "answer": "No, you did not visit with a friend.",
+  "hypothesis": "You mentioned attending a lecture at the History Museum, but didn’t say whether you went with a friend. I can’t tell from what you shared.",
+  "session_count": 480,
+  "turns": 5118,
+  "ingest_ms": 1627,
+  "query_ms": 15079,
+  "totals": {
+    "input": 15,
+    "output": 1146,
+    "cacheRead": 37765,
+    "cacheWrite": 15198,
+    "cost": 0.0028518999999999997,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'museum OR museums OR visit* OR friend* OR exhibit* OR gallery' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'museum OR museums OR science OR history OR art OR gallery OR exhibit* OR aquarium' AND e.role='user' AND s.started_at >= '2023-01-01' AND s.started_at < '2023-02-01' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(museum OR museums OR gallery OR exhibit* OR aquarium) AND (friend* OR together OR companion OR alone OR solo)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1500) AS content FROM events WHERE session_id='8560dbf8360a4f92' ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "4d6b87c8",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/02 (Fri) 17:55",
+  "question": "How many titles are currently on my to-watch list?",
+  "answer": "25",
+  "hypothesis": "You have **25 titles** on your to-watch list, according to your latest mention on May 30.",
+  "session_count": 467,
+  "turns": 4803,
+  "ingest_ms": 1419,
+  "query_ms": 29284,
+  "totals": {
+    "input": 12,
+    "output": 836,
+    "cacheRead": 24144,
+    "cacheWrite": 14985,
+    "cost": 0.002533765,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'watch OR watchlist OR \"to watch\" OR film* OR movie* OR title* OR queue OR list' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'watchlist OR \"watch list\" OR \"to-watch\" OR \"to watch\" OR \"waiting to be checked off\" OR \"watching list\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'watch* OR view* OR title* OR queue OR backlog OR \"to-watch\" OR \"to watch\" OR watchlist' AND e.role='user' AND s.started_at >= '2023-05-30' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:58",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "I count **3 bikes**: your road bike (serviced March 10), mountain bike (flat fixed and chain cleaned), and commuter/hybrid bike (tire replacement planned before April).",
+  "session_count": 476,
+  "turns": 4904,
+  "ingest_ms": 2054,
+  "query_ms": 23848,
+  "totals": {
+    "input": 15,
+    "output": 1687,
+    "cacheRead": 37745,
+    "cacheWrite": 15336,
+    "cost": 0.00313945,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike* OR bicycle* OR service* OR serviced OR repair* OR March OR Mar' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike* OR bicycle*) AND (servic* OR maintain* OR tune* OR repair* OR mechanic*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike* OR bicycle*) AND (March OR Mar) AND (servic* OR maintain* OR repair* OR tire* OR chain OR cleaned OR clean* OR replace*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike* OR bicycle*) AND (plan* OR schedul* OR servic* OR maintain* OR fix* OR repair* OR replace* OR check*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "982b5123",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/23 (Tue) 01:05",
+  "question": "How many months ago did I book the Airbnb in San Francisco?",
+  "answer": "Five months ago",
+  "hypothesis": "You booked the San Francisco Airbnb **three months in advance**.",
+  "session_count": 478,
+  "turns": 5050,
+  "ingest_ms": 1595,
+  "query_ms": 14338,
+  "totals": {
+    "input": 9,
+    "output": 384,
+    "cacheRead": 10674,
+    "cacheWrite": 9962,
+    "cost": 0.00154489,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Airbnb OR \"San Francisco\" OR book* OR reserv*' ORDER BY bm25(events_fts) LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='8729aa95875718c8' AND seq BETWEEN 0 AND 2 ORDER BY seq;"
+      }
+    }
+  ]
+}

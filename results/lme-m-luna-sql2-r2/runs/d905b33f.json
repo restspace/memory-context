@@ -1,0 +1,46 @@
+{
+  "question_id": "d905b33f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "What percentage discount did I get on the book from my favorite author?",
+  "answer": "20%",
+  "hypothesis": "You got **20% off**: the book dropped from $30 to $24, a $6 discount.",
+  "session_count": 469,
+  "turns": 4888,
+  "ingest_ms": 1539,
+  "query_ms": 23515,
+  "totals": {
+    "input": 15,
+    "output": 568,
+    "cacheRead": 38600,
+    "cacheWrite": 16110,
+    "cost": 0.00268525,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'favorite OR author OR book OR discount OR percent* OR off' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM events WHERE session_id='7ac47910a725b7d4' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"favorite author\" OR \"new release\" OR bookstore OR \"book sale\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='b3d0228a1b3120a5' ORDER BY seq;"
+      }
+    }
+  ]
+}

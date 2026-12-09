@@ -1,0 +1,34 @@
+{
+  "question_id": "ec81a493",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 22:26",
+  "question": "How many copies of my favorite artist's debut album were released worldwide?",
+  "answer": "500",
+  "hypothesis": "The signed poster is the limited edition: **500 copies worldwide**. The conversation doesn’t say how many copies of the album itself were released.",
+  "session_count": 476,
+  "turns": 4881,
+  "ingest_ms": 1476,
+  "query_ms": 15022,
+  "totals": {
+    "input": 9,
+    "output": 317,
+    "cacheRead": 6490,
+    "cacheWrite": 8113,
+    "cost": 0.001238425,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts, 0, '[', ']', ' … ', 24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'favorite OR artist OR debut OR album OR worldwide OR copies OR released OR record*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='050e1c8f19d74eb1' ORDER BY seq;"
+      }
+    }
+  ]
+}

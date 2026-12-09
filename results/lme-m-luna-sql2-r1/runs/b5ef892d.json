@@ -1,0 +1,40 @@
+{
+  "question_id": "b5ef892d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/29 (Sat) 23:53",
+  "question": "How many days did I spend on camping trips in the United States this year?",
+  "answer": "8 days.",
+  "hypothesis": "You spent **8 days** camping in the U.S. this year: 3 days in Big Sur and 5 days at Yellowstone.",
+  "session_count": 481,
+  "turns": 4877,
+  "ingest_ms": 1564,
+  "query_ms": 17066,
+  "totals": {
+    "input": 12,
+    "output": 1036,
+    "cacheRead": 24805,
+    "cacheWrite": 17319,
+    "cost": 0.002932125,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'camp* OR tent* OR RV OR trail* OR national park* OR road trip* OR United States OR USA OR America OR travel* OR trip*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '(camp* OR tent* OR campsite* OR backpack*) AND (day OR days OR night* OR weekend OR week*)'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'camp* OR campsite* OR campground* OR tent* OR backpack* OR Yellowstone OR \"Big Sur\"'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

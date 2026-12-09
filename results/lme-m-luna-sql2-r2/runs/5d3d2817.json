@@ -1,0 +1,40 @@
+{
+  "question_id": "5d3d2817",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 20:54",
+  "question": "What was my previous occupation?",
+  "answer": "Marketing specialist at a small startup",
+  "hypothesis": "You said your previous role was **marketing specialist at a small startup**, where you also managed a team of interns.",
+  "session_count": 465,
+  "turns": 4658,
+  "ingest_ms": 1996,
+  "query_ms": 24788,
+  "totals": {
+    "input": 12,
+    "output": 674,
+    "cacheRead": 27103,
+    "cacheWrite": 16183,
+    "cost": 0.002632105,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'occupation OR job OR profession OR career OR worked OR work OR employ* OR former OR previous OR retired OR teacher OR nurse OR engineer OR manager'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"previous role\" OR \"previous job\" OR \"used to be\" OR \"worked as\" OR \"former job\" OR \"career change\" OR occupation OR profession'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'previous AND (role OR job OR career OR work OR occupation OR position OR profession)'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

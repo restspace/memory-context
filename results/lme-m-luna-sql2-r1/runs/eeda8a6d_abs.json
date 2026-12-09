@@ -1,0 +1,58 @@
+{
+  "question_id": "eeda8a6d_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "How many fish are there in my 30-gallon tank?",
+  "answer": "The information provided is not enough. You did not mention that you have a 30-gallon tank.",
+  "hypothesis": "I don’t have a fish count for a 30-gallon tank in our history. You mentioned **16 fish** in a 20-gallon tank: 10 neon tetras, 5 golden honey gouramis, and 1 small pleco.",
+  "session_count": 482,
+  "turns": 4842,
+  "ingest_ms": 1382,
+  "query_ms": 22098,
+  "totals": {
+    "input": 21,
+    "output": 1667,
+    "cacheRead": 69515,
+    "cacheWrite": 24083,
+    "cost": 0.004541125,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'fish OR aquarium OR tank OR gallon* OR guppy OR tetra OR cichlid'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"30-gallon\" OR \"30 gallon\" OR \"thirty gallon\" OR \"30g\" OR gallon* OR tank*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1200) AS content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '30 OR thirty OR aquarium OR fish OR goldfish OR gupp* OR tetra* OR cory* OR molly OR platy OR betta OR shrimp'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,2000) AS content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'gallon* AND (fish OR aquarium OR tank)'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%30-gallon%' OR lower(e.content) LIKE '%30 gallon%' OR lower(e.content) LIKE '%thirty-gallon%' OR lower(e.content) LIKE '%thirty gallon%' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'neon OR rasbora OR gourami OR goldfish OR guppy OR pleco OR danio OR tetra OR betta OR \"fish tank\" OR aquarium' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

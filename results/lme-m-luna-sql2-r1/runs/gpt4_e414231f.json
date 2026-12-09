@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_e414231f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/21 (Tue) 04:29",
+  "question": "Which bike did I fixed or serviced the past weekend?",
+  "answer": "road bike",
+  "hypothesis": "You fixed up your **mountain bike**—you replaced the flat tire’s inner tube and cleaned the chain.",
+  "session_count": 478,
+  "turns": 4962,
+  "ingest_ms": 1663,
+  "query_ms": 12921,
+  "totals": {
+    "input": 9,
+    "output": 489,
+    "cacheRead": 12592,
+    "cacheWrite": 12670,
+    "cost": 0.00195507,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike OR bicycle OR repair* OR fix* OR servic* OR weekend' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike OR bicycle OR cycling) AND (fix* OR repair* OR servic* OR maintenan*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

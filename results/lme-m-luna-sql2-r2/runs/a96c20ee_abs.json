@@ -1,0 +1,52 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "The university mentioned was **Harvard University**. You said you attended your first research conference there; the conversation doesn’t explicitly confirm that the poster was presented at Harvard.",
+  "session_count": 482,
+  "turns": 4960,
+  "ingest_ms": 1620,
+  "query_ms": 26637,
+  "totals": {
+    "input": 18,
+    "output": 1074,
+    "cacheRead": 45916,
+    "cacheWrite": 17139,
+    "cost": 0.0031403349999999997,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster OR present* OR university OR undergrad* OR \"research project\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'undergraduate OR undergrad* OR \"course research\" OR \"course project\" OR \"poster presentation\" OR \"research poster\" OR \"presented a poster\" OR \"poster at\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1800) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster OR conference OR undergraduate OR undergrad OR \"course research\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"course project\" OR \"class project\" OR \"undergraduate research\" OR \"undergrad research\" OR \"research project\" OR thesis OR \"poster session\" OR \"research conference\" OR \"coursework research\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster AND university OR poster AND project OR present* AND poster OR research AND \"course\" AND university' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

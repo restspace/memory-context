@@ -1,0 +1,58 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "I can identify **one project you explicitly said you led**: the market analysis for a new product launch in your Marketing Research class. You also mentioned having around five ongoing marketing projects, but didn’t say that you were leading them.",
+  "session_count": 476,
+  "turns": 4817,
+  "ingest_ms": 1517,
+  "query_ms": 44439,
+  "totals": {
+    "input": 21,
+    "output": 1602,
+    "cacheRead": 74554,
+    "cacheWrite": 28630,
+    "cost": 0.00512739,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'project* OR led OR lead OR leading OR managed OR oversee* OR spearhead*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"I led\" OR \"led the\" OR \"leading a\" OR \"leading the\" OR \"currently leading\" OR \"project lead\" OR \"project manager\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'project* AND (lead* OR manag* OR oversee* OR coordinat* OR direct* OR head* OR spearhead* OR initiat*)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='assistant' THEN substr(content,1,500) ELSE content END AS content FROM events WHERE session_id='5bb992f957a3da19' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'led OR lead* OR leading OR spearhead* OR manage*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='assistant' THEN substr(e.content,1,700) ELSE e.content END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('06ce7461e4b3d884','87a5f42a7962e6f8','54092c550e15b3ea') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:58",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "I count **3 bikes**: your **mountain bike** (flat repaired), **road bike** (serviced March 10 and another check planned), and **commuter/hybrid bike** (front tire replacement planned before April). I’m treating the commuter bike and the regular hybrid bike as the same bike.",
+  "session_count": 476,
+  "turns": 4904,
+  "ingest_ms": 1374,
+  "query_ms": 60370,
+  "totals": {
+    "input": 24,
+    "output": 2864,
+    "cacheRead": 80751,
+    "cacheWrite": 19822,
+    "cost": 0.0047196600000000005,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bikes OR bicycl* OR service* OR repair* OR tune*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike AND March AND (service* OR repair* OR maintenance OR fix* OR replace*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike AND March' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike OR bicycle OR road OR mountain OR hybrid OR commuter) AND (service* OR repair* OR maintenance OR tune* OR fix*)' AND e.role='user' AND (events_fts MATCH 'March OR month OR weekend OR schedul* OR plan*') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM events WHERE session_id='3b296b518e7128b2' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike OR bicycle OR mountain OR road OR hybrid OR commuter) AND (servic* OR maintenance OR repair* OR fix* OR tire OR tyre OR brake* OR chain) AND (March OR month OR weekend OR today OR before OR schedul* OR plan*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1800) AS content FROM events WHERE session_id='f27f11bc4ebfc491' ORDER BY seq;"
+      }
+    }
+  ]
+}

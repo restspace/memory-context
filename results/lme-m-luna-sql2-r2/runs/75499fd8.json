@@ -1,0 +1,40 @@
+{
+  "question_id": "75499fd8",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "What breed is my dog?",
+  "answer": "Golden Retriever",
+  "hypothesis": "Your dog Max is a Golden Retriever. That was mentioned when you asked about a collar for him.",
+  "session_count": 470,
+  "turns": 4761,
+  "ingest_ms": 1578,
+  "query_ms": 26671,
+  "totals": {
+    "input": 12,
+    "output": 375,
+    "cacheRead": 7791,
+    "cacheWrite": 6974,
+    "cost": 0.00113836,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'dog OR dogs OR breed OR puppy OR canine' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,900) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Max AND (dog OR breed OR puppy OR pet)' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='2aad728f80c954ea' ORDER BY seq;"
+      }
+    }
+  ]
+}

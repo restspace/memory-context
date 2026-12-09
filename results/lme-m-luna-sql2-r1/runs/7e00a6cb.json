@@ -1,0 +1,34 @@
+{
+  "question_id": "7e00a6cb",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:39",
+  "question": "I'm planning my trip to Amsterdam again and I was wondering, what was the name of that hostel near the Red Light District that you recommended last time?",
+  "answer": "International Budget Hostel",
+  "hypothesis": "It was the **International Budget Hostel**, which was described as being near Amsterdam’s Red Light District.",
+  "session_count": 484,
+  "turns": 4959,
+  "ingest_ms": 2985,
+  "query_ms": 13218,
+  "totals": {
+    "input": 9,
+    "output": 227,
+    "cacheRead": 3290,
+    "cacheWrite": 2549,
+    "cost": 0.00046592499999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Amsterdam AND hostel* OR \"Red Light District\" OR hostel* AND Amsterdam' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,3000) ELSE content END AS content FROM events WHERE session_id='49a4d33fa1bd1425' ORDER BY seq;"
+      }
+    }
+  ]
+}

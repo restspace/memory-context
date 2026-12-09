@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_2c50253f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/20 (Sat) 03:59",
+  "question": "What time do I wake up on Tuesdays and Thursdays?",
+  "answer": "6:45 AM",
+  "hypothesis": "You wake up at **7:00 AM** on Tuesdays and Thursdays—15 minutes earlier than your usual 7:15 weekday wake-up.",
+  "session_count": 476,
+  "turns": 4994,
+  "ingest_ms": 1800,
+  "query_ms": 21627,
+  "totals": {
+    "input": 9,
+    "output": 745,
+    "cacheRead": 11593,
+    "cacheWrite": 11948,
+    "cost": 0.00198283,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'wake* OR awak* OR morning OR Tuesday OR Tuesdays OR Thursday OR Thursdays' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,900) ELSE content END AS content FROM events WHERE session_id='63d95360cb7a4852' ORDER BY seq;"
+      }
+    }
+  ]
+}

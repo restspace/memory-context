@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_98f46fc6",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/01 (Mon) 03:58",
+  "question": "Which event did I participate in first, the charity gala or the charity bake sale?",
+  "answer": "I participated in the charity bake sale first.",
+  "hypothesis": "You participated in the charity bake sale first—it was mentioned on March 15, before the gala attendance mentioned later.",
+  "session_count": 476,
+  "turns": 4906,
+  "ingest_ms": 1753,
+  "query_ms": 11789,
+  "totals": {
+    "input": 12,
+    "output": 723,
+    "cacheRead": 17643,
+    "cacheWrite": 14382,
+    "cost": 0.00233688,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charity OR gala OR bake OR sale OR fundrais*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"charity gala\" OR \"bake sale\" OR gala OR bake' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,substr(content,1,1200) AS content FROM events WHERE session_id IN ('fc4447df90fa2bd4','e998c0c46d71572f','8b9e6d21e4f5ed44') ORDER BY session_id,seq;"
+      }
+    }
+  ]
+}

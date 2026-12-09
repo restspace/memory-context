@@ -1,0 +1,40 @@
+{
+  "question_id": "8077ef71",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/04/04 (Mon) 17:35",
+  "question": "How many days ago did I attend a networking event?",
+  "answer": "26 days. 27 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the networking event on March 9, 2022—26 days ago.",
+  "session_count": 465,
+  "turns": 4854,
+  "ingest_ms": 1625,
+  "query_ms": 8714,
+  "totals": {
+    "input": 12,
+    "output": 453,
+    "cacheRead": 22607,
+    "cacheWrite": 12340,
+    "cost": 0.00199627,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'network* OR attend* OR event* OR meetup OR conference OR mixer' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"networking event\" OR \"networking events\" OR \"network event\" OR \"networking meetup\" OR \"business mixer\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='c524778a1ec3da57' ORDER BY seq;"
+      }
+    }
+  ]
+}

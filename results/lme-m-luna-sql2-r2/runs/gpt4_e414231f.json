@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_e414231f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/21 (Tue) 04:29",
+  "question": "Which bike did I fixed or serviced the past weekend?",
+  "answer": "road bike",
+  "hypothesis": "It was your **road bike**—you upgraded it with **Shimano Ultegra clipless pedals** and were planning a maintenance check for its spongy brakes. You’d mentioned fixing a flat on your **mountain bike** earlier.",
+  "session_count": 478,
+  "turns": 4962,
+  "ingest_ms": 1829,
+  "query_ms": 16958,
+  "totals": {
+    "input": 15,
+    "output": 873,
+    "cacheRead": 36312,
+    "cacheWrite": 15742,
+    "cost": 0.00276887,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bicycle OR motorcycle OR fixed OR serviced OR repair* OR weekend' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike AND weekend AND (fix* OR servic* OR repair* OR mainten*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'mountain bike OR road bike OR bicycle' AND s.started_at >= '2023-03-15' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='fbd2db794d365df2' ORDER BY seq;"
+      }
+    }
+  ]
+}

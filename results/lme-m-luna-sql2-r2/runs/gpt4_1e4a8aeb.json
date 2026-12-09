@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_1e4a8aeb",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/08 (Mon) 05:13",
+  "question": "How many days passed between the day I attended the gardening workshop and the day I planted the tomato saplings?",
+  "answer": "6 days. 7 days (including the last day) is also acceptable.",
+  "hypothesis": "From the **April 15** gardening workshop to planting the tomato saplings on **April 21**, **6 days** passed. If you meant the earlier workshop on **March 17**, it was **35 days**.",
+  "session_count": 463,
+  "turns": 4651,
+  "ingest_ms": 1581,
+  "query_ms": 13876,
+  "totals": {
+    "input": 9,
+    "output": 668,
+    "cacheRead": 8491,
+    "cacheWrite": 7521,
+    "cost": 0.001359935,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'garden* OR workshop OR plant* OR tomato* OR sapling* OR seedling*'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"gardening workshop\" OR \"tomato saplings\" OR \"planted 12\" OR \"tomato seedlings\" OR transplant*'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

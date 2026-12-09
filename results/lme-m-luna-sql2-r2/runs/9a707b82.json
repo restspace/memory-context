@@ -1,0 +1,58 @@
+{
+  "question_id": "9a707b82",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/04/12 (Tue) 23:10",
+  "question": "I mentioned cooking something for my friend a couple of days ago. What was it?",
+  "answer": "a chocolate cake",
+  "hypothesis": "You baked a chocolate cake for your friend’s birthday party, using espresso powder to deepen the chocolate flavor.",
+  "session_count": 480,
+  "turns": 4971,
+  "ingest_ms": 1735,
+  "query_ms": 28666,
+  "totals": {
+    "input": 21,
+    "output": 1549,
+    "cacheRead": 75884,
+    "cacheWrite": 21201,
+    "cost": 0.0041855650000000005,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cook* OR friend OR dinner OR recipe OR bake* OR meal OR food' AND e.role = 'user' ORDER BY s.started_at DESC, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'friend AND (cook* OR bak* OR prepar* OR made OR dinner OR lunch OR dish OR meal)' AND e.role='user' AND s.started_at >= '2022-04-08' AND s.started_at < '2022-04-11' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id= e.session_id WHERE events_fts MATCH 'friend AND (cook* OR made OR make OR baking OR baked OR dinner OR dish* OR food OR kitchen OR lunch OR recipe* OR cake OR pasta OR pie OR meal*)' AND e.role='user' AND s.started_at >= '2022-04-08' AND s.started_at < '2022-04-11' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT date(started_at) AS day, count(*) AS sessions FROM sessions GROUP BY day ORDER BY day DESC LIMIT 15;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cook* OR bak* OR prepar* OR made OR make OR dinner OR dish* OR food OR kitchen OR lunch OR recipe* OR cake OR pasta OR pie OR meal*' AND e.role='user' AND s.started_at >= '2022-04-08' AND s.started_at < '2022-04-10' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,substr(content,1,2500) AS content FROM events WHERE session_id='1bbefd86331e0066' ORDER BY seq;"
+      }
+    }
+  ]
+}

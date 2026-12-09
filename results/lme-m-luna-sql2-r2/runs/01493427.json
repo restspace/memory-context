@@ -1,0 +1,40 @@
+{
+  "question_id": "01493427",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/09 (Sat) 19:55",
+  "question": "How many new postcards have I added to my collection since I started collecting again?",
+  "answer": "25",
+  "hypothesis": "You’ve added **25 new postcards** since you started collecting again.",
+  "session_count": 476,
+  "turns": 4979,
+  "ingest_ms": 1383,
+  "query_ms": 15856,
+  "totals": {
+    "input": 12,
+    "output": 456,
+    "cacheRead": 27023,
+    "cacheWrite": 16598,
+    "cost": 0.00257418,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'postcard* OR collect* OR \"collecting again\" OR add* OR acquired*' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'postcard*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='6f8115d9208f656e' ORDER BY seq;"
+      }
+    }
+  ]
+}

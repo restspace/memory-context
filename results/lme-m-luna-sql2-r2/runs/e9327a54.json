@@ -1,0 +1,34 @@
+{
+  "question_id": "e9327a54",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "I'm planning to revisit Orlando. I was wondering if you could remind me of that unique dessert shop with the giant milkshakes we talked about last time?",
+  "answer": "The Sugar Factory at Icon Park.",
+  "hypothesis": "The Sugar Factory at ICON Park—it’s the sweet shop with specialty drinks and giant milkshakes.",
+  "session_count": 470,
+  "turns": 4877,
+  "ingest_ms": 3696,
+  "query_ms": 20294,
+  "totals": {
+    "input": 9,
+    "output": 234,
+    "cacheRead": 6106,
+    "cacheWrite": 6658,
+    "cost": 0.00101121,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE snippet(events_fts, 0, '[', ']', ' … ', 24) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Orlando OR milkshake* OR dessert OR shake* OR shop*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'fe8b34ac51acce35' ORDER BY seq;"
+      }
+    }
+  ]
+}

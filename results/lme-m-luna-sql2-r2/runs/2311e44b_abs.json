@@ -1,0 +1,40 @@
+{
+  "question_id": "2311e44b_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:30",
+  "question": "How many pages do I have left to read in 'Sapiens'?",
+  "answer": "The information provided is not enough. You did not mention how many paged do you have left to read in 'Sapiens'.",
+  "hypothesis": "I don’t have your current page or the page count of your edition, so I can’t tell how many pages are left. I only know you’ve been reading *Sapiens* at about 10–20 pages a week. Tell me what page you’re on and the book’s final page, and I’ll calculate it.",
+  "session_count": 478,
+  "turns": 4872,
+  "ingest_ms": 1735,
+  "query_ms": 13159,
+  "totals": {
+    "input": 12,
+    "output": 548,
+    "cacheRead": 17108,
+    "cacheWrite": 9112,
+    "cost": 0.0015852800000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Sapiens OR book OR read* OR page* OR chapter*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='956b455c6950f380' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Sapiens AND (page* OR read* OR finish* OR left OR 10 OR 20)' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "dcfa8644",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/03 (Fri) 05:30",
+  "question": "How many days had passed since I bought my Adidas running shoes when I realized one of the shoelaces on my old Converse sneakers had broken?",
+  "answer": "14 days. 15 days (including the last day) is also acceptable.",
+  "hypothesis": "14 days had passed—from January 10 to January 24.",
+  "session_count": 469,
+  "turns": 4692,
+  "ingest_ms": 1457,
+  "query_ms": 12171,
+  "totals": {
+    "input": 9,
+    "output": 338,
+    "cacheRead": 11502,
+    "cacheWrite": 11224,
+    "cost": 0.0016879199999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'Adidas OR adidas OR Converse OR converse OR shoelace* OR sneaker* OR running shoe* OR lace* OR broken'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events e JOIN sessions s ON s.id=e.session_id\nWHERE e.role='user' AND e.session_id IN ('971a1768f57e05a3','56455b73ff3338d1')\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

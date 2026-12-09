@@ -1,0 +1,52 @@
+{
+  "question_id": "3fdac837",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:38",
+  "question": "What is the total number of days I spent in Japan and Chicago?",
+  "answer": "11 days (or 12 days, if April 15th to 22nd is considered as 8 days)",
+  "hypothesis": "Counting both the arrival and departure dates, you spent **11 calendar days total**: 8 in Japan (April 15–22) and 3 in Chicago (March 10–12). By date-to-date elapsed time, the spans add up to 9 days.",
+  "session_count": 477,
+  "turns": 4945,
+  "ingest_ms": 1580,
+  "query_ms": 26232,
+  "totals": {
+    "input": 18,
+    "output": 1329,
+    "cacheRead": 46635,
+    "cacheWrite": 17696,
+    "cost": 0.0033446500000000002,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Japan OR Chicago OR travel OR days OR stayed OR spent' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Japan Chicago' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Japan' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Chicago' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('692670b130d424af','14f860d164d35c3b','4c5448751d40527c') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

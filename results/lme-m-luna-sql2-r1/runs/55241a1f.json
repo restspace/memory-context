@@ -1,0 +1,34 @@
+{
+  "question_id": "55241a1f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "What is the total number of comments on my recent Facebook Live session and my most popular YouTube video?",
+  "answer": "33",
+  "hypothesis": "Your Facebook Live session had 12 comments, and your most popular YouTube video had 21. **That’s 33 comments total.**",
+  "session_count": 481,
+  "turns": 5011,
+  "ingest_ms": 1387,
+  "query_ms": 13690,
+  "totals": {
+    "input": 9,
+    "output": 380,
+    "cacheRead": 11598,
+    "cacheWrite": 10657,
+    "cost": 0.0016390050000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Facebook OR \"Facebook Live\" OR livestream OR YouTube OR youtube video OR comment* OR popular OR view*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"21 comments\" OR \"12 comments\" OR \"recent Facebook Live\" OR \"most popular video\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

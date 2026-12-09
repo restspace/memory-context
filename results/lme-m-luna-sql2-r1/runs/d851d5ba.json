@@ -1,0 +1,40 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:58",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "The amounts you reported add up to **$4,050**: $500, $2,000, $300, $1,000, and $250. I counted repeated mentions of the same fundraisers only once. Later retellings describe the $2,000 and $1,000 efforts as “over” those amounts.",
+  "session_count": 477,
+  "turns": 4858,
+  "ingest_ms": 1307,
+  "query_ms": 17016,
+  "totals": {
+    "input": 12,
+    "output": 1100,
+    "cacheRead": 24694,
+    "cacheWrite": 19032,
+    "cost": 0.00317714,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charity OR fundrais* OR rais* OR donation OR donate OR money OR total' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charity AND (rais* OR fundrais* OR donat*)' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rais* OR fundrais* OR donation OR donat* OR philanth*' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

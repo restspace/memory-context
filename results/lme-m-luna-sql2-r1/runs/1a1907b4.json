@@ -1,0 +1,40 @@
+{
+  "question_id": "1a1907b4",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 20:21",
+  "question": "I've been thinking about making a cocktail for an upcoming get-together, but I'm not sure which one to choose. Any suggestions?",
+  "answer": "Considering their mixology class background, the user would prefer cocktail suggestions that build upon their existing skills and interests, such as creative variations of classic cocktails or innovative twists on familiar flavors. They might appreciate recommendations that incorporate their experience with refreshing summer drinks like Pimm's Cup. The user would not prefer overly simplistic or basic cocktail recipes, and may not be interested in suggestions that don't take into account their mixology class background.",
+  "hypothesis": "Since you’ve already made a classic Pimm’s Cup, I’d try a **Ruby Grapefruit–Cucumber Gin Spritz** with your Hendrick’s. It keeps the fresh cucumber and citrus flavors you liked, but feels different and easy to serve at a get-together.\n\nIn a shaker, gently muddle a few cucumber slices. Add **1½ oz gin, ¾ oz fresh lime juice, and ½ oz Ruby Red grapefruit syrup**; shake with ice and strain into an ice-filled Collins glass. Top with **2–3 oz soda water** and garnish with cucumber, mint, or a grapefruit slice. Adjust the syrup to taste.",
+  "session_count": 479,
+  "turns": 4908,
+  "ingest_ms": 1593,
+  "query_ms": 16946,
+  "totals": {
+    "input": 12,
+    "output": 1000,
+    "cacheRead": 8740,
+    "cacheWrite": 9272,
+    "cost": 0.0017476,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cocktail* OR drink* OR get-together OR party OR gathering OR host* OR recipe* OR margarita OR martini OR mojito OR negroni OR old-fashioned' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cocktail* OR drink* OR party OR gathering OR host* OR recipe* OR margarita OR martini OR mojito OR negroni OR \"old-fashioned\" OR \"get-together\"' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='d1ee4b7f3f0e97c7' ORDER BY seq;"
+      }
+    }
+  ]
+}

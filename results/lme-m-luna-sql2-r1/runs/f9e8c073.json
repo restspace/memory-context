@@ -1,0 +1,34 @@
+{
+  "question_id": "f9e8c073",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/31 (Tue) 18:51",
+  "question": "How many sessions of the bereavement support group did I attend?",
+  "answer": "five",
+  "hypothesis": "You attended **five sessions**. Earlier, you mentioned three, but your later recollection updated that to five.",
+  "session_count": 472,
+  "turns": 5005,
+  "ingest_ms": 1391,
+  "query_ms": 8081,
+  "totals": {
+    "input": 9,
+    "output": 334,
+    "cacheRead": 12366,
+    "cacheWrite": 11676,
+    "cost": 0.0017510600000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bereave* OR grief OR \"support group\" OR attend* OR session*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bereave* OR \"grief support group\" OR \"support group\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

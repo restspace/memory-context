@@ -1,0 +1,58 @@
+{
+  "question_id": "b86304ba",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:36",
+  "question": "How much is the painting of a sunset worth in terms of the amount I paid for it?",
+  "answer": "The painting is worth triple what I paid for it.",
+  "hypothesis": "You said your flea-market art find was worth **triple what you paid**—so its value is **3× the purchase price**. I don’t have the actual amount you paid, or confirmation that this was specifically the sunset painting.",
+  "session_count": 476,
+  "turns": 4829,
+  "ingest_ms": 3088,
+  "query_ms": 40300,
+  "totals": {
+    "input": 21,
+    "output": 1224,
+    "cacheRead": 67578,
+    "cacheWrite": 20377,
+    "cost": 0.0038370049999999997,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'paint* OR sunset OR worth OR paid OR purchas* OR cost OR value' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sunset AND (paint* OR art OR canvas OR picture OR artwork)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(paint* OR artwork OR art OR canvas) AND (paid OR spent OR cost OR bought OR purchas* OR price OR worth OR value)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id='37a3f2215b825f66' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sunset' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(paint* OR art OR artwork OR canvas OR flea) AND (triple OR twice OR double OR worth OR value OR paid OR purchase*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "question_id": "b0479f84",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "I've got some free time tonight, any documentary recommendations?",
+  "answer": "The user would prefer documentary recommendations that are similar in style and theme to 'Our Planet', 'Free Solo', and 'Tiger King', which they have previously enjoyed. They might not prefer recommendations of documentaries that are vastly different in tone or subject matter from these titles. The preferred response utilizes the user's previously mentioned viewing history to suggest documentaries that cater to their tastes.",
+  "hypothesis": "Since you’ve just started *Sapiens*, I’d put on **The Human Spark**—a three-part documentary exploring what makes humans distinctive and how we came to be. It should pair nicely with your reading without asking you to commit to a long series.\n\nIf you’re in more of an adventure mood, try **The Rescue**: a tense, gripping documentary that may hit the same nerve as *Free Solo*. Availability varies by region.",
+  "session_count": 474,
+  "turns": 4851,
+  "ingest_ms": 1514,
+  "query_ms": 20435,
+  "totals": {
+    "input": 15,
+    "output": 1103,
+    "cacheRead": 37195,
+    "cacheWrite": 16950,
+    "cost": 0.0030437,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'documentar* OR film* OR movie* OR watch OR recommend*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'documentary OR nonfiction OR docuseries OR true-crime OR nature-film OR filmmaker' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'documentary OR nonfiction OR docuseries OR \"true-crime\" OR \"nature film\" OR filmmaker' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='assistant' THEN substr(e.content,1,1200) ELSE e.content END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('bfc24a7d0bd74558','5b9bffa5195ca634') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

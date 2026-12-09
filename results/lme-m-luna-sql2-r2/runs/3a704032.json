@@ -1,0 +1,46 @@
+{
+  "question_id": "3a704032",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:59",
+  "question": "How many plants did I acquire in the last month?",
+  "answer": 3,
+  "hypothesis": "You mentioned **3 plants**: a snake plant from your sister last month, plus a peace lily and a succulent from the nursery about two weeks ago.",
+  "session_count": 477,
+  "turns": 4988,
+  "ingest_ms": 1784,
+  "query_ms": 31295,
+  "totals": {
+    "input": 15,
+    "output": 1875,
+    "cacheRead": 53606,
+    "cacheWrite": 24974,
+    "cost": 0.004596810000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'plant* OR bought OR purchas* OR acquir* OR \"picked up\" OR \"got a\" OR \"new plant\" OR \"houseplant\"'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'plant* OR fern OR basil OR succulent* OR \"snake plant\" OR \"peace lily\" OR \"spider plant\" OR houseplant* OR greenery OR seedlings OR flowers OR nursery'\nAND e.role = 'user' AND s.started_at >= '2023-05-01' AND s.started_at < '2023-05-31'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='assistant' THEN substr(e.content,1,700) ELSE e.content END AS content\nFROM events e JOIN sessions s ON s.id=e.session_id\nWHERE e.session_id IN ('3936d825835e6327','a90200e9859ce47b','d303fd7aa2ad8e6e','fb2c2a454c9d2f7a')\nORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH '(buy OR bought OR purchas* OR acquir* OR got OR brought OR received OR \"from my sister\" OR nursery OR \"brought home\") AND (orchid OR \"African violet\" OR \"prayer plant\" OR \"fiddle leaf fig\" OR \"rose bush\" OR \"tomato plant\" OR nasturtium OR marigold OR zinnia OR ivy OR pothos OR \"rubber plant\" OR monstera OR aloe OR cactus OR succulent OR fern OR basil OR \"snake plant\" OR \"peace lily\" OR \"spider plant\")'\nAND e.role='user' AND s.started_at >= '2023-04-30' AND s.started_at < '2023-05-31'\nORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

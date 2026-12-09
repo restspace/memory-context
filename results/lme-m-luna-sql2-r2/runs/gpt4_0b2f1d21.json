@@ -1,0 +1,47 @@
+{
+  "question_id": "gpt4_0b2f1d21",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 17:12",
+  "question": "Which event happened first, the purchase of the coffee maker or the malfunction of the stand mixer?",
+  "answer": "The malfunction of the stand mixer",
+  "hypothesis": "The stand mixer malfunction happened first—it was taken in for repair last month. The coffee maker was bought about three weeks ago.",
+  "session_count": 486,
+  "turns": 5006,
+  "ingest_ms": 1525,
+  "query_ms": 40182,
+  "totals": {
+    "input": 15,
+    "output": 838,
+    "cacheRead": 27109,
+    "cacheWrite": 16195,
+    "cost": 0.002715965,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'coffee OR coffeemaker OR ",
+        "tool call placeholder": "x"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'coffee OR coffeemaker OR mixer OR malfunction OR broken OR purchase OR bought OR appliance' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content,1,1000) ELSE content END AS content FROM events WHERE session_id = 'b27ab09c20a7b242' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"stand mixer\" OR \"coffee maker\" OR coffee*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

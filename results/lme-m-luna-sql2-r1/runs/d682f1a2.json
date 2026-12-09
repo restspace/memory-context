@@ -1,0 +1,40 @@
+{
+  "question_id": "d682f1a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "How many different types of food delivery services have I used recently?",
+  "answer": 3,
+  "hypothesis": "You’ve mentioned **3 different food delivery services** recently: **Uber Eats**, **Domino’s Pizza** (three times last week), and **Fresh Fusion** for pre-made meals.",
+  "session_count": 482,
+  "turns": 5057,
+  "ingest_ms": 1630,
+  "query_ms": 16791,
+  "totals": {
+    "input": 12,
+    "output": 998,
+    "cacheRead": 26028,
+    "cacheWrite": 14906,
+    "cost": 0.00262373,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'deliver* OR food OR restaurant OR takeout OR takeaway OR Uber* OR DoorDash OR Grubhub OR Postmates OR Instacart OR grocery OR meal*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Uber Eats\" OR \"DoorDash\" OR Grubhub OR Postmates OR Deliveroo OR JustEat OR Zomato OR Swiggy OR Domino* OR \"food delivery\" OR \"delivery app\" OR \"delivery service\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'deliver* OR \"takeout\" OR takeaway OR \"meal kit\" OR \"prepared meals\" OR \"pre-made meals\" OR \"food app\" OR \"restaurant app\" OR \"ordered food\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

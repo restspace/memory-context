@@ -1,0 +1,46 @@
+{
+  "question_id": "b46e15ee",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 13:08",
+  "question": "What charity event did I participate in a month ago?",
+  "answer": "the 'Walk for Hunger' charity event",
+  "hypothesis": "You participated in the **Walk for Hunger**, walking 5 km with your colleagues to raise money for the local food bank.",
+  "session_count": 477,
+  "turns": 4950,
+  "ingest_ms": 1902,
+  "query_ms": 18869,
+  "totals": {
+    "input": 15,
+    "output": 892,
+    "cacheRead": 36502,
+    "cacheWrite": 13254,
+    "cost": 0.00246927,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charity OR fundraiser OR fundraising OR benefit OR volunteer* OR philanthropy OR donation* OR event*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charity OR fundraiser OR fundraising OR benefit OR volunteer* OR philanthropy OR donation* OR nonprofit OR non-profit OR cause' AND e.role='user' AND s.started_at >= '2023-03-01' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charity OR fundraiser OR fundraising OR benefit OR volunteer* OR philanthropy OR donation* OR nonprofit OR cause OR gala OR walkathon OR marathon' AND e.role='user' AND s.started_at >= '2023-03-01' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"month ago\" AND (charity OR fundraiser OR event OR walk OR bike OR volunteer*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

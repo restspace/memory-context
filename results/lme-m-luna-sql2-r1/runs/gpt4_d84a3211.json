@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_d84a3211",
+  "question_type": "multi-session",
+  "question_date": "2023/05/05 (Fri) 23:59",
+  "question": "How much total money have I spent on bike-related expenses since the start of the year?",
+  "answer": "$185",
+  "hypothesis": "You’ve spent **$185** on bike-related expenses since the start of the year: **$120** for the helmet, **$25** for the replacement chain, and **$40** for the bike lights. I counted the lights once, since they’re mentioned more than once.",
+  "session_count": 474,
+  "turns": 4966,
+  "ingest_ms": 1548,
+  "query_ms": 17189,
+  "totals": {
+    "input": 15,
+    "output": 1185,
+    "cacheRead": 26199,
+    "cacheWrite": 10310,
+    "cost": 0.00214474,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bicycle OR cycling OR cycling OR biking OR helmet OR pedals OR repair OR tires OR tire OR chain OR commute*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike OR bicycle OR cycling OR biking) AND (cost OR spend* OR paid OR bought OR purchase OR dollar OR price OR $ OR expensive)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike OR bicycle OR cycling OR biking) AND (cost OR spend* OR paid OR bought OR purchase OR dollar OR price OR expensive)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%bike%' OR lower(e.content) LIKE '%bicycle%' OR lower(e.content) LIKE '%cycling%') AND (e.content LIKE '%$%' OR lower(e.content) LIKE '%cost%' OR lower(e.content) LIKE '%spent%' OR lower(e.content) LIKE '%paid%' OR lower(e.content) LIKE '%price%') ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

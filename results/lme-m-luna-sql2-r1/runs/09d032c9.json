@@ -1,0 +1,34 @@
+{
+  "question_id": "09d032c9",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:54",
+  "question": "I've been having trouble with the battery life on my phone lately. Any tips?",
+  "answer": "The user would prefer responses that build upon their previous mention of purchasing a portable power bank, such as suggestions on how to optimize its use, like ensuring it's fully charged before use. They might also appreciate tips on utilizing battery-saving features on their phone. The user may not prefer responses that suggest alternative solutions or unrelated advice.",
+  "hypothesis": "If you’re still using your **Samsung Galaxy S22 Ultra**, try these first:\n\n- **Find the culprit:** Go to **Settings → Battery and device care → Battery** and check which apps are using the most power. Restrict background use for apps you rarely need.\n- **Reduce screen use:** Lower brightness, shorten screen timeout, and try **FHD+** resolution and **Standard** motion smoothness if you don’t need the sharper display or 120 Hz.\n- **Cut unnecessary connections:** Turn off 5G, Bluetooth, hotspot, or location when you’re not using them—especially if reception is poor.\n- **Use Power saving** when you need the charge to last through the day.\n- **Update and restart:** Install available system/app updates and restart the phone; a misbehaving app can sometimes cause sudden drain.\n- **Watch for heat:** Heat can worsen battery performance, so keep the phone out of direct sun and avoid heavy use while charging.\n\nIf the drain started suddenly, check recent app installs or updates. If the phone is older or its battery percentage drops sharply, consider a battery-health check at a Samsung service center.",
+  "session_count": 473,
+  "turns": 4877,
+  "ingest_ms": 1606,
+  "query_ms": 16516,
+  "totals": {
+    "input": 9,
+    "output": 788,
+    "cacheRead": 11415,
+    "cacheWrite": 13737,
+    "cost": 0.002226175,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'batter* OR phone OR smartphone OR drain* OR charg* OR power OR mobile'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id IN ('b67b61ceadb69d6f','ae323ad65c0d1683') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

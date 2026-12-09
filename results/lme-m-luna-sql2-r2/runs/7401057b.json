@@ -1,0 +1,40 @@
+{
+  "question_id": "7401057b",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/04 (Sun) 06:12",
+  "question": "How many free night's stays can I redeem at any Hilton property with my accumulated points?",
+  "answer": "Two",
+  "hypothesis": "Your notes conflict: you earlier said you had enough points for **two free nights**, but later said you had enough for **one**. The later, more specific statement was **one free night**.",
+  "session_count": 471,
+  "turns": 4887,
+  "ingest_ms": 1501,
+  "query_ms": 21376,
+  "totals": {
+    "input": 12,
+    "output": 865,
+    "cacheRead": 25501,
+    "cacheWrite": 17633,
+    "cost": 0.002892835,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH 'Hilton OR hotel* OR point* OR \"free night\" OR redeem* OR stay* OR award*'\nAND e.role='user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH 'Hilton OR \"Hilton Honors\" OR Honors OR \"free night\" OR \"free nights\"'\nAND e.role='user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1200) AS content\nFROM events e JOIN sessions s ON s.id=e.session_id\nWHERE e.session_id IN ('7785a690e489bdbc','67202fa0cf32d468')\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

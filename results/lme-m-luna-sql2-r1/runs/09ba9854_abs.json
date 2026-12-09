@@ -1,0 +1,40 @@
+{
+  "question_id": "09ba9854_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:08",
+  "question": "How much will I save by taking the bus from the airport to my hotel instead of a taxi?",
+  "answer": "The information provided is not enough. You did not mention how much will the bus take.",
+  "hypothesis": "The bus is estimated at **$10–$20**, compared with about **$60** for the taxi, so you’d save roughly **$40–$50**. Prices can vary by route and destination.",
+  "session_count": 479,
+  "turns": 4839,
+  "ingest_ms": 1620,
+  "query_ms": 8788,
+  "totals": {
+    "input": 12,
+    "output": 447,
+    "cacheRead": 7921,
+    "cacheWrite": 5857,
+    "cost": 0.0010360349999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airport AND (bus OR taxi OR cab OR hotel OR fare OR cost)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airport AND (bus OR shuttle OR coach OR transit OR transportation OR train) AND (taxi OR cab OR fare OR cost OR dollar OR save)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,2500) ELSE content END AS content FROM events WHERE session_id='661b14596df42753' ORDER BY seq;"
+      }
+    }
+  ]
+}

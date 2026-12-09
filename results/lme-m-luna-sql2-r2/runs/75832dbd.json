@@ -1,0 +1,40 @@
+{
+  "question_id": "75832dbd",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "Can you recommend some recent publications or conferences that I might find interesting?",
+  "answer": "The user would prefer suggestions related to recent research papers, articles, or conferences that focus on artificial intelligence in healthcare, particularly those that involve deep learning for medical image analysis. They would not be interested in general AI topics or those unrelated to healthcare.",
+  "hypothesis": "Based on your interest in medical-image deep learning—especially segmentation, explainability, multimodal learning and domain adaptation—and your curiosity about healthcare NLP, these look like good fits:\n\n### Publications\n- **van der Velden et al., “Explainable artificial intelligence (XAI) in deep learning-based medical image analysis”** (*Medical Image Analysis*, 2022). A useful survey of explanation methods and the challenges of making them meaningful in medical imaging. [DOI: 10.1016/j.media.2022.102470](https://doi.org/10.1016/j.media.2022.102470)\n- **Moor et al., “Foundation models for generalist medical artificial intelligence”** (*Nature*, 2023). A timely perspective on building medical AI that can work across tasks, modalities and data types. [DOI: 10.1038/s41586-023-05881-4](https://doi.org/10.1038/s41586-023-05881-4)\n- **Isensee et al., “nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation”** (*Nature Methods*, 2021). Not brand-new, but an important reference and strong baseline for segmentation work. [DOI: 10.1038/s41592-020-01008-z](https://doi.org/10.1038/s41592-020-01008-z)\n- **Kirillov et al., “Segment Anything”** (2023 preprint). Relevant to promptable segmentation and foundation models; worth reading alongside medical-specific evaluations. [arXiv:2304.02643](https://arxiv.org/abs/2304.02643)\n- **Ma et al., “Segment Anything in Medical Images”** (2023 preprint). A direct look at adapting this approach to medical-image segmentation. Treat it as early-stage work rather than settled evidence. [arXiv:2304.12306](https://arxiv.org/abs/2304.12306)\n\n### Conferences\n- **MIDL 2023** — *Medical Imaging with Deep Learning*, July 10–12, Nashville. Probably the closest match for your medical-imaging ML interests.\n- **MICCAI 2023** — October 8–12, Vancouver. A major venue for medical image computing, segmentation, registration and clinical applications.\n- **ACL 2023** — July 9–14, Toronto. Look for its clinical NLP-related workshops for the healthcare-language side of your interests.\n- **AMIA 2023 Annual Symposium** — November 11–15, New Orleans. A good fit for clinical NLP, biomedical informatics and applied health AI.\n- **CVPR 2023** — June 18–22, Vancouver. Broader than medical imaging, but its vision and foundation-model work—and related workshops—may be useful.\n\nThe SAM papers are preprints as of May 30, 2023; I’d read them with particular attention to how well their results transfer to clinical data.",
+  "session_count": 480,
+  "turns": 4947,
+  "ingest_ms": 1509,
+  "query_ms": 36461,
+  "totals": {
+    "input": 12,
+    "output": 3881,
+    "cacheRead": 31866,
+    "cacheWrite": 21491,
+    "cost": 0.004946735000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'publication* OR conference* OR journal* OR paper* OR research OR academic OR proceedings OR workshop* OR symposium* OR article*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'AI OR \"machine learning\" OR \"medical image\" OR \"natural language processing\" OR healthcare OR health OR explainable OR deep learning OR imaging OR publication* OR conference*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,900) ELSE content END AS content FROM events WHERE session_id='3e710787fd1ec531' ORDER BY seq;"
+      }
+    }
+  ]
+}

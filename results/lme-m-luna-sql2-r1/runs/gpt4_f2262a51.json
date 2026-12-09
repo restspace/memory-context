@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_f2262a51",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:48",
+  "question": "How many different doctors did I visit?",
+  "answer": "I visited three different doctors: a primary care physician, an ENT specialist, and a dermatologist.",
+  "hypothesis": "You mentioned visiting **3 different doctors**: Dr. Patel (ENT), Dr. Smith (primary care), and Dr. Lee (dermatologist).",
+  "session_count": 478,
+  "turns": 4988,
+  "ingest_ms": 1588,
+  "query_ms": 17285,
+  "totals": {
+    "input": 12,
+    "output": 702,
+    "cacheRead": 22379,
+    "cacheWrite": 20518,
+    "cost": 0.0031407400000000004,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'doctor* OR physician* OR clinician* OR visit* OR appointment* OR medical OR dentist* OR specialist*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Dr.\" OR doctor* OR physician* OR \"primary care\" OR ENT OR dermatologist*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1800) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('b34d35f895165e96','13bda13e5e00d793','fcdb63388aec85b5') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

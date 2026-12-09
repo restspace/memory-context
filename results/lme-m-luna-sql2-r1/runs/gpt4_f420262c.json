@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_f420262c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/02 (Thu) 23:17",
+  "question": "What is the order of airlines I flew with from earliest to latest before today?",
+  "answer": "JetBlue, Delta, United, American Airlines",
+  "hypothesis": "Based on the flights you mentioned, the order is:\n\n1. **JetBlue** — San Francisco to Boston; you’d just returned from it by Nov. 17, 2022.\n2. **Delta** — Boston to Atlanta; reported Jan. 15, 2023.\n3. **United** — Boston to Chicago; reported Jan. 28, 2023.\n4. **American Airlines** — New York to Los Angeles on Feb. 10.\n5. **American Airlines** — LAX to JFK; mentioned Feb. 14 as a delayed flight.\n\nI left out **Spirit** because you described that trip as upcoming, not one you’d already flown.",
+  "session_count": 478,
+  "turns": 4789,
+  "ingest_ms": 1614,
+  "query_ms": 32421,
+  "totals": {
+    "input": 9,
+    "output": 1588,
+    "cacheRead": 9262,
+    "cacheWrite": 16650,
+    "cost": 0.00296877,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'airline* OR flew OR flight* OR flown OR travel* OR airline OR airport*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Delta OR JetBlue OR Spirit OR American OR United OR Southwest OR Alaska OR Lufthansa OR Qatar OR Emirates OR Frontier OR Allegiant OR Hawaiian OR AirCanada OR British OR Virgin OR airline*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

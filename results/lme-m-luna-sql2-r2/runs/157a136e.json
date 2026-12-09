@@ -1,0 +1,58 @@
+{
+  "question_id": "157a136e",
+  "question_type": "multi-session",
+  "question_date": "2024/02/05 (Mon) 23:59",
+  "question": "How many years older is my grandma than me?",
+  "answer": "43",
+  "hypothesis": "Your grandma turned 75, but I don’t know your age, so I can’t calculate the difference yet. How old are you?",
+  "session_count": 475,
+  "turns": 5037,
+  "ingest_ms": 1557,
+  "query_ms": 33124,
+  "totals": {
+    "input": 21,
+    "output": 1397,
+    "cacheRead": 72445,
+    "cacheWrite": 21806,
+    "cost": 0.0041508000000000005,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'grandma OR grandmother OR gran OR nana OR age OR older OR years OR birthday' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(grandma OR grandmother OR nana OR gran) AND (age OR birthday OR years OR older OR born OR turning)' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"my age\" OR \"years old\" OR \"turning\" OR \"I am\" OR \"I\\'m\"' AND e.role='user' AND (e.content LIKE '%year%old%' OR e.content LIKE '%turn%' OR e.content LIKE '%age%') ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"years old\" OR turning OR \"my age\" OR \"birthday\"' AND e.role='user' AND (e.content LIKE '%year%old%' OR e.content LIKE '%turn%' OR e.content LIKE '%age%' OR e.content LIKE '%birthday%') ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,substr(content,1,1000) AS content FROM events WHERE session_id='2365344adcf4dd43' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%years old%' OR lower(e.content) LIKE '%year old%' OR lower(e.content) LIKE '%i am % years%' OR lower(e.content) LIKE '%i''m % years%' OR lower(e.content) LIKE '%i turned %' OR lower(e.content) LIKE '%turning %' OR lower(e.content) LIKE '%my age%') ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    }
+  ]
+}

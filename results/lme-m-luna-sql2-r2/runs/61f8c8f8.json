@@ -1,0 +1,52 @@
+{
+  "question_id": "61f8c8f8",
+  "question_type": "multi-session",
+  "question_date": "2023/10/01 (Sun) 23:54",
+  "question": "How much faster did I finish the 5K run compared to my previous year's time?",
+  "answer": "10 minutes",
+  "hypothesis": "You finished **10 minutes faster**—your time improved from **45 minutes to 35 minutes**, about a **22% reduction** in finish time.",
+  "session_count": 487,
+  "turns": 4891,
+  "ingest_ms": 4111,
+  "query_ms": 22130,
+  "totals": {
+    "input": 18,
+    "output": 989,
+    "cacheRead": 37634,
+    "cacheWrite": 13695,
+    "cost": 0.002584515,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '5K OR 5k OR 5-k OR race OR run OR running OR personal record OR previous year OR last year OR finish* OR time' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"5K\" OR \"5k\" OR \"5-k\" OR race OR run OR running OR \"personal record\" OR \"previous year\" OR \"last year\" OR finish* OR time' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"5K run\" OR \"5K race\" OR \"5k run\" OR \"5k race\" OR \"5 kilometer\" OR \"5 kilometers\" OR \"five-k\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,substr(content,1,1500) AS content FROM events WHERE session_id='731358140eead15e' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"5K\" OR \"5k\" OR \"3.1 miles\" OR \"5 kilometer\" OR \"five kilometer\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

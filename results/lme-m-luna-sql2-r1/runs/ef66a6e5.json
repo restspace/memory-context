@@ -1,0 +1,46 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:56",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You’ve played **2 sports competitively**: **swimming** in college and **tennis** in high school.",
+  "session_count": 480,
+  "turns": 4848,
+  "ingest_ms": 1326,
+  "query_ms": 19561,
+  "totals": {
+    "input": 15,
+    "output": 1009,
+    "cacheRead": 49159,
+    "cacheWrite": 24211,
+    "cost": 0.004023965,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sport* OR competit* OR athlete OR played OR tournament OR team' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'competitively OR \"competitive sport\" OR \"played in college\" OR \"varsity\" OR \"sports team\" OR \"high school\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tennis OR swim* OR basketball OR soccer OR football OR baseball OR volleyball OR golf OR hockey OR cricket OR badminton OR lacrosse OR wrestling OR gymnast* OR rowing OR rugby OR track OR softball OR martial OR cycling OR running' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tennis AND competit* OR swim* AND competit*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "question_id": "d3ab962e",
+  "question_type": "multi-session",
+  "question_date": "2022/09/24 (Sat) 23:56",
+  "question": "What is the total distance of the hikes I did on two consecutive weekends?",
+  "answer": "8 miles",
+  "hypothesis": "You hiked **8 miles total**: 5 miles at Red Rock Canyon and 3 miles at Valley of Fire.",
+  "session_count": 475,
+  "turns": 4991,
+  "ingest_ms": 1584,
+  "query_ms": 22601,
+  "totals": {
+    "input": 15,
+    "output": 997,
+    "cacheRead": 38135,
+    "cacheWrite": 13265,
+    "cost": 0.002539475,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'hike OR hiking OR walked OR trail OR weekend* OR distance OR miles OR kilometer*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(hike OR hiking OR trail) AND (mile* OR kilometer* OR km OR distance) AND (weekend* OR Saturday OR Sunday)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(mile* OR kilometer* OR km) AND (weekend* OR Saturday OR Sunday) AND (hike OR hiking OR trail OR walk*)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(hike OR hiking OR trail) AND (mile* OR kilometer* OR km)' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

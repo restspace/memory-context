@@ -1,0 +1,34 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:59",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "You currently have **1 magazine subscription**: *The New Yorker*. You canceled *Forbes* in early March.",
+  "session_count": 477,
+  "turns": 5058,
+  "ingest_ms": 1317,
+  "query_ms": 11968,
+  "totals": {
+    "input": 9,
+    "output": 431,
+    "cacheRead": 6576,
+    "cacheWrite": 11800,
+    "cost": 0.00175716,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'magazine OR subscription* OR subscribe* OR periodical*'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'magazine OR periodical* OR publication* OR newspaper* OR newsletter* OR journal* OR New Yorker OR Forbes OR subscribe* OR subscription*'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

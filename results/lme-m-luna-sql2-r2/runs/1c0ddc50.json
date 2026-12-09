@@ -1,0 +1,34 @@
+{
+  "question_id": "1c0ddc50",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "Can you suggest some activities I can do during my commute to work?",
+  "answer": "The user would prefer suggestions related to listening to new podcasts or audiobooks, especially the genre beyond true crime or self-improvement, such as history. They may not be interested in activities that require visual attention, such as reading or watching videos, as they are commuting. The user would not prefer general podcast topics such as true crime or self-improvement, as the user wants to explore other topics.",
+  "hypothesis": "Since you’ve mentioned enjoying audiobooks and podcasts during your commute, you could rotate between a few options:\n\n- **Audiobook time:** Continue a novel or try a nonfiction book.\n- **Podcast time:** Pick an episode of *How I Built This*, *Song Exploder*, or a science show.\n- **Music for your mood:** Make one playlist for a calm start and another for an energizing one.\n- **Learn something small:** Try a language lesson or a short educational audio episode.\n- **Unplug for a bit:** If you’re on the bus or train, look out the window, people-watch, or do a short mindfulness exercise.\n\nIf you’re driving, stick to audio and set it up before you leave; save reading, writing, and screen-based activities for when you’re stopped.",
+  "session_count": 479,
+  "turns": 5038,
+  "ingest_ms": 1555,
+  "query_ms": 17463,
+  "totals": {
+    "input": 9,
+    "output": 818,
+    "cacheRead": 12106,
+    "cacheWrite": 15994,
+    "cost": 0.00253021,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commut* OR \"to work\" OR \"going to work\" OR \"on the way\" OR transit OR train OR bus OR drive' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commut* OR audiobook* OR podcast* OR playlist OR \"bus ride\" OR \"30-minute\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_78cf46a3",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 11:59",
+  "question": "Which event happened first, the narrator losing their phone charger or the narrator receiving their new phone case?",
+  "answer": "Receiving the new phone case",
+  "hypothesis": "The narrator got the new phone case first—about a month ago. They lost the charger roughly two weeks ago.",
+  "session_count": 476,
+  "turns": 5026,
+  "ingest_ms": 1661,
+  "query_ms": 27515,
+  "totals": {
+    "input": 12,
+    "output": 519,
+    "cacheRead": 29392,
+    "cacheWrite": 20233,
+    "cost": 0.003083745,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH 'charger OR charging OR phone OR case OR lost OR receiv* OR new'\nAND e.role='user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH '\"phone charger\" OR charger OR \"phone case\" OR \"new case\"'\nORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH '(case OR phone) AND (receive OR receiv* OR arriv* OR deliver* OR got OR bought OR order*)'\nAND e.role='user'\nORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

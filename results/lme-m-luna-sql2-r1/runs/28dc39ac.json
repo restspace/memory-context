@@ -1,0 +1,40 @@
+{
+  "question_id": "28dc39ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:11",
+  "question": "How many hours have I spent playing games in total?",
+  "answer": "140 hours",
+  "hypothesis": "Based on the play times you’ve mentioned, you’ve spent **about 155–160 hours** playing video games: **145 hours** in specified playthroughs and Overwatch sessions, plus **10–15 hours** across five recent gaming sessions. I counted repeated mentions of the same play time only once.",
+  "session_count": 481,
+  "turns": 4949,
+  "ingest_ms": 2448,
+  "query_ms": 26225,
+  "totals": {
+    "input": 12,
+    "output": 974,
+    "cacheRead": 29315,
+    "cacheWrite": 18521,
+    "cost": 0.0030964749999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'game* OR play* OR hour* OR gaming OR played OR time' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(game* OR gaming OR play* OR video OR videogame OR console OR RPG OR FPS OR Switch OR Steam) AND (hour* OR time OR took OR finish* OR complet*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"hours playing\" OR \"hour playing\" OR \"hours spent\" OR \"spent playing\" OR \"session lasting\" OR \"sessions lasting\" OR \"time playing\" OR \"took me\" OR \"to complete\" OR \"to finish\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "e831120c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many weeks did it take me to watch all the Marvel Cinematic Universe movies and the main Star Wars films?",
+  "answer": "3.5 weeks",
+  "hypothesis": "It took about **2 weeks** to watch all 22 MCU movies and **1½ weeks** to watch the main Star Wars films—about **3½ weeks combined** if you add the two durations.",
+  "session_count": 467,
+  "turns": 4860,
+  "ingest_ms": 1770,
+  "query_ms": 13450,
+  "totals": {
+    "input": 9,
+    "output": 612,
+    "cacheRead": 12973,
+    "cacheWrite": 12349,
+    "cost": 0.0019802549999999998,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Marvel OR MCU OR \"Star Wars\" OR movie* OR film* OR watch* OR week*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Star Wars\" OR \"Marvel Cinematic Universe\" OR \"MCU movies\" OR \"main films\" OR \"main movies\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

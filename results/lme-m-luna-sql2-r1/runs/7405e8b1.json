@@ -1,0 +1,40 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:29",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "You told me you got **40% off your first HelloFresh order**. I don’t have a percentage for your first UberEats order: the **$5-off** offer in your history was a suggested new-user promo, not a confirmed discount you received. Without the UberEats order total, I can’t compare the percentages.",
+  "session_count": 483,
+  "turns": 4908,
+  "ingest_ms": 1580,
+  "query_ms": 12136,
+  "totals": {
+    "input": 12,
+    "output": 692,
+    "cacheRead": 12561,
+    "cacheWrite": 9677,
+    "cost": 0.0016824350000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'HelloFresh OR \"Hello Fresh\" OR UberEats OR Uber OR discount* OR coupon* OR first order*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'UberEats OR \"Uber Eats\" OR uber*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM events WHERE session_id IN ('96762d1140542b17','7c754b29b6179204') ORDER BY session_id,seq;"
+      }
+    }
+  ]
+}

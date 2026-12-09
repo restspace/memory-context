@@ -1,0 +1,40 @@
+{
+  "question_id": "28bcfaac",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:26",
+  "question": "I'm going back to our previous conversation about music theory. You mentioned some online resources for learning music theory. Can you remind me of the website you recommended for free lessons and exercises?",
+  "answer": "MusicTheory.net",
+  "hypothesis": "I recommended **MusicTheory.net** — it has free music theory lessons and exercises.",
+  "session_count": 476,
+  "turns": 5021,
+  "ingest_ms": 1570,
+  "query_ms": 18356,
+  "totals": {
+    "input": 12,
+    "output": 442,
+    "cacheRead": 31268,
+    "cacheWrite": 19598,
+    "cost": 0.00298463,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'music theory OR musical theory OR lesson* OR exercise* OR learn*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1200) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'music OR theory OR musictheory OR teoria OR exercises' AND s.started_at BETWEEN '2023-05-20' AND '2023-05-31' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1500) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"music theory\" AND lesson* AND exercise*' ORDER BY s.started_at,e.seq LIMIT 50;"
+      }
+    }
+  ]
+}

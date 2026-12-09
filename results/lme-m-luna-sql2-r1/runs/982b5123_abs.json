@@ -1,0 +1,46 @@
+{
+  "question_id": "982b5123_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/24 (Wed) 17:37",
+  "question": "When did I book the Airbnb in Sacramento?",
+  "answer": "The information provided is not enough. You only mentioned booking Airbnb in San Francisco.",
+  "hypothesis": "I can’t find a mention of an Airbnb in Sacramento. The Airbnb booking detail I do have is for Haight-Ashbury in San Francisco: you said you booked it three months in advance.",
+  "session_count": 466,
+  "turns": 4616,
+  "ingest_ms": 1698,
+  "query_ms": 18712,
+  "totals": {
+    "input": 15,
+    "output": 1055,
+    "cacheRead": 32030,
+    "cacheWrite": 27070,
+    "cost": 0.00423305,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Airbnb OR airbnb OR Sacramento OR Sacrament*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Sacramento OR Sacramento* OR Airbnb OR booking OR booked OR reserv*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Sacramento OR Sacramento* OR Airbnb OR airbnb' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Airbnb OR \"Air BnB\" OR \"short term rental\" OR accommodation OR lodging OR apartment OR California OR Sacramento OR booking OR reserv* OR stay' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

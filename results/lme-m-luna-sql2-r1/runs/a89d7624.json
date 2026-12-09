@@ -1,0 +1,40 @@
+{
+  "question_id": "a89d7624",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:29",
+  "question": "I'm planning a trip to Denver soon. Any suggestions on what to do there?",
+  "answer": "The user would prefer responses that take into account their previous experience in Denver, specifically their interest in live music and memorable encounter with Brandon Flowers. They might appreciate suggestions that revisit or build upon this experience, such as revisiting the same bar or exploring similar music venues in the area. The user may not prefer general tourist recommendations or activities unrelated to their interest in live music.",
+  "hypothesis": "Since you loved the music scene on your last visit, I’d make live music part of the plan again:\n\n- **Catch a show** at the **Ogden Theatre**, **Bluebird Theater**, or **Larimer Lounge**; check their calendars for your dates. And **Red Rocks** is worth revisiting, even just for the amphitheater and trails in daylight.\n- **Explore RiNo** for street art, galleries, breweries, and places to eat.\n- **Visit Meow Wolf’s Convergence Station** for an immersive art experience, or the **Denver Art Museum** for a more traditional museum stop.\n- **Wander Union Station and LoDo** for architecture, cafés, and a relaxed evening.\n- If you want a change of scenery, take a half-day trip to **Golden** or **Boulder** for mountain views and an easy stroll.\n\nDenver’s elevation can catch visitors off guard, so take it easy at first and drink plenty of water. If you share your dates and what you’re into besides music, I can suggest a more tailored itinerary.",
+  "session_count": 470,
+  "turns": 4867,
+  "ingest_ms": 1569,
+  "query_ms": 21031,
+  "totals": {
+    "input": 12,
+    "output": 918,
+    "cacheRead": 25682,
+    "cacheWrite": 14795,
+    "cost": 0.002566395,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Denver OR Colorado OR trip OR travel OR vacation OR visit* OR sightseeing OR museum* OR hiking' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Denver OR Denver* OR Colorado OR \"Mile High\" OR Rockies OR Red Rocks OR Boulder' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id='3abb40779f4c4417' ORDER BY seq;"
+      }
+    }
+  ]
+}

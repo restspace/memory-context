@@ -1,0 +1,46 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:28",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Your headphones cost **$378**. I don’t see a confirmed purchase price for the iPad—only deal prices: **$949.99** for the 11-inch model or **$1,099.99** for the 12.9-inch model. That would put the combined total at **$1,327.99** or **$1,477.99**, respectively, before tax.",
+  "session_count": 476,
+  "turns": 4779,
+  "ingest_ms": 1295,
+  "query_ms": 28251,
+  "totals": {
+    "input": 15,
+    "output": 1395,
+    "cacheRead": 44175,
+    "cacheWrite": 23604,
+    "cost": 0.00409125,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'headphone* OR earbud* OR headset* OR iPad OR tablet OR purchas* OR bought OR cost OR price' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR Apple OR tablet OR touchscreen OR miniLED OR Pro' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,2000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR tablet' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2500) AS content FROM events WHERE session_id='d770c98e9a8a89be' ORDER BY seq;"
+      }
+    }
+  ]
+}

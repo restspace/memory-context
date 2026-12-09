@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_f49edff3",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/22 (Wed) 17:52",
+  "question": "Which three events happened in the order from first to last: the day I helped my friend prepare the nursery, the day I helped my cousin pick out stuff for her baby shower, and the day I ordered a customized phone case for my friend's birthday?",
+  "answer": "First, I helped my friend prepare the nursery, then I helped my cousin pick out stuff for her baby shower, and lastly, I ordered a customized phone case for my friend's birthday.",
+  "hypothesis": "1. **February 5** — Helped your friend prepare the nursery and shop for supplies.\n2. **February 10** — Helped your cousin pick out baby-shower items at Target.\n3. **February 20** — Ordered a customized phone case for your friend’s birthday.",
+  "session_count": 471,
+  "turns": 4826,
+  "ingest_ms": 1732,
+  "query_ms": 18399,
+  "totals": {
+    "input": 15,
+    "output": 833,
+    "cacheRead": 35148,
+    "cacheWrite": 16914,
+    "cost": 0.0028837299999999997,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'nursery OR baby OR shower OR customized OR custom OR phone OR birthday' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cousin AND (shower OR baby OR picked OR shopping)' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'customized AND phone AND case AND friend AND birthday' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('985e3362e34ccfd9','5a564e2aded32939','47d9558c7a1e059f') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

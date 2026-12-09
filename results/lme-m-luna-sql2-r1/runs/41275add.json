@@ -1,0 +1,40 @@
+{
+  "question_id": "41275add",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:15",
+  "question": "I wanted to follow up on our previous conversation about YouTube videos for workplace posture. Can you remind me of the Mayo Clinic video you recommended?",
+  "answer": "The video is 'How to Sit Properly at a Desk to Avoid Back Pain' and the link is https://www.youtube.com/watch?v=UfOvNlX9Hh0.",
+  "hypothesis": "The Mayo Clinic video was **“How to Sit Properly at a Desk to Avoid Back Pain”**: https://www.youtube.com/watch?v=UfOvNlX9Hh0",
+  "session_count": 472,
+  "turns": 4972,
+  "ingest_ms": 1543,
+  "query_ms": 21144,
+  "totals": {
+    "input": 12,
+    "output": 504,
+    "cacheRead": 24110,
+    "cacheWrite": 16282,
+    "cost": 0.00252955,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'YouTube OR video* OR Mayo OR posture OR ergonom* OR workplace OR workstation' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1200) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Mayo OR posture OR ergonomic OR ergonomics OR workdesk OR workstation OR sitting OR office' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,2000) ELSE content END AS content FROM events WHERE session_id='701e24db7f9486cc' ORDER BY seq;"
+      }
+    }
+  ]
+}

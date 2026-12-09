@@ -1,0 +1,40 @@
+{
+  "question_id": "9a707b82",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/04/12 (Tue) 23:10",
+  "question": "I mentioned cooking something for my friend a couple of days ago. What was it?",
+  "answer": "a chocolate cake",
+  "hypothesis": "You baked a chocolate cake for your friend’s birthday party. It had espresso powder to intensify the chocolate flavor.",
+  "session_count": 480,
+  "turns": 4971,
+  "ingest_ms": 1603,
+  "query_ms": 12455,
+  "totals": {
+    "input": 12,
+    "output": 606,
+    "cacheRead": 27523,
+    "cacheWrite": 16085,
+    "cost": 0.002590055,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cook* OR bake* OR friend OR dinner OR meal OR recipe OR food OR cook OR made' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(friend OR friends) AND (cook* OR bake* OR prepar* OR mak* OR dinner OR dish OR meal OR recipe OR food OR lunch)' AND e.role='user' AND s.started_at >= '2022-04-08' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,500) ELSE content END AS content FROM events WHERE session_id='1bbefd86331e0066' ORDER BY seq;"
+      }
+    }
+  ]
+}

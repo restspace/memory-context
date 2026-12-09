@@ -1,0 +1,46 @@
+{
+  "question_id": "1192316e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "What is the total time it takes I to get ready and commute to work?",
+  "answer": "an hour and a half",
+  "hypothesis": "It takes about **1 hour to get ready** and **30 minutes to commute**, so **about 1 hour 30 minutes total**.",
+  "session_count": 473,
+  "turns": 4937,
+  "ingest_ms": 1528,
+  "query_ms": 25169,
+  "totals": {
+    "input": 15,
+    "output": 788,
+    "cacheRead": 46754,
+    "cacheWrite": 22753,
+    "cost": 0.003707165,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'ready OR commute OR commut* OR work OR morning OR travel* OR minutes OR hour*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'commut* OR \"get ready\" OR \"getting ready\" OR \"ready for work\" OR \"to work\" OR \"go to work\" OR \"leave for work\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='6b6b5a342959fef2' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='6a3b27e5908842a3' ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "5e1b23de",
+  "question_type": "temporal-reasoning",
+  "question_date": "2024/02/01 (Thu) 06:13",
+  "question": "How many months ago did I attend the photography workshop?",
+  "answer": 3,
+  "hypothesis": "You attended the photography workshop on November 1, 2023—about **3 months ago**.",
+  "session_count": 481,
+  "turns": 4995,
+  "ingest_ms": 1686,
+  "query_ms": 9056,
+  "totals": {
+    "input": 9,
+    "output": 316,
+    "cacheRead": 12354,
+    "cacheWrite": 11123,
+    "cost": 0.001672815,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'photograph* OR workshop* OR camera OR photo OR attended OR attend*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"photography workshop\" OR \"photo workshop\" OR \"photography class\" OR \"photography seminar\"'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "f0e564bc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "What is the total amount I spent on the designer handbag and high-end skincare products?",
+  "answer": "$1,300",
+  "hypothesis": "You spent **$1,300 total**: $800 on the Coach handbag and $500 on high-end skincare.",
+  "session_count": 476,
+  "turns": 5116,
+  "ingest_ms": 1806,
+  "query_ms": 11773,
+  "totals": {
+    "input": 12,
+    "output": 563,
+    "cacheRead": 9258,
+    "cacheWrite": 7219,
+    "cost": 0.001277655,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'handbag OR purse OR designer OR skincare OR skin-care OR cosmetic* OR luxury OR high-end OR spend* OR purchas*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'handbag OR purse OR designer OR skincare OR \"skin-care\" OR cosmetic* OR luxury OR \"high-end\" OR spend* OR purchas*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('462752221d09f23c','bcba1ac030f27205') AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

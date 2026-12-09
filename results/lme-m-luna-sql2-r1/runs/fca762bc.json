@@ -1,0 +1,34 @@
+{
+  "question_id": "fca762bc",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "I wanted to follow up on our previous conversation about language learning apps. You mentioned a few options, and I was wondering if you could remind me of the one that uses mnemonics to help learners memorize words and phrases?",
+  "answer": "Memrise",
+  "hypothesis": "The app was **Memrise**. It uses mnemonics to help learners memorize words, phrases, and grammatical concepts.",
+  "session_count": 480,
+  "turns": 5174,
+  "ingest_ms": 1758,
+  "query_ms": 10162,
+  "totals": {
+    "input": 9,
+    "output": 304,
+    "cacheRead": 3492,
+    "cacheWrite": 2656,
+    "cost": 0.00051982,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1000) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'language learn* app* mnemonic* memor* word* phrase*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1500) ELSE content END AS content FROM events WHERE session_id='914eff1243e1f02f' ORDER BY seq;"
+      }
+    }
+  ]
+}

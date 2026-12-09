@@ -1,0 +1,34 @@
+{
+  "question_id": "d596882b",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:54",
+  "question": "I'm planning another trip to New York City and I was wondering if you could remind me of that vegan eatery you recommended last time, the one with multiple locations throughout the city?",
+  "answer": "By Chloe",
+  "hypothesis": "It was **By Chloe**—the plant-based eatery I mentioned, with multiple locations around NYC.",
+  "session_count": 478,
+  "turns": 4944,
+  "ingest_ms": 3712,
+  "query_ms": 16372,
+  "totals": {
+    "input": 9,
+    "output": 281,
+    "cacheRead": 10647,
+    "cacheWrite": 10334,
+    "cost": 0.0015396199999999998,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'vegan OR vegetarian OR plant OR NYC OR \"New York\" OR Manhattan OR restaurant OR eatery OR locations OR \"multiple location\"'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,3000) ELSE content END AS content FROM events WHERE session_id='efd8610510c18bee' ORDER BY seq;"
+      }
+    }
+  ]
+}
