@@ -1,0 +1,46 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:52",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "You mentioned **$2,500** in luxury purchases: an evening gown ($800), a Gucci handbag ($1,200), and designer boots ($500). I excluded the $20 H&M tees as budget-friendly.",
+  "session_count": 47,
+  "turns": 490,
+  "ingest_ms": 157,
+  "query_ms": 15549,
+  "totals": {
+    "input": 15,
+    "output": 995,
+    "cacheRead": 13439,
+    "cacheWrite": 9584,
+    "cost": 0.00183139,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'luxury OR spend* OR purchas* OR bought OR expense* OR item* OR month*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Gucci OR handbag OR gown OR boots OR designer OR luxury OR purchase* OR bought OR spent OR $800 OR $1200 OR $500' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Gucci OR handbag OR gown OR boot* OR designer OR luxury OR purchase* OR bought OR spent' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'fashion OR clothing OR accessory OR accessories OR shoe* OR handbag OR purse OR bag OR jewelry OR jewellery OR watch OR boot* OR coat OR dress OR gown OR brand OR shopping OR shop* OR buy OR bought OR purchase* OR splurge' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

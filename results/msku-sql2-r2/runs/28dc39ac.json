@@ -1,0 +1,34 @@
+{
+  "question_id": "28dc39ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "How many hours have I spent playing games in total?",
+  "answer": "140 hours",
+  "hypothesis": "Based on the playtimes you mentioned, you’ve spent **about 140 hours** playing games: 70 + 5 + 30 + 10 + 25. I counted *The Last of Us Part II*’s hard and normal playthroughs separately, and counted the repeated mention of the 30-hour hard run only once.",
+  "session_count": 38,
+  "turns": 431,
+  "ingest_ms": 114,
+  "query_ms": 11024,
+  "totals": {
+    "input": 9,
+    "output": 630,
+    "cacheRead": 5890,
+    "cacheWrite": 6003,
+    "cost": 0.001125175,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'game OR games OR gaming OR play* OR hours OR hour*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"took me\" OR complet* OR finish* OR playtime OR \"spent\" OR \"hours playing\" OR \"hours to\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

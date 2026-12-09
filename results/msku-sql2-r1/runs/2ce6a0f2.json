@@ -1,0 +1,34 @@
+{
+  "question_id": "2ce6a0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/03/08 (Wed) 23:27",
+  "question": "How many different art-related events did I attend in the past month?",
+  "answer": 4,
+  "hypothesis": "I found **4 art-related events** in the past month:\n\n- “Women in Art” exhibition — February 10\n- Children’s Museum “Art Afternoon” — February 17 (you volunteered)\n- History Museum guided tour — February 24\n- “The Evolution of Street Art” lecture at the Art Gallery — March 3\n\nI’m counting the guided tour because you said it sparked your interest in art.",
+  "session_count": 47,
+  "turns": 480,
+  "ingest_ms": 134,
+  "query_ms": 11923,
+  "totals": {
+    "input": 9,
+    "output": 823,
+    "cacheRead": 6240,
+    "cacheWrite": 8374,
+    "cost": 0.00152155,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'art OR artist* OR exhibit* OR gallery OR museum OR paint* OR sculpt* OR concert* OR performance OR theater OR theatre OR event*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'attend* OR visit* OR went OR tour OR lecture OR exhibition OR exhibit* OR gallery OR museum OR opening OR art OR painting OR sculpture OR workshop OR festival OR show' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    }
+  ]
+}

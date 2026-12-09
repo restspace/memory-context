@@ -1,0 +1,50 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:59",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "You raised **more than $8,750 total**: over $1,000 at the bake sale, $250 for the food bank, $500 for the American Cancer Society, over $2,000 for the animal shelter, and over $5,000 at the music benefit concert.",
+  "session_count": 46,
+  "turns": 533,
+  "ingest_ms": 113,
+  "query_ms": 19305,
+  "totals": {
+    "input": 15,
+    "output": 1195,
+    "cacheRead": 12901,
+    "cacheWrite": 8184,
+    "cost": 0.0017510100000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR ",
+        "raise money": " OR ",
+        "raised money": " OR donat* OR ",
+        "for a good cause": " OR ",
+        "money for": "' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR \"raise money\" OR \"raised money\" OR donat* OR \"good cause\" OR \"money for\"' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR raised OR rais* OR donat* OR proceeds OR \"local food bank\" OR \"animal shelter\" OR \"cancer society\" OR hospital OR bake OR \"run for hunger\"' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR raised OR rais* OR benefit OR donat* OR \"good cause\" OR nonprofit OR \"music education\" OR proceeds' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

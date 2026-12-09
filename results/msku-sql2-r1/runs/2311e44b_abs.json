@@ -1,0 +1,34 @@
+{
+  "question_id": "2311e44b_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:25",
+  "question": "How many pages do I have left to read in 'Sapiens'?",
+  "answer": "The information provided is not enough. You did not mention how many paged do you have left to read in 'Sapiens'.",
+  "hypothesis": "You haven’t mentioned what page you’re on in *Sapiens* or how many pages your edition has, so I can’t calculate how many you have left. I only have your reading pace: about 10–20 pages a week.",
+  "session_count": 49,
+  "turns": 494,
+  "ingest_ms": 104,
+  "query_ms": 8152,
+  "totals": {
+    "input": 9,
+    "output": 397,
+    "cacheRead": 4845,
+    "cacheWrite": 4863,
+    "cost": 0.000855725,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Sapiens OR read OR pages OR book*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id = '88d5a32495737c79' ORDER BY seq;"
+      }
+    }
+  ]
+}

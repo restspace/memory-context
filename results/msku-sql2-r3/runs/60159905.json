@@ -1,0 +1,40 @@
+{
+  "question_id": "60159905",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:40",
+  "question": "How many dinner parties have I attended in the past month?",
+  "answer": "three",
+  "hypothesis": "You’ve mentioned attending **3 dinner-party-style gatherings** in the past month: Alex’s potluck, Mike’s BBQ, and Sarah’s Italian feast.",
+  "session_count": 44,
+  "turns": 448,
+  "ingest_ms": 135,
+  "query_ms": 13173,
+  "totals": {
+    "input": 12,
+    "output": 937,
+    "cacheRead": 12937,
+    "cacheWrite": 11733,
+    "cost": 0.002065695,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'dinner OR party OR parties OR attend* OR hosted OR gathering* OR supper' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'potluck OR BBQ OR feast OR dinner OR cookout OR meal OR supper OR banquet OR gathering* OR hosted OR attend*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('65fd3ca665dd2748','92ab5f990e279727') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

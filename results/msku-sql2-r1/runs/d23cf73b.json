@@ -1,0 +1,40 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:04",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "I count **4** if vegan/plant-based cooking counts as a cuisine style: **Ethiopian, Indian, Korean, and vegan**. You tried Ethiopian food and Korean bibimbap, and learned Indian and vegan dishes in classes.",
+  "session_count": 51,
+  "turns": 512,
+  "ingest_ms": 138,
+  "query_ms": 14313,
+  "totals": {
+    "input": 12,
+    "output": 1206,
+    "cacheRead": 12003,
+    "cacheWrite": 7564,
+    "cost": 0.00166973,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisin* OR cook* OR recipe* OR food OR dish* OR meal* OR \"tried out\" OR learn*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'restaurant* OR \"cooking class\" OR cuisine OR cuisines OR \"tried out\" OR \"learned how to make\" OR \"learning to cook\" OR \"cook a\" OR \"made a\" OR \"new recipe\" OR \"ethnic food\" OR \"food from\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Thai OR Ethiopian OR Indian OR Korean OR vegan OR Mexican OR Italian OR Japanese OR Chinese OR Vietnamese OR Greek OR Mediterranean OR French OR Spanish OR cuisine*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

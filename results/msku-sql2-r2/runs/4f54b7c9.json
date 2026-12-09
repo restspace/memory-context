@@ -1,0 +1,40 @@
+{
+  "question_id": "4f54b7c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:47",
+  "question": "How many antique items did I inherit or acquire from my family members?",
+  "answer": "5",
+  "hypothesis": "Two: an antique tea set from your cousin Rachel and an antique music box from your great-aunt.",
+  "session_count": 45,
+  "turns": 491,
+  "ingest_ms": 107,
+  "query_ms": 11907,
+  "totals": {
+    "input": 12,
+    "output": 999,
+    "cacheRead": 9853,
+    "cacheWrite": 6233,
+    "cost": 0.001378355,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'antique* OR heirloom* OR inherit* OR inherited OR acquire* OR family OR grandmother OR grandfather OR mother OR father OR aunt OR uncle'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'inherit* OR heirloom* OR \"passed down\" OR \"handed down\" OR belong* OR receive* OR from cousin OR grandmother OR great-aunt OR family heirloom*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'inherit* OR heirloom* OR \"passed down\" OR \"handed down\" OR belong* OR receive* OR cousin OR grandmother OR \"great-aunt\"'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

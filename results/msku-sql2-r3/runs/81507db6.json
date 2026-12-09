@@ -1,0 +1,34 @@
+{
+  "question_id": "81507db6",
+  "question_type": "multi-session",
+  "question_date": "2023/07/21 (Fri) 23:33",
+  "question": "How many graduation ceremonies have I attended in the past three months?",
+  "answer": 3,
+  "hypothesis": "You attended **3 graduation ceremonies** in the past three months: Emma’s preschool graduation, Alex’s leadership-program graduation, and Rachel’s master’s graduation. I counted Emma’s graduation once, though you mentioned it twice.",
+  "session_count": 50,
+  "turns": 510,
+  "ingest_ms": 139,
+  "query_ms": 20141,
+  "totals": {
+    "input": 9,
+    "output": 526,
+    "cacheRead": 3743,
+    "cacheWrite": 5212,
+    "cost": 0.00095283,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'graduat* OR ceremon* OR commenc*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'attend* OR went OR participated OR graduat* OR commencement OR diploma*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

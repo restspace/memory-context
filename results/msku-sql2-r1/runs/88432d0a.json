@@ -1,0 +1,40 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "I count **6 baking occasions** in the past two weeks: sourdough bread, cookies, an apple pie, a whole-wheat baguette, and two mentions of chocolate cake. If those cake mentions refer to the same cake, the count is **5**. I didn’t count the chicken wings—they were only planned.",
+  "session_count": 45,
+  "turns": 479,
+  "ingest_ms": 91,
+  "query_ms": 26660,
+  "totals": {
+    "input": 12,
+    "output": 2088,
+    "cacheRead": 11692,
+    "cacheWrite": 16578,
+    "cost": 0.00323437,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bake OR baked OR baking OR oven OR cookies OR cake OR bread OR brownies OR muffins OR pie OR pastry' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'made OR cooked OR roasted OR grilled OR recipe OR oven OR dessert OR food OR kitchen OR dinner' AND e.role='user' AND s.started_at >= '2023-05-16' AND s.started_at <= '2023-05-30' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='assistant' THEN substr(e.content,1,1000) ELSE e.content END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('3a1b372dbd66df47','9eb11d017bea3021','97016158ddf72e89','381be990457a533d','6edad2c83bb4a98f') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

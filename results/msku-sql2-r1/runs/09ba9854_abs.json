@@ -1,0 +1,47 @@
+{
+  "question_id": "09ba9854_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:56",
+  "question": "How much will I save by taking the bus from the airport to my hotel instead of a taxi?",
+  "answer": "The information provided is not enough. You did not mention how much will the bus take.",
+  "hypothesis": "Based on the estimates we discussed—a taxi at about **$60** and the airport bus at **$10–$20**—you’d save roughly **$40–$50** by taking the bus. Actual fares may vary by route.",
+  "session_count": 50,
+  "turns": 513,
+  "ingest_ms": 61,
+  "query_ms": 11311,
+  "totals": {
+    "input": 15,
+    "output": 614,
+    "cacheRead": 16769,
+    "cacheWrite": 13090,
+    "cost": 0.00211244,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airport OR hotel OR taxi OR bus OR ",
+        "transportation": "fare"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airport OR hotel OR taxi OR bus OR fare OR transportation' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bus OR coach OR shuttle OR Narita OR Shinjuku' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1500) ELSE content END AS content FROM events WHERE session_id='769ed4c7bdbbc08a' ORDER BY seq;"
+      }
+    }
+  ]
+}

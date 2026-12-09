@@ -1,0 +1,40 @@
+{
+  "question_id": "67e0d0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "What is the total number of online courses I've completed?",
+  "answer": "20",
+  "hypothesis": "You’ve completed **20 online courses**: 8 on edX and 12 on Coursera.",
+  "session_count": 52,
+  "turns": 510,
+  "ingest_ms": 81,
+  "query_ms": 10301,
+  "totals": {
+    "input": 12,
+    "output": 502,
+    "cacheRead": 5938,
+    "cacheWrite": 4594,
+    "cost": 0.00088583,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'online course* OR completed course* OR course completion OR finish* course* OR class* online OR training*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'course* OR Coursera OR edX OR MOOC OR e-learning OR online learning' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'course* OR Coursera OR edX OR MOOC OR \"e-learning\" OR \"online learning\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

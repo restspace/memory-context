@@ -1,0 +1,40 @@
+{
+  "question_id": "6456829e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How many plants did I initially plant for tomatoes and cucumbers?",
+  "answer": "8",
+  "hypothesis": "You initially planted **5 tomato plants**. You later mentioned **3 cucumber plants** producing, so that’s **8 plants total**—though you didn’t specify that the cucumber count was the initial planting.",
+  "session_count": 47,
+  "turns": 488,
+  "ingest_ms": 80,
+  "query_ms": 12180,
+  "totals": {
+    "input": 12,
+    "output": 682,
+    "cacheRead": 7344,
+    "cacheWrite": 6340,
+    "cost": 0.00120814,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'plant* tomato* cucumb* OR garden OR seedling*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato OR cucumber OR cucumbers OR seedlings OR plants OR planted OR transplant* OR garden' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'initial* OR plant* OR number OR three OR five OR tomato* OR cucumber*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:32",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "Two projects are clearly supported: your Marketing Research class project, where you led the data-analysis team, and the product-feature launch you’re currently planning with your engineering team. You also mentioned completing a high-priority project early, but didn’t explicitly say you led it.",
+  "session_count": 47,
+  "turns": 505,
+  "ingest_ms": 108,
+  "query_ms": 11601,
+  "totals": {
+    "input": 9,
+    "output": 743,
+    "cacheRead": 5594,
+    "cacheWrite": 7996,
+    "cost": 0.00142784,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'lead* OR leading OR led OR project* OR manage* OR founder' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'team OR launch OR feature OR analysis OR class OR engineer* OR revenue OR marketing OR lead* OR project*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

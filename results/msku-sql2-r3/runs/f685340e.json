@@ -1,0 +1,34 @@
+{
+  "question_id": "f685340e",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/31 (Mon) 11:43",
+  "question": "How often do I play tennis with my friends at the local park previously? How often do I play now?",
+  "answer": "Previously, you play tennis with your friends at the local park every week (on Sunday). Currently, you play tennis every other week (on Sunday).",
+  "hypothesis": "Previously, you played tennis with your friends **weekly**. As of July 30, you play **every other week**.",
+  "session_count": 41,
+  "turns": 424,
+  "ingest_ms": 114,
+  "query_ms": 8515,
+  "totals": {
+    "input": 9,
+    "output": 438,
+    "cacheRead": 5831,
+    "cacheWrite": 5048,
+    "cost": 0.0009092099999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'tennis OR friend* OR park OR local OR play* OR frequen* OR often'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq\nLIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'tennis'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

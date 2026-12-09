@@ -1,0 +1,34 @@
+{
+  "question_id": "c6853660",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/11 (Sun) 21:37",
+  "question": "Did I mostly recently increase or decrease the limit on the number of cups of coffee in the morning?",
+  "answer": "You increased the limit (from one cup to two cups)",
+  "hypothesis": "You most recently **increased** your morning coffee limit—from one cup to two.",
+  "session_count": 46,
+  "turns": 477,
+  "ingest_ms": 118,
+  "query_ms": 6499,
+  "totals": {
+    "input": 9,
+    "output": 360,
+    "cacheRead": 4311,
+    "cacheWrite": 3779,
+    "cost": 0.000696385,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'coffee OR cups OR caffeine OR morning OR limit* OR increas* OR decreas*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%coffee%' OR e.content LIKE '%caffeine%' OR e.content LIKE '%cup%' OR e.content LIKE '%espresso%' OR e.content LIKE '%café%') ORDER BY s.started_at DESC, e.seq DESC;"
+      }
+    }
+  ]
+}

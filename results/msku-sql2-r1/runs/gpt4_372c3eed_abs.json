@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_372c3eed_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/08/20 (Sun) 23:54",
+  "question": "How many years in total did I spend in formal education from high school to the completion of my Master's degree?",
+  "answer": "The information provided is not enough. You mentioned 4 years in high school (2010-2014), 2 years at PCC (2014-2016), and 4 years at UCLA (2016-2020). But you didn't mention the number of years you spend getting the Master's degree",
+  "hypothesis": "**About 12 years**, assuming a 2-year associate’s program at Pasadena City College and a 2-year Master’s: 4 years of high school + 2 + 4 years at UCLA + 2.\n\nYour history explicitly confirms the 4-year high school and UCLA periods, and the associate’s degree by May 2016. It doesn’t specify the associate’s or Master’s program length, or confirm the Master’s completion, so 12 is an estimate based on those assumptions.",
+  "session_count": 44,
+  "turns": 490,
+  "ingest_ms": 92,
+  "query_ms": 21058,
+  "totals": {
+    "input": 15,
+    "output": 1769,
+    "cacheRead": 18300,
+    "cacheWrite": 10094,
+    "cost": 0.00233075,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'education OR school* OR high school OR master* OR degree OR universit* OR college OR graduate OR years' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Master\\'s\" OR masters OR graduate OR graduation OR \"postgraduate\" OR \"graduate degree\" OR \"master degree\" OR \"master program\" OR \"master in\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'master* OR graduate* OR postgrad* OR graduation OR degree' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,500) ELSE content END AS content FROM events WHERE session_id IN ('0086b787741cfc3e','180995a53f14f29f','784150aa98c73898') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:21",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "I can’t identify the January and March novels from the available history. I do see a 416-page novel and *The Nightingale* at 440 pages, but the history doesn’t link either to those months.",
+  "session_count": 45,
+  "turns": 567,
+  "ingest_ms": 72,
+  "query_ms": 22721,
+  "totals": {
+    "input": 21,
+    "output": 1625,
+    "cacheRead": 46820,
+    "cacheWrite": 18295,
+    "cost": 0.003569675,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'novel* OR book* OR read OR finish* OR page*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'January OR March OR finished OR novel* OR page*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'January OR Jan OR March OR Mar OR February OR April OR novel* OR book* OR pages OR read' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'January OR Jan OR March OR Mar OR novel* OR page* OR finished' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%January%' OR e.content LIKE '%Jan%' OR e.content LIKE '%March%' OR e.content LIKE '%Mar%') ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE (e.content LIKE '%January%' OR e.content LIKE '%January%' OR e.content LIKE '%Jan %' OR e.content LIKE '%March%') AND (e.content LIKE '%novel%' OR e.content LIKE '%page%' OR e.content LIKE '%book%' OR e.content LIKE '%read%') ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

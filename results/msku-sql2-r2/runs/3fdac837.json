@@ -1,0 +1,34 @@
+{
+  "question_id": "3fdac837",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:13",
+  "question": "What is the total number of days I spent in Japan and Chicago?",
+  "answer": "11 days (or 12 days, if April 15th to 22nd is considered as 8 days)",
+  "hypothesis": "About **11 days total**: 7 days in Japan (April 15–22) plus 4 days in Chicago. Counting both Japan dates inclusively would make it **12 calendar days**.",
+  "session_count": 44,
+  "turns": 453,
+  "ingest_ms": 121,
+  "query_ms": 9984,
+  "totals": {
+    "input": 9,
+    "output": 595,
+    "cacheRead": 5542,
+    "cacheWrite": 7005,
+    "cost": 0.001229445,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Japan OR Japanese OR Tokyo OR Kyoto OR Chicago OR day* OR travel* OR visit* OR spent' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id IN ('e145661f81670a06','03a6babc45569fa3') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

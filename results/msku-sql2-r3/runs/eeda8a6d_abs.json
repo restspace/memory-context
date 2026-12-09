@@ -1,0 +1,40 @@
+{
+  "question_id": "eeda8a6d_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:56",
+  "question": "How many fish are there in my 30-gallon tank?",
+  "answer": "The information provided is not enough. You did not mention that you have a 30-gallon tank.",
+  "hypothesis": "I don’t see a fish count for a 30-gallon tank in our past chats. The count I do have is for your 20-gallon tank: 10 neon tetras, 5 golden honey gouramis, and 1 pleco—16 fish total.",
+  "session_count": 49,
+  "turns": 477,
+  "ingest_ms": 135,
+  "query_ms": 11614,
+  "totals": {
+    "input": 12,
+    "output": 643,
+    "cacheRead": 9564,
+    "cacheWrite": 4835,
+    "cost": 0.001022715,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'fish OR aquarium OR tank* OR gallon* OR guppy OR tetra OR cichlid OR fish*'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"30 gallon\" OR \"30-gallon\" OR thirty OR \"tank\" OR aquarium OR \"community tank\" OR neon OR gourami OR betta OR pleco OR tetra OR danio'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%30-gallon%' OR lower(e.content) LIKE '%30 gallon%' OR lower(e.content) LIKE '%thirty gallon%' OR lower(e.content) LIKE '%30g%' OR lower(e.content) LIKE '%30 gallon%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "3fe836c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:41",
+  "question": "How much more was the pre-approval amount than the final sale price of the house?",
+  "answer": "$25,000",
+  "hypothesis": "The pre-approval amount was **$25,000 more** than the final sale price ($350,000 − $325,000).",
+  "session_count": 45,
+  "turns": 449,
+  "ingest_ms": 99,
+  "query_ms": 9315,
+  "totals": {
+    "input": 9,
+    "output": 413,
+    "cacheRead": 3272,
+    "cacheWrite": 3500,
+    "cost": 0.00067762,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'pre-approval OR preapproval OR \"pre approval\" OR \"sale price\" OR house OR home OR mortgage'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'preapproval OR approval OR mortgage OR house OR home OR \"sale price\"'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

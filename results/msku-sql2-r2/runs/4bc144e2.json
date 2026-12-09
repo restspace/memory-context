@@ -1,0 +1,28 @@
+{
+  "question_id": "4bc144e2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:46",
+  "question": "How much did I spend on car wash and parking ticket?",
+  "answer": "$65",
+  "hypothesis": "You spent **$15 on the car wash** and **$50 on the parking ticket**, for a total of **$65**.",
+  "session_count": 48,
+  "turns": 530,
+  "ingest_ms": 160,
+  "query_ms": 7477,
+  "totals": {
+    "input": 6,
+    "output": 252,
+    "cacheRead": 1528,
+    "cacheWrite": 2741,
+    "cost": 0.000484505,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"car wash\" OR \"parking ticket\" OR wash OR parking OR ticket OR spend* OR expense*'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

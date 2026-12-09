@@ -1,0 +1,46 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:57",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "Two bikes: your road bike was serviced on March 10, and you planned to replace the front tire on your commuter bike before April.",
+  "session_count": 45,
+  "turns": 476,
+  "ingest_ms": 96,
+  "query_ms": 17001,
+  "totals": {
+    "input": 15,
+    "output": 1152,
+    "cacheRead": 16290,
+    "cacheWrite": 10510,
+    "cost": 0.00205415,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bikes OR bicycl* OR service* OR repair* OR maintenan* OR tune* OR March OR march' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike OR bicycle OR bicycl* OR road OR mountain) AND (service* OR maintain* OR repair* OR tune* OR mechanic* OR shop) AND (March OR march OR March*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bicycle OR bicycl* AND service* OR maintain* OR repair* OR tune* OR servicing OR mechanic*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,600) ELSE content END AS content FROM events WHERE session_id IN ('cbefbe140c8e6122','abff1731791b2184','034a2f589ecaf937') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

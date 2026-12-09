@@ -1,0 +1,34 @@
+{
+  "question_id": "e66b632c",
+  "question_type": "knowledge-update",
+  "question_date": "2023/08/25 (Fri) 05:19",
+  "question": "What was my previous personal best time for the charity 5K run?",
+  "answer": "27 minutes and 45 seconds",
+  "hypothesis": "Your previous personal best was **27 minutes 45 seconds**.",
+  "session_count": 47,
+  "turns": 506,
+  "ingest_ms": 132,
+  "query_ms": 13230,
+  "totals": {
+    "input": 9,
+    "output": 761,
+    "cacheRead": 4688,
+    "cacheWrite": 7331,
+    "cost": 0.001344655,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charity OR 5K OR \"5K run\" OR personal best OR running OR run' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content,1,1000) ELSE content END AS content FROM events WHERE session_id IN ('dccd035e21a24982','60c68cf61e892884') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

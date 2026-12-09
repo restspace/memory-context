@@ -1,0 +1,34 @@
+{
+  "question_id": "aae3761f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:37",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "answer": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+  "hypothesis": "You spent **15 hours** driving in total: 4 hours to the Outer Banks, 5 hours to the mountains in Tennessee, and 6 hours to Washington, D.C.",
+  "session_count": 47,
+  "turns": 485,
+  "ingest_ms": 206,
+  "query_ms": 11525,
+  "totals": {
+    "input": 9,
+    "output": 642,
+    "cacheRead": 5685,
+    "cacheWrite": 7185,
+    "cost": 0.001276875,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'road OR trip OR driv* OR destination* OR hour* OR travel*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'drove OR drive OR driving OR hours OR hour OR destination* OR trip* OR vacation* OR visit*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

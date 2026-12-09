@@ -1,0 +1,46 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:33",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "Your HelloFresh first order had a **40% discount**. You mentioned getting **20% off an UberEats order**, but didn’t say it was your first one. So HelloFresh’s discount was higher than that 20% offer, though I can’t confirm the first-order comparison for UberEats.",
+  "session_count": 48,
+  "turns": 469,
+  "ingest_ms": 160,
+  "query_ms": 12646,
+  "totals": {
+    "input": 15,
+    "output": 722,
+    "cacheRead": 10270,
+    "cacheWrite": 5401,
+    "cost": 0.001140325,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'HelloFresh OR \"Hello Fresh\" OR UberEats OR \"Uber Eats\" OR discount* OR coupon* OR promo*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'UberEats OR \"Uber Eats\" OR Uber*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=events_fts.rowid JOIN events e ON e.id=events_fts.rowid WHERE 0;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'first OR order OR percent* OR off OR discount* OR promo*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

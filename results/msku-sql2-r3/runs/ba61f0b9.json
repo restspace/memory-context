@@ -1,0 +1,34 @@
+{
+  "question_id": "ba61f0b9",
+  "question_type": "knowledge-update",
+  "question_date": "2023/08/03 (Thu) 06:02",
+  "question": "How many women are on the team led by my former manager Rachel?",
+  "answer": "6",
+  "hypothesis": "The latest mention says **6 women** on Rachel’s team of 10. An earlier conversation said 5, but the later one updated it to 6.",
+  "session_count": 45,
+  "turns": 454,
+  "ingest_ms": 105,
+  "query_ms": 8115,
+  "totals": {
+    "input": 9,
+    "output": 594,
+    "cacheRead": 7132,
+    "cacheWrite": 8010,
+    "cost": 0.00137047,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel OR woman OR women OR female OR team OR manager OR lead*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='assistant' THEN substr(e.content,1,500) ELSE e.content END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('5b54e94e41eb983f','6c5b8ce55b4e7df8') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

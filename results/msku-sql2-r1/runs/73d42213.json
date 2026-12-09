@@ -1,0 +1,46 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:10",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "You left home at 7:00 AM, and the trip to the clinic took about two hours, so you likely arrived around **9:00 AM**.",
+  "session_count": 49,
+  "turns": 516,
+  "ingest_ms": 112,
+  "query_ms": 14211,
+  "totals": {
+    "input": 15,
+    "output": 706,
+    "cacheRead": 23275,
+    "cacheWrite": 11250,
+    "cost": 0.0019935,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'clinic OR doctor OR hospital OR appointment OR Monday OR arrived OR reach*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'clinic OR arrived OR arrival OR reached OR reach OR Monday OR appointment OR doctor OR 7am OR 1pm' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1000) ELSE content END AS content FROM events WHERE session_id='60412119d72656e8' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id='4ad503626ffb29ca' ORDER BY seq;"
+      }
+    }
+  ]
+}

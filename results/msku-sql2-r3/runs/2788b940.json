@@ -1,0 +1,34 @@
+{
+  "question_id": "2788b940",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:00",
+  "question": "How many fitness classes do I attend in a typical week?",
+  "answer": 5,
+  "hypothesis": "You attend **about 5 fitness classes a week**: Zumba twice, plus BodyPump, Hip Hop Abs, and yoga once each.",
+  "session_count": 47,
+  "turns": 475,
+  "ingest_ms": 193,
+  "query_ms": 10924,
+  "totals": {
+    "input": 9,
+    "output": 544,
+    "cacheRead": 7753,
+    "cacheWrite": 8346,
+    "cost": 0.00139368,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'fitness OR class* OR workout* OR gym OR exercise OR attend* OR week* OR yoga OR pilates OR spin OR zumba'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq\nLIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'Zumba OR \"BodyPump\" OR \"Hip Hop Abs\" OR \"yoga class\" OR class* OR weekly OR schedul* OR attend*'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}
