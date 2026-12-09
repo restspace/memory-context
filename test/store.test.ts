@@ -271,3 +271,27 @@ test("sql guide: current session hidden, FTS snippet through the view, totals an
 		done();
 	}
 });
+
+test("sql guide v2: user messages in full in the excerpt example, by-name guideline, v1 unchanged", async () => {
+	const { sqlGuideText, SQL_GUIDE_DESCRIPTION } = await import("../extensions/memory/sql-guide.ts");
+	const v1 = sqlGuideText("1"), v2 = sqlGuideText("2");
+	assert.equal(v1.description, SQL_GUIDE_DESCRIPTION);
+	assert.match(v2.description, /CASE WHEN e\.role = 'user' THEN e\.content ELSE snippet/);
+	assert.ok(v2.guidelines.some((g) => /by name/.test(g)) && v2.guidelines.some((g) => /excerpt/.test(g)));
+	const { store, done } = fresh();
+	try {
+		store.upsertSession({ id: "p" });
+		store.append([
+			{ sessionId: "p", role: "user", kind: "text", content: "Can you help with the schema? By the way, we moved CI to Buildkite last week." },
+			{ sessionId: "p", role: "assistant", kind: "text", content: "Sure. " + "Long migration advice. ".repeat(100) },
+		]);
+		const sql = v2.description.split("\n").slice(v2.description.split("\n").findIndex((l) => l.startsWith("-- best matches")) + 1).join("\n").split(";")[0];
+		const r = store.query(sql);
+		const user = r.rows.find((x) => x.role === "user");
+		assert.match(String(user?.text), /Buildkite last week/);
+		assert.ok(String(r.rows.find((x) => x.role === "assistant")?.text).length < 400);
+	} finally {
+		store.close();
+		done();
+	}
+});

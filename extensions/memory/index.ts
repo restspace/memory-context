@@ -12,7 +12,7 @@
 //   PI_MEMORY_USER_FULL=1            show matching user messages in full (up to PI_MEMORY_USER_MAX_CHARS, default 800)
 //   PI_MEMORY_SEARCH_HINT=1          grouped layout: remind the model to check every listed session
 //   PI_MEMORY_ORDER=1                give sessions_search an order parameter: relevance | newest | oldest
-//   PI_MEMORY_SQL_GUIDE=1            sessions_query with worked examples, long cells, explicit cut notices and
+//   PI_MEMORY_SQL_GUIDE=1|2          sessions_query with worked examples, long cells, explicit cut notices and
 //                                    (with scope past) the current session hidden; meant for SQL as the only tool
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { messageToEvents } from "./events.ts";
 import { importSessions } from "./importer.ts";
 import { day, eventLabel as label, formatFlat, formatGrouped, searchFormatFromEnv, shortId as short } from "./format.ts";
-import { SQL_ERROR_HINT, SQL_GUIDE_DESCRIPTION, SQL_GUIDE_GUIDELINES, formatSqlResult } from "./sql-guide.ts";
+import { SQL_ERROR_HINT, formatSqlResult, sqlGuideText } from "./sql-guide.ts";
 import { MemoryStore, RECENCY_POOL, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
 
 const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
@@ -46,7 +46,9 @@ export default function memoryExtension(pi: ExtensionAPI) {
 	const fmt = searchFormatFromEnv();
 	const grouped = fmt.layout === "grouped";
 	const orderParam = process.env.PI_MEMORY_ORDER === "1";
-	const sqlGuide = process.env.PI_MEMORY_SQL_GUIDE === "1";
+	const sqlGuideVersion = process.env.PI_MEMORY_SQL_GUIDE ?? "";
+	const sqlGuide = sqlGuideVersion === "1" || sqlGuideVersion === "2";
+	const sqlText = sqlGuide ? sqlGuideText(sqlGuideVersion) : undefined;
 
 	const getStore = () => (store ??= new MemoryStore(dbPath()));
 
@@ -233,10 +235,10 @@ export default function memoryExtension(pi: ExtensionAPI) {
 			name: "sessions_query",
 			label: "Memory: SQL",
 			description: sqlGuide
-				? SQL_GUIDE_DESCRIPTION
+				? sqlText!.description
 				: `Run one read-only SQL SELECT (or WITH) over the memory database; at most 200 rows are returned. Use it for counts, time ranges, joins and filters that search cannot express.\n${SCHEMA_DESCRIPTION}`,
 			promptSnippet: "Read-only SQL over the memory database",
-			...(sqlGuide ? { promptGuidelines: SQL_GUIDE_GUIDELINES } : {}),
+			...(sqlGuide ? { promptGuidelines: sqlText!.guidelines } : {}),
 			parameters: Type.Object({ sql: Type.String({ description: "A single SELECT or WITH statement" }) }),
 			async execute(_id, params) {
 				if (!sqlGuide) {

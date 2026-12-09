@@ -23,11 +23,13 @@ export const VARIANTS: Record<string, Record<string, string>> = {
 	recency: { PI_MEMORY_ORDER: "1" },
 	readall: {},
 	sql: { PI_MEMORY_SQL_GUIDE: "1" },
+	sql2: { PI_MEMORY_SQL_GUIDE: "2" },
 };
 
 // Memory tools a variant gives the agent (default: all four).
 export const VARIANT_TOOLS: Record<string, string[]> = {
 	sql: ["sessions_query"],
+	sql2: ["sessions_query"],
 };
 
 // The system-prompt line that names the tools, per tool set.
@@ -69,7 +71,7 @@ const { values: args } = parseArgs({
 const APPEND_PROMPT = [
 	"You are answering a question about the user's past conversation history.",
 	"Each past session is stored verbatim in long-term memory. Session start times are the dates the conversations happened.",
-	TOOLS_LINE[VARIANT_TOOLS[args.variant] ? args.variant : "default"],
+	TOOLS_LINE[VARIANT_TOOLS[args.variant] ? "sql" : "default"],
 	"For multi-session, temporal or knowledge-update questions, check session dates and whether later sessions updated earlier facts.",
 	"Answer concisely and directly. If memory does not contain enough information to answer, say so clearly.",
 ].join("\n");
