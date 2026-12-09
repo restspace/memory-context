@@ -52,8 +52,10 @@ export interface OffloadState {
 	stubBefore?: string;
 	/** The marker text, frozen at the last cut so the context prefix stays the same until the next one. */
 	marker?: string;
-	/** First seq of the current session still in context: events before it are queryable in memory. */
+	/** First seq of the current session still in context unstubbed: events before it are queryable in memory. */
 	horizon: number;
+	/** First seq still in context at all (after the dropped part); messages from here on are verbatim or stubbed. */
+	keptFrom?: number;
 	cuts: number;
 	pins: Pin[];
 	nextPinId: number;
@@ -355,21 +357,22 @@ export function applyOffload(messages: any[], state: OffloadState, cfg: OffloadC
 		tokens = total(plan);
 	}
 
-	const keptFrom = Math.min(plan.stub, messages.length);
-	let horizon = state.horizon;
-	for (let i = keptFrom; i < messages.length; i++) {
-		const s = env.seqOf?.(messages[i]);
-		if (s) {
-			horizon = Math.max(horizon, s.first);
-			break;
+	const firstSeqFrom = (from: number, floor: number) => {
+		for (let i = from; i < messages.length; i++) {
+			const s = env.seqOf?.(messages[i]);
+			if (s) return Math.max(floor, s.first);
 		}
-	}
+		return floor;
+	};
+	const horizon = firstSeqFrom(Math.min(plan.stub, messages.length), state.horizon);
+	const keptFrom = firstSeqFrom(plan.drop, state.keptFrom ?? 0);
 	const next: OffloadState = {
 		...state,
 		dropBefore: plan.drop > 0 ? keys[plan.drop] : undefined,
 		stubBefore: plan.stub > 0 ? keys[Math.min(plan.stub, keys.length - 1)] : undefined,
 		marker: plan.marker,
 		horizon,
+		keptFrom,
 		cuts: state.cuts + 1,
 	};
 	return { messages: render(messages, plan, cfg, env, firstUser), state: next, cut: true, tokens };

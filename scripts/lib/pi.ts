@@ -27,6 +27,8 @@ export interface PiRun {
 	ms: number;
 	stderr: string;
 	timedOut: boolean;
+	/** Compactions pi ran (their summary calls are included in usage). */
+	compactions?: { tokensBefore: number; summaryChars: number; error?: string }[];
 	/** Killed because one reply streamed without end (e.g. a model emitting "\r" forever in tool-call arguments). */
 	runaway?: boolean;
 }
@@ -46,6 +48,10 @@ export interface PiOptions {
 	thinking?: string;
 	appendSystemPrompt?: string;
 	timeoutMs?: number;
+	/** Resume this session file instead of starting a new session. */
+	session?: string;
+	/** Trust project-local files (cwd/.pi/settings.json) for this run. */
+	approve?: boolean;
 	/** pi CLI entry point (default: the installed pi); tests pass a stand-in. */
 	cli?: string;
 }
@@ -66,9 +72,11 @@ export function addUsage(a: Usage, b: Usage): Usage {
 }
 
 export function runPi(o: PiOptions): Promise<PiRun> {
-	const args = [o.cli ?? PI_CLI, "-e", MEMORY_EXTENSION, "--model", o.model, "--tools", o.tools.join(","), "--mode", "json"];
+	const args = [o.cli ?? PI_CLI, "-e", MEMORY_EXTENSION, "--model", o.model, ...(o.tools.length ? ["--tools", o.tools.join(",")] : ["--no-tools"]), "--mode", "json"];
 	if (o.thinking) args.push("--thinking", o.thinking);
 	if (o.appendSystemPrompt) args.push("--append-system-prompt", o.appendSystemPrompt);
+	if (o.session) args.push("--session", o.session);
+	if (o.approve) args.push("--approve");
 	args.push("-p", ...o.prompts);
 
 	const run: PiRun = { answer: "", toolCalls: [], usage: emptyUsage(), exitCode: null, ms: 0, stderr: "", timedOut: false };
@@ -98,6 +106,20 @@ export function runPi(o: PiOptions): Promise<PiRun> {
 				}
 			}
 			if (e.type === "tool_execution_start") run.toolCalls.push({ name: e.toolName, args: e.args });
+			if (e.type === "compaction_end") {
+				const u = e.result?.usage ?? {};
+				run.usage.input += u.input ?? 0;
+				run.usage.output += u.output ?? 0;
+				run.usage.cacheRead += u.cacheRead ?? 0;
+				run.usage.cacheWrite += u.cacheWrite ?? 0;
+				run.usage.cost += u.cost?.total ?? 0;
+				if (e.result?.usage) run.usage.modelCalls++;
+				(run.compactions ??= []).push({
+					tokensBefore: e.result?.tokensBefore ?? 0,
+					summaryChars: (e.result?.summary ?? "").length,
+					...(e.errorMessage || e.aborted ? { error: e.errorMessage ?? "aborted" } : {}),
+				});
+			}
 			if (e.type === "message_end" && e.message?.role === "assistant") {
 				const u = e.message.usage ?? {};
 				run.usage.input += u.input ?? 0;
