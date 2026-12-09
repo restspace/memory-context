@@ -463,7 +463,9 @@ export class MemoryStore {
 	query(
 		sql: string,
 		maxRows = 200,
-		excludeSessionId?: string,
+		/** A session id to hide; or { sessionId, visibleBelow }: hide that session's events from seq visibleBelow on
+		 *  (its earlier, offloaded events stay visible, and also appear in a TEMP view current_events). */
+		exclude?: string | { sessionId: string; visibleBelow: number },
 		/** Called for every row counted (up to 10,000), including those past maxRows. */
 		visit?: (row: Record<string, unknown>) => void,
 	): { columns: string[]; rows: Record<string, unknown>[]; truncated: boolean; totalRows: number } {
@@ -472,16 +474,20 @@ export class MemoryStore {
 		if (/;\s*\S/.test(trimmed)) throw new Error("Only one statement is allowed.");
 		if (this.path === ":memory:") throw new Error("Read-only queries need a file-backed database.");
 		this.ro ??= new sqlite.DatabaseSync(this.path, { readOnly: true });
-		if (excludeSessionId !== this.roExcluded) {
-			this.ro.exec("DROP VIEW IF EXISTS temp.events; DROP VIEW IF EXISTS temp.sessions;");
-			if (excludeSessionId) {
-				const id = excludeSessionId.replace(/'/g, "''");
+		const hide = typeof exclude === "string" ? { sessionId: exclude, visibleBelow: 0 } : exclude;
+		const key = hide ? `${hide.sessionId}|${Math.max(0, Math.floor(hide.visibleBelow))}` : undefined;
+		if (key !== this.roExcluded) {
+			this.ro.exec("DROP VIEW IF EXISTS temp.events; DROP VIEW IF EXISTS temp.sessions; DROP VIEW IF EXISTS temp.current_events;");
+			if (hide) {
+				const id = hide.sessionId.replace(/'/g, "''");
+				const below = Math.max(0, Math.floor(hide.visibleBelow));
 				this.ro.exec(
-					`CREATE TEMP VIEW events AS SELECT * FROM main.events WHERE session_id <> '${id}';` +
-						`CREATE TEMP VIEW sessions AS SELECT * FROM main.sessions WHERE id <> '${id}';`,
+					`CREATE TEMP VIEW events AS SELECT * FROM main.events WHERE session_id <> '${id}' OR seq < ${below};` +
+						`CREATE TEMP VIEW sessions AS SELECT * FROM main.sessions WHERE id <> '${id}'${below > 0 ? " OR 1" : ""};` +
+						`CREATE TEMP VIEW current_events AS SELECT * FROM main.events WHERE session_id = '${id}' AND seq < ${below};`,
 				);
 			}
-			this.roExcluded = excludeSessionId;
+			this.roExcluded = key;
 		}
 		const stmt = this.ro.prepare(trimmed);
 		const rows: Record<string, unknown>[] = [];
@@ -493,6 +499,17 @@ export class MemoryStore {
 		}
 		const columns = rows.length ? Object.keys(rows[0]) : stmt.columns().map((c) => c.name);
 		return { columns, rows, truncated: totalRows > rows.length, totalRows };
+	}
+
+	/** First and last seq of the events logged for one message (matched by role, timestamp and tool call id). */
+	seqRange(sessionId: string, role: string, ts: string, toolCallId?: string): { first: number; last: number } | undefined {
+		const r = this.db
+			.prepare(
+				`SELECT MIN(seq) AS first, MAX(seq) AS last FROM events
+				 WHERE session_id = ? AND ts = ? AND role = ? AND (? IS NULL OR tool_call_id = ?)`,
+			)
+			.get(sessionId, ts, role, toolCallId ?? null, toolCallId ?? null) as { first: number | null; last: number | null };
+		return r.first === null || r.last === null ? undefined : { first: Number(r.first), last: Number(r.last) };
 	}
 
 	stats(): { sessions: number; events: number; indexed: number; bytes: number } {

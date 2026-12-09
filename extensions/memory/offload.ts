@@ -1,0 +1,394 @@
+// Context offloading: keep the model's context within bounds by moving the oldest part of the
+// conversation out of context and into memory, instead of compacting it into a summary.
+//
+// Pure functions, no pi imports, so the policy can be tested on recorded sessions.
+//
+// The model sees:   [first user message (pinned)] [marker] [stubbed middle] [recent turns]
+//   - dropped:  messages before state.dropBefore are replaced by one marker message, written by code
+//               (no LLM): the span's seq range and dates, tools used, files, commands, pinned notes and
+//               the user's messages from the span (newest first, within a budget).
+//   - stubbed:  in messages before state.stubBefore, large tool results, large tool-call arguments and
+//               thinking are replaced by short stubs that point at their event seq in memory.
+// Cuts happen only when the context passes `high` tokens, and cut down to `low`, so the context's
+// prefix (and the provider's prompt cache) stays the same between cuts.
+
+export interface OffloadConfig {
+	/** Cut when the context (messages, not the system prompt) passes this many tokens. */
+	high: number;
+	/** Cut down to this many tokens. */
+	low: number;
+	/** Tokens of the most recent turns that are never stubbed or dropped (unless nothing else is left). */
+	recent: number;
+	/** Tool results and tool-call arguments longer than this (chars) are stubbed. */
+	stubChars: number;
+	/** "full": the marker lists the offloaded user messages in full (newest first, within markerBudget); "none": it doesn't. */
+	markerUser: "full" | "none";
+	/** Token budget for the marker's list of user messages. */
+	markerBudget: number;
+	/** Keep the conversation's first user message (normally the task) in context. */
+	pinFirst: boolean;
+}
+
+export const DEFAULT_OFFLOAD: OffloadConfig = {
+	high: 64_000,
+	low: 32_000,
+	recent: 12_000,
+	stubChars: 2_000,
+	markerUser: "full",
+	markerBudget: 6_000,
+	pinFirst: true,
+};
+
+export interface Pin {
+	id: number;
+	note: string;
+}
+
+export interface OffloadState {
+	version: 1;
+	/** Key of the first message not dropped; messages before it are replaced by the marker. */
+	dropBefore?: string;
+	/** Key of the first message not stubbed. */
+	stubBefore?: string;
+	/** The marker text, frozen at the last cut so the context prefix stays the same until the next one. */
+	marker?: string;
+	/** First seq of the current session still in context: events before it are queryable in memory. */
+	horizon: number;
+	cuts: number;
+	pins: Pin[];
+	nextPinId: number;
+}
+
+export const emptyState = (): OffloadState => ({ version: 1, horizon: 0, cuts: 0, pins: [], nextPinId: 1 });
+
+export interface OffloadEnv {
+	sessionId?: string;
+	/** Token estimate for one message (default: characters / 4). */
+	estimate?: (m: any) => number;
+	/** First and last event seq logged for a message, if it was logged. */
+	seqOf?: (m: any) => { first: number; last: number } | undefined;
+}
+
+export interface OffloadResult {
+	messages: any[];
+	state: OffloadState;
+	/** True when this call made a cut (state changed and should be persisted). */
+	cut: boolean;
+	tokens: number;
+}
+
+// ---- message helpers ---------------------------------------------------------------------------
+
+/** Stable key of a message, from its role, timestamp and tool call id, with a counter for repeats. */
+export function messageKeys(messages: any[]): string[] {
+	const seen = new Map<string, number>();
+	return messages.map((m) => {
+		const base = `${m?.role ?? "?"}:${m?.timestamp ?? ""}:${m?.toolCallId ?? ""}`;
+		const n = seen.get(base) ?? 0;
+		seen.set(base, n + 1);
+		return n === 0 ? base : `${base}#${n}`;
+	});
+}
+
+function textOf(content: unknown): string {
+	if (typeof content === "string") return content;
+	if (!Array.isArray(content)) return "";
+	return content
+		.map((b: any) => (b?.type === "text" ? String(b.text ?? "") : b?.type === "image" ? "[image]" : ""))
+		.filter(Boolean)
+		.join("\n");
+}
+
+export function charsOf(m: any): number {
+	if (!m) return 0;
+	if (typeof m.content === "string") return m.content.length;
+	let n = 0;
+	for (const b of Array.isArray(m.content) ? m.content : []) {
+		if (b?.type === "text") n += String(b.text ?? "").length;
+		else if (b?.type === "thinking") n += String(b.thinking ?? "").length;
+		else if (b?.type === "toolCall") n += JSON.stringify(b.arguments ?? {}).length + String(b.name ?? "").length;
+		else if (b?.type === "image") n += 4_800; // ~1200 tokens
+	}
+	if (typeof m.summary === "string") n += m.summary.length;
+	if (typeof m.output === "string") n += m.output.length;
+	return n;
+}
+
+const defaultEstimate = (m: any) => Math.ceil(charsOf(m) / 4) + 4;
+
+/** Index of the start of each unit: a message plus the tool results that follow it. A unit is never split. */
+function unitStarts(messages: any[]): number[] {
+	const starts: number[] = [];
+	messages.forEach((m, i) => {
+		if (m?.role !== "toolResult" || i === 0) starts.push(i);
+	});
+	return starts;
+}
+
+const day = (ts: unknown) => (typeof ts === "number" ? new Date(ts).toISOString().slice(0, 16).replace("T", " ") : "");
+
+function seqNote(seq: { first: number; last: number } | undefined): string {
+	if (!seq) return "";
+	return seq.first === seq.last ? `seq ${seq.first}` : `seq ${seq.first}-${seq.last}`;
+}
+
+/** Replace large tool output, large tool-call arguments and thinking with stubs that point into memory. */
+export function stubMessage(m: any, cfg: OffloadConfig, seq?: { first: number; last: number }): any {
+	if (m?.role === "toolResult") {
+		const text = textOf(m.content);
+		if (text.length <= cfg.stubChars) return m;
+		const where = seq ? ` Read it with sessions_query: SELECT content FROM current_events WHERE seq = ${seq.first}` : "";
+		const head = text.slice(0, 200).replace(/\s+/g, " ");
+		return {
+			...m,
+			content: [
+				{ type: "text", text: `[offloaded to memory: ${m.toolName ?? "tool"} result, ${text.length} chars, ${seqNote(seq) || "this session"}. Starts: "${head}…".${where}]` },
+			],
+		};
+	}
+	if (m?.role === "assistant" && Array.isArray(m.content)) {
+		let changed = false;
+		const content: any[] = [];
+		for (const b of m.content) {
+			if (b?.type === "thinking") {
+				changed = true; // old reasoning: dropped (providers accept earlier turns without it)
+				continue;
+			}
+			if (b?.type === "toolCall" && JSON.stringify(b.arguments ?? {}).length > cfg.stubChars) {
+				const args: Record<string, unknown> = {};
+				for (const [k, v] of Object.entries(b.arguments ?? {})) {
+					const s = typeof v === "string" ? v : JSON.stringify(v);
+					args[k] = s.length > 300 ? `[offloaded to memory: ${s.length} chars${seq ? `, ${seqNote(seq)}` : ""}]` : v;
+				}
+				content.push({ ...b, arguments: args });
+				changed = true;
+				continue;
+			}
+			content.push(b);
+		}
+		if (!changed) return m;
+		if (content.length === 0) content.push({ type: "text", text: "[reasoning offloaded]" });
+		return { ...m, content };
+	}
+	return m;
+}
+
+// ---- marker --------------------------------------------------------------------------------------
+
+const count = (xs: string[]) => {
+	const c = new Map<string, number>();
+	for (const x of xs) c.set(x, (c.get(x) ?? 0) + 1);
+	return [...c.entries()].sort((a, b) => b[1] - a[1]);
+};
+
+/** The marker that replaces messages[from, to): written by code from the messages themselves. */
+export function buildMarker(
+	messages: any[],
+	from: number,
+	to: number,
+	cfg: OffloadConfig,
+	env: OffloadEnv,
+	pins: Pin[],
+	skip?: number,
+): string {
+	const span = messages.slice(from, to);
+	const seqs = span.map((m) => env.seqOf?.(m)).filter((x): x is { first: number; last: number } => !!x);
+	const firstSeq = seqs.length ? Math.min(...seqs.map((s) => s.first)) : undefined;
+	const lastSeq = seqs.length ? Math.max(...seqs.map((s) => s.last)) : undefined;
+	const times = span.map((m) => m?.timestamp).filter((t) => typeof t === "number");
+	const tools: string[] = [];
+	const files: string[] = [];
+	const commands: string[] = [];
+	for (const m of span) {
+		if (m?.role !== "assistant" || !Array.isArray(m.content)) continue;
+		for (const b of m.content) {
+			if (b?.type !== "toolCall") continue;
+			tools.push(String(b.name));
+			const a = b.arguments ?? {};
+			for (const k of ["path", "file_path", "file"]) if (typeof a[k] === "string") files.push(a[k]);
+			if (typeof a.command === "string") commands.push(a.command.replace(/\s+/g, " ").slice(0, 80));
+		}
+	}
+	const lines: string[] = [];
+	lines.push("[Memory: the earlier part of this conversation was moved out of your context]");
+	const range =
+		firstSeq !== undefined ? `events seq ${firstSeq}-${lastSeq}` : "events";
+	lines.push(
+		`${span.length} messages${times.length ? ` (${day(Math.min(...times))} to ${day(Math.max(...times))})` : ""} are no longer shown here. ` +
+			`They are stored verbatim in memory: ${range} of this session${env.sessionId ? ` (session_id '${env.sessionId}')` : ""}, ` +
+			"in the view current_events (same columns as events). Search or read them with sessions_query before saying you don't know something from earlier, e.g.\n" +
+			"  SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'term') ORDER BY seq;",
+	);
+	if (tools.length) lines.push(`Tools used: ${count(tools).map(([t, n]) => (n > 1 ? `${t} x${n}` : t)).join(", ")}.`);
+	if (files.length) {
+		const f = count(files).map(([x]) => x);
+		lines.push(`Files: ${f.slice(0, 25).join(", ")}${f.length > 25 ? ` and ${f.length - 25} more` : ""}.`);
+	}
+	if (commands.length) {
+		const c = count(commands).map(([x]) => x);
+		lines.push(`Commands: ${c.slice(0, 10).join(" | ")}${c.length > 10 ? ` and ${c.length - 10} more` : ""}.`);
+	}
+	if (pins.length) {
+		lines.push("Pinned notes:");
+		for (const p of pins) lines.push(`  [pin ${p.id}] ${p.note}`);
+	}
+	if (cfg.markerUser === "full") {
+		const users: { i: number; text: string }[] = [];
+		span.forEach((m, k) => {
+			if (m?.role === "user" && from + k !== skip) users.push({ i: from + k, text: textOf(m.content) });
+		});
+		const chosen: string[] = [];
+		let budget = cfg.markerBudget;
+		for (let k = users.length - 1; k >= 0; k--) {
+			const u = users[k];
+			const seq = env.seqOf?.(messages[u.i]);
+			const entry = `--- ${seqNote(seq) || `message ${u.i + 1}`}${messages[u.i]?.timestamp ? `, ${day(messages[u.i].timestamp)}` : ""}\n${u.text}`;
+			const cost = Math.ceil(entry.length / 4);
+			if (cost > budget) break;
+			budget -= cost;
+			chosen.unshift(entry);
+		}
+		if (users.length) {
+			lines.push(
+				chosen.length === users.length
+					? `The user's messages in that part (${users.length}):`
+					: `The user's last ${chosen.length} of ${users.length} messages in that part (the rest are in memory):`,
+			);
+			lines.push(...chosen);
+		}
+	}
+	return lines.join("\n");
+}
+
+// ---- policy ----------------------------------------------------------------------------------------
+
+function markerMessage(text: string, timestamp: number): any {
+	return { role: "user", content: [{ type: "text", text }], timestamp };
+}
+
+interface Plan {
+	drop: number; // messages before this index are dropped
+	stub: number; // messages before this index are stubbed
+	marker?: string;
+}
+
+function render(messages: any[], plan: Plan, cfg: OffloadConfig, env: OffloadEnv, firstUser: number): any[] {
+	const out: any[] = [];
+	if (plan.drop > 0) {
+		if (cfg.pinFirst && firstUser >= 0 && firstUser < plan.drop) {
+			out.push(firstUser < plan.stub ? stubMessage(messages[firstUser], cfg, env.seqOf?.(messages[firstUser])) : messages[firstUser]);
+		}
+		out.push(markerMessage(plan.marker ?? "", messages[plan.drop - 1]?.timestamp ?? 0));
+	}
+	for (let i = plan.drop; i < messages.length; i++) {
+		out.push(i < plan.stub ? stubMessage(messages[i], cfg, env.seqOf?.(messages[i])) : messages[i]);
+	}
+	return out;
+}
+
+/**
+ * Apply the offload state to the message list pi is about to send, cutting first if the context is over
+ * `high`. Returns the messages to send and the (possibly new) state.
+ */
+export function applyOffload(messages: any[], state: OffloadState, cfg: OffloadConfig, env: OffloadEnv = {}): OffloadResult {
+	const est = env.estimate ?? defaultEstimate;
+	const keys = messageKeys(messages);
+	const find = (k?: string) => (k === undefined ? 0 : Math.max(0, keys.indexOf(k)));
+	const firstUser = messages.findIndex((m) => m?.role === "user");
+	const sizes = new Map<number, number>();
+	const sizeOf = (m: any) => est(m);
+
+	let plan: Plan = { drop: find(state.dropBefore), stub: find(state.stubBefore), marker: state.marker };
+	if (plan.drop > 0 && plan.marker === undefined) plan.drop = 0;
+	const total = (p: Plan) => render(messages, p, cfg, env, firstUser).reduce((n, m) => n + sizeOf(m), 0);
+	let tokens = total(plan);
+	if (tokens <= cfg.high) return { messages: render(messages, plan, cfg, env, firstUser), state, cut: false, tokens };
+
+	// ---- cut ----
+	const starts = unitStarts(messages);
+	// Start of the protected recent window: the earliest unit start whose suffix fits in `recent` tokens.
+	let suffix = 0;
+	let recentStart = starts[starts.length - 1] ?? 0;
+	for (let u = starts.length - 1; u >= 0; u--) {
+		const end = u + 1 < starts.length ? starts[u + 1] : messages.length;
+		for (let i = starts[u]; i < end; i++) {
+			const n = sizes.get(i) ?? sizeOf(messages[i]);
+			sizes.set(i, n);
+			suffix += n;
+		}
+		if (suffix > cfg.recent && u < starts.length - 1) break;
+		recentStart = starts[u];
+	}
+	const lastStart = starts[starts.length - 1] ?? 0;
+	const withMarker = (drop: number, stub: number): Plan => ({
+		drop,
+		stub,
+		marker: drop > 0 ? buildMarker(messages, 0, drop, cfg, env, state.pins, cfg.pinFirst ? firstUser : undefined) : undefined,
+	});
+
+	// 1. stub everything before the recent window
+	plan = withMarker(plan.drop, Math.max(plan.stub, recentStart));
+	tokens = total(plan);
+	// 2. drop whole units, oldest first, up to the recent window; 3./4. if still over, the same up to the last unit
+	for (const limit of [recentStart, lastStart]) {
+		if (tokens <= cfg.low) break;
+		if (plan.stub < limit) {
+			plan = withMarker(plan.drop, limit);
+			tokens = total(plan);
+		}
+		// Find the smallest drop point that fits, by binary search over unit starts (render size falls as drop rises,
+		// apart from the marker's user list, which is capped by markerBudget).
+		const candidates = starts.filter((s) => s > plan.drop && s <= limit);
+		if (candidates.length === 0 || tokens <= cfg.low) continue;
+		let lo = 0;
+		let hi = candidates.length - 1;
+		let best = candidates[hi];
+		while (lo <= hi) {
+			const mid = (lo + hi) >> 1;
+			const t = total(withMarker(candidates[mid], plan.stub));
+			if (t <= cfg.low) {
+				best = candidates[mid];
+				hi = mid - 1;
+			} else lo = mid + 1;
+		}
+		plan = withMarker(best, plan.stub);
+		tokens = total(plan);
+	}
+
+	const keptFrom = Math.min(plan.stub, messages.length);
+	let horizon = state.horizon;
+	for (let i = keptFrom; i < messages.length; i++) {
+		const s = env.seqOf?.(messages[i]);
+		if (s) {
+			horizon = Math.max(horizon, s.first);
+			break;
+		}
+	}
+	const next: OffloadState = {
+		...state,
+		dropBefore: plan.drop > 0 ? keys[plan.drop] : undefined,
+		stubBefore: plan.stub > 0 ? keys[Math.min(plan.stub, keys.length - 1)] : undefined,
+		marker: plan.marker,
+		horizon,
+		cuts: state.cuts + 1,
+	};
+	return { messages: render(messages, plan, cfg, env, firstUser), state: next, cut: true, tokens };
+}
+
+export function offloadConfigFromEnv(env: Record<string, string | undefined> = process.env): OffloadConfig {
+	const num = (k: string, d: number) => {
+		const v = Number(env[k]);
+		return Number.isFinite(v) && v > 0 ? v : d;
+	};
+	const high = num("PI_MEMORY_OFFLOAD_HIGH", DEFAULT_OFFLOAD.high);
+	const low = num("PI_MEMORY_OFFLOAD_LOW", Math.min(DEFAULT_OFFLOAD.low, Math.floor(high / 2)));
+	return {
+		high,
+		low,
+		recent: num("PI_MEMORY_OFFLOAD_RECENT", Math.min(DEFAULT_OFFLOAD.recent, Math.floor(low * 0.4))),
+		stubChars: num("PI_MEMORY_OFFLOAD_STUB_CHARS", DEFAULT_OFFLOAD.stubChars),
+		markerUser: env.PI_MEMORY_OFFLOAD_USER === "none" ? "none" : "full",
+		markerBudget: num("PI_MEMORY_OFFLOAD_MARKER", Math.min(DEFAULT_OFFLOAD.markerBudget, Math.floor(low * 0.2))),
+		pinFirst: env.PI_MEMORY_OFFLOAD_PIN_FIRST !== "0",
+	};
+}

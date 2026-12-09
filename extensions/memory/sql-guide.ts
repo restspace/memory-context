@@ -76,7 +76,21 @@ export const SQL_GUIDE_GUIDELINES_V2 = [
 	"If a result ends with a line saying rows or text were cut, it is incomplete: narrow the query, select fewer columns or use substr(), and query again.",
 ];
 
-export function sqlGuideText(version: string): { description: string; guidelines: string[] } {
+// Context offloading (Stage 2): the older part of the current conversation leaves the context and is
+// queryable in memory instead.
+export const OFFLOAD_DESCRIPTION =
+	"\n\nThe current conversation is also logged here as it happens. When it grows long, its older part is moved out of your context, and a note starting [Memory: ...] marks where. The moved events are then in events under this session's id, and in the view current_events (same columns as events); events still in your context are not. Tool output shown as [offloaded to memory: ...] can be read the same way, by its seq.";
+export const OFFLOAD_GUIDELINES = [
+	"If the conversation mentions something you no longer see (an earlier file, error, decision, value or request), look it up in current_events with sessions_query instead of guessing or redoing the work.",
+	"Use memory_pin for a short note that must stay in view however long the conversation gets (the current plan, a decision, a constraint); memory_unpin when it no longer applies.",
+];
+
+export function sqlGuideText(version: string, offload = false): { description: string; guidelines: string[] } {
+	const base = sqlGuideBase(version);
+	return offload ? { description: base.description + OFFLOAD_DESCRIPTION, guidelines: [...base.guidelines, ...OFFLOAD_GUIDELINES] } : base;
+}
+
+function sqlGuideBase(version: string): { description: string; guidelines: string[] } {
 	if (version === "3") return { description: SQL_GUIDE_DESCRIPTION_V3, guidelines: SQL_GUIDE_GUIDELINES_V3 };
 	return version === "2"
 		? { description: SQL_GUIDE_DESCRIPTION_V2, guidelines: SQL_GUIDE_GUIDELINES_V2 }

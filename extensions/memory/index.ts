@@ -14,6 +14,10 @@
 //   PI_MEMORY_ORDER=1                give sessions_search an order parameter: relevance | newest | oldest
 //   PI_MEMORY_SQL_GUIDE=1|2|3         sessions_query with worked examples, long cells, explicit cut notices and
 //                                    (with scope past) the current session hidden; meant for SQL as the only tool
+//   PI_MEMORY_OFFLOAD=1              Stage 2: keep the context within bounds by moving the oldest part of the
+//                                    conversation into memory (no compaction); implies the SQL guide (default v3).
+//                                    PI_MEMORY_OFFLOAD_HIGH / _LOW / _RECENT (tokens), _STUB_CHARS, _USER=full|none,
+//                                    _MARKER (tokens), _PIN_FIRST=0; see offload.ts
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
@@ -23,6 +27,8 @@ import { messageToEvents } from "./events.ts";
 import { importSessions } from "./importer.ts";
 import { day, eventLabel as label, formatFlat, formatGrouped, searchFormatFromEnv, shortId as short } from "./format.ts";
 import { OverflowStats, SQL_ERROR_HINT, formatSqlResult, formatSqlResultV3, matchTerms, sqlGuideText } from "./sql-guide.ts";
+import { applyOffload, emptyState, offloadConfigFromEnv, type OffloadState } from "./offload.ts";
+import { estimateTokens } from "@earendil-works/pi-coding-agent";
 import { MemoryStore, RECENCY_POOL, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
 
 const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
@@ -46,9 +52,25 @@ export default function memoryExtension(pi: ExtensionAPI) {
 	const fmt = searchFormatFromEnv();
 	const grouped = fmt.layout === "grouped";
 	const orderParam = process.env.PI_MEMORY_ORDER === "1";
-	const sqlGuideVersion = process.env.PI_MEMORY_SQL_GUIDE ?? "";
+	const offload = process.env.PI_MEMORY_OFFLOAD === "1";
+	const offloadCfg = offload ? offloadConfigFromEnv() : undefined;
+	let offloadState: OffloadState = emptyState();
+	const sqlGuideVersion = process.env.PI_MEMORY_SQL_GUIDE || (offload ? "3" : "");
 	const sqlGuide = ["1", "2", "3"].includes(sqlGuideVersion);
-	const sqlText = sqlGuide ? sqlGuideText(sqlGuideVersion) : undefined;
+	const sqlText = sqlGuide ? sqlGuideText(sqlGuideVersion, offload) : undefined;
+	const OFFLOAD_ENTRY = "memory-offload";
+	const seqCache = new WeakMap<object, { first: number; last: number } | null>();
+	const eventRole = (r: string) => (r === "user" || r === "assistant" ? r : r === "toolResult" ? "tool" : "custom");
+	const seqOf = (m: any) => {
+		if (!sessionId || !m || typeof m !== "object" || typeof m.timestamp !== "number") return undefined;
+		let hit = seqCache.get(m);
+		if (hit === undefined) {
+			hit = getStore().seqRange(sessionId, eventRole(m.role), new Date(m.timestamp).toISOString(), m.toolCallId) ?? null;
+			if (hit) seqCache.set(m, hit); // unlogged messages are looked up again later
+		}
+		return hit ?? undefined;
+	};
+	const saveOffload = () => pi.appendEntry(OFFLOAD_ENTRY, offloadState);
 
 	const getStore = () => (store ??= new MemoryStore(dbPath()));
 
@@ -72,6 +94,13 @@ export default function memoryExtension(pi: ExtensionAPI) {
 			sessionFile: sm.getSessionFile() ?? undefined,
 			parentSession: header?.parentSession,
 		});
+		if (offload) {
+			// Restore the offload state of this branch (latest entry wins); a new session starts empty.
+			offloadState = emptyState();
+			for (const e of sm.getBranch() as { type: string; customType?: string; data?: unknown }[]) {
+				if (e.type === "custom" && e.customType === OFFLOAD_ENTRY && e.data) offloadState = { ...emptyState(), ...(e.data as OffloadState) };
+			}
+		}
 		updateStatus(ctx);
 	});
 
@@ -95,6 +124,26 @@ export default function memoryExtension(pi: ExtensionAPI) {
 			]);
 		}
 	});
+
+	if (offload) {
+		// Before every model call: show the offloaded view of the conversation, cutting first if it is over the high limit.
+		pi.on("context", async (event, ctx) => {
+			try {
+				const res = applyOffload(event.messages, offloadState, offloadCfg!, { sessionId, estimate: estimateTokens, seqOf });
+				if (res.cut) {
+					offloadState = res.state;
+					saveOffload();
+					if (ctx.hasUI) ctx.ui.notify(`memory: offloaded older context (cut ${res.state.cuts}, now ~${res.tokens} tokens)`, "info");
+				}
+				return { messages: res.messages };
+			} catch (err) {
+				if (ctx.hasUI) ctx.ui.notify(`memory: offload failed: ${(err as Error).message}`, "warning");
+				return undefined;
+			}
+		});
+		// Offloading replaces compaction.
+		pi.on("session_before_compact", async () => ({ cancel: true }));
+	}
 
 	pi.on("session_info_changed", async (event) => {
 		if (sessionId && event.name) getStore().upsertSession({ id: sessionId, name: event.name });
@@ -255,12 +304,49 @@ export default function memoryExtension(pi: ExtensionAPI) {
 				const terms = sqlGuideVersion === "3" ? matchTerms(params.sql) : [];
 				const stats = sqlGuideVersion === "3" ? new OverflowStats(terms) : undefined;
 				try {
-					res = getStore().query(params.sql, 200, defaultScope === "past" ? sessionId : undefined, stats?.visit);
+					const exclude = !sessionId
+						? undefined
+						: offload
+							? { sessionId, visibleBelow: offloadState.horizon }
+							: defaultScope === "past"
+								? sessionId
+								: undefined;
+					res = getStore().query(params.sql, 200, exclude, stats?.visit);
 				} catch (err) {
 					throw new Error(`${(err as Error).message}\n${SQL_ERROR_HINT}`);
 				}
 				const body = sqlGuideVersion === "3" ? formatSqlResultV3(res, terms, stats) : formatSqlResult(res);
 				return text(body, { rows: res.rows.length, totalRows: res.totalRows });
+			},
+		});
+	}
+
+	if (toolsEnabled && offload) {
+		pi.registerTool({
+			name: "memory_pin",
+			label: "Memory: pin a note",
+			description:
+				"Pin a short note (the current plan, a decision, a constraint) so it stays in view when older parts of the conversation are moved into memory. Returns the pin id.",
+			promptSnippet: "Pin a note that stays in context",
+			parameters: Type.Object({ note: Type.String({ description: "The note, at most 500 characters" }) }),
+			async execute(_id, params) {
+				const pin = { id: offloadState.nextPinId, note: params.note.slice(0, 500) };
+				offloadState = { ...offloadState, pins: [...offloadState.pins, pin], nextPinId: pin.id + 1 };
+				saveOffload();
+				return text(`Pinned as ${pin.id}.`, { pin: pin.id });
+			},
+		});
+		pi.registerTool({
+			name: "memory_unpin",
+			label: "Memory: unpin a note",
+			description: "Remove a pinned note by its id.",
+			promptSnippet: "Remove a pinned note",
+			parameters: Type.Object({ id: Type.Number() }),
+			async execute(_id, params) {
+				const before = offloadState.pins.length;
+				offloadState = { ...offloadState, pins: offloadState.pins.filter((p) => p.id !== params.id) };
+				saveOffload();
+				return text(offloadState.pins.length < before ? `Unpinned ${params.id}.` : `No pin ${params.id}.`);
 			},
 		});
 	}
