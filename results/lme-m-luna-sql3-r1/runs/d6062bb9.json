@@ -1,0 +1,34 @@
+{
+  "question_id": "d6062bb9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "What is the total number of views on my most popular videos on YouTube and TikTok?",
+  "answer": "1,998",
+  "hypothesis": "Your YouTube video has **542 views**, and your TikTok video has **1,456**—**1,998 views total**.",
+  "session_count": 475,
+  "turns": 4929,
+  "ingest_ms": 1845,
+  "query_ms": 16637,
+  "totals": {
+    "input": 9,
+    "output": 453,
+    "cacheRead": 10917,
+    "cacheWrite": 9906,
+    "cost": 0.00157482,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'YouTube OR TikTok OR view* OR video* OR popular OR most' ORDER BY bm25(events_fts) LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'YouTube OR TikTok' AND e.role='user' AND (e.content LIKE '%view%' OR e.content LIKE '%views%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

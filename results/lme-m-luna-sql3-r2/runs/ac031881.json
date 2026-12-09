@@ -1,0 +1,34 @@
+{
+  "question_id": "ac031881",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:57",
+  "question": "I'm trying to recall what the designation on my jumpsuit was that helped me find the file number in the records room?",
+  "answer": "The designation on your jumpsuit was 'LIV'.",
+  "hypothesis": "The designation was **LIV**—a Roman numeral meaning **54**, which led you to file 54. The clipboard’s “previous iteration” clue pointed you to **LIII (53)**.",
+  "session_count": 481,
+  "turns": 4981,
+  "ingest_ms": 4083,
+  "query_ms": 31504,
+  "totals": {
+    "input": 9,
+    "output": 225,
+    "cacheRead": 10401,
+    "cacheWrite": 10782,
+    "cost": 0.00156516,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jumpsuit OR \"records room\" OR designation OR \"file number\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1600) ELSE content END AS content FROM events WHERE session_id='92759c87677803dc' ORDER BY seq;"
+      }
+    }
+  ]
+}

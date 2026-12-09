@@ -1,0 +1,40 @@
+{
+  "question_id": "c9f37c46",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/27 (Sat) 07:24",
+  "question": "How long had I been watching stand-up comedy specials regularly when I attended the open mic night at the local comedy club?",
+  "answer": "2 months",
+  "hypothesis": "You’d been watching stand-up regularly for about **two months**: you said it started roughly three months earlier, and you attended the open mic last month.",
+  "session_count": 463,
+  "turns": 4777,
+  "ingest_ms": 3837,
+  "query_ms": 32048,
+  "totals": {
+    "input": 12,
+    "output": 558,
+    "cacheRead": 6859,
+    "cacheWrite": 10376,
+    "cost": 0.00164579,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'stand-up OR standup OR \"open mic\" OR comedy' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"stand-up\" OR standup OR \"open mic\" OR comedy OR comedian*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('f419e5967c79e148','29736db074fbdc57') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

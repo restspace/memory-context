@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_e061b84f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/07/01 (Sat) 03:38",
+  "question": "What is the order of the three sports events I participated in during the past month, from earliest to latest?",
+  "answer": "I first completed the Spring Sprint Triathlon, then took part in the Midsummer 5K Run, and finally participated in the company's annual charity soccer tournament.",
+  "hypothesis": "The three race/fitness events I found, from earliest to latest, are:\n\n1. **Spring Sprint Triathlon** — June 2  \n2. **Midsummer 5K Run** — around June 10  \n3. **Walk for Hunger** — June 13  \n\nOne note: you also mentioned participating in a company charity soccer tournament on June 17, so counting that as a sports event would make four.",
+  "session_count": 474,
+  "turns": 4822,
+  "ingest_ms": 3701,
+  "query_ms": 52090,
+  "totals": {
+    "input": 12,
+    "output": 2826,
+    "cacheRead": 33344,
+    "cacheWrite": 23579,
+    "cost": 0.004695015,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'sport* OR event* OR race OR run OR tournament OR game OR match OR compet* OR marathon OR triathlon'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'triathlon OR 5K OR 10K OR marathon OR tournament OR volleyball OR basketball OR tennis OR race OR run OR league OR cycling OR golf OR swim OR soccer OR football'\nAND e.role = 'user' AND s.started_at >= '2023-06-01' AND s.started_at < '2023-07-01'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events e JOIN sessions s ON s.id=e.session_id\nWHERE e.role='user' AND s.started_at >= '2023-06-01' AND s.started_at < '2023-07-01'\nAND (e.content LIKE '%Triathlon%' OR e.content LIKE '%5K Run%' OR e.content LIKE '%Walk for Hunger%' OR e.content LIKE '%tournament%' OR e.content LIKE '%league game%' OR e.content LIKE '%charity ride%' OR e.content LIKE '%race%' OR e.content LIKE '%event today%')\nORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

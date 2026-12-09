@@ -1,0 +1,46 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:57",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "You visited **2** different museums or galleries in February: the Natural History Museum and The Art Cube.",
+  "session_count": 478,
+  "turns": 4934,
+  "ingest_ms": 1462,
+  "query_ms": 16724,
+  "totals": {
+    "input": 15,
+    "output": 986,
+    "cacheRead": 42104,
+    "cacheWrite": 24592,
+    "cost": 0.003989540000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'museum* OR galler* OR exhibit* OR art OR visited OR visit*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Feb* OR February OR 2/ OR 2- OR \"February\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Feb* OR February OR \"2/\" OR \"2-\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,700) ELSE content END AS content FROM events WHERE session_id IN ('6db21b1c858e41c4','24d761fe6e09e0c5','290bf212a7654ddd','047e4f7871c356c0') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

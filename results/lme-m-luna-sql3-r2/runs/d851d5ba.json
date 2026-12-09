@@ -1,0 +1,34 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:58",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "You raised **about $4,050** across five distinct fundraisers: $500, $2,000, $300, $1,000, and $250. Two were later described as “over” those amounts, so the actual total may be slightly higher.",
+  "session_count": 477,
+  "turns": 4858,
+  "ingest_ms": 1222,
+  "query_ms": 14631,
+  "totals": {
+    "input": 9,
+    "output": 916,
+    "cacheRead": 9007,
+    "cacheWrite": 14709,
+    "cost": 0.002387595,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR rais* OR donation OR donat* OR money OR total' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR donation OR donat* OR \"raised $\" OR \"raise $\" OR collected OR proceeds OR \"food bank\" OR \"animal shelter\" OR \"children hospital\" OR \"American Cancer Society\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

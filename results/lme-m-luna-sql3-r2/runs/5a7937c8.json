@@ -1,0 +1,40 @@
+{
+  "question_id": "5a7937c8",
+  "question_type": "multi-session",
+  "question_date": "2024/01/10 (Wed) 23:59",
+  "question": "How many days did I spend participating in faith-related activities in December?",
+  "answer": "3 days.",
+  "hypothesis": "You spent **3 days** on faith-related activities in December: the church food drive on Dec. 10, Bible study on Dec. 17, and midnight Mass on Dec. 24.",
+  "session_count": 481,
+  "turns": 4801,
+  "ingest_ms": 1053,
+  "query_ms": 18041,
+  "totals": {
+    "input": 12,
+    "output": 961,
+    "cacheRead": 19587,
+    "cacheWrite": 17797,
+    "cost": 0.0029021949999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'faith OR church OR religious OR religion OR prayer OR worship OR bible OR spiritual OR ministry' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'December OR Dec* OR Christmas OR mass OR Bible OR church OR worship OR religious OR prayer OR service OR volunteer OR food' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(December OR Dec* OR Christmas) AND (church OR mass OR Bible OR worship OR faith OR religious OR service OR volunteer)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

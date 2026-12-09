@@ -1,0 +1,40 @@
+{
+  "question_id": "ef9cf60a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "How much did I spend on gifts for my sister?",
+  "answer": "$300",
+  "hypothesis": "You spent about **$200** on the Tiffany’s necklace. You also mentioned a previous **$100** spa gift card, so that’s **about $300 total** across those two gifts.",
+  "session_count": 471,
+  "turns": 4805,
+  "ingest_ms": 1161,
+  "query_ms": 20092,
+  "totals": {
+    "input": 12,
+    "output": 812,
+    "cacheRead": 6823,
+    "cacheWrite": 8993,
+    "cost": 0.001599555,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'gift* sister OR present* sister OR spend* sister OR purchas* sister' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Tiffany OR necklace OR pendant OR spa OR dollar OR $100 OR $200' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Tiffany OR necklace OR pendant OR spa OR dollar OR \"100\" OR \"200\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "352ab8bd",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "Can you remind me what was the average improvement in framerate when using the Hardware-Aware Modular Training (HAMT) agent in the 'To Adapt or Not to Adapt? Real-Time Adaptation for Semantic Segmentation' submission?",
+  "answer": "The average improvement in framerate was approximately 20% when using the Hardware-Aware Modular Training (HAMT) agent.",
+  "hypothesis": "The average framerate improvement with the HAMT agent was approximately **20%**.",
+  "session_count": 473,
+  "turns": 4797,
+  "ingest_ms": 1547,
+  "query_ms": 7064,
+  "totals": {
+    "input": 12,
+    "output": 405,
+    "cacheRead": 7296,
+    "cacheWrite": 5208,
+    "cost": 0.00092766,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'HAMT OR \"Hardware-Aware Modular Training\" OR \"To Adapt or Not to Adapt\" OR framerate OR \"frame rate\" OR segmentation' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'HAMT OR \"Hardware Aware Modular Training\" OR \"Real Time Adaptation\" OR \"semantic segmentation\" OR framerate OR \"frame rate\" OR FPS' ORDER BY bm25(events_fts) LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1600) ELSE content END AS content FROM events WHERE session_id='357768c8db0cb871' ORDER BY seq;"
+      }
+    }
+  ]
+}

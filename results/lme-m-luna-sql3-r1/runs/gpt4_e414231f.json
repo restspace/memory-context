@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_e414231f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/21 (Tue) 04:29",
+  "question": "Which bike did I fixed or serviced the past weekend?",
+  "answer": "road bike",
+  "hypothesis": "You fixed your **mountain bike**—you replaced the flat’s inner tube and cleaned the chain. You were planning a maintenance check for your road bike, but hadn’t serviced it yet.",
+  "session_count": 478,
+  "turns": 4962,
+  "ingest_ms": 4693,
+  "query_ms": 38312,
+  "totals": {
+    "input": 12,
+    "output": 875,
+    "cacheRead": 27984,
+    "cacheWrite": 21981,
+    "cost": 0.0034661650000000002,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike OR bicycle OR fixed OR fix OR repair* OR service* OR weekend OR tune* OR motorbike OR motorcycle' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(bike OR bicycle OR cycling OR road OR mountain) AND (fix* OR servic* OR repair* OR maintain* OR mechanic* OR flat OR tire OR tyre OR chain OR brake* OR tune* OR worked)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('484e7af7215d5396','fbd2db794d365df2') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

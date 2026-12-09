@@ -1,0 +1,58 @@
+{
+  "question_id": "gpt4_d6585ce9",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/22 (Sat) 08:29",
+  "question": "Who did I go with to the music event last Saturday?",
+  "answer": "my parents",
+  "hypothesis": "You went with your parents to see Queen with Adam Lambert at the Prudential Center.",
+  "session_count": 482,
+  "turns": 4977,
+  "ingest_ms": 3787,
+  "query_ms": 36564,
+  "totals": {
+    "input": 21,
+    "output": 1396,
+    "cacheRead": 72131,
+    "cacheWrite": 19500,
+    "cost": 0.00385891,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'music OR concert* OR festival* OR gig OR event OR show OR Saturday OR last' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"last Saturday\" AND (music OR concert* OR festival* OR gig OR performance OR band)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(concert* OR music OR festival* OR gig OR performance) AND (went OR attend* OR with OR Saturday)' AND e.role='user' AND s.started_at >= '2023-04-01' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(music OR concert* OR festival* OR band OR perform* OR live) AND (Saturday OR yesterday OR weekend) AND (with OR friend* OR parent* OR sister OR brother)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Saturday AND (music OR concert* OR festival* OR gig OR concert OR band OR performance OR event OR attend* OR went OR live)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='2f273315c5c41634' ORDER BY seq;"
+      }
+    }
+  ]
+}

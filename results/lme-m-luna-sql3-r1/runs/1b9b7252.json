@@ -1,0 +1,34 @@
+{
+  "question_id": "1b9b7252",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 22:29",
+  "question": "I wanted to follow up on our previous conversation about mindfulness techniques. You mentioned some great resources for guided imagery exercises, can you remind me of the website that had free exercises like 'The Mountain Meditation' and 'The Body Scan Meditation'?",
+  "answer": "Mindful.org.",
+  "hypothesis": "It was **Mindful.org**—the site with free exercises including “The Mountain Meditation” and “The Body Scan Meditation.”",
+  "session_count": 475,
+  "turns": 4803,
+  "ingest_ms": 1198,
+  "query_ms": 10493,
+  "totals": {
+    "input": 9,
+    "output": 240,
+    "cacheRead": 10965,
+    "cacheWrite": 10389,
+    "cost": 0.001529175,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'mindful* OR \"guided imagery\" OR \"mountain meditation\" OR \"body scan\" OR meditation' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content, 1, 2000) ELSE content END AS content FROM events WHERE session_id = '9301dc0679ec8353' ORDER BY seq;"
+      }
+    }
+  ]
+}

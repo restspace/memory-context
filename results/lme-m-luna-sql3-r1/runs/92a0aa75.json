@@ -1,0 +1,46 @@
+{
+  "question_id": "92a0aa75",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:11",
+  "question": "How long have I been working in my current role?",
+  "answer": "1 year and 5 months",
+  "hypothesis": "You said on May 25 that you’d just started working, so as of May 30 you’ve been in your current role for roughly five days—less than a week.",
+  "session_count": 475,
+  "turns": 4890,
+  "ingest_ms": 1535,
+  "query_ms": 14184,
+  "totals": {
+    "input": 15,
+    "output": 867,
+    "cacheRead": 44410,
+    "cacheWrite": 22888,
+    "cost": 0.0037401,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'current role OR job OR position OR work* OR since OR tenure OR started' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"current role\" OR \"current position\" OR \"started working\" OR \"working as\" OR \"been working\" OR \"at my job\" OR \"in my role\" OR \"at this job\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"just started working\" OR \"recently started working\" OR \"started my job\" OR \"new job\" OR \"new role\" OR \"job for\" OR \"at my company\" OR \"since I started\" OR \"started work\" OR \"first day\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,substr(e.content,1,1400) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('0e0b9548c719d1d8','95e95c56e075c443','03eb8136e628ee84') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I can’t determine the actual hours for May 22–28 from what you recorded. You mentioned jogging three times a week, but not how long each jog was; you also described having regular yoga classes but said you’d been slacking off. Your earlier routine was 3 yoga sessions of 2 hours each (6 hours), but that wasn’t confirmed for last week.",
+  "session_count": 470,
+  "turns": 4868,
+  "ingest_ms": 2156,
+  "query_ms": 20504,
+  "totals": {
+    "input": 12,
+    "output": 1309,
+    "cacheRead": 30264,
+    "cacheWrite": 26066,
+    "cost": 0.00421659,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jog* OR yoga OR exercis* OR run* OR workout*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(jog* OR yoga OR run* OR exercis*) AND (hour* OR minutes OR week OR days OR session*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-05-22' AND s.started_at < '2023-05-30' AND (lower(e.content) LIKE '%jog%' OR lower(e.content) LIKE '%yoga%' OR lower(e.content) LIKE '%run%' OR lower(e.content) LIKE '%workout%') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "86f00804",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "What book am I currently reading?",
+  "answer": "The Seven Husbands of Evelyn Hugo",
+  "hypothesis": "The last book you said you were currently reading was *The Seven Husbands of Evelyn Hugo* by Taylor Jenkins Reid.",
+  "session_count": 472,
+  "turns": 4806,
+  "ingest_ms": 1184,
+  "query_ms": 29367,
+  "totals": {
+    "input": 12,
+    "output": 887,
+    "cacheRead": 27073,
+    "cacheWrite": 20340,
+    "cost": 0.00325793,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'read OR reading OR book OR novel* OR chapter*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'currently AND (read OR reading OR page OR book)' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'book OR read* OR novel* OR page OR chapter' AND e.role='user' AND s.started_at >= '2023-05-26' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

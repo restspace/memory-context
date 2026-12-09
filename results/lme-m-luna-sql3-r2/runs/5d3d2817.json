@@ -1,0 +1,54 @@
+{
+  "question_id": "5d3d2817",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 20:54",
+  "question": "What was my previous occupation?",
+  "answer": "Marketing specialist at a small startup",
+  "hypothesis": "Your previous occupation was **marketing specialist at a small startup**. You also mentioned managing a team of interns there.",
+  "session_count": 465,
+  "turns": 4658,
+  "ingest_ms": 1168,
+  "query_ms": 40416,
+  "totals": {
+    "input": 18,
+    "output": 779,
+    "cacheRead": 26839,
+    "cacheWrite": 13276,
+    "cost": 0.00231919,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE snippet(events_fts, 0, '[', ']', ' … ', 24) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'occupation OR job OR career OR profession OR employed OR worked OR work OR ",
+        "role": []
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE snippet(events_fts, 0, '[', ']', ' … ', 24) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'occupation OR job OR career OR profession OR employed OR worked OR work' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'former OR previous OR ",
+        "role": "user"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'former OR previous OR formerly OR previously OR \"used to\" OR \"my old job\" OR \"I was a\" OR \"I worked\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"marketing specialist\" OR \"senior marketing analyst\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

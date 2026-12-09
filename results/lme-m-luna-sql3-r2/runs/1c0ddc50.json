@@ -1,0 +1,34 @@
+{
+  "question_id": "1c0ddc50",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "Can you suggest some activities I can do during my commute to work?",
+  "answer": "The user would prefer suggestions related to listening to new podcasts or audiobooks, especially the genre beyond true crime or self-improvement, such as history. They may not be interested in activities that require visual attention, such as reading or watching videos, as they are commuting. The user would not prefer general podcast topics such as true crime or self-improvement, as the user wants to explore other topics.",
+  "hypothesis": "Since your new commute is shorter, try activities that fit into small chunks:\n\n- **Listen to a podcast**—a 20–30-minute episode, or just one segment of a longer show. You’ve enjoyed *How I Built This* and are interested in history and science.\n- **Pick up an audiobook** for a few pages or a chapter; you’ve enjoyed *The Hitchhiker’s Guide to the Galaxy*.\n- **Make a short playlist** for either a calm start or an energetic one—indie rock and electronic are already in your rotation.\n- **Read an ebook or article** you’ve saved for later.\n- **Plan your day**: choose one priority and jot down a couple of things you’re looking forward to.\n- **Unplug for a bit**: notice the neighborhood, people-watch, or take a few slow breaths.\n\nIf you’re driving, stick to hands-free audio; save reading and writing for transit or after you arrive.",
+  "session_count": 479,
+  "turns": 5038,
+  "ingest_ms": 1879,
+  "query_ms": 14750,
+  "totals": {
+    "input": 9,
+    "output": 826,
+    "cacheRead": 8693,
+    "cacheWrite": 11826,
+    "cost": 0.00197908,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commut* OR \"to work\" OR \"going to work\" OR transit OR \"bus ride\" OR \"train ride\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content, 1, 1200) ELSE content END AS content FROM events WHERE session_id IN ('6216809d52bbb584','289fac76fea092c3','88fb20e190a9de07','620cf74e3df79ef3','035f0a4154f435b4') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

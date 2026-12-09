@@ -1,0 +1,52 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I can’t determine the total for last week from your notes. You mentioned jogging three times a week, but didn’t give the session lengths. You previously described yoga as three 2-hour sessions per week, but also said you’d been slacking off that month—so I can’t assume you did 6 hours of yoga last week.",
+  "session_count": 470,
+  "turns": 4868,
+  "ingest_ms": 1956,
+  "query_ms": 24595,
+  "totals": {
+    "input": 18,
+    "output": 1691,
+    "cacheRead": 61909,
+    "cacheWrite": 25756,
+    "cost": 0.00468589,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jog* OR yoga OR exercis* OR workout* OR run* OR hours OR week*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jog*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'yoga AND (hour* OR minut* OR week* OR jog* OR run*)' AND e.role = 'user' AND s.started_at >= '2023-05-22' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'yoga OR jog* OR run*' AND e.role = 'user' AND s.started_at >= '2023-05-22' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(jog* OR run*) AND (hour* OR minut* OR week* OR day* OR times)' AND e.role = 'user' AND s.started_at >= '2023-05-22' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

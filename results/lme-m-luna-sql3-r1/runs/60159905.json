@@ -1,0 +1,40 @@
+{
+  "question_id": "60159905",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "How many dinner parties have I attended in the past month?",
+  "answer": "three",
+  "hypothesis": "You’ve mentioned **3 dinner parties** in the past month: one at Sarah’s, one at Alex’s, and one at Mike’s.",
+  "session_count": 474,
+  "turns": 4988,
+  "ingest_ms": 1010,
+  "query_ms": 19755,
+  "totals": {
+    "input": 12,
+    "output": 981,
+    "cacheRead": 26445,
+    "cacheWrite": 14452,
+    "cost": 0.0025626499999999997,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'dinner OR party OR parties OR attended OR gathering* OR meal* OR host*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"dinner party\" OR \"dinner parties\" OR \"dinner gathering\" OR \"dinner event\" OR feast' AND e.role = 'user' AND s.started_at >= '2023-04-30' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'dinner AND (attend* OR went OR visit* OR invit* OR friend* OR place OR last OR yesterday OR recently OR week)' AND e.role = 'user' AND s.started_at >= '2023-04-30' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

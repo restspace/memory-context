@@ -1,0 +1,46 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:41",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "I count **four**: vegan, Ethiopian, Indian, and Korean (bibimbap). I’m counting cuisines you cooked or actually tried, not ones you only asked about or considered trying.",
+  "session_count": 473,
+  "turns": 4974,
+  "ingest_ms": 2293,
+  "query_ms": 23852,
+  "totals": {
+    "input": 15,
+    "output": 1466,
+    "cacheRead": 61770,
+    "cacheWrite": 27536,
+    "cost": 0.004794199999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisine OR cook* OR recipe* OR food OR dish* OR meal* OR tried OR learn* OR prepare*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisine OR culinary OR cook* OR bake* OR recipe* OR kitchen' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'learn* OR tried OR experiment* OR class OR workshop OR made OR cooked OR cook*' AND e.role='user' AND (events_fts MATCH 'vegan OR Ethiopian OR Indian OR Korean OR Lebanese OR Sichuanese OR Italian OR Mexican OR Thai OR Japanese OR Chinese OR cuisine OR culinary') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisine' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

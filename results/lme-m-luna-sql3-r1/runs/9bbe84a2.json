@@ -1,0 +1,34 @@
+{
+  "question_id": "9bbe84a2",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/20 (Fri) 02:26",
+  "question": "What was my previous goal for my Apex Legends level before I updated my goal?",
+  "answer": "level 100",
+  "hypothesis": "Your previous goal was to reach **level 100 before the end of the year**. You later updated it to level 150.",
+  "session_count": 482,
+  "turns": 4929,
+  "ingest_ms": 3776,
+  "query_ms": 24922,
+  "totals": {
+    "input": 9,
+    "output": 462,
+    "cacheRead": 7038,
+    "cacheWrite": 6259,
+    "cost": 0.0010846550000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts, 0, '[', ']', ' … ', 28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Apex OR \"Apex Legends\" OR level* OR goal*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Apex OR \"Apex Legends\" OR \"level 100\" OR \"level 150\" OR \"reach level\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

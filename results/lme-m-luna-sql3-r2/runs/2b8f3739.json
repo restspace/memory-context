@@ -1,0 +1,40 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:58",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 total** from the reported market sales:\n\n- Homemade jam: **$225**\n- Fresh herbs: **$120**\n- Potted herb plants: 20 × $7.50 = **$150**\n\nThat’s gross sales, before any expenses.",
+  "session_count": 476,
+  "turns": 4848,
+  "ingest_ms": 1402,
+  "query_ms": 11778,
+  "totals": {
+    "input": 12,
+    "output": 914,
+    "cacheRead": 26023,
+    "cacheWrite": 13743,
+    "cost": 0.002436305,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'market* OR sell* OR sold OR product* OR earn* OR income OR money OR revenue OR sales' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'market* AND (sold OR sell* OR earn* OR sales OR revenue)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(market* OR fair* OR festival* OR bazaar) AND (sold OR sell* OR earn* OR revenue OR profit OR sales OR dollar*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

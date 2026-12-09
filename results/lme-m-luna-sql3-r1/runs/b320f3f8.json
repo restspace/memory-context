@@ -1,0 +1,34 @@
+{
+  "question_id": "b320f3f8",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:13",
+  "question": "What type of action figure did I buy from a thrift store?",
+  "answer": "a blue Snaggletooth",
+  "hypothesis": "You bought a rare blue Snaggletooth action figure from a thrift store.",
+  "session_count": 476,
+  "turns": 4896,
+  "ingest_ms": 2107,
+  "query_ms": 19875,
+  "totals": {
+    "input": 9,
+    "output": 270,
+    "cacheRead": 13264,
+    "cacheWrite": 11895,
+    "cost": 0.001755415,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'thrift OR \"thrift store\" OR action OR figure OR toy OR bought OR buy*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"thrift store\" AND figure'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

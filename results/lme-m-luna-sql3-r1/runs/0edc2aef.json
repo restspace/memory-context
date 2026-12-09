@@ -1,0 +1,40 @@
+{
+  "question_id": "0edc2aef",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:27",
+  "question": "Can you suggest a hotel for my upcoming trip to Miami?",
+  "answer": "The user would prefer suggestions of hotels in Miami that offer great views, possibly of the ocean or the city skyline, and have unique features such as a rooftop pool or a hot tub on the balcony. They may not prefer suggestions of basic or budget hotels without these features.",
+  "hypothesis": "For your December trip, **Loews Miami Beach Hotel** is a good all-around pick: it’s right on South Beach, with easy beach access, a pool, and plenty of restaurants and shops nearby. Rates can vary a lot by date, so check the total price including resort fees before booking.\n\nIf you share your budget and whether you’d rather stay near the beach or somewhere quieter, I can narrow it down.",
+  "session_count": 476,
+  "turns": 4891,
+  "ingest_ms": 1096,
+  "query_ms": 15408,
+  "totals": {
+    "input": 12,
+    "output": 878,
+    "cacheRead": 25768,
+    "cacheWrite": 14153,
+    "cost": 0.0024670050000000004,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Miami OR hotel* OR travel OR trip OR lodg* OR stay OR accommodation*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Miami OR \"South Beach\" OR \"Miami Beach\" OR Brickell OR Biscayne' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,700) ELSE content END AS content FROM events WHERE session_id='252b5c9fb27309b6' ORDER BY seq;"
+      }
+    }
+  ]
+}

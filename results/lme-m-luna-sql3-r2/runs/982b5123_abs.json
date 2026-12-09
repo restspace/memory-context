@@ -1,0 +1,46 @@
+{
+  "question_id": "982b5123_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/24 (Wed) 17:37",
+  "question": "When did I book the Airbnb in Sacramento?",
+  "answer": "The information provided is not enough. You only mentioned booking Airbnb in San Francisco.",
+  "hypothesis": "I don’t see a Sacramento Airbnb in the conversation history. The only booking detail I found was an Airbnb in San Francisco’s Haight-Ashbury, which you said you booked **three months in advance**.",
+  "session_count": 466,
+  "turns": 4616,
+  "ingest_ms": 1265,
+  "query_ms": 16089,
+  "totals": {
+    "input": 15,
+    "output": 932,
+    "cacheRead": 36873,
+    "cacheWrite": 18529,
+    "cost": 0.003152355,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Airbnb OR airbnb OR Sacramento OR reserv* OR book*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Sacramento OR \"Sacramento Airbnb\" OR \"California Airbnb\" OR Airbnb OR \"Air BnB\" OR \"Air B&B\" OR \"short-term rental\" OR lodging OR accommodation' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%sacramento%' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%airbnb%' OR lower(e.content) LIKE '%air bnb%' OR lower(e.content) LIKE '%air-bnb%' OR lower(e.content) LIKE '%sacramento%' OR lower(e.content) LIKE '%sacramen%' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "d3ab962e",
+  "question_type": "multi-session",
+  "question_date": "2022/09/24 (Sat) 23:56",
+  "question": "What is the total distance of the hikes I did on two consecutive weekends?",
+  "answer": "8 miles",
+  "hypothesis": "You hiked **5 miles** at Red Rock Canyon and **3 miles** at Valley of Fire on consecutive weekends—for a total of **8 miles**.",
+  "session_count": 475,
+  "turns": 4991,
+  "ingest_ms": 4457,
+  "query_ms": 27345,
+  "totals": {
+    "input": 12,
+    "output": 610,
+    "cacheRead": 25608,
+    "cacheWrite": 15427,
+    "cost": 0.002490655,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'hike* OR hiking OR trail OR distance OR weekend*' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'hike* OR hiked OR miles OR kilometer* OR km OR \"last weekend\" OR \"two weekends\" OR \"weekend before\"' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(hike* OR hiked OR trail) AND (weekend* OR Saturday OR Sunday) AND (mile* OR km OR kilometer*)' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

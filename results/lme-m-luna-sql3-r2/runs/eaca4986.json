@@ -1,0 +1,40 @@
+{
+  "question_id": "eaca4986",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "I'm looking back at our previous conversation where you created two sad songs for me. Can you remind me what was the chord progression for the chorus in the second song?",
+  "answer": "C D E F G A B A G F E D C",
+  "hypothesis": "The second, more romantic song didn’t specify a chord progression—the chorus was given as a melody: **C–D–E–F–G–A–B–A–G–F–E–D–C**, repeated for each line.",
+  "session_count": 478,
+  "turns": 4904,
+  "ingest_ms": 5014,
+  "query_ms": 23840,
+  "totals": {
+    "input": 12,
+    "output": 735,
+    "cacheRead": 13942,
+    "cacheWrite": 7348,
+    "cost": 0.00142662,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sad OR song* OR chord* OR progression OR chorus' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='7f89da82906a2891' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(sad OR melanchol* OR heartbreak OR sorrow OR emotional) AND (song OR lyric* OR chorus OR verse)' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

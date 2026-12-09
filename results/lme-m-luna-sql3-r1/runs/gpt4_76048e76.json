@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_76048e76",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/10 (Fri) 21:24",
+  "question": "Which vehicle did I take care of first in February, the bike or the car?",
+  "answer": "bike",
+  "hypothesis": "The **car**—you washed it on February 3, before taking the bike in for repairs in mid-February.",
+  "session_count": 471,
+  "turns": 5008,
+  "ingest_ms": 3900,
+  "query_ms": 59302,
+  "totals": {
+    "input": 12,
+    "output": 617,
+    "cacheRead": 23536,
+    "cacheWrite": 11681,
+    "cost": 0.0020051849999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike OR bicycle OR car OR vehicle OR February OR Feb' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(bike OR bicycle OR car) AND (maintain* OR repair* OR wash* OR clean* OR service* OR care) AND (February OR Feb OR mid-February OR 3rd OR 10th)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike OR bicycle OR car' AND e.role = 'user' AND (e.content LIKE '%February%' OR e.content LIKE '%Feb%' OR e.content LIKE '%2/%') AND (e.content LIKE '%mainten%' OR e.content LIKE '%repair%' OR e.content LIKE '%wash%' OR e.content LIKE '%clean%' OR e.content LIKE '%service%' OR e.content LIKE '%care%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

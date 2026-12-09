@@ -1,0 +1,34 @@
+{
+  "question_id": "8c18457d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/29 (Wed) 22:24",
+  "question": "How many days had passed between the day I bought a gift for my brother's graduation ceremony and the day I bought a birthday gift for my best friend?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "Seven days had passed—from March 8, when you bought your brother’s graduation gift, to March 15, when you bought your best friend’s birthday gift.",
+  "session_count": 473,
+  "turns": 4843,
+  "ingest_ms": 3691,
+  "query_ms": 15006,
+  "totals": {
+    "input": 9,
+    "output": 491,
+    "cacheRead": 10913,
+    "cacheWrite": 10052,
+    "cost": 0.00161203,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'gift OR graduation OR brother OR birthday OR \"best friend\" OR present' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%3/8%' OR e.content LIKE '%15th of March%' OR e.content LIKE '%best friend%birthday%' OR e.content LIKE '%graduation gift%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

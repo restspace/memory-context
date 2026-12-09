@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_4929293b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/22 (Thu) 20:10",
+  "question": "What was the the life event of one of my relatives that I participated in a week ago?",
+  "answer": "my cousin's wedding",
+  "hypothesis": "You were a bridesmaid at your cousin’s wedding.",
+  "session_count": 467,
+  "turns": 4709,
+  "ingest_ms": 3757,
+  "query_ms": 25885,
+  "totals": {
+    "input": 12,
+    "output": 579,
+    "cacheRead": 30806,
+    "cacheWrite": 19342,
+    "cost": 0.00301651,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'relative* OR famil* OR week OR event* OR attend* OR participat* OR wedding OR funeral OR graduation OR birth* OR anniversary' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cousin OR aunt OR uncle OR nephew OR niece OR brother OR sister OR son OR daughter OR mom OR dad OR grandmother OR grandfather OR wedding OR marriage OR graduation OR birthday OR baby OR birth OR engagement OR baptism OR funeral OR celebration OR anniversary' AND e.role='user' AND s.started_at >= '2023-06-01' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cousin OR relative OR wedding OR bridesmaid OR graduation OR birthday OR funeral OR anniversary OR marriage' AND e.role='user' AND s.started_at >= '2023-06-12' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

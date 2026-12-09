@@ -1,0 +1,58 @@
+{
+  "question_id": "5025383b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "What are the two hobbies that led me to join online communities?",
+  "answer": "photography and cooking",
+  "hypothesis": "Photography and cooking.",
+  "session_count": 476,
+  "turns": 5098,
+  "ingest_ms": 1318,
+  "query_ms": 28413,
+  "totals": {
+    "input": 21,
+    "output": 1759,
+    "cacheRead": 40643,
+    "cacheWrite": 15422,
+    "cost": 0.00321578,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'hobb* OR \"online communit*\" OR communit* OR join*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"online communit*\" OR \"online forum*\" OR \"internet communit*\" OR \"online group*\" OR \"community online\" OR \"hobby communit*\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'forum* OR subreddit* OR discord OR facebook OR \"online group*\" OR \"online communit*\" OR \"internet group*\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'hobb* AND communit* AND (join* OR online OR forum*)' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'online AND (cook* OR read* OR book* OR craft* OR garden* OR game* OR photo* OR music OR collect* OR hobby* OR interest*)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('5ab62d2fa3761fe4','693a1e92fa1e8cba','753bd6e538ed196f') ORDER BY e.session_id,e.seq;"
+      }
+    }
+  ]
+}

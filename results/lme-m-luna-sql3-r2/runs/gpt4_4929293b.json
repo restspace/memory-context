@@ -1,0 +1,53 @@
+{
+  "question_id": "gpt4_4929293b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/22 (Thu) 20:10",
+  "question": "What was the the life event of one of my relatives that I participated in a week ago?",
+  "answer": "my cousin's wedding",
+  "hypothesis": "You participated in your cousin’s wedding as a bridesmaid.",
+  "session_count": 467,
+  "turns": 4709,
+  "ingest_ms": 3696,
+  "query_ms": 31596,
+  "totals": {
+    "input": 18,
+    "output": 1001,
+    "cacheRead": 61710,
+    "cacheWrite": 28011,
+    "cost": 0.004620775,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'relative OR family OR famil* OR ",
+        " ' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200; -- bad?": ""
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'relative OR family OR famil* OR wedding OR funeral OR graduat* OR birthday OR birth OR anniversary OR participated OR attended' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"last week\" OR \"week ago\" OR recently OR \"this past weekend\"' AND e.role='user' ORDER BY s.started_at DESC, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(cousin OR aunt OR uncle OR nephew OR niece OR grandfather OR grandmother OR brother OR sister OR mother OR father OR son OR daughter OR relative OR family) AND (wedding OR marriage OR funeral OR memorial OR graduat* OR birth OR birthday OR baptis* OR christen* OR engagement OR retirement OR anniversary OR ceremony OR celebrated OR attended OR participated)' AND e.role='user' ORDER BY s.started_at DESC, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='c756f5962d4d4f03' ORDER BY seq;"
+      }
+    }
+  ]
+}

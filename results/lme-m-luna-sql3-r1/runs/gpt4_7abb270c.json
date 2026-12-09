@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_7abb270c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/10 (Fri) 08:04",
+  "question": "What is the order of the six museums I visited from earliest to latest?",
+  "answer": "Science Museum, Museum of Contemporary Art, Metropolitan Museum of Art, Museum of History, Modern Art Museum, Natural History Museum",
+  "hypothesis": "I can’t confidently isolate exactly six—the history mentions more than six museums. The visits I can place most clearly are:\n\n1. **Louvre Museum** — Paris, the month before Jan. 21  \n2. **Rijksmuseum** — during the Amsterdam trip after Paris; exact date unclear  \n3. **Science Museum** — Jan. 15  \n4. **Metropolitan Museum of Art** — reported as a recent visit by Feb. 10  \n5. **Museum of History** — Feb. 15  \n6. **Modern Art Museum** — Feb. 20  \n7. **Natural History Museum** — Mar. 4  \n\nThe **City Art Museum** is also mentioned, but its date is inconsistent: one message says “a few weeks ago” on Feb. 14, another says March 12.",
+  "session_count": 479,
+  "turns": 4897,
+  "ingest_ms": 940,
+  "query_ms": 38672,
+  "totals": {
+    "input": 15,
+    "output": 4201,
+    "cacheRead": 36609,
+    "cacheWrite": 24151,
+    "cost": 0.005486965,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'museum* OR visit* OR gallery OR exhibit*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'museum* AND (earliest OR latest OR order OR six OR chronological OR timeline)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'museum* AND (today OR yesterday OR recent* OR week* OR month* OR Saturday OR attended OR saw OR visit*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1400) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('79a0c4797e5d5ec6','c9ec3c83363f84dc','88d562ccf74902f9','381d4fbeb2e903e0','fece463f36d29dd8','11460ca91bb100d1','6fa72c7f6a5eaee5','bd5d91c5a3628f7b') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "question_id": "92a0aa75",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:11",
+  "question": "How long have I been working in my current role?",
+  "answer": "1 year and 5 months",
+  "hypothesis": "You said you worked up to Senior Marketing Specialist after 2 years and 4 months in marketing. You didn’t specify how long you’ve been in the senior role itself.",
+  "session_count": 475,
+  "turns": 4890,
+  "ingest_ms": 1431,
+  "query_ms": 22039,
+  "totals": {
+    "input": 21,
+    "output": 1453,
+    "cacheRead": 132220,
+    "cacheWrite": 38342,
+    "cost": 0.00684355,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'current role OR work* OR job OR position OR employ* OR career' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"current role\" OR \"current position\" OR \"present\" OR \"years\" OR \"started\" OR \"since\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(role OR position OR title OR occupation OR career) AND (started OR since OR years OR month OR present OR current)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'role OR position OR \"my job\" OR \"I work as\" OR \"I am a\" OR \"I have been\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"current job\" OR \"current role\" OR \"current position\" OR \"my job\" OR \"my role\" OR \"my position\" OR \"at work\" OR \"I work\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1000) ELSE content END AS content FROM events WHERE session_id='d1bae26734d2ef42' ORDER BY seq;"
+      }
+    }
+  ]
+}

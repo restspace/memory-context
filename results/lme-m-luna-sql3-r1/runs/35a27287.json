@@ -1,0 +1,40 @@
+{
+  "question_id": "35a27287",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:24",
+  "question": "Can you recommend some interesting cultural events happening around me this weekend?",
+  "answer": "The user would prefer responses that suggest cultural events where they can practice their language skills, particularly Spanish and French. They would also appreciate if the event has a focus on language learning resources. They would not prefer events that do not provide opportunities for language practice or cultural exchange.",
+  "hypothesis": "I’m assuming you mean **Tokyo**, since you mentioned moving there earlier. For **June 3–4, 2023**, two good options are:\n\n- **Hibiya Music Festival** — free live music across Hibiya Park and nearby venues, scheduled for both days. A nice pick for a relaxed, outdoorsy music day.\n- **Oedo Antique Market** — scheduled for Sunday, June 4, at Tokyo International Forum. Browse antiques, vintage goods, and crafts.\n\nI can’t verify last-minute schedule or weather changes, so check the organizers’ pages before heading out. If you meant another city, tell me where and I’ll adjust.",
+  "session_count": 478,
+  "turns": 4903,
+  "ingest_ms": 1075,
+  "query_ms": 28740,
+  "totals": {
+    "input": 12,
+    "output": 3003,
+    "cacheRead": 28279,
+    "cacheWrite": 16737,
+    "cost": 0.003877615,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'event* OR concert* OR cultur* OR festival* OR museum* OR theater OR theatre OR weekend OR around OR live OR exhibition OR location OR city OR town OR address OR local*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"I live\" OR \"moved here\" OR \"I am in\" OR \"based in\" OR \"my city\" OR \"my area\" OR \"near me\" OR \"my neighborhood\" OR \"near my place\" OR \"around me\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='assistant' THEN substr(content,1,900) ELSE content END AS content FROM events WHERE session_id='d9d008a4becc28ae' ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:58",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "Two pickups: the replacement pair of Zara boots and your navy blue blazer from the dry cleaner. The boots were exchanged, so you’re waiting to collect the new pair rather than return them.",
+  "session_count": 469,
+  "turns": 4832,
+  "ingest_ms": 2118,
+  "query_ms": 25144,
+  "totals": {
+    "input": 15,
+    "output": 1368,
+    "cacheRead": 44326,
+    "cacheWrite": 21755,
+    "cost": 0.003848135,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cloth* OR apparel OR garment* OR laundry OR return* OR pick* OR store OR shop OR item*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(cloth* OR shirt* OR pant* OR dress* OR jacket* OR sweater* OR jeans OR garment* OR apparel OR outfit*) AND (pick* OR return* OR store OR shop OR collect* OR exchange OR order*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'boot* OR blazer OR \"dry cleaning\" OR \"dry cleaner\" OR clothes OR clothing' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events e WHERE e.session_id IN ('5ac0db811c208d5a','2f985cba8b34a8c9','a8611da514a3c164','200feda071846f42') ORDER BY e.session_id,e.seq;"
+      }
+    }
+  ]
+}

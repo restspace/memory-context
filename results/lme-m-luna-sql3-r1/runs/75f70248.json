@@ -1,0 +1,46 @@
+{
+  "question_id": "75f70248",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "I've been sneezing quite a bit lately. Do you think it might be my living room?",
+  "answer": "The user would prefer responses that consider the potential impact of their cat, Luna, and her shedding on their sneezing, as well as the recent deep clean of the living room and its possible effect on stirring up dust. They might not prefer responses that fail to take into account these specific details previously mentioned, such as generic suggestions or unrelated factors.",
+  "hypothesis": "It’s possible. You’ve mentioned that your cat sheds a lot and that dust is a challenge in your living room; cat dander and dust can trigger sneezing. It’s more suggestive if symptoms get worse while you’re in that room and ease when you leave.\n\nTry damp-dusting, washing throws and cushion covers, and vacuuming upholstery and carpets with a HEPA-filter vacuum. Also check for damp spots or mold. If the sneezing persists or you develop wheezing or trouble breathing, contact a healthcare professional.",
+  "session_count": 472,
+  "turns": 4823,
+  "ingest_ms": 1736,
+  "query_ms": 18940,
+  "totals": {
+    "input": 15,
+    "output": 1068,
+    "cacheRead": 17157,
+    "cacheWrite": 9298,
+    "cost": 0.00186932,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sneez* OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sneez* OR allergy OR allerg* OR \"living room\" OR pollen OR dust' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"runny nose\" OR \"itchy eyes\" OR \"nasal\" OR \"hay fever\" OR mold OR mildew OR dander OR carpet* OR air filter OR air purifier OR sneeze* OR sniffle*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id='d0e80714f508614d' ORDER BY seq;"
+      }
+    }
+  ]
+}

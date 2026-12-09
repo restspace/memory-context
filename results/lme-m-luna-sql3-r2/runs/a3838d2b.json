@@ -1,0 +1,34 @@
+{
+  "question_id": "a3838d2b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/11/29 (Wed) 18:21",
+  "question": "How many charity events did I participate in before the 'Run for the Cure' event?",
+  "answer": "4",
+  "hypothesis": "You participated in **5 charity events** before “Run for the Cure”: the April charity 5K, “Dance for a Cause” on May 1, “Walk for Wildlife” in June, the charity golf tournament on July 17, and the “Food for Thought” gala on September 25.",
+  "session_count": 469,
+  "turns": 4738,
+  "ingest_ms": 3819,
+  "query_ms": 65103,
+  "totals": {
+    "input": 9,
+    "output": 966,
+    "cacheRead": 12620,
+    "cacheWrite": 14493,
+    "cost": 0.002421725,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charit* OR event* OR participate* OR \"Run for the Cure\" OR cure OR fundrais*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR donation* OR \"breast cancer\" OR \"5K\" OR golf OR \"Food for Thought\" OR \"Walk for Wildlife\" OR \"Dance for a Cause\" OR \"Bike-a-Thon\" OR \"Run for a Cause\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

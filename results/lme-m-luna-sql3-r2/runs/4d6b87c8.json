@@ -1,0 +1,46 @@
+{
+  "question_id": "4d6b87c8",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/02 (Fri) 17:55",
+  "question": "How many titles are currently on my to-watch list?",
+  "answer": "25",
+  "hypothesis": "You said you currently have **25 titles** on your to-watch list, in your latest mention on May 30.",
+  "session_count": 467,
+  "turns": 4803,
+  "ingest_ms": 3767,
+  "query_ms": 27750,
+  "totals": {
+    "input": 15,
+    "output": 869,
+    "cacheRead": 29737,
+    "cacheWrite": 15902,
+    "cost": 0.00272112,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'watch* OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'watch* OR \"to watch\" OR \"watch list\" OR watchlist OR film* OR movie* OR show*' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'watchlist OR \"watch list\" OR \"to watch\" OR \"to-watch\" OR \"titles waiting\" OR backlog OR unwatched' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content,1,900) ELSE content END AS content FROM events WHERE session_id = 'c7fe3202e27555be' ORDER BY seq"
+      }
+    }
+  ]
+}

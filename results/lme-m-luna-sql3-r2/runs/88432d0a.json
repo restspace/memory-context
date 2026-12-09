@@ -1,0 +1,28 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:22",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "I can identify **4 distinct baking occasions**: a baguette, cookies, sourdough bread, and a chocolate cake. You also mentioned selling homemade muffins, scones, and cookies at the farmers’ market; if those were a separate baking session, that makes **5**. I counted repeated mentions of the same bake only once.",
+  "session_count": 473,
+  "turns": 4850,
+  "ingest_ms": 1925,
+  "query_ms": 17221,
+  "totals": {
+    "input": 6,
+    "output": 1973,
+    "cacheRead": 1623,
+    "cacheWrite": 6652,
+    "cost": 0.00183483,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'bake* OR baked OR baking OR oven OR pastry OR bread OR cake OR cookies OR muffin* OR roast*'\nAND e.role = 'user' AND s.started_at >= '2023-05-16' AND s.started_at <= '2023-05-30T23:59:59'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

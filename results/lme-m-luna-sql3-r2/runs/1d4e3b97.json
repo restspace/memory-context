@@ -1,0 +1,40 @@
+{
+  "question_id": "1d4e3b97",
+  "question_type": "single-session-preference",
+  "question_date": "2024/02/20 (Tue) 23:59",
+  "question": "I noticed my bike seems to be performing even better during my Sunday group rides. Could there be a reason for this?",
+  "answer": "The user would prefer responses that reference specific details from their previous interactions, such as the replacement of the bike's chain and cassette, and the use of a new Garmin bike computer. They might prefer explanations that connect these details to the observed improvement in bike performance. The user may not prefer responses that fail to acknowledge these specific details or provide vague, general explanations for the improvement.",
+  "hypothesis": "Yes—the most likely reason is that you got the rear derailleur sorted out last Saturday. Better-adjusted shifting can make the bike feel smoother and more responsive, especially when changing gears on a group ride. The brake-pad replacement probably wouldn’t affect shifting directly.\n\nIf it feels faster overall, riding with a group can also help: drafting and shared pacing may make the effort feel easier. Check tire pressure and chain condition too, since those can affect how efficiently the bike rolls.",
+  "session_count": 476,
+  "turns": 4887,
+  "ingest_ms": 2310,
+  "query_ms": 16296,
+  "totals": {
+    "input": 12,
+    "output": 763,
+    "cacheRead": 25816,
+    "cacheWrite": 14719,
+    "cost": 0.002480735,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike OR bicycle OR cycling OR ride OR rides OR Sunday OR group OR perform* OR better' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(bike OR cycling OR bicycle) AND (Sunday OR group OR ride OR rides)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id='2a0099f90b263d19' ORDER BY seq;"
+      }
+    }
+  ]
+}

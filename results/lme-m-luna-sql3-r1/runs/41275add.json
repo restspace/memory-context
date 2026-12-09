@@ -1,0 +1,46 @@
+{
+  "question_id": "41275add",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:15",
+  "question": "I wanted to follow up on our previous conversation about YouTube videos for workplace posture. Can you remind me of the Mayo Clinic video you recommended?",
+  "answer": "The video is 'How to Sit Properly at a Desk to Avoid Back Pain' and the link is https://www.youtube.com/watch?v=UfOvNlX9Hh0.",
+  "hypothesis": "The Mayo Clinic video was **“How to Sit Properly at a Desk to Avoid Back Pain”**: https://www.youtube.com/watch?v=UfOvNlX9Hh0",
+  "session_count": 472,
+  "turns": 4972,
+  "ingest_ms": 1259,
+  "query_ms": 45439,
+  "totals": {
+    "input": 15,
+    "output": 690,
+    "cacheRead": 59361,
+    "cacheWrite": 29419,
+    "cost": 0.004617484999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'YouTube OR video* OR Mayo OR posture OR workplace OR ergonom* OR sit*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,3000) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Mayo OR ergonom* OR posture OR workplace OR workstation OR neck OR back' AND s.started_at >= '2023-05-25' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'posture OR ergonom* OR workstation OR desk OR sitting OR slouch*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '701e24db7f9486cc' ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "60036106",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:00",
+  "question": "What was the total number of people reached by my Facebook ad campaign and Instagram influencer collaboration?",
+  "answer": "12,000",
+  "hypothesis": "Based on the figures you mentioned, that’s **about 12,000 total**: around 2,000 reached by the Facebook ad plus the influencer’s 10,000 followers. That’s a gross estimate; the actual unique reach may be lower because not all followers necessarily saw the post, and audiences could overlap.",
+  "session_count": 471,
+  "turns": 4906,
+  "ingest_ms": 1209,
+  "query_ms": 13614,
+  "totals": {
+    "input": 12,
+    "output": 716,
+    "cacheRead": 28844,
+    "cacheWrite": 18731,
+    "cost": 0.002989015,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'facebook OR instagram OR influencer* OR campaign OR reach* OR reached OR ad*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'influencer* OR \"Facebook ad\" OR \"Instagram campaign\" OR \"ad campaign\" OR \"social media campaign\"' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'facebook AND (reach* OR ad* OR campaign*) OR instagram AND (influencer* OR collaborat* OR follower*)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "2ebe6c92",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/07 (Tue) 21:07",
+  "question": "Which book did I finish a week ago?",
+  "answer": "'The Nightingale' by Kristin Hannah",
+  "hypothesis": "You finished *The Nightingale* by Kristin Hannah.",
+  "session_count": 475,
+  "turns": 4751,
+  "ingest_ms": 5980,
+  "query_ms": 42340,
+  "totals": {
+    "input": 9,
+    "output": 377,
+    "cacheRead": 12990,
+    "cacheWrite": 14223,
+    "cost": 0.002097175,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'book OR read OR finish* OR novel' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-01-29' AND s.started_at < '2023-02-02' AND (e.content LIKE '%finish%' OR e.content LIKE '%finished%' OR e.content LIKE '%completed%' OR e.content LIKE '%finished reading%' OR e.content LIKE '%book%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

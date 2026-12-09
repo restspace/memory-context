@@ -1,0 +1,40 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:48",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "Assuming the trip took the same two hours as last time, you reached the clinic around **9:00 AM**.",
+  "session_count": 480,
+  "turns": 4941,
+  "ingest_ms": 1871,
+  "query_ms": 16805,
+  "totals": {
+    "input": 12,
+    "output": 756,
+    "cacheRead": 20291,
+    "cacheWrite": 16619,
+    "cost": 0.002659485,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'clinic OR doctor OR appointment OR Monday OR monday OR reached OR arrive*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'clinic OR hospital OR \"doctor appointment\" OR \"doctor s appointment\" OR \"medical appointment\" OR \"health center\" OR physician' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('50596dc6d02bb22c','a30d075325591cbd') ORDER BY e.session_id,e.seq;"
+      }
+    }
+  ]
+}

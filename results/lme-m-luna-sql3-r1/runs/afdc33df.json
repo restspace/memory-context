@@ -1,0 +1,40 @@
+{
+  "question_id": "afdc33df",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:37",
+  "question": "My kitchen's becoming a bit of a mess again. Any tips for keeping it clean?",
+  "answer": "The user would prefer responses that acknowledge and build upon their existing efforts to organize their kitchen, such as utilizing their new utensil holder to keep countertops clutter-free. They would also appreciate tips that address their concern for maintaining their granite surface, particularly around the sink area. Preferred responses would provide practical and actionable steps to maintain cleanliness, leveraging the user's current tools and setup. They might not prefer generic or vague suggestions that do not take into account their specific kitchen setup or concerns.",
+  "hypothesis": "You already had a helpful habit of doing a 10-minute kitchen tidy after dinner—wiping counters and dealing with dishes. To make it stick:\n\n- **Clean as you cook:** put ingredients away and rinse tools while food cooks.\n- **Reset the sink nightly:** load or wash dishes, then give the sink a quick wipe.\n- **Give clutter a home:** keep everyday items handy, and move anything that doesn’t belong in the kitchen out during your tidy.\n- **Handle spills right away** before they get sticky or harder to clean.\n- **Pick one small weekly task**—like wiping the stovetop or clearing old food from the fridge—rather than saving everything for a big clean.\n\nEven a quick reset is enough; consistency beats trying to make it spotless every day.",
+  "session_count": 481,
+  "turns": 5002,
+  "ingest_ms": 1357,
+  "query_ms": 15144,
+  "totals": {
+    "input": 12,
+    "output": 699,
+    "cacheRead": 22386,
+    "cacheWrite": 12682,
+    "cost": 0.00215981,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'kitchen OR clean* OR mess OR tidy OR dishes OR counter* OR cook*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content, 1, 1800) ELSE content END AS content FROM events WHERE session_id = '9281f12489902bc6' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM events WHERE session_id = '9281f12489902bc6' AND seq IN (4,5);"
+      }
+    }
+  ]
+}

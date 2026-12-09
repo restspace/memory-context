@@ -1,0 +1,34 @@
+{
+  "question_id": "0a34ad58",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:38",
+  "question": "I’m a bit anxious about getting around Tokyo. Do you have any helpful tips?",
+  "answer": "The user would prefer responses that utilize their existing resources, such as their Suica card and TripIt app, to provide personalized tips for navigating Tokyo's public transportation. They might not prefer general tips or recommendations that do not take into account their prior preparations.",
+  "hypothesis": "It’s understandable to feel nervous—Tokyo’s network looks complicated, but you don’t need to learn it all. Since you already have a Suica and TripIt, you’ve got a good start.\n\n- **Plan one trip at a time.** Use Google Maps or Japan Travel by NAVITIME, and choose a route with fewer transfers if that feels easier.\n- **At stations, follow the line name and station signs.** There’s English signage in many places; give yourself extra time, especially at huge Shinjuku Station.\n- **Use Suica for regular train and subway rides:** tap in and out, and keep a little balance on it. **For Narita Express or the Keisei Skyliner, you’ll also need the appropriate limited-express/reserved-seat ticket**—Suica by itself may not cover the whole ride.\n- **Save your hotel address and tour meeting points** in TripIt or as screenshots, including the exact station exit if you have it.\n- **Build in a buffer and have a fallback.** If a transfer feels overwhelming, pause, check the signs, or ask station staff. A taxi is an option if you’re tired or carrying luggage.\n\nYou can take the journey step by step; you don’t have to navigate the whole city at once.",
+  "session_count": 473,
+  "turns": 4750,
+  "ingest_ms": 1910,
+  "query_ms": 21172,
+  "totals": {
+    "input": 9,
+    "output": 1285,
+    "cacheRead": 12676,
+    "cacheWrite": 15604,
+    "cost": 0.0027206599999999997,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'Tokyo OR Japan OR transit OR train* OR subway OR metro OR travel OR anxious OR anxiety OR navigate OR station* OR transport*'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content, 1, 1800) ELSE content END AS content\nFROM events WHERE session_id = '94f41627517b998b' ORDER BY seq;"
+      }
+    }
+  ]
+}

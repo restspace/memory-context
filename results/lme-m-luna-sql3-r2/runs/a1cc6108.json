@@ -1,0 +1,40 @@
+{
+  "question_id": "a1cc6108",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:15",
+  "question": "How old was I when Alex was born?",
+  "answer": "11",
+  "hypothesis": "Based on what you shared—you were 30 in February, and Alex was 21 in May—you were roughly **9 years old** when he was born. The exact age could be 8 or 9 since neither birthday is specified.",
+  "session_count": 479,
+  "turns": 4887,
+  "ingest_ms": 965,
+  "query_ms": 18495,
+  "totals": {
+    "input": 12,
+    "output": 1096,
+    "cacheRead": 17774,
+    "cacheWrite": 16606,
+    "cost": 0.00280269,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Alex OR born OR birth* OR age OR birthday' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Alex AND (born OR birth* OR baby OR son OR daughter OR child* OR 21 OR age)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'born OR birth* OR \"was born\" OR \"turned\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

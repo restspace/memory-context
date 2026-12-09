@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_f420262c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/02 (Thu) 23:17",
+  "question": "What is the order of airlines I flew with from earliest to latest before today?",
+  "answer": "JetBlue, Delta, United, American Airlines",
+  "hypothesis": "From earliest to latest: **JetBlue → Delta → United Airlines → American Airlines**.\n\nThat’s based on the past flights you mentioned: JetBlue from San Francisco to Boston, Delta from Boston to Atlanta, United from Boston to Chicago, and American from New York to Los Angeles. I left out Spirit because that flight was still planned.",
+  "session_count": 478,
+  "turns": 4789,
+  "ingest_ms": 3681,
+  "query_ms": 36728,
+  "totals": {
+    "input": 12,
+    "output": 1359,
+    "cacheRead": 11402,
+    "cacheWrite": 16685,
+    "cost": 0.0028803450000000003,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'airline* OR flew OR flight* OR travel* OR airport OR airline-name'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'airline* OR flew OR flight* OR travel* OR airport'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'Delta OR JetBlue OR Spirit OR United OR American OR Qatar OR Southwest OR Alaska OR Hawaiian OR Frontier OR Allegiant OR Lufthansa OR Emirates OR AirFrance OR KLM OR ANA OR BritishAirways OR Virgin'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

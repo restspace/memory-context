@@ -1,0 +1,40 @@
+{
+  "question_id": "28dc39ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:11",
+  "question": "How many hours have I spent playing games in total?",
+  "answer": "140 hours",
+  "hypothesis": "Based on the playtimes you mentioned, you’ve spent **about 155–160 hours** playing games: 145 hours from specific games, plus roughly 10–15 hours across five gaming sessions. I counted the repeated 30-hour mention of *The Last of Us Part II* only once, and assumed those five sessions don’t overlap with the other playtimes.",
+  "session_count": 481,
+  "turns": 4949,
+  "ingest_ms": 1376,
+  "query_ms": 24323,
+  "totals": {
+    "input": 12,
+    "output": 1384,
+    "cacheRead": 27077,
+    "cacheWrite": 14737,
+    "cost": 0.0028060949999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'game* OR play* OR hour* OR gaming OR spent OR total' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'hour* AND (game* OR play* OR finish* OR complet* OR beat*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'hour* AND (gaming OR session* OR Overwatch OR Odyssey OR Celeste OR \"Last of Us\" OR \"Hyper Light\")' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

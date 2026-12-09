@@ -1,0 +1,40 @@
+{
+  "question_id": "d596882b",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:54",
+  "question": "I'm planning another trip to New York City and I was wondering if you could remind me of that vegan eatery you recommended last time, the one with multiple locations throughout the city?",
+  "answer": "By Chloe",
+  "hypothesis": "It was **By Chloe**—the plant-based eatery with multiple locations around NYC.",
+  "session_count": 478,
+  "turns": 4944,
+  "ingest_ms": 1181,
+  "query_ms": 11582,
+  "totals": {
+    "input": 12,
+    "output": 408,
+    "cacheRead": 9233,
+    "cacheWrite": 6951,
+    "cost": 0.0011664050000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'vegan OR vegetarian OR plant-based OR restaurant OR eatery OR NYC OR \"New York\" OR Manhattan' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'vegan OR vegetarian OR \"plant-based\" OR restaurant OR eatery OR NYC OR \"New York\" OR Manhattan' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,4000) AS content FROM events WHERE session_id='efd8610510c18bee' ORDER BY seq;"
+      }
+    }
+  ]
+}

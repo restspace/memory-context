@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_e05b82a6",
+  "question_type": "multi-session",
+  "question_date": "2023/11/04 (Sat) 23:58",
+  "question": "How many times did I ride rollercoasters across all the events I attended from July to October?",
+  "answer": "10 times",
+  "hypothesis": "You rode rollercoasters **10 times**: 3 at SeaWorld San Diego in July, 3 on Space Mountain on September 24, 1 on Xcelerator on October 8, and 3 on Revenge of the Mummy on October 15.",
+  "session_count": 477,
+  "turns": 4918,
+  "ingest_ms": 1429,
+  "query_ms": 18639,
+  "totals": {
+    "input": 12,
+    "output": 1218,
+    "cacheRead": 26043,
+    "cacheWrite": 13973,
+    "cost": 0.0026172549999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'rollercoaster* OR coaster* OR ride* OR theme park* OR amusement park* OR event* OR attended'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'rollercoaster* OR \"roller coaster\" OR coaster* OR Xcelerator OR \"Revenge of the Mummy\" OR \"ride the\" OR rode OR ridden'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '(July OR August OR September OR October OR Jul* OR Aug* OR Sep* OR Oct*) AND (ride* OR rollercoaster* OR coaster* OR park* OR Disneyland OR Universal OR SeaWorld OR Knott*)'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

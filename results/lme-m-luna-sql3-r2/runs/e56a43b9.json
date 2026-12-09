@@ -1,0 +1,34 @@
+{
+  "question_id": "e56a43b9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:43",
+  "question": "How much discount will I get on my next purchase at FreshMart?",
+  "answer": "$5",
+  "hypothesis": "You’ll get **$5 off** your next FreshMart purchase. You have 500 points, and that’s worth $5.",
+  "session_count": 476,
+  "turns": 4954,
+  "ingest_ms": 1251,
+  "query_ms": 7015,
+  "totals": {
+    "input": 9,
+    "output": 313,
+    "cacheRead": 11463,
+    "cacheWrite": 10304,
+    "cost": 0.00156003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'FreshMart OR Fresh Mart OR discount* OR coupon* OR purchase*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'FreshMart AND (point* OR discount* OR reward* OR next)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "75832dbd",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "Can you recommend some recent publications or conferences that I might find interesting?",
+  "answer": "The user would prefer suggestions related to recent research papers, articles, or conferences that focus on artificial intelligence in healthcare, particularly those that involve deep learning for medical image analysis. They would not be interested in general AI topics or those unrelated to healthcare.",
+  "hypothesis": "Based on your interests in **medical-image deep learning, data science, climate and sustainability, and publishing**, I’d start here. Dates are as announced by **May 30, 2023**:\n\n**Recent reads**\n- **“Segment Anything in Medical Images” (MedSAM, 2023)** — a preprint on adapting segmentation foundation models to medical images; a good fit for your segmentation and medical-imaging interests. It’s a preprint, so treat its results accordingly.\n- **IPCC Sixth Assessment Report: Synthesis Report (2023)** — a broad, current overview of climate science, impacts, and mitigation.\n- **WMO, *State of the Global Climate 2022* (released 2023)** — a concise, evidence-focused update on observed climate indicators and impacts.\n\n**Conferences and events**\n- **MICCAI 2023**, Vancouver, **Oct. 8–12** — the closest match for medical-image analysis and computer-assisted intervention.\n- **KDD 2023**, Long Beach, **Aug. 6–10** — data mining, applied machine learning, and analytics.\n- **AGU Fall Meeting 2023**, San Francisco, **Dec. 11–15** — climate and Earth-science research.\n- **Frankfurt Book Fair 2023**, **Oct. 18–22** — worth a look given your interest in how publishing is changing and how authors reach readers.\n\nFor journals to follow between events, try **Medical Image Analysis** or **IEEE Transactions on Medical Imaging** for your imaging work, and **Nature Climate Change** or **Environmental Research Letters** for climate research.",
+  "session_count": 480,
+  "turns": 4947,
+  "ingest_ms": 971,
+  "query_ms": 28718,
+  "totals": {
+    "input": 12,
+    "output": 3259,
+    "cacheRead": 30517,
+    "cacheWrite": 24640,
+    "cost": 0.00501587,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'publication* OR conference* OR journal* OR paper* OR research OR interested OR interest* OR recommend* OR symposium OR proceedings'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'conference* OR journal* OR publication* OR proceedings OR symposium OR \"academic paper\" OR \"research paper\" OR \"literary festival\"'\nAND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='assistant' THEN substr(e.content,1,900) ELSE e.content END AS content\nFROM events e JOIN sessions s ON s.id=e.session_id\nWHERE e.session_id IN ('3e710787fd1ec531','fc686755605a84d3','af3e975b61fe7e1e','7d73287d8a83e00b')\nAND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

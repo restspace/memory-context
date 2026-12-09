@@ -1,0 +1,40 @@
+{
+  "question_id": "e9327a54",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "I'm planning to revisit Orlando. I was wondering if you could remind me of that unique dessert shop with the giant milkshakes we talked about last time?",
+  "answer": "The Sugar Factory at Icon Park.",
+  "hypothesis": "It was **The Sugar Factory** at **ICON Park**, known for its specialty drinks and giant milkshakes.",
+  "session_count": 470,
+  "turns": 4877,
+  "ingest_ms": 2134,
+  "query_ms": 13729,
+  "totals": {
+    "input": 12,
+    "output": 360,
+    "cacheRead": 6449,
+    "cacheWrite": 5097,
+    "cost": 0.0008828149999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Orlando AND (dessert OR milkshake* OR shake* OR shop)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Orlando OR milkshake* OR \"giant shake\" OR freakshake* OR dessert' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,2500) ELSE content END AS content FROM events WHERE session_id='fe8b34ac51acce35' ORDER BY seq;"
+      }
+    }
+  ]
+}

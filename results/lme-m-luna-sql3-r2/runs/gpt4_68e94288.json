@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_68e94288",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/20 (Mon) 01:12",
+  "question": "What was the social media activity I participated 5 days ago?",
+  "answer": "You participated in a social media challenge called #PlankChallenge.",
+  "hypothesis": "Five days ago, on March 15, you participated in the **#PlankChallenge** on social media and said it was a great way to stay motivated.",
+  "session_count": 479,
+  "turns": 4852,
+  "ingest_ms": 4411,
+  "query_ms": 31273,
+  "totals": {
+    "input": 12,
+    "output": 721,
+    "cacheRead": 35257,
+    "cacheWrite": 29082,
+    "cost": 0.00434952,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'social OR media OR tweet* OR post* OR instagram OR facebook OR twitter OR activity'\nAND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events e JOIN sessions s ON s.id=e.session_id\nWHERE s.started_at >= '2023-03-15' AND s.started_at < '2023-03-16' AND e.role='user'\nORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH 'social OR media OR tweet* OR instagram OR facebook OR twitter OR tiktok OR reddit OR linkedin OR participat* OR post*'\nAND e.role='user' AND s.started_at >= '2023-03-15' AND s.started_at < '2023-03-16'\nORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

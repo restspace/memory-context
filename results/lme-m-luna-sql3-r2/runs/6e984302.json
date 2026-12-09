@@ -1,0 +1,58 @@
+{
+  "question_id": "6e984302",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/01 (Sat) 06:39",
+  "question": "I mentioned an investment for a competition four weeks ago? What did I buy?",
+  "answer": "I got my own set of sculpting tools.",
+  "hypothesis": "You bought a designer handbag at Neiman Marcus and described it as an investment piece. I don’t see a competition mentioned in that message.",
+  "session_count": 470,
+  "turns": 4885,
+  "ingest_ms": 3927,
+  "query_ms": 63640,
+  "totals": {
+    "input": 21,
+    "output": 1995,
+    "cacheRead": 84793,
+    "cacheWrite": 27923,
+    "cost": 0.0053379049999999996,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'compet* OR invest* OR bought OR buy OR purchas* OR stock OR share' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(compet* OR contest OR tournament OR race) AND (invest* OR bought OR purchase OR buy OR purchas*)' AND e.role = 'user' AND s.started_at >= '2023-02-25' AND s.started_at < '2023-03-12' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE s.started_at >= '2023-03-01' AND s.started_at < '2023-03-08' AND e.role='user' AND (e.content LIKE '%competition%' OR e.content LIKE '%contest%' OR e.content LIKE '%tournament%' OR e.content LIKE '%invest%' OR e.content LIKE '%bought%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'compet*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'invest* OR purchas* OR bought OR buy' AND e.role='user' AND s.started_at >= '2023-02-25' AND s.started_at < '2023-03-12' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='a0b0c08ac436f3bb' ORDER BY seq;"
+      }
+    }
+  ]
+}

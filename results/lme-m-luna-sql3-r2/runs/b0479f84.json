@@ -1,0 +1,40 @@
+{
+  "question_id": "b0479f84",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "I've got some free time tonight, any documentary recommendations?",
+  "answer": "The user would prefer documentary recommendations that are similar in style and theme to 'Our Planet', 'Free Solo', and 'Tiger King', which they have previously enjoyed. They might not prefer recommendations of documentaries that are vastly different in tone or subject matter from these titles. The preferred response utilizes the user's previously mentioned viewing history to suggest documentaries that cater to their tastes.",
+  "hypothesis": "Since you’ve enjoyed *Our Planet*, *Free Solo*, and *Tiger King*, I’d pick based on tonight’s mood:\n\n- **Nature, with the wildlife storytelling you liked:** *Dynasties* — intimate, dramatic stories following animal families.\n- **A gripping true story:** *The Rescue* — from the directors of *Free Solo*, about the Thai cave rescue.\n- **A visually striking environmental doc:** *Chasing Coral* — explores why coral reefs matter and what’s happening to them.\n- **For your *Sapiens* reading:** *The Ascent of Man* — a classic series on humanity’s development.\n\n**My pick for tonight:** *The Rescue* if you want a tense, absorbing film; *Dynasties* for a more relaxing nature watch. Streaming availability varies by region.",
+  "session_count": 474,
+  "turns": 4851,
+  "ingest_ms": 1818,
+  "query_ms": 22049,
+  "totals": {
+    "input": 12,
+    "output": 1060,
+    "cacheRead": 25897,
+    "cacheWrite": 16282,
+    "cost": 0.00282542,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'documentar* OR film* OR movie* OR watch* OR recommend* OR \"free time\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'documentar*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id IN ('bfc24a7d0bd74558','5b9bffa5195ca634') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

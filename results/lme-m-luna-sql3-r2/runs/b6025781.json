@@ -1,0 +1,46 @@
+{
+  "question_id": "b6025781",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "I'm planning my meal prep next week, any suggestions for new recipes?",
+  "answer": "The user would prefer responses that suggest healthy meal prep recipes, especially those that incorporate quinoa and roasted vegetables, and offer variations in protein sources. They might appreciate suggestions that build upon their existing preferences, such as new twists on chicken Caesar salads or turkey and avocado wraps. The user may not prefer responses that suggest unhealthy or high-calorie meal prep options, or those that deviate significantly from their established healthy eating habits.",
+  "hypothesis": "Since you usually lean vegetarian, enjoy tofu/tempeh and Korean flavors, and have been growing cucumbers, here are a few fresh meal-prep ideas:\n\n- **Gochujang tempeh bowls (vegan):** Roast or pan-sear tempeh with gochujang, soy sauce, a little maple syrup, and rice vinegar. Pack with brown rice, roasted broccoli, and carrots; add sesame seeds.\n- **Lemony chickpea-quinoa bowls (vegan):** Combine quinoa, roasted cauliflower, chickpeas, and cucumber. Pack a lemon-tahini dressing separately so everything stays fresh.\n- **Smoky black bean and sweet potato bake (vegan):** Layer roasted sweet potatoes, black beans, corn, salsa, and spices in a casserole dish. Portion it out after baking; add avocado or cilantro when serving.\n- **Freezer breakfast burritos:** Fill tortillas with scrambled eggs or tofu, black beans, peppers, and salsa. Wrap and freeze individually for quick reheating.\n\nFor Sunday prep, cook the grains and roast the vegetables in batches, then keep sauces and fresh toppings separate until serving.",
+  "session_count": 478,
+  "turns": 4915,
+  "ingest_ms": 1679,
+  "query_ms": 21946,
+  "totals": {
+    "input": 15,
+    "output": 1729,
+    "cacheRead": 40067,
+    "cacheWrite": 18099,
+    "cost": 0.0035290450000000006,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'recipe* OR meal OR prep OR cook* OR dinner OR lunch OR food OR vegetarian OR vegan'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"meal prep\" OR meal-prep OR \"prep for the week\" OR \"meal plan\" OR \"meals for the week\"'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"meal prep\" OR \"meal plan\" OR \"meals for the week\" OR \"week ahead\" OR \"prep in advance\"'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'vegetarian OR vegan OR \"plant based\" OR \"plant-based\" OR tofu OR tempeh OR gochujang OR kimchi'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

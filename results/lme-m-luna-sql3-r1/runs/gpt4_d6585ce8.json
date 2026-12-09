@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_d6585ce8",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/22 (Sat) 04:33",
+  "question": "What is the order of the concerts and musical events I attended in the past two months, starting from the earliest?",
+  "answer": "The order of the concerts I attended is: 1. Billie Eilish concert at the Wells Fargo Center in Philly, 2. Free outdoor concert series in the park, 3. Music festival in Brooklyn, 4. Jazz night at a local bar, 5. Queen + Adam Lambert concert at the Prudential Center in Newark, NJ.",
+  "hypothesis": "From earliest to latest:\n\n1. **March 18** — Billie Eilish concert at the Wells Fargo Center in Philadelphia, with your sister.\n2. **March 25** — Free outdoor concert series in the park.\n3. **Around April 1** — Music festival in Brooklyn, where you saw Glass Animals. The exact date isn’t recorded.\n4. **April 8** — Jazz night at a local bar.",
+  "session_count": 474,
+  "turns": 4859,
+  "ingest_ms": 3872,
+  "query_ms": 70995,
+  "totals": {
+    "input": 12,
+    "output": 2584,
+    "cacheRead": 30432,
+    "cacheWrite": 22096,
+    "cost": 0.00435952,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'concert* OR music* OR gig OR show OR perform* OR orchestra OR symphon* OR musical OR recital OR festival OR attend* OR went OR tickets'\nAND e.role = 'user' AND s.started_at >= '2023-02-22' AND s.started_at <= '2023-04-22'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'concert* OR festival OR \"live music\" OR \"music festival\" OR \"music event\" OR gig OR \"live show\"'\nAND e.role = 'user' AND s.started_at >= '2023-02-22' AND s.started_at <= '2023-04-22'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'jazz OR \"open mic\" OR band OR orchestra OR ballet OR choir OR opera OR \"live performance\" OR \"concert ticket\" OR symphony OR gig'\nAND e.role = 'user' AND s.started_at >= '2023-02-22' AND s.started_at <= '2023-04-22'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}
