@@ -1,0 +1,34 @@
+{
+  "question_id": "e3038f8c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:48",
+  "question": "How many rare items do I have in total?",
+  "answer": 99,
+  "hypothesis": "You have **99 rare items** in total: 57 records + 25 coins + 12 figurines + 5 books. I didn’t include the antique vase, since no quantity was given for it.",
+  "session_count": 45,
+  "turns": 458,
+  "ingest_ms": 108,
+  "query_ms": 10590,
+  "totals": {
+    "input": 9,
+    "output": 556,
+    "cacheRead": 5971,
+    "cacheWrite": 7102,
+    "cost": 0.0012263600000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'rare OR rarer OR rarity OR item* OR total' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'rare OR rarer OR rarity OR collectible*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

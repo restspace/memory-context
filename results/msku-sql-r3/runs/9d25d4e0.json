@@ -1,0 +1,34 @@
+{
+  "question_id": "9d25d4e0",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:43",
+  "question": "How many pieces of jewelry did I acquire in the last two months?",
+  "answer": 3,
+  "hypothesis": "You acquired **3 pieces** in the last two months: a pair of emerald earrings, a silver necklace with a pendant, and an engagement ring.",
+  "session_count": 44,
+  "turns": 493,
+  "ingest_ms": 124,
+  "query_ms": 11765,
+  "totals": {
+    "input": 9,
+    "output": 670,
+    "cacheRead": 4566,
+    "cacheWrite": 10031,
+    "cost": 0.0016354350000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jewel* OR jewelry OR earring* OR necklace* OR bracelet* OR ring* OR pendant* OR acquired OR bought OR purchase*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('d4004e2a1f559904','57d62a6c20b16dd1','7e45fd4508c1098b') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

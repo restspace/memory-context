@@ -1,0 +1,58 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:19",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Your Sony WH-1000XM4 headphones cost **$378**. I couldn’t find a price for your iPad in the conversation history, so I can’t determine the combined total.",
+  "session_count": 48,
+  "turns": 522,
+  "ingest_ms": 98,
+  "query_ms": 17881,
+  "totals": {
+    "input": 21,
+    "output": 1201,
+    "cacheRead": 38925,
+    "cacheWrite": 9871,
+    "cost": 0.002225725,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'headphone* OR earbud* OR iPad OR tablet OR purchas* OR bought OR cost OR price' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1600) AS content FROM events WHERE session_id='c0bedec19620f2e2' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR \"i Pad\" OR tablet*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%tablet%' OR lower(e.content) LIKE '%headphone%') ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%ipad%' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%tablet%' OR lower(e.content) LIKE '%bought%' OR lower(e.content) LIKE '%purchased%' OR lower(e.content) LIKE '%cost%' OR lower(e.content) LIKE '%$%') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

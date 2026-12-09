@@ -1,0 +1,40 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:50",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "Two items: your navy blue blazer at the dry cleaner and the replacement pair of boots at Zara.",
+  "session_count": 44,
+  "turns": 484,
+  "ingest_ms": 134,
+  "query_ms": 12010,
+  "totals": {
+    "input": 12,
+    "output": 928,
+    "cacheRead": 13713,
+    "cacheWrite": 9764,
+    "cost": 0.00182283,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(clothing OR clothes OR garment* OR outfit*) AND (store OR shop OR return* OR pick* OR collect*)' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,3000) AS content FROM events WHERE session_id IN ('126c30d90e0edf08','272eca67b5378d35','cb0c7c...') ORDER BY session_id, seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(\"pick up\" OR pickup OR return* OR exchange*) AND (cloth* OR boot* OR blazer OR garment* OR jean* OR shirt*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

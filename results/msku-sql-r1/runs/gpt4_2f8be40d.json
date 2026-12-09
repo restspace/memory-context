@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_2f8be40d",
+  "question_type": "multi-session",
+  "question_date": "2023/10/15 (Sun) 23:47",
+  "question": "How many weddings have I attended in this year?",
+  "answer": "I attended three weddings. The couples were Rachel and Mike, Emily and Sarah, and Jen and Tom.",
+  "hypothesis": "You didn’t give an exact total. You said you’d attended “a few” recently and mentioned your college roommate’s, cousin Rachel’s, your sister’s, and friend Jen’s weddings—so **at least four**, though some wedding mentions may refer to the same event.",
+  "session_count": 46,
+  "turns": 474,
+  "ingest_ms": 115,
+  "query_ms": 14472,
+  "totals": {
+    "input": 15,
+    "output": 1504,
+    "cacheRead": 21404,
+    "cacheWrite": 18003,
+    "cost": 0.003217915,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'wedding* OR wedd* OR marriage OR married OR ceremony OR attended' ORDER BY s.started_at, e.seq LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(wedding* OR wedd*) AND (attend* OR been OR went OR this OR year OR recent*)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'wedding*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('50740d49e4c732c5','9290f952933fc131','e5ea95f15dee1ee9','0b95a2fcfcf07e60','a109208d5d39af9d') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

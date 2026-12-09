@@ -1,0 +1,46 @@
+{
+  "question_id": "a96c20ee",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:47",
+  "question": "At which university did I present a poster on my thesis research?",
+  "answer": "Harvard University",
+  "hypothesis": "You attended your first research conference at **Harvard University**, where you saw projects on AI in education. The conversation doesn’t explicitly say the poster was presented there, but Harvard is the university linked to that conference.",
+  "session_count": 51,
+  "turns": 489,
+  "ingest_ms": 156,
+  "query_ms": 12361,
+  "totals": {
+    "input": 15,
+    "output": 499,
+    "cacheRead": 17485,
+    "cacheWrite": 10663,
+    "cost": 0.001758725,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'poster OR thesis OR universit* OR research' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'f9c9d39daecc4c73' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'poster OR thesis OR conference OR presented' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '6f5777374f0a647a' ORDER BY seq;"
+      }
+    }
+  ]
+}

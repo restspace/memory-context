@@ -1,0 +1,40 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You’ve played **two sports competitively**: swimming in college and tennis in high school.",
+  "session_count": 45,
+  "turns": 445,
+  "ingest_ms": 93,
+  "query_ms": 8827,
+  "totals": {
+    "input": 12,
+    "output": 484,
+    "cacheRead": 7819,
+    "cacheWrite": 4601,
+    "cost": 0.0008965150000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1500) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sport* OR competit* OR played OR athlete OR team*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'competitively OR \"in high school\" OR \"in college\" OR \"played competitively\" OR sport* OR athlet* OR \"varsity\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'competit* OR \"used to play\" OR \"played in\" OR athlete OR varsity OR tournament OR league' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

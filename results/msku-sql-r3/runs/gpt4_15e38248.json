@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_15e38248",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:31",
+  "question": "How many pieces of furniture did I buy, assemble, sell, or fix in the past few months?",
+  "answer": "4",
+  "hypothesis": "I found **4 distinct items**: you bought a coffee table, ordered a mattress, assembled an IKEA bookshelf, and fixed a wobbly kitchen table leg. **No furniture sale** showed up. If you don’t count the mattress as furniture, that’s **3 pieces**.",
+  "session_count": 46,
+  "turns": 470,
+  "ingest_ms": 124,
+  "query_ms": 15058,
+  "totals": {
+    "input": 12,
+    "output": 1125,
+    "cacheRead": 8722,
+    "cacheWrite": 7983,
+    "cost": 0.001648795,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(furniture OR furnitur* OR chair* OR table* OR desk* OR couch* OR sofa* OR dresser* OR cabinet* OR shelf OR shelves OR bed*) AND (buy* OR bought OR purchas* OR assembl* OR build* OR sell* OR sold OR fix* OR repair*)' ORDER BY s.started_at DESC, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'furniture OR couch OR sofa OR chair OR table OR desk OR bookshelf OR bookcase OR dresser OR cabinet OR shelf OR shelves OR bed OR nightstand OR wardrobe OR mattress' AND e.role='user' ORDER BY s.started_at DESC, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bought OR purchas* OR order* OR assembl* OR build* OR sold OR sell* OR repair* OR fix*' AND e.role='user' AND s.started_at >= '2023-02-01' ORDER BY s.started_at DESC, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

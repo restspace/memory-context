@@ -1,0 +1,34 @@
+{
+  "question_id": "078150f1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:36",
+  "question": "How much more money did I raise than my initial goal in the charity cycling event?",
+  "answer": "$50",
+  "hypothesis": "You raised **$50 more** than your initial $200 goal ($250 − $200).",
+  "session_count": 46,
+  "turns": 551,
+  "ingest_ms": 105,
+  "query_ms": 5031,
+  "totals": {
+    "input": 9,
+    "output": 295,
+    "cacheRead": 4781,
+    "cacheWrite": 4579,
+    "cost": 0.000768585,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charity AND cycl* OR fundrais* OR raised OR goal' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('316573b07f7959e9','27dc0407756fd408') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

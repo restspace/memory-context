@@ -1,0 +1,34 @@
+{
+  "question_id": "3c1045c8",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:08",
+  "question": "How much older am I than the average age of employees in my department?",
+  "answer": "2.5 years",
+  "hypothesis": "You’re **2.5 years older** than your department’s average age: 32 − 29.5 = 2.5.",
+  "session_count": 52,
+  "turns": 542,
+  "ingest_ms": 116,
+  "query_ms": 6159,
+  "totals": {
+    "input": 9,
+    "output": 349,
+    "cacheRead": 3980,
+    "cacheWrite": 8177,
+    "cost": 0.001237325,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'age OR older OR department OR employee* OR average' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1600) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('da5fd22937a97cf1','ccd1b8f2fac1ca7a') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:32",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "At least **2 projects**: the Marketing Research market-analysis project, where you led the data-analysis team, and the new product-feature launch you’re currently planning with your team. You also mentioned completing a high-priority project, but didn’t explicitly say you led it.",
+  "session_count": 47,
+  "turns": 505,
+  "ingest_ms": 117,
+  "query_ms": 11215,
+  "totals": {
+    "input": 12,
+    "output": 684,
+    "cacheRead": 7842,
+    "cacheWrite": 11820,
+    "cost": 0.0018991199999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 32) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'project* AND (lead OR led OR leading)' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'project* OR initiative* OR team*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('25cb1f7e2f9f81be','937feeee78fd055f') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

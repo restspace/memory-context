@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_ab202e7f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:20",
+  "question": "How many kitchen items did I replace or fix?",
+  "answer": "I replaced or fixed five items: the kitchen faucet, the kitchen mat, the toaster, the coffee maker, and the kitchen shelves.",
+  "hypothesis": "You replaced or fixed **4 kitchen items**: the shelves, kitchen mat, toaster (with a toaster oven), and faucet.",
+  "session_count": 46,
+  "turns": 481,
+  "ingest_ms": 106,
+  "query_ms": 8551,
+  "totals": {
+    "input": 9,
+    "output": 483,
+    "cacheRead": 5353,
+    "cacheWrite": 5372,
+    "cost": 0.00096743,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'kitchen OR replac* OR fix* OR repair* OR appliance* OR utensil*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'kitchen OR toaster OR faucet OR mat OR shelves' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

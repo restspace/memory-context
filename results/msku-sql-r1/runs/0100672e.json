@@ -1,0 +1,34 @@
+{
+  "question_id": "0100672e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 03:16",
+  "question": "How much did I spend on each coffee mug for my coworkers?",
+  "answer": "$12",
+  "hypothesis": "You spent **$12 per mug**—$60 total for 5 mugs.",
+  "session_count": 49,
+  "turns": 486,
+  "ingest_ms": 126,
+  "query_ms": 8680,
+  "totals": {
+    "input": 9,
+    "output": 339,
+    "cacheRead": 5184,
+    "cacheWrite": 10642,
+    "cost": 0.0015524900000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'coffee OR mug* OR coworker* OR colleague*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('fd5674337b9b3d73','7c7b7cdfa3d0d2c1') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:37",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 total** from market sales: $225 from jam, $150 from potted herb plants (20 × $7.50), and $120 from fresh herbs.",
+  "session_count": 47,
+  "turns": 491,
+  "ingest_ms": 99,
+  "query_ms": 7630,
+  "totals": {
+    "input": 12,
+    "output": 454,
+    "cacheRead": 11387,
+    "cacheWrite": 6393,
+    "cost": 0.001141195,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'market* OR sell* OR product* OR earn* OR money OR revenue OR income OR sales' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'market* AND (sold OR earn* OR made OR revenue OR gross OR total OR dollar* OR $)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'market* AND (sold OR earn* OR made OR revenue OR gross OR total OR dollar*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

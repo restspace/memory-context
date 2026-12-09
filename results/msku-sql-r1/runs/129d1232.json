@@ -1,0 +1,34 @@
+{
+  "question_id": "129d1232",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:45",
+  "question": "How much money did I raise in total through all the charity events I participated in?",
+  "answer": "$5,850",
+  "hypothesis": "You raised **$5,850 total**: $250 from the charity walk, $600 from the charity yoga event, and $5,000 from the Bike-a-Thon (raised by your team).",
+  "session_count": 48,
+  "turns": 451,
+  "ingest_ms": 133,
+  "query_ms": 6946,
+  "totals": {
+    "input": 9,
+    "output": 371,
+    "cacheRead": 5592,
+    "cacheWrite": 5042,
+    "cost": 0.00087257,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR donation* OR raised OR money OR event*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR \"bike-a-thon\" OR \"animal shelter\" OR \"cancer research\" OR \"sponsor*\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

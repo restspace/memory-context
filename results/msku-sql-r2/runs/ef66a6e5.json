@@ -1,0 +1,34 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You’ve played **2 sports competitively**: swimming in college and tennis in high school.",
+  "session_count": 45,
+  "turns": 445,
+  "ingest_ms": 114,
+  "query_ms": 7183,
+  "totals": {
+    "input": 9,
+    "output": 314,
+    "cacheRead": 3768,
+    "cacheWrite": 3393,
+    "cost": 0.000619705,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sport* OR competit* OR play* OR athlete*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'competit* OR varsity OR tournament OR highschool OR college' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    }
+  ]
+}

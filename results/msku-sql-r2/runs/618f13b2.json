@@ -1,0 +1,40 @@
+{
+  "question_id": "618f13b2",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/18 (Sun) 22:29",
+  "question": "How many times have I worn my new black Converse Chuck Taylor All Star sneakers?",
+  "answer": "six",
+  "hypothesis": "Your notes conflict: one says **six times**, while a later mention says **four times**.",
+  "session_count": 49,
+  "turns": 506,
+  "ingest_ms": 124,
+  "query_ms": 10482,
+  "totals": {
+    "input": 12,
+    "output": 729,
+    "cacheRead": 20797,
+    "cacheWrite": 11277,
+    "cost": 0.001983295,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Converse OR sneaker* OR \"Chuck Taylor\" OR \"All Star\"' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Converse AND (wear* OR time OR six OR sneaker*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1200) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"black Converse\" OR \"Chuck Taylor\" OR \"worn them\"' AND e.role IN ('user','assistant') ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

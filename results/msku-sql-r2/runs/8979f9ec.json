@@ -1,0 +1,34 @@
+{
+  "question_id": "8979f9ec",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:03",
+  "question": "What is the total number of lunch meals I got from the chicken fajitas and lentil soup?",
+  "answer": "8 meals",
+  "hypothesis": "You got **8 lunch meals total**: 3 from the chicken fajitas and 5 from the lentil soup.",
+  "session_count": 43,
+  "turns": 469,
+  "ingest_ms": 142,
+  "query_ms": 7519,
+  "totals": {
+    "input": 9,
+    "output": 395,
+    "cacheRead": 3484,
+    "cacheWrite": 3695,
+    "cost": 0.0006951150000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"chicken fajitas\" OR \"lentil soup\" OR fajita* OR lentil*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('8db08f7c243aec2e','00b97b7805dbea02','cb79714015200a85') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

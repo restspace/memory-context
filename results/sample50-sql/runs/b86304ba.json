@@ -1,0 +1,46 @@
+{
+  "question_id": "b86304ba",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:18",
+  "question": "How much is the painting of a sunset worth in terms of the amount I paid for it?",
+  "answer": "The painting is worth triple what I paid for it.",
+  "hypothesis": "It’s worth **three times what you paid**—that’s **200% more** than the original price.",
+  "session_count": 41,
+  "turns": 456,
+  "ingest_ms": 124,
+  "query_ms": 14362,
+  "totals": {
+    "input": 15,
+    "output": 649,
+    "cacheRead": 34623,
+    "cacheWrite": 15712,
+    "cost": 0.00263623,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sunset OR paint* OR painting OR worth OR price OR paid OR cost' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"sunset painting\" OR \"painting sunset\" OR sunset*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1600) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'paint* OR artwork OR art OR canvas OR bought OR purchase OR paid OR worth* OR value*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,3000) AS content FROM events WHERE session_id='07f471024007077d' ORDER BY seq;"
+      }
+    }
+  ]
+}

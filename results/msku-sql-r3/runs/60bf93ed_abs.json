@@ -1,0 +1,82 @@
+{
+  "question_id": "60bf93ed_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:58",
+  "question": "How many days did it take for my iPad case to arrive after I bought it?",
+  "answer": "The information provided is not enough. You did not mention buying an iPad case.",
+  "hypothesis": "I found that your laptop backpack was bought on January 15 and arrived on January 20—that’s **5 days**. I don’t see a record of an iPad case, so let me know if you meant a different item.",
+  "session_count": 51,
+  "turns": 521,
+  "ingest_ms": 91,
+  "query_ms": 29763,
+  "totals": {
+    "input": 33,
+    "output": 1877,
+    "cacheRead": 85695,
+    "cacheWrite": 17553,
+    "cost": 0.003992875,
+    "modelCalls": 11
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'iPad OR ipad OR case*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad AND (buy OR bought OR order* OR arriv* OR deliver* OR ship*)' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 35) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bought OR purchased OR ordered OR order* OR arriv* OR deliver* OR shipment OR shipped' ORDER BY bm25(events_fts) LIMIT 80;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='8aeea5d6e5c6f33b' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 40) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tablet AND (case OR cover OR bought OR purchased OR arriv* OR order*)' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%ipad%' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%case%' AND (lower(e.content) LIKE '%bought%' OR lower(e.content) LIKE '%arriv%' OR lower(e.content) LIKE '%order%' OR lower(e.content) LIKE '%purchased%') ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='cf353fa6f2db287c' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%arriv%' OR lower(e.content) LIKE '%came%' OR lower(e.content) LIKE '%deliver%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%bought%' OR lower(e.content) LIKE '%purchased%' OR lower(e.content) LIKE '%ordered%' OR lower(e.content) LIKE '%order%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

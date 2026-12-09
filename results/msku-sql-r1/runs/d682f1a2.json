@@ -1,0 +1,34 @@
+{
+  "question_id": "d682f1a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:30",
+  "question": "How many different types of food delivery services have I used recently?",
+  "answer": 3,
+  "hypothesis": "You’ve mentioned **three different services recently**: **Fresh Fusion**, **Uber Eats**, and **Domino’s Pizza**.",
+  "session_count": 47,
+  "turns": 469,
+  "ingest_ms": 90,
+  "query_ms": 7987,
+  "totals": {
+    "input": 9,
+    "output": 418,
+    "cacheRead": 4339,
+    "cacheWrite": 4403,
+    "cost": 0.0008036650000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'food OR deliver* OR takeout OR takeaway OR restaurant OR Uber Eats OR DoorDash OR Grubhub OR Postmates OR Instacart' AND e.role='user' ORDER BY s.started_at DESC, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'deliver* OR ordered OR order* OR takeout OR takeaway OR meal kit OR meal* service OR Uber OR Grubhub OR DoorDash OR Domino* OR Fresh Fusion' AND e.role='user' ORDER BY s.started_at DESC, e.seq;"
+      }
+    }
+  ]
+}

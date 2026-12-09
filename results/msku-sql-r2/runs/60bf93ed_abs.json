@@ -1,0 +1,64 @@
+{
+  "question_id": "60bf93ed_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:58",
+  "question": "How many days did it take for my iPad case to arrive after I bought it?",
+  "answer": "The information provided is not enough. You did not mention buying an iPad case.",
+  "hypothesis": "I don’t see an iPad case in the conversation history. The backpack mentioned there was bought on January 15 and arrived on January 20—5 days later.",
+  "session_count": 51,
+  "turns": 521,
+  "ingest_ms": 117,
+  "query_ms": 25442,
+  "totals": {
+    "input": 24,
+    "output": 1636,
+    "cacheRead": 41265,
+    "cacheWrite": 14733,
+    "cost": 0.003074675,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'iPad OR ipad OR \"tablet case\" OR \"case arriv*\" OR arriv* OR purchas* OR bought' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR ipad OR \"i pad\" OR \"tablet case\" OR \"ipad case\" OR \"case\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR ipad OR tablet OR cover OR sleeve OR bought OR order* OR deliver* OR shipped OR receiv*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'arriv* OR deliver* OR bought OR purchas* OR ordered OR order*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%ipad case%' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%case%' OR lower(e.content) LIKE '%cover%' OR lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%tablet%') ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,substr(content,1,1800) AS content FROM events WHERE session_id IN ('8aeea5d6e5c6f33b','cf353fa6f2db287c') ORDER BY session_id,seq;"
+      }
+    }
+  ]
+}

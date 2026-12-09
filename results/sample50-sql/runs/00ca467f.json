@@ -1,0 +1,40 @@
+{
+  "question_id": "00ca467f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/27 (Mon) 23:35",
+  "question": "How many doctor's appointments did I go to in March?",
+  "answer": 2,
+  "hypothesis": "You mentioned going to **two doctor’s appointments in March**: your primary care physician on **March 3** and your orthopedic surgeon on **March 20**.",
+  "session_count": 47,
+  "turns": 486,
+  "ingest_ms": 135,
+  "query_ms": 9569,
+  "totals": {
+    "input": 12,
+    "output": 665,
+    "cacheRead": 7829,
+    "cacheWrite": 10967,
+    "cost": 0.001782865,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'doctor* OR appointment* OR physician OR clinic' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'doctor* OR appointment* OR physician OR clinic OR visit*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1600) AS content FROM events WHERE session_id IN ('bebd0e88d45ef467','7b0693d244d0fdc9','8ddbe2cf950d131f') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

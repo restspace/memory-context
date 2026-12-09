@@ -1,0 +1,46 @@
+{
+  "question_id": "b5ef892d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/29 (Sat) 23:45",
+  "question": "How many days did I spend on camping trips in the United States this year?",
+  "answer": "8 days.",
+  "hypothesis": "You spent **8 days** camping in the United States this year: 5 days in Yellowstone and 3 days in Big Sur.",
+  "session_count": 52,
+  "turns": 516,
+  "ingest_ms": 140,
+  "query_ms": 12530,
+  "totals": {
+    "input": 15,
+    "output": 787,
+    "cacheRead": 19061,
+    "cacheWrite": 13038,
+    "cost": 0.00221536,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'camp* OR camping OR tent* OR campsite OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'camp* OR tent* OR campsite OR \"United States\" OR \"US trip\" OR travel' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2000) AS content FROM events WHERE session_id IN ('4b1bd923fb63dacf','4c28a8e9f1aad4f7','dd87bbff0e1c4ae7') ORDER BY session_id, seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'camp* OR camping OR campground OR campsite' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "a346bb18",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:30",
+  "question": "How many minutes did I exceed my target time by in the marathon?",
+  "answer": "12",
+  "hypothesis": "You finished in 4 hours 22 minutes against your 4 hour 10 minute target, so you exceeded it by **12 minutes**.",
+  "session_count": 49,
+  "turns": 478,
+  "ingest_ms": 71,
+  "query_ms": 8488,
+  "totals": {
+    "input": 12,
+    "output": 362,
+    "cacheRead": 11282,
+    "cacheWrite": 7157,
+    "cost": 0.001189645,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'marathon OR target OR run* OR race' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '17d29bfd0b252fb1' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'c4edf30e33faced5' AND role = 'user' ORDER BY seq;"
+      }
+    }
+  ]
+}

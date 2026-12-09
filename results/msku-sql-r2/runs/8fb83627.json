@@ -1,0 +1,34 @@
+{
+  "question_id": "8fb83627",
+  "question_type": "knowledge-update",
+  "question_date": "2023/08/14 (Mon) 23:19",
+  "question": "How many issues of National Geographic have I finished reading?",
+  "answer": "Five",
+  "hypothesis": "You’ve finished **five** issues of *National Geographic*.",
+  "session_count": 44,
+  "turns": 485,
+  "ingest_ms": 119,
+  "query_ms": 7807,
+  "totals": {
+    "input": 9,
+    "output": 335,
+    "cacheRead": 10748,
+    "cacheWrite": 14818,
+    "cost": 0.0021281299999999998,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"National Geographic\" OR magazine OR issue* OR read* OR finish*'\nORDER BY s.started_at, e.seq\nLIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,2000) AS content\nFROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH '\"National Geographic\" OR \"Nat Geo\" OR magazine'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

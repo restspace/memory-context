@@ -1,0 +1,58 @@
+{
+  "question_id": "6aeb4375_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/15 (Thu) 13:37",
+  "question": "How many Italian restaurants have I tried in my city?",
+  "answer": "The information provided is not enough. You mentioned trying Korean restaurants but not Italian restaurants.",
+  "hypothesis": "I don’t see a number for Italian restaurants in your city in our past conversations, so I can’t determine how many you’ve tried.",
+  "session_count": 46,
+  "turns": 521,
+  "ingest_ms": 96,
+  "query_ms": 24364,
+  "totals": {
+    "input": 21,
+    "output": 1368,
+    "cacheRead": 19668,
+    "cacheWrite": 5527,
+    "cost": 0.001573655,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Italian OR restaurant* OR trattoria OR pasta OR pizzeria' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Italian' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tried AND (city OR town OR neighborhood OR restaurant*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(pizza OR pizzeria OR pasta OR lasagna OR trattoria OR Italian*) AND (tried OR city OR restaurant*)' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'pizza OR pizzeria OR pasta OR lasagna OR trattoria OR Italian' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tried OR sampled OR eaten OR visited' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

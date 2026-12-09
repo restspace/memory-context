@@ -1,0 +1,46 @@
+{
+  "question_id": "e25c3b8d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:02",
+  "question": "How much did I save on the designer handbag at TK Maxx?",
+  "answer": "$300",
+  "hypothesis": "You saved **$300**—the bag was originally $500, and you paid $200 at TK Maxx.",
+  "session_count": 48,
+  "turns": 530,
+  "ingest_ms": 97,
+  "query_ms": 10154,
+  "totals": {
+    "input": 15,
+    "output": 487,
+    "cacheRead": 15029,
+    "cacheWrite": 6086,
+    "cost": 0.0011560399999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"TK Maxx\" OR handbag* OR \"designer bag\" OR save*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '92ea3246d8140f25' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'handbag* AND (\"TK Maxx\" OR discount* OR deal OR price OR original)' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '297cdb1b2f1e224a' AND seq IN (0,6) ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "c6853660",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/11 (Sun) 21:37",
+  "question": "Did I mostly recently increase or decrease the limit on the number of cups of coffee in the morning?",
+  "answer": "You increased the limit (from one cup to two cups)",
+  "hypothesis": "You most recently **increased** your morning coffee limit—to two cups. Earlier, you’d cut back to one cup.",
+  "session_count": 46,
+  "turns": 477,
+  "ingest_ms": 106,
+  "query_ms": 9120,
+  "totals": {
+    "input": 12,
+    "output": 556,
+    "cacheRead": 21552,
+    "cacheWrite": 10691,
+    "cost": 0.001831095,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'coffee OR cup* OR morning OR limit*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'coffee AND limit' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(cup* AND morning) OR (coffee AND (increase OR decrease OR reduc* OR cut OR limit*))' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "9ee3ecd6",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:46",
+  "question": "How many points do I need to earn to redeem a free skincare product at Sephora?",
+  "answer": "100",
+  "hypothesis": "You need **300 points** to redeem the free skincare product.",
+  "session_count": 50,
+  "turns": 476,
+  "ingest_ms": 108,
+  "query_ms": 6720,
+  "totals": {
+    "input": 9,
+    "output": 250,
+    "cacheRead": 5689,
+    "cacheWrite": 6095,
+    "cost": 0.000944665,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'Sephora OR skincare OR \"skin care\" OR redeem* OR point* OR free'\nORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '4440b5a26d7eda37' ORDER BY seq;"
+      }
+    }
+  ]
+}

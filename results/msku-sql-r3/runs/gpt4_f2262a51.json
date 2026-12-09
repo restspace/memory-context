@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_f2262a51",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:43",
+  "question": "How many different doctors did I visit?",
+  "answer": "I visited three different doctors: a primary care physician, an ENT specialist, and a dermatologist.",
+  "hypothesis": "You visited **3 different doctors**: Dr. Smith (primary care), Dr. Patel (ENT), and Dr. Lee (dermatologist).",
+  "session_count": 45,
+  "turns": 479,
+  "ingest_ms": 114,
+  "query_ms": 6272,
+  "totals": {
+    "input": 9,
+    "output": 375,
+    "cacheRead": 5258,
+    "cacheWrite": 12670,
+    "cost": 0.00182473,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'doctor* OR physician* OR visit* OR appointment* OR clinic*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('7bc34656db265a00','6a725e24f7caf599','04ea27b688ee62a4') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

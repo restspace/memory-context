@@ -1,0 +1,40 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:07",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "The corrected price was $2,800, up from the initial $2,500 quote—so you had to pay **$300 more**.",
+  "session_count": 51,
+  "turns": 527,
+  "ingest_ms": 86,
+  "query_ms": 8766,
+  "totals": {
+    "input": 12,
+    "output": 395,
+    "cacheRead": 8085,
+    "cacheWrite": 6537,
+    "cost": 0.001096675,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'trip AND (quote OR paid OR cost OR more)' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '51d37edb98f37aaa' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'ec5e39cb534eeedf' ORDER BY seq;"
+      }
+    }
+  ]
+}

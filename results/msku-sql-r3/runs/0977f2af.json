@@ -1,0 +1,40 @@
+{
+  "question_id": "0977f2af",
+  "question_type": "knowledge-update",
+  "question_date": "2023/05/31 (Wed) 07:54",
+  "question": "What new kitchen gadget did I invest in before getting the Air Fryer?",
+  "answer": "Instant Pot",
+  "hypothesis": "It was an **Instant Pot**—you mentioned using your new one for soups and stews before you got the Air Fryer.",
+  "session_count": 44,
+  "turns": 484,
+  "ingest_ms": 105,
+  "query_ms": 9632,
+  "totals": {
+    "input": 12,
+    "output": 546,
+    "cacheRead": 9201,
+    "cacheWrite": 5861,
+    "cost": 0.0010988349999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Air Fryer\" OR airfryer OR kitchen OR gadget* OR invest*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airfryer OR fryer OR \"instant pot\" OR blender OR \"food processor\" OR \"slow cooker\" OR \"pressure cooker\" OR toaster OR appliance* OR kitchenware OR gadget*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,800) ELSE content END AS content FROM events WHERE session_id='e62747c1cc3bba5c' ORDER BY seq;"
+      }
+    }
+  ]
+}

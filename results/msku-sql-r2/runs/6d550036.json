@@ -1,0 +1,46 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:32",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "Based on what you’ve told me, **3 projects**: the Marketing Research market-analysis project, the high-priority project you completed early, and the product-feature launch you’re currently planning. You explicitly said you led the analysis team on the class project; for the high-priority project, you said you completed it but didn’t explicitly say you led it.",
+  "session_count": 47,
+  "turns": 505,
+  "ingest_ms": 118,
+  "query_ms": 18204,
+  "totals": {
+    "input": 15,
+    "output": 1272,
+    "cacheRead": 12805,
+    "cacheWrite": 8611,
+    "cost": 0.0018419250000000003,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'project* AND (led OR lead OR leading OR headed)' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'project* AND (led OR leading OR headed OR manager OR managing)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM events WHERE session_id IN ('25cb1f7e2f9f81be','937feeee78fd055f') ORDER BY session_id, seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, substr(e.content,1,1400) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'project*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

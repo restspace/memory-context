@@ -1,0 +1,34 @@
+{
+  "question_id": "92a0aa75",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:25",
+  "question": "How long have I been working in my current role?",
+  "answer": "1 year and 5 months",
+  "hypothesis": "You said it took **2 years and 4 months** to move from Marketing Coordinator to Senior Marketing Specialist. You didn’t say when you were promoted, so I can’t tell how long you’ve been in your current role.",
+  "session_count": 42,
+  "turns": 455,
+  "ingest_ms": 74,
+  "query_ms": 6493,
+  "totals": {
+    "input": 9,
+    "output": 475,
+    "cacheRead": 5572,
+    "cacheWrite": 7315,
+    "cost": 0.001208495,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1600) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'current role OR current job OR work* OR employ* OR career OR position OR \"started working\" OR \"start date\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2500) AS content FROM events WHERE session_id='d41b4e0fafabd713' ORDER BY seq;"
+      }
+    }
+  ]
+}

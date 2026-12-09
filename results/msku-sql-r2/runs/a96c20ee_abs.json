@@ -1,0 +1,88 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 12:03",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "I don’t see a university identified for your poster presentation. You mentioned visiting **Harvard University** for a research conference, but the conversation doesn’t say that’s where you presented the poster.",
+  "session_count": 53,
+  "turns": 535,
+  "ingest_ms": 134,
+  "query_ms": 27402,
+  "totals": {
+    "input": 36,
+    "output": 1920,
+    "cacheRead": 57618,
+    "cacheWrite": 11494,
+    "cost": 0.00297653,
+    "modelCalls": 12
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'poster* AND universit* AND undergrad*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'poster* OR universit* OR undergrad* OR \"research project\"' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1800) AS content FROM events WHERE session_id='fd9e96d32a718809' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',32) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"course research\" OR undergraduate OR undergrad* OR \"poster presentation\" OR presented OR \"research project\" OR university' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1200) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster* OR undergrad* OR \"research project\" OR \"course project\" OR \"course research\"' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'research* AND (uni* OR college OR school OR conference OR academic)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,2000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(poster* OR present* OR research* OR project*) AND (college OR universit* OR course* OR undergrad* OR conference)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 150;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,2000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'universit* OR college OR campus' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Harvard OR university OR college OR campus' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT id, started_at, name, (SELECT COUNT(*) FROM events e WHERE e.session_id=sessions.id AND e.role='user') AS user_msgs FROM sessions ORDER BY started_at;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,substr(e.content,1,1600) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'class OR course OR undergraduate OR student OR project OR poster OR present*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 150;"
+      }
+    }
+  ]
+}

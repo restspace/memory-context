@@ -1,0 +1,46 @@
+{
+  "question_id": "a1cc6108",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:23",
+  "question": "How old was I when Alex was born?",
+  "answer": "11",
+  "hypothesis": "You were about **11 years old**, based on you being 32 and Alex being 21. The exact age could vary slightly depending on your birthdays.",
+  "session_count": 43,
+  "turns": 492,
+  "ingest_ms": 103,
+  "query_ms": 9736,
+  "totals": {
+    "input": 15,
+    "output": 844,
+    "cacheRead": 12908,
+    "cacheWrite": 5675,
+    "cost": 0.001261955,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Alex born birth* age* OR Alex birthday OR \"Alex was born\"' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Alex OR born OR birth* OR age* OR child* OR son OR daughter' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Alex' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"just turned\" OR \"I am\" OR \"my age\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

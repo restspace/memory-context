@@ -1,0 +1,34 @@
+{
+  "question_id": "55241a1f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:57",
+  "question": "What is the total number of comments on my recent Facebook Live session and my most popular YouTube video?",
+  "answer": "33",
+  "hypothesis": "Your Facebook Live session had **12 comments**, and your most popular YouTube video had **21**—that’s **33 comments total**.",
+  "session_count": 49,
+  "turns": 514,
+  "ingest_ms": 125,
+  "query_ms": 7710,
+  "totals": {
+    "input": 9,
+    "output": 337,
+    "cacheRead": 3955,
+    "cacheWrite": 6083,
+    "cost": 0.000969325,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Facebook OR \"Facebook Live\" OR YouTube OR comment*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('927b34fe0223aa01','e2d19fd6e04e65d5') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

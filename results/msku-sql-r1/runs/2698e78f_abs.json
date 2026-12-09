@@ -1,0 +1,52 @@
+{
+  "question_id": "2698e78f_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/16 (Fri) 16:18",
+  "question": "How often do I see Dr. Johnson?",
+  "answer": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+  "hypothesis": "I can’t tell from the conversation history—it doesn’t mention how often you see Dr. Johnson.",
+  "session_count": 46,
+  "turns": 462,
+  "ingest_ms": 122,
+  "query_ms": 10992,
+  "totals": {
+    "input": 18,
+    "output": 754,
+    "cacheRead": 18950,
+    "cacheWrite": 7476,
+    "cost": 0.0015027999999999999,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Dr. Johnson\" OR Johnson OR doctor OR appointment* OR visit*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1600) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Johnson' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1800) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'doctor OR physician OR \"medical appointment\" OR \"Dr Johnson\" OR \"Dr. Johnson\" OR \"Dr Johnson\" OR \"see doctor\"' ORDER BY s.started_at, e.seq LIMIT 150;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1500) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'appointment* OR checkup OR check-up OR \"doctor visit\" OR \"Dr.\" OR dentist OR clinic' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1500) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'appointment* OR checkup OR \"check-up\" OR doctor OR dentist OR clinic' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

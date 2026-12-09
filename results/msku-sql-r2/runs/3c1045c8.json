@@ -1,0 +1,46 @@
+{
+  "question_id": "3c1045c8",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:08",
+  "question": "How much older am I than the average age of employees in my department?",
+  "answer": "2.5 years",
+  "hypothesis": "You’re **2.5 years older** than your department’s average age (32 − 29.5 = 2.5).",
+  "session_count": 52,
+  "turns": 542,
+  "ingest_ms": 126,
+  "query_ms": 11603,
+  "totals": {
+    "input": 15,
+    "output": 676,
+    "cacheRead": 21521,
+    "cacheWrite": 9457,
+    "cost": 0.001736835,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'employee* OR department OR age OR older OR average' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'da5fd22937a97cf1' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"I am\" age OR \"I\\'m\" age OR \"years old\" OR 32 OR thirty OR \"my age\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"years old\" OR 32 OR thirty OR age' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

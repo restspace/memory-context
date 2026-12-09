@@ -1,0 +1,52 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:07",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "You had to pay **$300 more** than the initial quote: $2,800 − $2,500.",
+  "session_count": 51,
+  "turns": 527,
+  "ingest_ms": 111,
+  "query_ms": 11183,
+  "totals": {
+    "input": 18,
+    "output": 660,
+    "cacheRead": 15641,
+    "cacheWrite": 6816,
+    "cost": 0.00134021,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(trip OR travel OR vacation) AND (quote OR quoted OR initial) AND (pay OR paid OR cost OR extra)' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,4000) AS content FROM events WHERE session_id='51d37edb98f37aaa' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',32) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(trip OR travel OR holiday) AND (quote OR quoted OR estimate OR initial) AND (more OR extra OR difference OR additional OR increase OR cost*)' ORDER BY s.started_at LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',30) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(quote OR quoted OR quotation OR estimate OR original OR initial) AND (paid OR pay OR cost OR price OR charged) AND (trip OR vacation OR travel OR journey)' ORDER BY bm25(events_fts) LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,4000) AS content FROM events WHERE session_id='ec5e39cb534eeedf' ORDER BY seq;"
+      }
+    }
+  ]
+}

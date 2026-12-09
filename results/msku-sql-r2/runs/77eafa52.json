@@ -1,0 +1,34 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:07",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "You paid **$300 more** than the initial $2,500 quote: the corrected total was $2,800.",
+  "session_count": 51,
+  "turns": 527,
+  "ingest_ms": 115,
+  "query_ms": 7322,
+  "totals": {
+    "input": 9,
+    "output": 344,
+    "cacheRead": 5498,
+    "cacheWrite": 8008,
+    "cost": 0.00122888,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'trip OR travel OR quote* OR quoted OR cost OR paid OR price*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('51d37edb98f37aaa','ec5e39cb534eeedf') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

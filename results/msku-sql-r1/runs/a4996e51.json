@@ -1,0 +1,34 @@
+{
+  "question_id": "a4996e51",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:17",
+  "question": "How many hours do I work in a typical week during peak campaign seasons?",
+  "answer": "50",
+  "hypothesis": "About **50 hours per week** during peak campaign seasons—10 hours more than your usual 40-hour week.",
+  "session_count": 48,
+  "turns": 512,
+  "ingest_ms": 92,
+  "query_ms": 6922,
+  "totals": {
+    "input": 9,
+    "output": 346,
+    "cacheRead": 6192,
+    "cacheWrite": 6816,
+    "cost": 0.0010878200000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'campaign* OR peak OR season* OR week* OR hour*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM events WHERE session_id='72fab8784d0b8672' ORDER BY seq;"
+      }
+    }
+  ]
+}

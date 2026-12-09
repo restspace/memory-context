@@ -1,0 +1,40 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:04",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "You’ve explored **four**: **Ethiopian, Indian, Korean, and vegan/plant-based cooking**. Strictly speaking, vegan is a cooking style rather than a distinct regional cuisine, so that’s **three cultural cuisines plus one style**.",
+  "session_count": 51,
+  "turns": 512,
+  "ingest_ms": 139,
+  "query_ms": 12093,
+  "totals": {
+    "input": 12,
+    "output": 866,
+    "cacheRead": 18730,
+    "cacheWrite": 11868,
+    "cost": 0.002105,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cuisine* OR cook* OR recipe* OR food OR dish* OR tried OR learn*' ORDER BY bm25(events_fts) LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Korean OR Ethiopian OR Indian OR vegan OR cuisine* OR bibimbap OR injera OR naan OR saag OR kimchi' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisine* OR cook* OR recipe* OR restaurant* OR class* OR workshop* OR tried' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

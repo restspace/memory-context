@@ -1,0 +1,40 @@
+{
+  "question_id": "a1cc6108",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:23",
+  "question": "How old was I when Alex was born?",
+  "answer": "11",
+  "hypothesis": "You were about **11 years old**, based on your age (32) and Alex’s (21). Depending on your exact birthdays, you may have been **10 or 11** when he was born.",
+  "session_count": 43,
+  "turns": 492,
+  "ingest_ms": 101,
+  "query_ms": 9311,
+  "totals": {
+    "input": 12,
+    "output": 940,
+    "cacheRead": 13973,
+    "cacheWrite": 9188,
+    "cost": 0.0017594299999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Alex OR born OR birth OR age*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='a37254469f5f36a5' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Alex OR intern OR \"turned 32\" OR \"32 last month\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

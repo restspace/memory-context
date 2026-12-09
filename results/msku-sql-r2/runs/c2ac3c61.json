@@ -1,0 +1,40 @@
+{
+  "question_id": "c2ac3c61",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:30",
+  "question": "How many online courses have I completed in total?",
+  "answer": 5,
+  "hypothesis": "You’ve completed **5 online courses in total**: 3 on Coursera and 2 on edX.",
+  "session_count": 53,
+  "turns": 528,
+  "ingest_ms": 130,
+  "query_ms": 8663,
+  "totals": {
+    "input": 12,
+    "output": 516,
+    "cacheRead": 17130,
+    "cacheWrite": 12326,
+    "cost": 0.00197125,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"online course\" OR \"online courses\" OR course* OR completed OR completion' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('cc01fe8249a1cca7','5e2159f3deeaade6') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(course* OR class* OR training) AND (complet* OR finish* OR earn*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

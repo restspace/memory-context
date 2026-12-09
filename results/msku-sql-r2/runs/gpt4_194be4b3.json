@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_194be4b3",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:29",
+  "question": "How many musical instruments do I currently own?",
+  "answer": "I currently own 4 musical instruments. I've had the Fender Stratocaster electric guitar for 5 years, the Yamaha FG800 acoustic guitar for 8 years, the 5-piece Pearl Export drum set for an unspecified amount of time, and the Korg B1 piano for 3 years.",
+  "hypothesis": "You currently own **4 instruments**: a Fender Stratocaster electric guitar, a Yamaha FG800 acoustic guitar, a Korg B1 piano, and a 5-piece Pearl Export drum set. You’ve talked about selling the drums and buying a ukulele, but hadn’t said you’d done either.",
+  "session_count": 44,
+  "turns": 474,
+  "ingest_ms": 98,
+  "query_ms": 8361,
+  "totals": {
+    "input": 9,
+    "output": 478,
+    "cacheRead": 5717,
+    "cacheWrite": 6296,
+    "cost": 0.00108407,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'instrument* OR guitar OR piano OR violin OR drum* OR musical' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'guitar OR piano OR drum* OR ukulele OR instrument*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

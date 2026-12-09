@@ -1,0 +1,34 @@
+{
+  "question_id": "6aeb4375",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/22 (Sun) 15:38",
+  "question": "How many Korean restaurants have I tried in my city?",
+  "answer": "four",
+  "hypothesis": "You’ve tried **four** Korean restaurants in your city, according to your latest mention.",
+  "session_count": 47,
+  "turns": 468,
+  "ingest_ms": 101,
+  "query_ms": 6912,
+  "totals": {
+    "input": 9,
+    "output": 309,
+    "cacheRead": 6184,
+    "cacheWrite": 5158,
+    "cost": 0.00086199,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Korean OR restaurant* OR tried OR city' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Korean restaurant* tried city' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

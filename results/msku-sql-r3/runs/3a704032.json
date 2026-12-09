@@ -1,0 +1,34 @@
+{
+  "question_id": "3a704032",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:51",
+  "question": "How many plants did I acquire in the last month?",
+  "answer": 3,
+  "hypothesis": "You acquired **3 plants**: a peace lily and a succulent from the nursery two weeks ago, plus a snake plant from your sister last month.",
+  "session_count": 48,
+  "turns": 479,
+  "ingest_ms": 180,
+  "query_ms": 10845,
+  "totals": {
+    "input": 9,
+    "output": 706,
+    "cacheRead": 5435,
+    "cacheWrite": 5446,
+    "cost": 0.0010890000000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'plant* OR bought OR purchas* OR acquire* OR succulen* OR houseplant*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'plant* OR peace lily OR fern OR basil OR snake OR succulent OR spider' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

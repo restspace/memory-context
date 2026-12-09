@@ -1,0 +1,40 @@
+{
+  "question_id": "41698283",
+  "question_type": "knowledge-update",
+  "question_date": "2023/09/21 (Thu) 08:41",
+  "question": "What type of camera lens did I purchase most recently?",
+  "answer": "a 70-200mm zoom lens",
+  "hypothesis": "Most recently, you mentioned a new **70–200mm zoom lens**. You’d earlier named a **Canon EF 70–200mm f/2.8L IS III USM**, though the newer mention didn’t specify the exact model.",
+  "session_count": 45,
+  "turns": 476,
+  "ingest_ms": 121,
+  "query_ms": 11481,
+  "totals": {
+    "input": 12,
+    "output": 834,
+    "cacheRead": 9821,
+    "cacheWrite": 12364,
+    "cost": 0.00206191,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'camera lens OR purchased OR purchas* OR bought OR buy' ORDER BY s.started_at DESC, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'lens* OR camera' AND e.role='user' ORDER BY s.started_at DESC, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1600) AS content FROM events WHERE session_id IN ('14652acba5609b83','96a38045b9ba1017','82804997e174a5b1') AND role IN ('user','assistant') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

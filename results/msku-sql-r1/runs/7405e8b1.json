@@ -1,0 +1,46 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:33",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "I have a record of **40% off your first HelloFresh order**. For UberEats, you mentioned getting **20% off an order**, but didn’t say it was your first; the first-time offer discussed earlier was **$5 off**, not a percentage.\n\nSo I can’t confirm the comparison. **If** that 20% UberEats discount was for your first order, then yes—HelloFresh’s discount was higher: **40% vs. 20%**.",
+  "session_count": 48,
+  "turns": 469,
+  "ingest_ms": 116,
+  "query_ms": 14278,
+  "totals": {
+    "input": 15,
+    "output": 1066,
+    "cacheRead": 10423,
+    "cacheWrite": 9578,
+    "cost": 0.00183598,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'HelloFresh OR \"Hello Fresh\" OR UberEats OR Uber Eats' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'UberEats OR \"Uber Eats\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 35) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'first AND order AND discount OR first AND order AND promo OR UberEats AND percent* OR UberEats AND off' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('72b52ea67586cd02','c49fe42416b031f4') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

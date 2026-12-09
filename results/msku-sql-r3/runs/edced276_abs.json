@@ -1,0 +1,46 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "I can confirm **10 days in Hawaii**. I couldn’t find how many days you spent in Seattle, so I can’t calculate the total yet.",
+  "session_count": 47,
+  "turns": 544,
+  "ingest_ms": 131,
+  "query_ms": 13334,
+  "totals": {
+    "input": 15,
+    "output": 863,
+    "cacheRead": 18390,
+    "cacheWrite": 14478,
+    "cost": 0.0024266500000000002,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii OR Seattle OR travel* OR trip*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Seattle OR \"Seattle trip\" OR \"Seattle, Washington\"' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii OR Honolulu OR island* OR Seattle OR \"days in\" OR duration' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='7f87b7450c3ca00e' ORDER BY seq;"
+      }
+    }
+  ]
+}

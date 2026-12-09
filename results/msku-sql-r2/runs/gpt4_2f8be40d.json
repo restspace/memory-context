@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_2f8be40d",
+  "question_type": "multi-session",
+  "question_date": "2023/10/15 (Sun) 23:47",
+  "question": "How many weddings have I attended in this year?",
+  "answer": "I attended three weddings. The couples were Rachel and Mike, Emily and Sarah, and Jen and Tom.",
+  "hypothesis": "Your history suggests **at least five** weddings: your college roommate’s, a cousin’s vineyard wedding, another cousin’s wedding last month, your sister’s, and Jen and Tom’s last weekend. There’s also a mention of a cousin Emily’s city wedding that might overlap with another, so I can’t confirm an exact total.",
+  "session_count": 46,
+  "turns": 474,
+  "ingest_ms": 98,
+  "query_ms": 23887,
+  "totals": {
+    "input": 9,
+    "output": 1699,
+    "cacheRead": 7004,
+    "cacheWrite": 8340,
+    "cost": 0.00196294,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'wedding* OR married OR marriage OR attend*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'wedding*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

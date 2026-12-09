@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_45189cb4",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/01/30 (Mon) 01:53",
+  "question": "What is the order of the sports events I watched in January?",
+  "answer": "First, I attended a NBA game at the Staples Center, then I watched the College Football National Championship game, and finally, I watched the NFL playoffs.",
+  "hypothesis": "In chronological order:\n\n1. **Lakers vs. Chicago Bulls** — the NBA game you attended on **January 5**.\n2. **College Football National Championship** — Georgia vs. Alabama, watched around **January 14**.\n3. **Chiefs vs. Bills** — the NFL Divisional Round game you watched the following weekend.",
+  "session_count": 45,
+  "turns": 501,
+  "ingest_ms": 116,
+  "query_ms": 10108,
+  "totals": {
+    "input": 9,
+    "output": 790,
+    "cacheRead": 3624,
+    "cacheWrite": 2892,
+    "cost": 0.00079364,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(sport* OR game OR match* OR event*) AND (watched OR watch* OR January OR Jan)' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(sport* OR NBA OR football OR basketball OR Lakers OR Chiefs OR championship OR game OR match*) AND (watch* OR went OR attend*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

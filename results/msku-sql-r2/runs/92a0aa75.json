@@ -1,0 +1,40 @@
+{
+  "question_id": "92a0aa75",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:25",
+  "question": "How long have I been working in my current role?",
+  "answer": "1 year and 5 months",
+  "hypothesis": "You said you became a Senior Marketing Specialist after 2 years and 4 months as a Marketing Coordinator. You didn’t say how long you’ve been in your current role.",
+  "session_count": 42,
+  "turns": 455,
+  "ingest_ms": 100,
+  "query_ms": 10332,
+  "totals": {
+    "input": 12,
+    "output": 595,
+    "cacheRead": 10448,
+    "cacheWrite": 7009,
+    "cost": 0.001279305,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'current role OR current job OR work* OR employ* OR position OR career' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,3000) AS content FROM events WHERE session_id='d41b4e0fafabd713' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Senior Marketing Specialist\" OR \"Marketing Coordinator\" OR promotion OR promoted OR tenure OR \"2 years\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

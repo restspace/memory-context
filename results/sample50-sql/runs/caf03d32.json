@@ -1,0 +1,46 @@
+{
+  "question_id": "caf03d32",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:44",
+  "question": "I've been struggling with my slow cooker recipes. Any advice on getting better results?",
+  "answer": "The user would prefer responses that provide tips and advice specifically tailored to their slow cooker experiences, utilizing their recent success with beef stew and interest in making yogurt in the slow cooker. They might not prefer general slow cooker recipes or advice unrelated to their specific experiences and interests.",
+  "hypothesis": "Since you’ve had a good beef-stew result and are trying other slow-cooker dishes, a few habits can make results more consistent:\n\n- **Keep the lid on:** Each peek releases heat and can add a lot of cooking time.\n- **Don’t overfill:** Aim for roughly half to two-thirds full, and follow your cooker’s manual.\n- **Layer thoughtfully:** Put dense vegetables like potatoes and carrots near the bottom, where it’s hottest.\n- **Use less liquid than you would on the stovetop:** Slow cookers lose little moisture, so dishes can turn out watery.\n- **Brown meat first when you can:** It’s optional, but adds flavor and improves the finished dish.\n- **Add delicate ingredients late:** Dairy, fresh herbs, and quick-cooking vegetables usually do better near the end.\n- **Use a thermometer when timing matters:** Cookers vary, so don’t rely on the clock alone for doneness.\n\nYogurt is more temperature-sensitive than a stew: use a thermometer for the heating and cooling stages, and be cautious about maintaining a steady incubation temperature—some slow cookers run too hot. What’s going wrong most often: food turning out dry, watery, tough, or undercooked?",
+  "session_count": 51,
+  "turns": 493,
+  "ingest_ms": 119,
+  "query_ms": 15473,
+  "totals": {
+    "input": 15,
+    "output": 1107,
+    "cacheRead": 11345,
+    "cacheWrite": 8432,
+    "cost": 0.00172245,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'slow cooker OR crockpot OR crock-pot OR recipe*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'slow cooker OR crockpot OR \"crock-pot\" OR recipe*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='a6582d73d51ecd4e' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, substr(content,1,1800) AS content FROM events WHERE session_id='a6582d73d51ecd4e' AND role='assistant' AND seq IN (1,3,5,7,9,11,13,15,17) ORDER BY seq;"
+      }
+    }
+  ]
+}

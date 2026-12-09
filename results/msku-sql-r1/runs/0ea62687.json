@@ -1,0 +1,34 @@
+{
+  "question_id": "0ea62687",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "How much more miles per gallon was my car getting a few months ago compared to now?",
+  "answer": "2",
+  "hypothesis": "Your car was getting **30 mpg** a few months ago and around **28 mpg** lately—so it was getting **2 mpg more** then.",
+  "session_count": 43,
+  "turns": 460,
+  "ingest_ms": 106,
+  "query_ms": 6948,
+  "totals": {
+    "input": 9,
+    "output": 340,
+    "cacheRead": 6062,
+    "cacheWrite": 11425,
+    "cost": 0.001659645,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'MPG OR \"miles per gallon\" OR \"gas mileage\" OR fuel OR mileage OR car*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('d861638c6cdc06ff','862a8909edf4bda9') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

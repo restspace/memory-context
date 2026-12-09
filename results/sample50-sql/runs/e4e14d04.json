@@ -1,0 +1,40 @@
+{
+  "question_id": "e4e14d04",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 15:46",
+  "question": "How long had I been a member of 'Book Lovers Unite' when I attended the meetup?",
+  "answer": "Two weeks",
+  "hypothesis": "You’d been a member for about **two weeks** when you attended the meetup: you joined three weeks ago, and the meetup was last week.",
+  "session_count": 45,
+  "turns": 461,
+  "ingest_ms": 107,
+  "query_ms": 11015,
+  "totals": {
+    "input": 12,
+    "output": 751,
+    "cacheRead": 5552,
+    "cacheWrite": 8800,
+    "cost": 0.00153222,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Book Lovers Unite\" OR book lover* OR meetup OR meet-up' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Book Lovers Unite\" OR \"book lover\" OR meetup' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('d8863c29ed61bf95','b0734616a3d78e4d') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

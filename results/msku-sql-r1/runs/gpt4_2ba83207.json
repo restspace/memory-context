@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_2ba83207",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:59",
+  "question": "Which grocery store did I spend the most money at in the past month?",
+  "answer": "Thrive Market",
+  "hypothesis": "Walmart—you spent about **$120** there, more than the roughly **$80** at Trader Joe’s and **$60** at Publix.",
+  "session_count": 53,
+  "turns": 502,
+  "ingest_ms": 124,
+  "query_ms": 10220,
+  "totals": {
+    "input": 12,
+    "output": 625,
+    "cacheRead": 11882,
+    "cacheWrite": 6503,
+    "cost": 0.001245395,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'grocery OR groceries OR supermarket OR \"food store\" OR spend* OR spending OR purchase* OR transaction*'\nORDER BY bm25(events_fts) LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'Walmart OR Publix OR Instacart OR grocery OR groceries OR supermarket OR \"food shop\" OR \"grocery shopping\"'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events e JOIN sessions s ON s.id=e.session_id\nWHERE e.role='user' AND (e.content LIKE '%spent%' OR e.content LIKE '%paid%' OR e.content LIKE '%cost%')\nAND (e.content LIKE '%Walmart%' OR e.content LIKE '%Publix%' OR e.content LIKE '%Trader Joe%' OR e.content LIKE '%grocery%' OR e.content LIKE '%Instacart%')\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "4b24c848",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/20 (Fri) 08:09",
+  "question": "How many tops have I bought from H&M so far?",
+  "answer": "five",
+  "hypothesis": "You’ve bought **five tops from H&M** so far, according to your latest mention on September 30.",
+  "session_count": 51,
+  "turns": 514,
+  "ingest_ms": 126,
+  "query_ms": 8902,
+  "totals": {
+    "input": 12,
+    "output": 451,
+    "cacheRead": 7839,
+    "cacheWrite": 5304,
+    "cost": 0.0009680899999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"H&M\" OR H and M OR H&M OR top* OR shirt* OR purchas* OR bought' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"H&M\" OR top* OR shirt* OR purchas* OR bought OR \"H and M\"' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"H&M\" AND top*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

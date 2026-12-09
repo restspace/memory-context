@@ -1,0 +1,52 @@
+{
+  "question_id": "88432d0a_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "How many times did I bake egg tarts in the past two weeks?",
+  "answer": "The information provided is not enough. You did not mention baking egg tarts.",
+  "hypothesis": "I found no mentions of baking egg tarts in the past two weeks, so **0 times are recorded**.",
+  "session_count": 44,
+  "turns": 510,
+  "ingest_ms": 127,
+  "query_ms": 19541,
+  "totals": {
+    "input": 18,
+    "output": 1109,
+    "cacheRead": 12417,
+    "cacheWrite": 7278,
+    "cost": 0.00159022,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(bake* OR baked OR baking OR cook*) AND (egg OR tart* OR pastry)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"egg tart\" OR \"egg tarts\" OR eggtart* OR tart* OR custard OR pastry OR bake*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'egg*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-05-16' AND s.started_at < '2023-05-31' AND (e.content LIKE '%egg tart%' OR e.content LIKE '%egg-tart%' OR e.content LIKE '%egg tart%' OR e.content LIKE '%egg custard%' OR e.content LIKE '%egg tartlet%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-05-16' AND s.started_at < '2023-05-31' AND (e.content LIKE '%tart%' OR e.content LIKE '%custard%' OR e.content LIKE '%pastel%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

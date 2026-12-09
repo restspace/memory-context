@@ -1,0 +1,34 @@
+{
+  "question_id": "d6062bb9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:57",
+  "question": "What is the total number of views on my most popular videos on YouTube and TikTok?",
+  "answer": "1,998",
+  "hypothesis": "Your most popular TikTok video has **1,456 views**, and your most popular YouTube video has **542 views**—**1,998 views total**.",
+  "session_count": 50,
+  "turns": 532,
+  "ingest_ms": 146,
+  "query_ms": 7367,
+  "totals": {
+    "input": 9,
+    "output": 346,
+    "cacheRead": 4955,
+    "cacheWrite": 7794,
+    "cost": 0.0011977000000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'YouTube OR TikTok OR view* OR video* OR popular' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'TikTok OR YouTube OR video* OR view* OR follower* OR social' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

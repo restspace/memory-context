@@ -1,0 +1,34 @@
+{
+  "question_id": "c8c3f81d",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "What brand are my favorite running shoes?",
+  "answer": "Nike",
+  "hypothesis": "Your favorite running-shoe brand is **Nike**.",
+  "session_count": 52,
+  "turns": 487,
+  "ingest_ms": 131,
+  "query_ms": 6207,
+  "totals": {
+    "input": 9,
+    "output": 222,
+    "cacheRead": 4697,
+    "cacheWrite": 3682,
+    "cost": 0.00061912,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'running OR shoe* OR sneaker* OR jog*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'aab10c1b0615543f' AND role = 'user' ORDER BY seq;"
+      }
+    }
+  ]
+}

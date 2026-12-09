@@ -1,0 +1,34 @@
+{
+  "question_id": "d682f1a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:30",
+  "question": "How many different types of food delivery services have I used recently?",
+  "answer": 3,
+  "hypothesis": "Two types: pre-made meal delivery (Fresh Fusion) and pizza delivery (Domino’s).",
+  "session_count": 47,
+  "turns": 469,
+  "ingest_ms": 150,
+  "query_ms": 6693,
+  "totals": {
+    "input": 9,
+    "output": 419,
+    "cacheRead": 4205,
+    "cacheWrite": 7655,
+    "cost": 0.001209325,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'food OR deliver* OR DoorDash OR UberEats OR Grubhub OR restaurant OR takeout OR takeaway' AND e.role = 'user' ORDER BY s.started_at DESC, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('7776683c3f417976','4b58d0a5320a3072') ORDER BY s.started_at DESC, e.seq;"
+      }
+    }
+  ]
+}

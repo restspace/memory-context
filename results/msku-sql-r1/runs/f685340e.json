@@ -1,0 +1,40 @@
+{
+  "question_id": "f685340e",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/31 (Mon) 11:43",
+  "question": "How often do I play tennis with my friends at the local park previously? How often do I play now?",
+  "answer": "Previously, you play tennis with your friends at the local park every week (on Sunday). Currently, you play tennis every other week (on Sunday).",
+  "hypothesis": "Previously, you played **weekly** with your friends. By July, you said you play **every other week** at the local park.",
+  "session_count": 41,
+  "turns": 424,
+  "ingest_ms": 91,
+  "query_ms": 8269,
+  "totals": {
+    "input": 12,
+    "output": 420,
+    "cacheRead": 11839,
+    "cacheWrite": 5793,
+    "cost": 0.001053715,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'tennis OR friend* OR park OR play*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('9a1b44cbf619641b','50b922e65c56c332') AND role='user' ORDER BY session_id, seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT id, started_at FROM sessions WHERE id IN ('9a1b44cbf619641b','50b922e65c56c332') ORDER BY started_at;"
+      }
+    }
+  ]
+}

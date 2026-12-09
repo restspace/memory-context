@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_8e165409",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/26 (Sun) 15:53",
+  "question": "How many days passed between the day I repotted the previous spider plant and the day I gave my neighbor, Mrs. Johnson, a few cuttings from my spider plant?",
+  "answer": "14 days. 15 days (including the last day) is also acceptable.",
+  "hypothesis": "14 days passed—from March 4, when you repotted the spider plant, to March 18, when you gave Mrs. Johnson the cuttings.",
+  "session_count": 47,
+  "turns": 480,
+  "ingest_ms": 112,
+  "query_ms": 6146,
+  "totals": {
+    "input": 9,
+    "output": 301,
+    "cacheRead": 3398,
+    "cacheWrite": 3084,
+    "cost": 0.00057088,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'spider plant OR repott* OR Mrs Johnson OR cuttings neighbor' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('176c42c4afc256e1','c25e7add07945327') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

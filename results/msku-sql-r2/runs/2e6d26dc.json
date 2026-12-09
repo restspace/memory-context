@@ -1,0 +1,40 @@
+{
+  "question_id": "2e6d26dc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/13 (Sat) 23:55",
+  "question": "How many babies were born to friends and family members in the last few months?",
+  "answer": 5,
+  "hypothesis": "Five babies: Jasper, Max, Charlotte, and twins Ava and Lily. I’m not counting Aaliyah, who was recently adopted, or the friend’s baby who was still expected.",
+  "session_count": 54,
+  "turns": 494,
+  "ingest_ms": 130,
+  "query_ms": 10565,
+  "totals": {
+    "input": 12,
+    "output": 737,
+    "cacheRead": 19562,
+    "cacheWrite": 13914,
+    "cost": 0.0023045699999999997,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bab* OR born OR birth OR newborn OR friend* OR famil*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('f6b99511b7b783dc','2d59b7f4f5769f7b','e950aaf5295659c0','dc310fcb768d1827') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events e WHERE e.session_id='2d59b7f4f5769f7b' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

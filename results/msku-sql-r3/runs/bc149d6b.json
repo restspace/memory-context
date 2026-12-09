@@ -1,0 +1,34 @@
+{
+  "question_id": "bc149d6b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:02",
+  "question": "What is the total weight of the new feed I purchased in the past two months?",
+  "answer": "70 pounds",
+  "hypothesis": "You purchased **70 pounds total**: 50 pounds of layer feed and 20 pounds of organic scratch grains.",
+  "session_count": 46,
+  "turns": 467,
+  "ingest_ms": 73,
+  "query_ms": 6649,
+  "totals": {
+    "input": 9,
+    "output": 381,
+    "cacheRead": 5339,
+    "cacheWrite": 10194,
+    "cost": 0.0015190400000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'feed OR feeds OR purchase* OR bought OR weight OR pound* OR lbs' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('b6ba7878d2da56b9','e43cc2adae676827') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

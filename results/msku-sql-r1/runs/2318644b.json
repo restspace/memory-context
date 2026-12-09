@@ -1,0 +1,52 @@
+{
+  "question_id": "2318644b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How much more did I spend on accommodations per night in Hawaii compared to Tokyo?",
+  "answer": "$270",
+  "hypothesis": "You spent **over $270 more per night** in Maui than in Tokyo: over $300/night versus about $30/night.",
+  "session_count": 41,
+  "turns": 523,
+  "ingest_ms": 115,
+  "query_ms": 14366,
+  "totals": {
+    "input": 18,
+    "output": 802,
+    "cacheRead": 10695,
+    "cacheWrite": 6168,
+    "cost": 0.0012807499999999998,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(Hawaii OR Hawai* OR Tokyo) AND (accommodat* OR hotel OR lodging OR stay OR night*)' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii OR Hawai* OR Tokyo' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 35) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(accommodat* OR hotel OR hostel OR lodging) AND (night OR per OR spend* OR cost* OR budget)' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 40) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(Maui OR Honolulu OR Oahu OR Kauai OR Waikiki OR Hawaii OR Hawai*) AND (price OR cost OR spend* OR night OR hotel OR stay OR accommodat*)' ORDER BY s.started_at LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='b4626c144df89320' ORDER BY seq;"
+      }
+    }
+  ]
+}

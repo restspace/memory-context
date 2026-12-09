@@ -1,0 +1,34 @@
+{
+  "question_id": "eace081b",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/06 (Tue) 04:18",
+  "question": "Where am I planning to stay for my birthday trip to Hawaii?",
+  "answer": "Oahu",
+  "hypothesis": "You’re planning to stay on **Oahu** for your birthday trip.",
+  "session_count": 47,
+  "turns": 489,
+  "ingest_ms": 121,
+  "query_ms": 7880,
+  "totals": {
+    "input": 9,
+    "output": 286,
+    "cacheRead": 3612,
+    "cacheWrite": 3912,
+    "cost": 0.00066902,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Hawaii OR Hawai* OR birthday OR \"birthday trip\"' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii OR Hawai* OR Kauai OR Oahu OR stay* OR hotel OR accommodation*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

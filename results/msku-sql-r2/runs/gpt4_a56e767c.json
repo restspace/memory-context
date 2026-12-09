@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_a56e767c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:53",
+  "question": "How many movie festivals that I attended?",
+  "answer": "I attended four movie festivals.",
+  "hypothesis": "You’ve mentioned **4 distinct movie festivals**: Austin Film Festival, Seattle International Film Festival, Portland Film Festival, and AFI Fest.",
+  "session_count": 48,
+  "turns": 477,
+  "ingest_ms": 125,
+  "query_ms": 9177,
+  "totals": {
+    "input": 12,
+    "output": 451,
+    "cacheRead": 8906,
+    "cacheWrite": 5438,
+    "cost": 0.0009955099999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 32) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'festival* OR film OR movie* OR attend*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'festival* OR fest OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'festival* OR \"film festival\" OR \"film fest\" OR fest' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

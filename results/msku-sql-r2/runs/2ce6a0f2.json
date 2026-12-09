@@ -1,0 +1,40 @@
+{
+  "question_id": "2ce6a0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/03/08 (Wed) 23:27",
+  "question": "How many different art-related events did I attend in the past month?",
+  "answer": 4,
+  "hypothesis": "You mentioned **4 art-related events** in the past month:\n\n- **Feb 10:** “Women in Art” exhibition\n- **Feb 17:** Children’s Museum “Art Afternoon” (you volunteered)\n- **Feb 24:** Guided tour at the History Museum, where you saw ancient art and pottery\n- **Mar 3:** Lecture on “The Evolution of Street Art” at the Art Gallery\n\nIf you mean events specifically centered on art, excluding the broader history museum tour, the count is **3**.",
+  "session_count": 47,
+  "turns": 480,
+  "ingest_ms": 101,
+  "query_ms": 13073,
+  "totals": {
+    "input": 12,
+    "output": 839,
+    "cacheRead": 12535,
+    "cacheWrite": 7199,
+    "cost": 0.0014459249999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',30) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(art OR artist* OR gallery OR museum OR exhibit* OR exhibition* OR paint* OR pottery OR craft* OR concert* OR festival*)' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(art OR artist* OR gallery OR museum OR exhibit* OR exhibition* OR paint* OR pottery OR craft*) AND (attend* OR visit* OR went OR saw OR participat* OR volunt*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(attend* OR visit* OR went OR volunteered OR participat* OR tour OR event*) AND (museum OR gallery OR art OR exhibition OR lecture OR painting)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}
