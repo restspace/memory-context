@@ -1,0 +1,46 @@
+{
+  "question_id": "2c63a862",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/03/02 (Wed) 10:19",
+  "question": "How many days did it take for me to find a house I loved after starting to work with Rachel?",
+  "answer": "14 days. 15 days (including the last day) is also acceptable.",
+  "hypothesis": "It took **14 days**—you started working with Rachel on February 15 and saw the house you loved on March 1.",
+  "session_count": 54,
+  "turns": 529,
+  "ingest_ms": 126,
+  "query_ms": 9327,
+  "totals": {
+    "input": 15,
+    "output": 666,
+    "cacheRead": 16029,
+    "cacheWrite": 7583,
+    "cost": 0.0014426649999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Rachel AND (house OR home OR realtor OR real estate) OR (Rachel AND loved) OR (find* AND house AND loved)' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,3000) AS content FROM events WHERE session_id='4685a723c770f4d8' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel AND (start* OR work* OR hired OR agent) AND (house OR home OR date OR February OR March)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

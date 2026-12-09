@@ -1,0 +1,40 @@
+{
+  "question_id": "a2f3aa27",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/15 (Thu) 23:26",
+  "question": "How many followers do I have on Instagram now?",
+  "answer": 1300,
+  "hypothesis": "Your latest mention was on May 25: you thought you were close to **1,300 followers**. Earlier, you said you had **1,250**. I don’t have a more recent confirmed count.",
+  "session_count": 44,
+  "turns": 448,
+  "ingest_ms": 105,
+  "query_ms": 7130,
+  "totals": {
+    "input": 12,
+    "output": 488,
+    "cacheRead": 10838,
+    "cacheWrite": 5662,
+    "cost": 0.00106133,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 20) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Instagram OR instagram OR follower* OR followers' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Instagram followers' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'follower* OR \"follower count\" OR Instagram' AND e.role='user' AND (e.content LIKE '%follower%' OR e.content LIKE '%Instagram%') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

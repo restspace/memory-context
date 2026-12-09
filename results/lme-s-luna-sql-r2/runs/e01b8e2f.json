@@ -1,0 +1,40 @@
+{
+  "question_id": "e01b8e2f",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 21:42",
+  "question": "Where did I go on a week-long trip with my family?",
+  "answer": "Hawaii",
+  "hypothesis": "You went to **Hawaii** with your family for a week last month.",
+  "session_count": 53,
+  "turns": 523,
+  "ingest_ms": 62,
+  "query_ms": 9314,
+  "totals": {
+    "input": 12,
+    "output": 417,
+    "cacheRead": 7080,
+    "cacheWrite": 4555,
+    "cost": 0.0008498749999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"week long\" OR week-long OR family OR trip OR vacation OR travel' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'week* OR family OR trip OR vacation OR travel' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '946ff7b93561de57' AND role = 'user' ORDER BY seq;"
+      }
+    }
+  ]
+}

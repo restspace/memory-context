@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_68e94288",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/20 (Mon) 11:50",
+  "question": "What was the social media activity I participated 5 days ago?",
+  "answer": "You participated in a social media challenge called #PlankChallenge.",
+  "hypothesis": "You participated in the **#PlankChallenge** on social media. You said it was a great way to stay motivated with your fitness goals.",
+  "session_count": 44,
+  "turns": 459,
+  "ingest_ms": 103,
+  "query_ms": 8111,
+  "totals": {
+    "input": 9,
+    "output": 319,
+    "cacheRead": 5446,
+    "cacheWrite": 7919,
+    "cost": 0.001204735,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'social OR media OR tweet* OR instagram OR facebook OR post* OR online OR activit*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='4c2bf90a5f242b65' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "question_id": "c8090214_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/30 (Tue) 05:17",
+  "question": "How many days before I bought my iPad did I attend the Holiday Market?",
+  "answer": "The information provided is not enough. You mentioned getting the iPhone 13 Pro and attending the market, but you did not mention buying an iPad.",
+  "hypothesis": "I found that you attended the Holiday Market a week before Black Friday, but I couldn’t find a record of when you bought your iPad. So I can’t confirm the number of days.",
+  "session_count": 53,
+  "turns": 506,
+  "ingest_ms": 123,
+  "query_ms": 20758,
+  "totals": {
+    "input": 21,
+    "output": 1445,
+    "cacheRead": 27396,
+    "cacheWrite": 9514,
+    "cost": 0.0021878099999999997,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Holiday Market\" OR iPad OR ipad OR bought OR purchase*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR \"i pad\" OR tablet' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1500) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%i-pad%' OR lower(e.content) LIKE '%holiday market%' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1800) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%tablet%' OR lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%black friday%' OR lower(e.content) LIKE '%holiday market%' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1800) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%bought%' OR lower(e.content) LIKE '%purchased%' OR lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%tablet%' OR lower(e.content) LIKE '%market%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%black friday%' OR lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%i-pad%' OR lower(e.content) LIKE '%apple tablet%' OR lower(e.content) LIKE '%bought my%' OR lower(e.content) LIKE '%got my%') ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

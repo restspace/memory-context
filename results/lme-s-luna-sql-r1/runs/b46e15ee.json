@@ -1,0 +1,34 @@
+{
+  "question_id": "b46e15ee",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 18:34",
+  "question": "What charity event did I participate in a month ago?",
+  "answer": "the 'Walk for Hunger' charity event",
+  "hypothesis": "You participated in the **“Walk for Hunger”** charity event with your work colleagues, walking 5 kilometers to raise money for the local food bank.",
+  "session_count": 42,
+  "turns": 457,
+  "ingest_ms": 122,
+  "query_ms": 5502,
+  "totals": {
+    "input": 9,
+    "output": 255,
+    "cacheRead": 3843,
+    "cacheWrite": 3030,
+    "cost": 0.00054558,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charity OR fundrais* OR benefit OR volunteer* OR event*' AND e.role='user' ORDER BY s.started_at LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='de4375644b40f93b' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

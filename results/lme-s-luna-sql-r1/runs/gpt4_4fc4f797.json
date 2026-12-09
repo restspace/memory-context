@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_4fc4f797",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 21:22",
+  "question": "How many days passed between the day I received feedback about my car's suspension and the day I tested my new suspension setup?",
+  "answer": "38 days. 39 days (including the last day) is also acceptable.",
+  "hypothesis": "**38 days** passed—from March 17, when you mentioned getting feedback that your suspension was too soft, to the planned test on April 24.",
+  "session_count": 45,
+  "turns": 472,
+  "ingest_ms": 101,
+  "query_ms": 10904,
+  "totals": {
+    "input": 9,
+    "output": 744,
+    "cacheRead": 3430,
+    "cacheWrite": 9513,
+    "cost": 0.001596325,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'suspension OR car OR feedback OR setup OR test*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,3000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('140e747117433b45','202d4f26620a91ec') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_5438fa52",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/27 (Sat) 16:21",
+  "question": "Which event happened first, my attendance at a cultural festival or the start of my Spanish classes?",
+  "answer": "Spanish classes",
+  "hypothesis": "Your Spanish classes started first. You’d been taking them for three months by May 27, while you attended the cultural festival the day before—May 26.",
+  "session_count": 50,
+  "turns": 513,
+  "ingest_ms": 116,
+  "query_ms": 10155,
+  "totals": {
+    "input": 9,
+    "output": 531,
+    "cacheRead": 5648,
+    "cacheWrite": 5547,
+    "cost": 0.001016255,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"cultural festival\" OR festival* OR \"Spanish class*\" OR \"Spanish lesson*\" OR Spanish OR attendance' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('b945824f965f42f9','ed1e6b21cb6dc2da') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

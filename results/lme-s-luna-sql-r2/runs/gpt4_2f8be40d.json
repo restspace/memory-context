@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_2f8be40d",
+  "question_type": "multi-session",
+  "question_date": "2023/10/15 (Sun) 23:47",
+  "question": "How many weddings have I attended in this year?",
+  "answer": "I attended three weddings. The couples were Rachel and Mike, Emily and Sarah, and Jen and Tom.",
+  "hypothesis": "I can identify **six weddings** you attended this year: your college roommate’s, cousins Rachel’s and Emily’s, another cousin’s last month, your sister’s, and your friend Jen’s. The history also says you’d been to “a few” weddings, so six is the number I can identify—not necessarily a complete total.",
+  "session_count": 46,
+  "turns": 474,
+  "ingest_ms": 111,
+  "query_ms": 16327,
+  "totals": {
+    "input": 12,
+    "output": 1683,
+    "cacheRead": 15855,
+    "cacheWrite": 10936,
+    "cost": 0.00236825,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'wedding* OR attend* OR marriage* OR nuptial*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'wedding*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'wedding* AND (last OR month OR weekend OR recently OR attend* OR went OR been OR back OR sister OR cousin OR friend OR roommate)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "2a1811e2",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/26 (Sun) 12:05",
+  "question": "How many days had passed between the Hindu festival of Holi and the Sunday mass at St. Mary's Church?",
+  "answer": "21 days. 22 days (including the last day) is also acceptable.",
+  "hypothesis": "**21 days** had passed—from Holi on February 26 to Sunday mass on March 19.",
+  "session_count": 46,
+  "turns": 479,
+  "ingest_ms": 132,
+  "query_ms": 7037,
+  "totals": {
+    "input": 9,
+    "output": 404,
+    "cacheRead": 4243,
+    "cacheWrite": 4094,
+    "cost": 0.00075708,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Holi OR \"St. Mary\" OR \"St Mary\" OR \"Sunday mass\" OR church*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('9d514b8af2366c2a','80070a346b22956d') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "e4e14d04",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 15:46",
+  "question": "How long had I been a member of 'Book Lovers Unite' when I attended the meetup?",
+  "answer": "Two weeks",
+  "hypothesis": "You’d been a member for about **two weeks**: you joined three weeks before, and attended the meetup last week.",
+  "session_count": 45,
+  "turns": 461,
+  "ingest_ms": 107,
+  "query_ms": 7780,
+  "totals": {
+    "input": 12,
+    "output": 367,
+    "cacheRead": 10038,
+    "cacheWrite": 9036,
+    "cost": 0.00141458,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Book Lovers Unite\" OR meetup* OR book AND member*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'd8863c29ed61bf95' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'b0734616a3d78e4d' ORDER BY seq;"
+      }
+    }
+  ]
+}

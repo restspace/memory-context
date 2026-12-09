@@ -1,0 +1,34 @@
+{
+  "question_id": "fca70973",
+  "question_type": "single-session-preference",
+  "question_date": "2023/08/15 (Tue) 23:59",
+  "question": "I am planning another theme park weekend; do you have any suggestions?",
+  "answer": "The user would prefer theme park suggestions that cater to their interest in both thrill rides and special events, utilizing their previous experiences at Disneyland, Knott's Berry Farm, Six Flags Magic Mountain, and Universal Studios Hollywood as a reference point. They would also appreciate recommendations that highlight unique food experiences and nighttime shows. The user might not prefer suggestions that focus solely on one aspect of theme parks, such as only thrill rides or only family-friendly attractions, and may not be interested in parks that lack special events or unique dining options.",
+  "hypothesis": "Since you’ve already visited Disneyland, Knott’s Berry Farm, Six Flags Magic Mountain, and Universal Studios Hollywood—and were especially interested in Halloween events—I’d make this a **Halloween-focused LA weekend**:\n\n- **For immersive scares:** Do **Halloween Horror Nights** at Universal one evening.\n- **For a different spooky style:** Try **Knott’s Scary Farm** another night.\n- **For rides and seasonal atmosphere:** Add a daytime visit to whichever park you’re most keen to revisit, then save your energy for the nighttime event.\n\nYou were also curious about Universal’s VIP buffet and behind-the-scenes options. **Check Universal’s official listings before planning around those**: the specific add-ons, food items, and details I mentioned earlier may not be confirmed or offered as described.",
+  "session_count": 45,
+  "turns": 442,
+  "ingest_ms": 100,
+  "query_ms": 10811,
+  "totals": {
+    "input": 9,
+    "output": 952,
+    "cacheRead": 4305,
+    "cacheWrite": 6095,
+    "cost": 0.0012818249999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"theme park\" OR amusement OR Disneyland OR Disney OR weekend OR parks' ORDER BY s.started_at, e.seq LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,2500) ELSE content END AS content FROM events WHERE session_id='b624a97267fdc4f1' ORDER BY seq;"
+      }
+    }
+  ]
+}

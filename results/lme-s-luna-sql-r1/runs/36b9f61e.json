@@ -1,0 +1,40 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:52",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "Based on the purchases you mentioned, you spent **$2,500** on luxury items: the Gucci handbag ($1,200), evening gown ($800), and designer boots ($500).",
+  "session_count": 47,
+  "turns": 490,
+  "ingest_ms": 109,
+  "query_ms": 11845,
+  "totals": {
+    "input": 12,
+    "output": 557,
+    "cacheRead": 19667,
+    "cacheWrite": 14468,
+    "cost": 0.00228487,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'luxury OR spend* OR purchas* OR bought OR item* OR amount* OR expens*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('be5172af01a11249','02044204f400a2e3','45645f5e5300dbd2') ORDER BY session_id, seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'luxury OR designer OR handbag OR gown OR boots OR splurg*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

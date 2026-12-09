@@ -1,0 +1,46 @@
+{
+  "question_id": "afdc33df",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 19:03",
+  "question": "My kitchen's becoming a bit of a mess again. Any tips for keeping it clean?",
+  "answer": "The user would prefer responses that acknowledge and build upon their existing efforts to organize their kitchen, such as utilizing their new utensil holder to keep countertops clutter-free. They would also appreciate tips that address their concern for maintaining their granite surface, particularly around the sink area. Preferred responses would provide practical and actionable steps to maintain cleanliness, leveraging the user's current tools and setup. They might not prefer generic or vague suggestions that do not take into account their specific kitchen setup or concerns.",
+  "hypothesis": "A small “reset as you go” routine usually works better than waiting for a big cleanup:\n\n- **While cooking:** put scraps straight in the bin, return ingredients after using them, and wash or load tools during downtime.\n- **After meals:** clear the table, load the dishwasher (or wash dishes), and wipe the counters and stovetop.\n- **Do a 5-minute evening reset:** empty the sink, put things back where they belong, and take out rubbish if it’s full.\n- **Give clutter a home:** your utensil holder can help keep the counter tidy—just keep the everyday tools in it and store the extras elsewhere.\n- **Pick one weekly task:** rotate through the fridge, microwave, floor, and cabinet fronts instead of tackling everything at once.\n\nA timer can make the daily reset feel manageable: stop when it rings, then pick it up tomorrow.",
+  "session_count": 46,
+  "turns": 502,
+  "ingest_ms": 106,
+  "query_ms": 14369,
+  "totals": {
+    "input": 15,
+    "output": 942,
+    "cacheRead": 12845,
+    "cacheWrite": 7495,
+    "cost": 0.001537825,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'kitchen OR clean* OR mess* OR tidy OR dish* OR clutter*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'kitchen AND (clean* OR tidy OR mess* OR organiz* OR routine)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'kitchen OR clean* OR tidy OR mess* OR organiz* OR housekeeping' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1800) ELSE content END AS content FROM events WHERE session_id='9b41de74b8fc8446' ORDER BY seq;"
+      }
+    }
+  ]
+}

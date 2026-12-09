@@ -1,0 +1,46 @@
+{
+  "question_id": "bc8a6e93_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 15:26",
+  "question": "What did I bake for my uncle's birthday party?",
+  "answer": "You did not mention this information. You mentioned baking for your niece's birthday party but not your uncle's",
+  "hypothesis": "I found that you baked a **lemon blueberry cake** for your niece’s birthday party. I don’t see a past mention of your uncle’s party, so I can’t confirm it was the same occasion.",
+  "session_count": 47,
+  "turns": 493,
+  "ingest_ms": 111,
+  "query_ms": 9148,
+  "totals": {
+    "input": 15,
+    "output": 676,
+    "cacheRead": 10685,
+    "cacheWrite": 4279,
+    "cost": 0.000981225,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bake* OR uncle OR birthday OR party OR cake*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'uncle AND (bake* OR birthday OR party OR dessert OR cake*)' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'uncle OR \"birthday party\" OR \"birthday\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bake* OR cook* OR dessert* OR cake* OR pastry*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

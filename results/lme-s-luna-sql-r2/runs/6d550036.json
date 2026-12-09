@@ -1,0 +1,40 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:32",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "Based on what you’ve mentioned, **3 projects**: the Marketing Research market analysis, the high-priority project you completed two months early, and the product-feature launch you’re currently planning.",
+  "session_count": 47,
+  "turns": 505,
+  "ingest_ms": 84,
+  "query_ms": 10153,
+  "totals": {
+    "input": 12,
+    "output": 722,
+    "cacheRead": 11064,
+    "cacheWrite": 9009,
+    "cost": 0.001598965,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'project* OR led OR lead* OR leading OR manager OR managed OR spearhead*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(project* OR initiative* OR assignment*) AND (lead* OR spearhead* OR oversee* OR head* OR manage*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1200) ELSE content END AS content FROM events WHERE session_id IN ('937feeee78fd055f','25cb1f7e2f9f81be') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

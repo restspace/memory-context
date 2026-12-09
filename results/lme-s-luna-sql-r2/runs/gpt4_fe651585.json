@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_fe651585",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/17 (Fri) 17:52",
+  "question": "Who became a parent first, Rachel or Alex?",
+  "answer": "Alex",
+  "hypothesis": "Alex became a parent first: Alex adopted a baby girl in January, before Rachel’s twins were born on February 12.",
+  "session_count": 48,
+  "turns": 471,
+  "ingest_ms": 79,
+  "query_ms": 8851,
+  "totals": {
+    "input": 12,
+    "output": 706,
+    "cacheRead": 15092,
+    "cacheWrite": 12384,
+    "cost": 0.00205312,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Rachel OR Alex OR parent* OR child* OR birth*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel OR Alex OR twin* OR adopt* OR parent* OR baby OR child*' AND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('50c464efb57468cc','f48b1905de6c9c29') AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

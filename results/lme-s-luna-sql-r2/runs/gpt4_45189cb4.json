@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_45189cb4",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/01/30 (Mon) 01:53",
+  "question": "What is the order of the sports events I watched in January?",
+  "answer": "First, I attended a NBA game at the Staples Center, then I watched the College Football National Championship game, and finally, I watched the NFL playoffs.",
+  "hypothesis": "In chronological order:\n\n1. **Lakers vs. Chicago Bulls** — the NBA game you said you attended on Jan. 5.\n2. **College Football National Championship** — Georgia beat Alabama 33–18; you said you watched it the day before Jan. 15.\n3. **Chiefs vs. Bills** — the Divisional Round game you mentioned on Jan. 22, played the previous weekend.",
+  "session_count": 45,
+  "turns": 501,
+  "ingest_ms": 118,
+  "query_ms": 15385,
+  "totals": {
+    "input": 12,
+    "output": 1459,
+    "cacheRead": 7522,
+    "cacheWrite": 12622,
+    "cost": 0.00238367,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sport* OR game OR match* OR watched OR watch OR January OR Jan' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Lakers OR Bulls OR Georgia OR Alabama OR Chiefs OR Bills OR playoff* OR championship OR football OR basketball OR hockey OR baseball OR match* OR tournament' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('b3b227e9ee071ee0','51af3e91f90e904a','22cea0019af09909') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

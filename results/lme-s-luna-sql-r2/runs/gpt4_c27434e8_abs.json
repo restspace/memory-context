@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_c27434e8_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/23 (Tue) 11:26",
+  "question": "Which project did I start first, the Ferrari model or the Porsche 991 Turbo S model?",
+  "answer": "The information provided is not enough. You did not mention starting the Porsche 991 Turbo S model.",
+  "hypothesis": "I can confirm you started the Ferrari 288 GTO about three weeks before May 23, 2023. I couldn’t find a past mention of the Porsche 991 Turbo S project, so I can’t reliably compare which you started first.",
+  "session_count": 47,
+  "turns": 482,
+  "ingest_ms": 109,
+  "query_ms": 13361,
+  "totals": {
+    "input": 18,
+    "output": 924,
+    "cacheRead": 33064,
+    "cacheWrite": 10873,
+    "cost": 0.002153565,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Ferrari OR Porsche OR \"991 Turbo S\" OR Turbo' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Porsche OR 991 OR \"Turbo S\" OR \"911 Turbo\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%porsche%' OR lower(e.content) LIKE '%991%' OR lower(e.content) LIKE '%turbo s%' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1200) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'model* AND (project* OR build* OR start* OR car*)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'kit OR scale OR sports OR assembly OR hobby OR coupe OR 911 OR porsche OR ferrari' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

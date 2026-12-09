@@ -1,0 +1,34 @@
+{
+  "question_id": "b3c15d39",
+  "question_type": "multi-session",
+  "question_date": "2023/03/01 (Wed) 23:48",
+  "question": "How many days did it take for me to receive the new remote shutter release after I ordered it?",
+  "answer": "5 days. 6 days (including the last day) is also acceptable.",
+  "hypothesis": "It took **5 days**—you ordered it on February 5 and it arrived on February 10.",
+  "session_count": 51,
+  "turns": 502,
+  "ingest_ms": 120,
+  "query_ms": 7086,
+  "totals": {
+    "input": 9,
+    "output": 293,
+    "cacheRead": 3374,
+    "cacheWrite": 2614,
+    "cost": 0.00050789,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"remote shutter\" OR shutter release OR remote* release OR camera shutter' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"remote shutter\" OR \"February 5th\" OR \"February 10th\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

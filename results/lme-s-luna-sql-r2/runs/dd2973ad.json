@@ -1,0 +1,34 @@
+{
+  "question_id": "dd2973ad",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:28",
+  "question": "What time did I go to bed on the day before I had a doctor's appointment?",
+  "answer": "2 AM",
+  "hypothesis": "You got to bed at **2 AM on Wednesday**, the day before your Thursday doctor’s appointment.",
+  "session_count": 49,
+  "turns": 516,
+  "ingest_ms": 93,
+  "query_ms": 5119,
+  "totals": {
+    "input": 9,
+    "output": 370,
+    "cacheRead": 4161,
+    "cacheWrite": 3590,
+    "cost": 0.0006762600000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'doctor* OR appointment OR bedtime OR bed OR sleep' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'doctor* OR appointment OR \"2 AM\" OR bed' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

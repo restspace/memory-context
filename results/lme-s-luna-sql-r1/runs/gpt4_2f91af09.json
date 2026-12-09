@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_2f91af09",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:14",
+  "question": "How many total pieces of writing have I completed since I started writing again three weeks ago, including short stories, poems, and pieces for the writing challenge?",
+  "answer": "23",
+  "hypothesis": "You’ve completed **23 pieces**: 17 poems + 5 short stories + 1 writing-challenge piece (“The Smell of Old Books”).",
+  "session_count": 53,
+  "turns": 515,
+  "ingest_ms": 125,
+  "query_ms": 13232,
+  "totals": {
+    "input": 15,
+    "output": 932,
+    "cacheRead": 29151,
+    "cacheWrite": 10958,
+    "cost": 0.00212876,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'writ* OR story OR stories OR poem* OR challenge* OR \"three weeks\" OR \"started again\"'\nORDER BY s.started_at, e.seq\nLIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"writing challenge\" OR \"writing challenges\" OR \"challenge prompt\" OR \"challenge piece\" OR \"writing prompt\"'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'writ* AND (\"three weeks\" OR \"weeks ago\" OR \"started again\" OR resum* OR \"writing again\")'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'poem* OR \"short stories\" OR \"writing challenge\" OR \"challenge submission\"'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

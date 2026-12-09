@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_93f6379c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/25 (Thu) 08:24",
+  "question": "Which group did I join first, 'Page Turners' or 'Marketing Professionals'?",
+  "answer": "Page Turners",
+  "hypothesis": "You joined **Page Turners** first—you said you joined it last week, while you joined Marketing Professionals yesterday.",
+  "session_count": 42,
+  "turns": 445,
+  "ingest_ms": 111,
+  "query_ms": 5943,
+  "totals": {
+    "input": 9,
+    "output": 304,
+    "cacheRead": 3252,
+    "cacheWrite": 2225,
+    "cost": 0.000463545,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Page Turners\" OR \"Marketing Professionals\" OR \"Page Turner\" OR \"Marketing Professional\"' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('c3ad0085bbfa6e1d','2a8bd71b007db4a3') AND e.role='user' AND e.seq=0 ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

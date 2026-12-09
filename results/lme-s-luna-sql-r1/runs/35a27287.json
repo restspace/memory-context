@@ -1,0 +1,40 @@
+{
+  "question_id": "35a27287",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:15",
+  "question": "Can you recommend some interesting cultural events happening around me this weekend?",
+  "answer": "The user would prefer responses that suggest cultural events where they can practice their language skills, particularly Spanish and French. They would also appreciate if the event has a focus on language learning resources. They would not prefer events that do not provide opportunities for language practice or cultural exchange.",
+  "hypothesis": "Your recent chats mention Belo Horizonte, so assuming you mean **BH this weekend, June 3–4**:\n\n- **Feira Hippie** — The Sunday arts-and-crafts fair along Avenida Afonso Pena is a good bet for local crafts, food, and people-watching.\n- **Praça da Liberdade cultural circuit** — Check the weekend listings for **Palácio das Artes** and nearby museums; exhibitions and performances vary.\n- **Santa Tereza** — Browse the neighborhood and Praça Duque de Caxias for a relaxed cultural outing; check local listings for live music.\n\nI can’t verify this weekend’s specific schedules, so treat the last two as places to check rather than confirmed events. If you meant a different city, tell me where and I’ll tailor the suggestions.",
+  "session_count": 51,
+  "turns": 519,
+  "ingest_ms": 122,
+  "query_ms": 16950,
+  "totals": {
+    "input": 12,
+    "output": 1528,
+    "cacheRead": 16893,
+    "cacheWrite": 12591,
+    "cost": 0.0025080049999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'event* OR cultur* OR weekend OR around OR near* OR location OR city OR concert* OR museum' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('365455f8fa29240c','9cf122b2eeda7ac3') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Belo OR Horizonte OR \"around me\" OR \"my area\" OR \"near me\" OR \"in my area\" OR \"living in\" OR \"I live\" OR \"my city\" OR local' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

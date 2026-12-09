@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_1d4ab0c9",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 10:43",
+  "question": "How many days passed between the day I started watering my herb garden and the day I harvested my first batch of fresh herbs?",
+  "answer": "24 days. 25 days (including the last day) is also acceptable.",
+  "hypothesis": "You started watering on March 22 and harvested your first batch on April 15, so **24 days** passed.",
+  "session_count": 53,
+  "turns": 483,
+  "ingest_ms": 109,
+  "query_ms": 5160,
+  "totals": {
+    "input": 9,
+    "output": 271,
+    "cacheRead": 4142,
+    "cacheWrite": 3060,
+    "cost": 0.00056032,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(herb OR herbs OR garden OR basil OR parsley OR cilantro OR rosemary) AND (water* OR harvest* OR fresh)' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('ba0d87d0689970c8','5083e70cd72beb25') AND e.role='user' AND (e.seq=0) ORDER BY s.started_at;"
+      }
+    }
+  ]
+}

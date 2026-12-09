@@ -1,0 +1,34 @@
+{
+  "question_id": "2698e78f",
+  "question_type": "knowledge-update",
+  "question_date": "2023/11/10 (Fri) 00:38",
+  "question": "How often do I see my therapist, Dr. Smith?",
+  "answer": "every week",
+  "hypothesis": "You see Dr. Smith every week. In April, you said sessions were every two weeks, so it sounds like the frequency changed since then.",
+  "session_count": 48,
+  "turns": 478,
+  "ingest_ms": 105,
+  "query_ms": 6165,
+  "totals": {
+    "input": 9,
+    "output": 374,
+    "cacheRead": 4855,
+    "cacheWrite": 10134,
+    "cost": 0.0015032000000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'therapist OR therapy OR Dr OR Smith OR session* OR see*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('6bdaa31d35231426','a5f79a27ab5ab556') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "caf03d32",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:44",
+  "question": "I've been struggling with my slow cooker recipes. Any advice on getting better results?",
+  "answer": "The user would prefer responses that provide tips and advice specifically tailored to their slow cooker experiences, utilizing their recent success with beef stew and interest in making yogurt in the slow cooker. They might not prefer general slow cooker recipes or advice unrelated to their specific experiences and interests.",
+  "hypothesis": "Since your beef stew turned out well, you’ve got a good starting point. A few habits make slow-cooker recipes more reliable:\n\n- **Keep it about half to two-thirds full.** Too little or too much can throw off cooking times.\n- **Use less liquid than you would on the stovetop.** Slow cookers lose little moisture, so ingredients release plenty as they cook.\n- **Layer thoughtfully:** put sturdy vegetables (like potatoes and carrots) near the bottom, where it’s hottest.\n- **Keep the lid on.** Each peek releases heat and can add time; check near the recipe’s suggested finish.\n- **Add delicate ingredients late.** Dairy, pasta, rice, and quick-cooking vegetables can turn mushy or separate during a long cook.\n- **Build flavor:** brown meat and sauté aromatics first when you can, then taste and adjust seasoning at the end.\n- **Don’t use frozen meat** in the slow cooker; thaw it first.\n\nIf you tell me what’s going wrong—too watery, tough, bland, or overcooked—I can troubleshoot more specifically.",
+  "session_count": 51,
+  "turns": 493,
+  "ingest_ms": 106,
+  "query_ms": 11195,
+  "totals": {
+    "input": 9,
+    "output": 874,
+    "cacheRead": 5733,
+    "cacheWrite": 9173,
+    "cost": 0.001641855,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"slow cooker\" OR crockpot OR \"crock pot\" OR recipe* OR cooking' ORDER BY bm25(events_fts) LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,3000) AS content FROM events WHERE session_id='a6582d73d51ecd4e' ORDER BY seq;"
+      }
+    }
+  ]
+}

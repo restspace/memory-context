@@ -1,0 +1,34 @@
+{
+  "question_id": "1faac195",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 19:50",
+  "question": "Where does my sister Emily live?",
+  "answer": "Denver",
+  "hypothesis": "Emily lives in Denver, Colorado.",
+  "session_count": 45,
+  "turns": 494,
+  "ingest_ms": 139,
+  "query_ms": 4851,
+  "totals": {
+    "input": 9,
+    "output": 234,
+    "cacheRead": 4926,
+    "cacheWrite": 6893,
+    "cost": 0.001028785,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Emily OR sister* OR live* OR lives OR resid*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '7fb9a5e01efaea97' ORDER BY seq;"
+      }
+    }
+  ]
+}

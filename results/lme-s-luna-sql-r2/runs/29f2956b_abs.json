@@ -1,0 +1,52 @@
+{
+  "question_id": "29f2956b_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 20:28",
+  "question": "How much time do I dedicate to practicing violin every day?",
+  "answer": "You did not mention this information. You mentioned practing guitar everyday, but not violin.",
+  "hypothesis": "You mentioned practicing **guitar for 30 minutes daily**. I don’t see a daily violin practice time in the history I found.",
+  "session_count": 50,
+  "turns": 494,
+  "ingest_ms": 99,
+  "query_ms": 14961,
+  "totals": {
+    "input": 18,
+    "output": 793,
+    "cacheRead": 38765,
+    "cacheWrite": 9920,
+    "cost": 0.00202595,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'violin OR fiddle OR practice*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'violin' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(violin OR fiddle OR string*) AND (daily OR day OR practice*)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'practice* AND (music OR instrument OR play*)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'practice* AND (hour OR minute OR daily OR day)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

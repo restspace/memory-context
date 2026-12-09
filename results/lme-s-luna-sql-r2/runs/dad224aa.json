@@ -1,0 +1,40 @@
+{
+  "question_id": "dad224aa",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/24 (Sat) 03:58",
+  "question": "What time do I wake up on Saturday mornings?",
+  "answer": "7:30 am",
+  "hypothesis": "You’ve mentioned varying times: around **8:30 a.m.** usually, though your most recent note said **7:30 a.m.** on Saturdays. Earlier, you said it had ranged from 7:30 to 9:30.",
+  "session_count": 48,
+  "turns": 521,
+  "ingest_ms": 135,
+  "query_ms": 9956,
+  "totals": {
+    "input": 12,
+    "output": 612,
+    "cacheRead": 7910,
+    "cacheWrite": 4254,
+    "cost": 0.00091805,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Saturday OR Saturdays OR weekend* OR wake* OR morning*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Saturday AND (wake* OR 7:30 OR 8:30 OR 9:30)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Saturday AND wake* OR \"7:30\" OR \"8:30\" OR \"9:30\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

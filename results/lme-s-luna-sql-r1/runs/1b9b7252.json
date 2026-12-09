@@ -1,0 +1,52 @@
+{
+  "question_id": "1b9b7252",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 18:29",
+  "question": "I wanted to follow up on our previous conversation about mindfulness techniques. You mentioned some great resources for guided imagery exercises, can you remind me of the website that had free exercises like 'The Mountain Meditation' and 'The Body Scan Meditation'?",
+  "answer": "Mindful.org.",
+  "hypothesis": "The website was **Mindful.org**: https://www.mindful.org. I’d mentioned its free guided exercises, including “The Mountain Meditation” and “The Body Scan Meditation.”",
+  "session_count": 46,
+  "turns": 466,
+  "ingest_ms": 135,
+  "query_ms": 14385,
+  "totals": {
+    "input": 18,
+    "output": 760,
+    "cacheRead": 67969,
+    "cacheWrite": 20169,
+    "cost": 0.003582615,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'mindful* OR meditation OR \"guided imagery\" OR \"body scan\" OR mountain' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,2000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Mountain Meditation\" OR \"Body Scan Meditation\" OR \"guided imagery\" OR mindful*' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,2500) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'meditat* AND (\"body scan\" OR \"mountain meditation\" OR imagery OR guided)' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1600) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(mindful* OR meditat* OR \"guided imagery\") AND (exercise* OR resource* OR free OR website)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='fa5f6264122907af' ORDER BY seq;"
+      }
+    }
+  ]
+}

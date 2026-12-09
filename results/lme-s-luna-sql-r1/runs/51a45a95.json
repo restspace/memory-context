@@ -1,0 +1,34 @@
+{
+  "question_id": "51a45a95",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 20:42",
+  "question": "Where did I redeem a $5 coupon on coffee creamer?",
+  "answer": "Target",
+  "hypothesis": "You redeemed it at **Target**.",
+  "session_count": 50,
+  "turns": 529,
+  "ingest_ms": 116,
+  "query_ms": 7489,
+  "totals": {
+    "input": 9,
+    "output": 188,
+    "cacheRead": 3466,
+    "cacheWrite": 4466,
+    "cost": 0.00068781,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"$5\" coupon creamer OR coffee OR redeem* OR creamer' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'f50510284aef22a1' ORDER BY seq;"
+      }
+    }
+  ]
+}

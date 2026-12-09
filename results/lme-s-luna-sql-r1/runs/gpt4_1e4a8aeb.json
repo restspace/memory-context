@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_1e4a8aeb",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/08 (Mon) 06:05",
+  "question": "How many days passed between the day I attended the gardening workshop and the day I planted the tomato saplings?",
+  "answer": "6 days. 7 days (including the last day) is also acceptable.",
+  "hypothesis": "Six days passed—from April 15, when you attended the gardening workshop, to April 21, when you planted the tomato saplings.",
+  "session_count": 48,
+  "turns": 479,
+  "ingest_ms": 87,
+  "query_ms": 6777,
+  "totals": {
+    "input": 9,
+    "output": 295,
+    "cacheRead": 6266,
+    "cacheWrite": 5718,
+    "cost": 0.0009258100000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'garden* OR workshop OR tomato* OR sapling* OR plant*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('b5d2468f64c7305f','1bf2bc15b9d9ebcf') AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

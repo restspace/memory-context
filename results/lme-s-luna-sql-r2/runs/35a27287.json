@@ -1,0 +1,34 @@
+{
+  "question_id": "35a27287",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:15",
+  "question": "Can you recommend some interesting cultural events happening around me this weekend?",
+  "answer": "The user would prefer responses that suggest cultural events where they can practice their language skills, particularly Spanish and French. They would also appreciate if the event has a focus on language learning resources. They would not prefer events that do not provide opportunities for language practice or cultural exchange.",
+  "hypothesis": "Are you in **Belo Horizonte**? You’ve recently asked about the city, though I don’t know if you’re there now. For **June 3–4**, one dependable cultural outing is the **Feira Hippie** on Avenida Afonso Pena on Sunday: local crafts, art, food, and a lively street-market atmosphere.\n\nYou could also check the **Palácio das Artes** calendar for a performance or exhibition that weekend. I can’t verify live event listings, so please confirm dates and hours before heading out. If you share your city or neighborhood, I can tailor the suggestions.",
+  "session_count": 51,
+  "turns": 519,
+  "ingest_ms": 61,
+  "query_ms": 14331,
+  "totals": {
+    "input": 9,
+    "output": 1488,
+    "cacheRead": 5430,
+    "cacheWrite": 9212,
+    "cost": 0.0019507,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cultur* OR event* OR weekend OR \"around me\" OR location OR live OR museum OR festival OR concert' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM events WHERE session_id IN ('9cf122b2eeda7ac3','365455f8fa29240c','8f69cfe9bfee80dd') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

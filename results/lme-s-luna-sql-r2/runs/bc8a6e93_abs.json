@@ -1,0 +1,58 @@
+{
+  "question_id": "bc8a6e93_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 15:26",
+  "question": "What did I bake for my uncle's birthday party?",
+  "answer": "You did not mention this information. You mentioned baking for your niece's birthday party but not your uncle's",
+  "hypothesis": "I don’t see an uncle’s birthday party in the conversation history. The closest match is a **lemon blueberry cake** you said you made for your niece’s birthday party.",
+  "session_count": 47,
+  "turns": 493,
+  "ingest_ms": 117,
+  "query_ms": 17047,
+  "totals": {
+    "input": 21,
+    "output": 1009,
+    "cacheRead": 32665,
+    "cacheWrite": 12407,
+    "cost": 0.002384125,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'uncle AND birthday AND (bake* OR cake OR party)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'uncle OR birthday OR bake* OR cake OR party OR celebrat*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'uncle' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'birthday OR cake OR baked OR bake* OR dessert* OR party' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,2000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%uncle%' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, substr(e.content,1,2000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'birthday' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

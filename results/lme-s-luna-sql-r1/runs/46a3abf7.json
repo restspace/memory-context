@@ -1,0 +1,40 @@
+{
+  "question_id": "46a3abf7",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:36",
+  "question": "How many tanks do I currently have, including the one I set up for my friend's kid?",
+  "answer": 3,
+  "hypothesis": "You currently have **2 tanks**: your 20-gallon community tank, Amazonia, and the 1-gallon tank you set up for your friend’s kid. The 5-gallon betta tank was described as your old tank.",
+  "session_count": 50,
+  "turns": 503,
+  "ingest_ms": 115,
+  "query_ms": 10785,
+  "totals": {
+    "input": 12,
+    "output": 784,
+    "cacheRead": 7171,
+    "cacheWrite": 5677,
+    "cost": 0.001174535,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'tank* OR aquarium* OR fish OR \"friend kid\" OR \"friend\\'s kid\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'tank* OR aquarium* OR fish OR \"friend kid\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'tank* OR aquarium*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

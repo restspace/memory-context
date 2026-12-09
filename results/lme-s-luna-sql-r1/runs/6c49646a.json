@@ -1,0 +1,34 @@
+{
+  "question_id": "6c49646a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:17",
+  "question": "What is the total distance I covered in my four road trips?",
+  "answer": "3,000 miles",
+  "hypothesis": "You covered **3,000 miles** in total: 1,800 miles across the first three trips, plus 1,200 miles on the Yellowstone trip.",
+  "session_count": 43,
+  "turns": 429,
+  "ingest_ms": 127,
+  "query_ms": 6543,
+  "totals": {
+    "input": 9,
+    "output": 337,
+    "cacheRead": 11395,
+    "cacheWrite": 10462,
+    "cost": 0.0015911,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1600) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'road trip* OR roadtrip* OR drive* OR distance OR miles' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"road trips\" OR roadtrip*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "1c0ddc50",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 13:09",
+  "question": "Can you suggest some activities I can do during my commute to work?",
+  "answer": "The user would prefer suggestions related to listening to new podcasts or audiobooks, especially the genre beyond true crime or self-improvement, such as history. They may not be interested in activities that require visual attention, such as reading or watching videos, as they are commuting. The user would not prefer general podcast topics such as true crime or self-improvement, as the user wants to explore other topics.",
+  "hypothesis": "Since your commute is about 40 minutes and you enjoy history podcasts, you could mix things up with:\n\n- **Listen to a history audiobook or podcast**—or try a science show for a change of pace.\n- **Read a book or e-book** if you’re on the bus or train.\n- **Learn a language** with short lessons or flashcards.\n- **Plan your day**: pick your top three priorities, then leave work thoughts behind.\n- **Try music or a short mindfulness exercise** for a calmer start.\n- **Keep a light listening rotation**—history one day, science or comedy the next—so it doesn’t get repetitive.\n\nA small trick to cut down on email and social scrolling: download your listening or reading beforehand and keep your phone in your bag. If you’re biking or driving, prioritize attention and safety; save reading and interactive activities for transit.",
+  "session_count": 51,
+  "turns": 548,
+  "ingest_ms": 73,
+  "query_ms": 9275,
+  "totals": {
+    "input": 9,
+    "output": 759,
+    "cacheRead": 5281,
+    "cacheWrite": 10089,
+    "cost": 0.001694335,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commut* OR \"to work\" OR transit OR train OR bus OR driv*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('2cb457548efa92f5','4eed5f34ef75a223') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

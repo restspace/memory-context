@@ -1,0 +1,34 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:25",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "You visited **2 different museums or galleries** in February: the **Natural History Museum** (Feb. 8) and **The Art Cube** (Feb. 15).",
+  "session_count": 46,
+  "turns": 487,
+  "ingest_ms": 102,
+  "query_ms": 10973,
+  "totals": {
+    "input": 9,
+    "output": 443,
+    "cacheRead": 6266,
+    "cacheWrite": 7789,
+    "cost": 0.001258685,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'museum* OR museums OR galler* OR exhibit* OR art*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'February OR Feb* OR \"2/\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

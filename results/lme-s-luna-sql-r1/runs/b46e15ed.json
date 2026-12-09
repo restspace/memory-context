@@ -1,0 +1,34 @@
+{
+  "question_id": "b46e15ed",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 03:31",
+  "question": "How many months have passed since I participated in two charity events in a row, on consecutive days?",
+  "answer": 2,
+  "hypothesis": "About **2 months** have passed. The events were on February 14 and 15; as of April 18, that’s roughly 2 months and a few days.",
+  "session_count": 46,
+  "turns": 478,
+  "ingest_ms": 95,
+  "query_ms": 9834,
+  "totals": {
+    "input": 9,
+    "output": 722,
+    "cacheRead": 3871,
+    "cacheWrite": 3233,
+    "cost": 0.000804735,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(charity OR charitable OR fundraiser OR fundraising) AND (event* OR participate* OR consecutive OR \"in a row\")' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(charity OR charitable OR fundraiser OR fundraising) AND (bike OR ride OR book* OR event*)' AND e.role = 'user' AND s.started_at >= '2023-02-13' AND s.started_at < '2023-02-17' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_1916e0ea",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/18 (Sat) 00:06",
+  "question": "How many days passed between the day I cancelled my FarmFresh subscription and the day I did my online grocery shopping from Instacart?",
+  "answer": "54 days. 55 days (including the last day) is also acceptable.",
+  "hypothesis": "54 days passed—from January 5, 2023, when you mentioned cancelling FarmFresh, to February 28, 2023, when you ordered groceries through Instacart.",
+  "session_count": 56,
+  "turns": 533,
+  "ingest_ms": 122,
+  "query_ms": 5200,
+  "totals": {
+    "input": 9,
+    "output": 308,
+    "cacheRead": 4289,
+    "cacheWrite": 3978,
+    "cost": 0.0006950400000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'FarmFresh OR \"Farm Fresh\" OR Instacart OR grocery OR grocer* OR subscrib* OR cancell*' ORDER BY s.started_at, e.seq LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('a82a486ba45e45aa','aca794ec3bc11971') AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "19b5f2b3_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 17:14",
+  "question": "How long was I in Korea for?",
+  "answer": "You did not mention this information. You mentioned staying in Japan, but not in Korea.",
+  "hypothesis": "I can’t find a past Korea trip or its duration in our history. You were planning a Seoul trip for July, but hadn’t specified how long you’d stay.",
+  "session_count": 50,
+  "turns": 527,
+  "ingest_ms": 116,
+  "query_ms": 10146,
+  "totals": {
+    "input": 12,
+    "output": 642,
+    "cacheRead": 9866,
+    "cacheWrite": 6885,
+    "cost": 0.001281485,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Korea OR Korean OR Seoul OR trip OR travel*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1500) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Korea OR Korean OR Seoul OR \"South Korea\" OR Busan OR Jeju' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(travel* OR trip OR visit* OR stay* OR vacation) AND (day OR days OR week* OR month* OR Korea OR Seoul)' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

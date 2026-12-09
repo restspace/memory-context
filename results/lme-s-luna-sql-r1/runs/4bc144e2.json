@@ -1,0 +1,34 @@
+{
+  "question_id": "4bc144e2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:46",
+  "question": "How much did I spend on car wash and parking ticket?",
+  "answer": "$65",
+  "hypothesis": "You spent **$15 on the car wash** and **$50 on the parking ticket**, for a total of **$65**.",
+  "session_count": 48,
+  "turns": 530,
+  "ingest_ms": 114,
+  "query_ms": 8862,
+  "totals": {
+    "input": 9,
+    "output": 299,
+    "cacheRead": 5881,
+    "cacheWrite": 8334,
+    "cost": 0.00125096,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"car wash\" OR parking OR ticket' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('8eb834c3cff28aa5','819a786f66ac2bec') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

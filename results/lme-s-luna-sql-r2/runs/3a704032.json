@@ -1,0 +1,34 @@
+{
+  "question_id": "3a704032",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:51",
+  "question": "How many plants did I acquire in the last month?",
+  "answer": 3,
+  "hypothesis": "You acquired **3 plants** in the last month: a peace lily and a succulent from the nursery, plus a snake plant from your sister.",
+  "session_count": 48,
+  "turns": 479,
+  "ingest_ms": 71,
+  "query_ms": 10857,
+  "totals": {
+    "input": 9,
+    "output": 570,
+    "cacheRead": 6798,
+    "cacheWrite": 6418,
+    "cost": 0.00115613,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'plant* OR houseplant* OR succulent* OR purchase* OR bought OR acquire*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('b274da9323d77fc2','ed6e3e81d8c1be0a') AND role='user' ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

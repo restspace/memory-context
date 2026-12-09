@@ -1,0 +1,40 @@
+{
+  "question_id": "2788b940",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:00",
+  "question": "How many fitness classes do I attend in a typical week?",
+  "answer": 5,
+  "hypothesis": "You attend **about five fitness classes a week**: Zumba twice, plus BodyPump, Hip Hop Abs, and yoga once each.",
+  "session_count": 47,
+  "turns": 475,
+  "ingest_ms": 108,
+  "query_ms": 9154,
+  "totals": {
+    "input": 12,
+    "output": 545,
+    "cacheRead": 12578,
+    "cacheWrite": 8072,
+    "cost": 0.0014084800000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'fitness OR fit OR exercise OR workout OR gym OR class* OR attend*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('c71d209c0c3c9159','92ba7293179b788a','64aaf50619805e06') AND role='user' ORDER BY (SELECT started_at FROM sessions WHERE sessions.id=events.session_id), seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'class* OR Zumba OR BodyPump OR yoga OR \"Hip Hop Abs\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

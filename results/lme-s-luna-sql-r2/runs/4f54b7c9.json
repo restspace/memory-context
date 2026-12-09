@@ -1,0 +1,34 @@
+{
+  "question_id": "4f54b7c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:47",
+  "question": "How many antique items did I inherit or acquire from my family members?",
+  "answer": "5",
+  "hypothesis": "You mentioned **2 explicitly antique items** from family members: an antique tea set from your cousin Rachel and an antique music box from your great-aunt.",
+  "session_count": 45,
+  "turns": 491,
+  "ingest_ms": 130,
+  "query_ms": 7106,
+  "totals": {
+    "input": 9,
+    "output": 488,
+    "cacheRead": 5118,
+    "cacheWrite": 5044,
+    "cost": 0.00092658,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'antique* OR inherit* OR family OR familial OR acquire* OR heirloom*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('03e59a89878b6dfe','ed761831ea659c7a') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

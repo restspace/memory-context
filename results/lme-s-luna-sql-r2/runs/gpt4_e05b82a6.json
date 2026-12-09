@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_e05b82a6",
+  "question_type": "multi-session",
+  "question_date": "2023/11/04 (Sat) 23:49",
+  "question": "How many times did I ride rollercoasters across all the events I attended from July to October?",
+  "answer": "10 times",
+  "hypothesis": "You rode rollercoasters **10 times** across the events from July to October:\n\n- **July, SeaWorld San Diego:** 3 rides (Mako, Kraken, Manta)\n- **September 24, Mickey’s Halloween Party:** 3 rides (Space Mountain: Ghost Galaxy)\n- **October 8, Knott’s Spooky Farm:** 1 ride (Xcelerator)\n- **October 15, Universal Studios Hollywood:** 3 rides (Revenge of the Mummy)",
+  "session_count": 46,
+  "turns": 497,
+  "ingest_ms": 92,
+  "query_ms": 18853,
+  "totals": {
+    "input": 18,
+    "output": 1296,
+    "cacheRead": 49663,
+    "cacheWrite": 16074,
+    "cost": 0.0031556799999999997,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rollercoaster OR roller coaster OR coaster OR theme park OR ride* OR event* OR attend*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('06f4330b66b5fe74','9458333a7e247147','d41e37932d0b1a09','735a6a84bb16cb62') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'July OR August OR September OR October' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rollercoaster OR coaster OR roller*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.content FROM events e WHERE e.session_id IN ('06f4330b66b5fe74','735a6a84bb16cb62') AND e.role='user' ORDER BY e.session_id, e.seq;"
+      }
+    }
+  ]
+}

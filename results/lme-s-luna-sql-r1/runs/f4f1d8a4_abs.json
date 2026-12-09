@@ -1,0 +1,58 @@
+{
+  "question_id": "f4f1d8a4_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 21:51",
+  "question": "What did my dad gave me as a birthday gift?",
+  "answer": "You did not mention this information. You mentioned receiving a birthday gift from your sister, but not your dad.",
+  "hypothesis": "I don’t see a birthday gift from your dad in the conversation history. The birthday gift mentioned was a **stand mixer from your sister**.",
+  "session_count": 50,
+  "turns": 506,
+  "ingest_ms": 123,
+  "query_ms": 13779,
+  "totals": {
+    "input": 21,
+    "output": 998,
+    "cacheRead": 29047,
+    "cacheWrite": 9053,
+    "cost": 0.001923195,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(dad OR father OR \"my dad\") AND (birthday OR gift OR present)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1200) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'birthday OR \"birth day\" OR gift OR present OR dad OR father OR papa OR parent' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1600) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'dad OR father OR \"my dad\" OR daddy OR papa OR birthday OR bday' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,2000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'dad AND gave' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1800) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'birthday AND gift* OR birthday AND present* OR birthday AND gave OR birthday AND received' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1600) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(dad OR father OR daddy OR papa) AND (gift OR present OR gave OR birthday)' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

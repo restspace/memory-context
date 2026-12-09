@@ -1,0 +1,40 @@
+{
+  "question_id": "50635ada",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/29 (Thu) 04:09",
+  "question": "What was my previous frequent flyer status on United Airlines before I got the current status?",
+  "answer": "Premier Silver",
+  "hypothesis": "Your previous United status was **Premier Silver**. You later said you had reached **Premier Gold**.",
+  "session_count": 48,
+  "turns": 531,
+  "ingest_ms": 153,
+  "query_ms": 9092,
+  "totals": {
+    "input": 12,
+    "output": 496,
+    "cacheRead": 21429,
+    "cacheWrite": 13200,
+    "cost": 0.00211349,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'United OR airline* OR frequent OR flyer OR status OR MileagePlus' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'United AND (status OR Premier OR MileagePlus OR flyer)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='943a142c991104bc' ORDER BY seq;"
+      }
+    }
+  ]
+}

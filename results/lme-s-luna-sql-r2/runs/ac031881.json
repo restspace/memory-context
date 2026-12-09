@@ -1,0 +1,34 @@
+{
+  "question_id": "ac031881",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 22:54",
+  "question": "I'm trying to recall what the designation on my jumpsuit was that helped me find the file number in the records room?",
+  "answer": "The designation on your jumpsuit was 'LIV'.",
+  "hypothesis": "The designation was **LIV**, with a square drawn around it. It’s the Roman numeral for **54**, which led you to file 54.",
+  "session_count": 47,
+  "turns": 529,
+  "ingest_ms": 123,
+  "query_ms": 6639,
+  "totals": {
+    "input": 9,
+    "output": 255,
+    "cacheRead": 4982,
+    "cacheWrite": 5643,
+    "cost": 0.000883595,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jumpsuit OR \"records room\" OR \"file number\" OR designation' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='7b0e0fb1f8176812' ORDER BY seq;"
+      }
+    }
+  ]
+}

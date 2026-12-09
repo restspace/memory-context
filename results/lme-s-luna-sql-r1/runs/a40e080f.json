@@ -1,0 +1,40 @@
+{
+  "question_id": "a40e080f",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 19:28",
+  "question": "I was going through our previous conversation and I was wondering if you could remind me of the two companies you mentioned that prioritize employee safety and well-being like Triumvirate?",
+  "answer": "Patagonia and Southwest Airlines.",
+  "hypothesis": "The two companies mentioned were **Patagonia** and **Southwest Airlines**.",
+  "session_count": 48,
+  "turns": 529,
+  "ingest_ms": 117,
+  "query_ms": 7115,
+  "totals": {
+    "input": 12,
+    "output": 364,
+    "cacheRead": 12350,
+    "cacheWrite": 10669,
+    "cost": 0.0016403250000000002,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Triumvirate AND (safety OR well-being OR employee OR company OR companies)' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,3000) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Triumvirate OR safety OR well* OR employee OR compan*' ORDER BY s.started_at,e.seq LIMIT 150;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,3500) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Triumvirate' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

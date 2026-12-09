@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_e414231f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/21 (Tue) 21:43",
+  "question": "Which bike did I fixed or serviced the past weekend?",
+  "answer": "road bike",
+  "hypothesis": "The repair you mentioned was on your **mountain bike**: you replaced the flat’s inner tube and cleaned the chain. You’d discussed servicing your road bike, but that was only planned; on Sunday, you upgraded its pedals to Shimano Ultegra clipless pedals.",
+  "session_count": 46,
+  "turns": 490,
+  "ingest_ms": 87,
+  "query_ms": 17197,
+  "totals": {
+    "input": 12,
+    "output": 1442,
+    "cacheRead": 10085,
+    "cacheWrite": 5457,
+    "cost": 0.001505175,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',24) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bicycle OR fix* OR repair* OR service* OR maintenan*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'weekend AND (bike OR bicycle OR cycle OR fix* OR repair* OR service* OR maintenan*)' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%bike%' OR lower(e.content) LIKE '%bicycle%') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "6ae235be",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:41",
+  "question": "I remember you told me about the refining processes at CITGO's three refineries earlier. Can you remind me what kind of processes are used at the Lake Charles Refinery?",
+  "answer": "Atmospheric distillation, fluid catalytic cracking (FCC), alkylation, and hydrotreating.",
+  "hypothesis": "Earlier, I listed these main processes at CITGO’s **Lake Charles Refinery**:\n\n- **Atmospheric distillation** — separates crude oil into fractions by boiling point.\n- **Fluid catalytic cracking (FCC)** — converts heavier fractions into lighter products such as gasoline and diesel.\n- **Alkylation** — combines smaller molecules to make high-octane gasoline components.\n- **Hydrotreating** — removes impurities from fuel fractions.\n\nThat was a high-level summary, not a complete list of the refinery’s units.",
+  "session_count": 48,
+  "turns": 454,
+  "ingest_ms": 128,
+  "query_ms": 5994,
+  "totals": {
+    "input": 9,
+    "output": 330,
+    "cacheRead": 6234,
+    "cacheWrite": 6497,
+    "cost": 0.0010403650000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',32) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'CITGO OR refinery OR refineries OR \"Lake Charles\" OR process*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='073eb0122bf723d8' ORDER BY seq;"
+      }
+    }
+  ]
+}

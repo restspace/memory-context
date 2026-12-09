@@ -1,0 +1,40 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:24",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I don’t see any completed workouts logged for May 22–28, so your **recorded total** is **0 hours of jogging and 0 hours of yoga**. You mentioned plans to restart yoga, but not completed sessions.",
+  "session_count": 47,
+  "turns": 483,
+  "ingest_ms": 123,
+  "query_ms": 11562,
+  "totals": {
+    "input": 12,
+    "output": 786,
+    "cacheRead": 15961,
+    "cacheWrite": 12999,
+    "cost": 0.002178685,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jog* OR yoga OR run* OR exercise' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jog* OR yoga OR jogging OR workout* OR exercise*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jog* OR yoga OR jogg* OR exercise* OR workout* OR run*' AND e.role='user' AND s.started_at >= '2023-05-22' AND s.started_at < '2023-05-29' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

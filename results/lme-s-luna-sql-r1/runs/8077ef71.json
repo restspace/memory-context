@@ -1,0 +1,34 @@
+{
+  "question_id": "8077ef71",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/04/04 (Mon) 21:03",
+  "question": "How many days ago did I attend a networking event?",
+  "answer": "26 days. 27 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the networking event on March 9, 2022—26 days before April 4, 2022.",
+  "session_count": 47,
+  "turns": 554,
+  "ingest_ms": 128,
+  "query_ms": 5486,
+  "totals": {
+    "input": 9,
+    "output": 322,
+    "cacheRead": 5998,
+    "cacheWrite": 6462,
+    "cost": 0.0010296300000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'network* OR event* OR attend* OR meetup OR conference' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='94dd1a61c69eb569' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

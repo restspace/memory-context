@@ -1,0 +1,40 @@
+{
+  "question_id": "0db4c65d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/10 (Fri) 18:44",
+  "question": "How many days had passed since I finished reading 'The Seven Husbands of Evelyn Hugo' when I attended the book reading event at the local library, where the author of 'The Silent Patient' is discussing her latest thriller novel?",
+  "answer": "18 days. 19 days (including the last day) is also acceptable.",
+  "hypothesis": "You finished *The Seven Husbands of Evelyn Hugo* on December 28, 2022, and attended the library event on January 15, 2023—**18 days later**.",
+  "session_count": 44,
+  "turns": 462,
+  "ingest_ms": 88,
+  "query_ms": 8924,
+  "totals": {
+    "input": 12,
+    "output": 522,
+    "cacheRead": 7041,
+    "cacheWrite": 10276,
+    "cost": 0.00161711,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Seven Husbands\" OR \"Evelyn Hugo\" OR \"Silent Patient\" OR library OR thriller' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"finished reading\" OR \"finished read\" OR \"Seven Husbands\" OR \"Evelyn Hugo\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('7844cc9f3b3eafe8','84c5b8784946fa1f') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "question_id": "1d4e3b97",
+  "question_type": "single-session-preference",
+  "question_date": "2024/02/20 (Tue) 23:40",
+  "question": "I noticed my bike seems to be performing even better during my Sunday group rides. Could there be a reason for this?",
+  "answer": "The user would prefer responses that reference specific details from their previous interactions, such as the replacement of the bike's chain and cassette, and the use of a new Garmin bike computer. They might prefer explanations that connect these details to the observed improvement in bike performance. The user may not prefer responses that fail to acknowledge these specific details or provide vague, general explanations for the improvement.",
+  "hypothesis": "You mentioned replacing the bike’s chain and cassette on February 1, and said that improved its performance. A fresh drivetrain can make pedaling feel smoother and shifting more reliable. On group rides, drafting behind other riders can also make it feel easier to go faster—but that’s an effect of the group, not the bike itself.",
+  "session_count": 45,
+  "turns": 474,
+  "ingest_ms": 71,
+  "query_ms": 13617,
+  "totals": {
+    "input": 15,
+    "output": 704,
+    "cacheRead": 17555,
+    "cacheWrite": 8920,
+    "cost": 0.00164405,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike OR bicycl* OR cycling OR ride* OR Sunday OR group* OR perform* OR faster' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Sunday AND (bike OR cycling OR cyclist OR ride)' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1500) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cycling OR bicycle OR bike OR cyclist OR cycling*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,substr(content,1,2000) AS content FROM events WHERE session_id='cd26d1dc5c1c4124' ORDER BY seq;"
+      }
+    }
+  ]
+}

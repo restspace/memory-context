@@ -1,0 +1,52 @@
+{
+  "question_id": "c8090214_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/30 (Tue) 05:17",
+  "question": "How many days before I bought my iPad did I attend the Holiday Market?",
+  "answer": "The information provided is not enough. You mentioned getting the iPhone 13 Pro and attending the market, but you did not mention buying an iPad.",
+  "hypothesis": "About **7 days**—you said the Holiday Market was a week before Black Friday. I don’t see an iPad purchase mentioned in the history; the device purchase recorded was an iPhone on Black Friday.",
+  "session_count": 53,
+  "turns": 506,
+  "ingest_ms": 125,
+  "query_ms": 21326,
+  "totals": {
+    "input": 18,
+    "output": 1285,
+    "cacheRead": 24931,
+    "cacheWrite": 10225,
+    "cost": 0.002171735,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Holiday Market\" OR iPad OR tablet OR bought OR purchase' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'c429d54461d61bbf' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',30) excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Apple OR tablet OR \"i pad\" OR bought OR buy OR purchase* OR \"Black Friday\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%ipads%' OR lower(e.content) LIKE '%black friday%' OR lower(e.content) LIKE '%holiday market%' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

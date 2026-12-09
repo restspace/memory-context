@@ -1,0 +1,40 @@
+{
+  "question_id": "b86304ba",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:18",
+  "question": "How much is the painting of a sunset worth in terms of the amount I paid for it?",
+  "answer": "The painting is worth triple what I paid for it.",
+  "hypothesis": "It’s worth **three times what you paid**. The exact dollar amount wasn’t specified.",
+  "session_count": 41,
+  "turns": 456,
+  "ingest_ms": 96,
+  "query_ms": 9920,
+  "totals": {
+    "input": 12,
+    "output": 574,
+    "cacheRead": 11845,
+    "cacheWrite": 7046,
+    "cost": 0.0012874,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sunset OR painting OR paint* OR artwork OR bought OR paid OR worth OR value' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2000) AS content FROM events WHERE session_id='07f471024007077d' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sunset' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

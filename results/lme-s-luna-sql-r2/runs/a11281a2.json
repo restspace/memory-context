@@ -1,0 +1,40 @@
+{
+  "question_id": "a11281a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:16",
+  "question": "What was the approximate increase in Instagram followers I experienced in two weeks?",
+  "answer": "100",
+  "hypothesis": "You had around **350 Instagram followers after two weeks**—roughly a 350-follower increase if you started from zero.",
+  "session_count": 50,
+  "turns": 457,
+  "ingest_ms": 62,
+  "query_ms": 9171,
+  "totals": {
+    "input": 12,
+    "output": 386,
+    "cacheRead": 12754,
+    "cacheWrite": 11543,
+    "cost": 0.001764615,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Instagram follower* OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'instagram OR follower*' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1200) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'follower* AND week*' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

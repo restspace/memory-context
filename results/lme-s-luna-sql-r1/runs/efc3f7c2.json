@@ -1,0 +1,34 @@
+{
+  "question_id": "efc3f7c2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:24",
+  "question": "How much earlier do I wake up on Fridays compared to other weekdays?",
+  "answer": "30 minutes",
+  "hypothesis": "You wake up at 6:00 AM on Fridays, compared with 6:30 AM on other weekdays—so **30 minutes earlier**.",
+  "session_count": 48,
+  "turns": 497,
+  "ingest_ms": 110,
+  "query_ms": 5404,
+  "totals": {
+    "input": 9,
+    "output": 314,
+    "cacheRead": 4329,
+    "cacheWrite": 3998,
+    "cost": 0.00070094,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'wake* OR Friday OR Fridays OR weekday* OR sleep* OR alarm*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('44fdf4b8c47f663f','7d565a63e1239d44') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

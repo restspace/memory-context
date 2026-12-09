@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_4fc4f797",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 21:22",
+  "question": "How many days passed between the day I received feedback about my car's suspension and the day I tested my new suspension setup?",
+  "answer": "38 days. 39 days (including the last day) is also acceptable.",
+  "hypothesis": "You mentioned the judges’ feedback on **March 17** and said on April 23 that you’d test the setup **the next day, April 24**—so **38 days** passed.\n\nIf you meant the separate event you mentioned for **May 15**, that would be **59 days**.",
+  "session_count": 45,
+  "turns": 472,
+  "ingest_ms": 119,
+  "query_ms": 15275,
+  "totals": {
+    "input": 15,
+    "output": 1029,
+    "cacheRead": 13054,
+    "cacheWrite": 7892,
+    "cost": 0.00163304,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 20) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'car suspension feedback OR suspension setup test* OR suspend* feedback OR \"new suspension\"' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'suspension AND feedback' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'VIR suspension test* OR suspension track tested OR \"May 15\" car OR \"new suspension\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='202d4f26620a91ec' ORDER BY seq;"
+      }
+    }
+  ]
+}

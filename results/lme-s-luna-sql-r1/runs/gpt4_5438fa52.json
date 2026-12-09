@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_5438fa52",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/27 (Sat) 16:21",
+  "question": "Which event happened first, my attendance at a cultural festival or the start of my Spanish classes?",
+  "answer": "Spanish classes",
+  "hypothesis": "Your Spanish classes started first—you’d been taking them for about three months, while the cultural festival was yesterday.",
+  "session_count": 50,
+  "turns": 513,
+  "ingest_ms": 107,
+  "query_ms": 12713,
+  "totals": {
+    "input": 15,
+    "output": 695,
+    "cacheRead": 17356,
+    "cacheWrite": 10813,
+    "cost": 0.001874185,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(festival OR cultural OR celebration OR \"Spanish class\" OR \"Spanish classes\" OR learn* OR language)' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Spanish AND (festival OR class OR cultural)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(festival OR \"cultural event\" OR celebration OR parade) AND (attend* OR went OR visit*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1600) AS content FROM events WHERE session_id IN ('b945824f965f42f9','ed1e6b21cb6dc2da') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

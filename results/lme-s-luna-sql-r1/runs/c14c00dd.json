@@ -1,0 +1,34 @@
+{
+  "question_id": "c14c00dd",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 19:01",
+  "question": "What brand of shampoo do I currently use?",
+  "answer": "Trader Joe's",
+  "hypothesis": "You mentioned using a **lavender-scented shampoo from Trader Joe’s**. The specific product name wasn’t recorded.",
+  "session_count": 51,
+  "turns": 492,
+  "ingest_ms": 111,
+  "query_ms": 7289,
+  "totals": {
+    "input": 9,
+    "output": 315,
+    "cacheRead": 2977,
+    "cacheWrite": 2618,
+    "cost": 0.00051542,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'shampoo OR hair OR conditioner OR wash*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1500) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Trader Joe\" OR lavender OR shampoo' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

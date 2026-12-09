@@ -1,0 +1,34 @@
+{
+  "question_id": "8a2466db",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:03",
+  "question": "Can you recommend some resources where I can learn more about video editing?",
+  "answer": "The user would prefer responses that suggest resources specifically tailored to Adobe Premiere Pro, especially those that delve into its advanced settings. They might not prefer general video editing resources or resources related to other video editing software.",
+  "hypothesis": "Since you’re learning **Adobe Premiere Pro**, these are good places to start:\n\n- **Adobe’s official Premiere Pro tutorials** — Free, software-focused lessons on editing, color, audio, and exporting: [helpx.adobe.com/premiere-pro/tutorials.html](https://helpx.adobe.com/premiere-pro/tutorials.html)\n- **Premiere Gal** — Practical Premiere Pro walkthroughs and workflow tips on YouTube.\n- **This Guy Edits** — Great for learning editing choices, pacing, and storytelling—not just which buttons to click.\n- **Ripple Training** — Structured, in-depth Premiere Pro courses; many are paid.\n- **LinkedIn Learning** — Guided courses if you prefer a curriculum and exercises.\n\nFor the craft of editing, try **_In the Blink of an Eye_ by Walter Murch**. A useful approach is to follow a short tutorial, then edit a small scene yourself and compare how different cuts affect its pacing and mood.",
+  "session_count": 50,
+  "turns": 508,
+  "ingest_ms": 111,
+  "query_ms": 9977,
+  "totals": {
+    "input": 9,
+    "output": 710,
+    "cacheRead": 3720,
+    "cacheWrite": 7482,
+    "cost": 0.00132835,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"video editing\" OR \"video editor\" OR editing OR film* OR tutorial* OR resource*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,3000) ELSE content END AS content FROM events WHERE session_id='7493a510729c502e' ORDER BY seq;"
+      }
+    }
+  ]
+}

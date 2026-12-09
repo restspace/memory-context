@@ -1,0 +1,46 @@
+{
+  "question_id": "06f04340",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 21:35",
+  "question": "What should I serve for dinner this weekend with my homegrown ingredients?",
+  "answer": "The user would prefer dinner suggestions that incorporate their homegrown cherry tomatoes and herbs like basil and mint, highlighting recipes that showcase their garden produce. They might not prefer suggestions that do not utilize these specific ingredients or do not emphasize the use of homegrown elements.",
+  "hypothesis": "You’ve mentioned homegrown cherry tomatoes, plus fresh basil and mint. I’d make a simple **cherry tomato and basil pasta** for dinner: blister the tomatoes in olive oil with garlic, toss with pasta, and finish with torn basil.\n\nServe it with **lemony couscous or a green salad with fresh mint**. Add grilled chicken, shrimp, or white beans if you’d like something more substantial.",
+  "session_count": 55,
+  "turns": 503,
+  "ingest_ms": 67,
+  "query_ms": 13017,
+  "totals": {
+    "input": 15,
+    "output": 970,
+    "cacheRead": 11448,
+    "cacheWrite": 8106,
+    "cost": 0.00161423,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'homegrown OR home-grown OR garden OR harvest OR ingredien* OR dinner OR weekend OR meal*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"homegrown\" OR garden OR harvest OR ingredien* OR dinner OR weekend OR meal*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'garden OR tomato* OR homegrown OR harvest* OR herbs OR vegetable* OR fruit* OR plant*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2000) AS content FROM events WHERE session_id='47e7cce4f0e46b4a' ORDER BY seq;"
+      }
+    }
+  ]
+}

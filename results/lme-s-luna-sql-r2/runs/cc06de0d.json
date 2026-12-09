@@ -1,0 +1,34 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:25",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi ride was **$6 more** than the $6 train fare—so it cost **twice as much**.",
+  "session_count": 42,
+  "turns": 462,
+  "ingest_ms": 122,
+  "query_ms": 7462,
+  "totals": {
+    "input": 9,
+    "output": 326,
+    "cacheRead": 5305,
+    "cacheWrite": 8796,
+    "cost": 0.00131645,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commut* OR taxi OR train OR fare OR ride*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('7fc45e6bcf4f0283','e7318aa2bb26babe') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

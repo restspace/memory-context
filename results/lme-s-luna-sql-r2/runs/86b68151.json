@@ -1,0 +1,34 @@
+{
+  "question_id": "86b68151",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 18:56",
+  "question": "Where did I buy my new bookshelf from?",
+  "answer": "IKEA",
+  "hypothesis": "You bought your new bookshelf from IKEA.",
+  "session_count": 47,
+  "turns": 485,
+  "ingest_ms": 81,
+  "query_ms": 4941,
+  "totals": {
+    "input": 9,
+    "output": 273,
+    "cacheRead": 3969,
+    "cacheWrite": 3028,
+    "cost": 0.00055559,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'bookshelf OR bookcase OR book* OR shelf* OR furniture'\nORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'bookshelf OR bookcase OR shelf*' AND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

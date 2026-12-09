@@ -1,0 +1,34 @@
+{
+  "question_id": "bf659f65",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:58",
+  "question": "How many music albums or EPs have I purchased or downloaded?",
+  "answer": 3,
+  "hypothesis": "You mentioned **2 distinct releases**: the album *Happier Than Ever*, which you downloaded on Spotify, and the EP *Midnight Sky*, which you said you bought. The EP came up in multiple conversations, but it’s the same release.",
+  "session_count": 52,
+  "turns": 516,
+  "ingest_ms": 115,
+  "query_ms": 7569,
+  "totals": {
+    "input": 9,
+    "output": 557,
+    "cacheRead": 3978,
+    "cacheWrite": 3238,
+    "cost": 0.00072393,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '(album* OR EP OR purchased OR purchase* OR download* OR bought) AND (music OR album* OR EP)'\nORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '(album* OR EP OR record*) AND (purchas* OR bought OR buy OR download*)'\nAND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "b6025781",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 21:41",
+  "question": "I'm planning my meal prep next week, any suggestions for new recipes?",
+  "answer": "The user would prefer responses that suggest healthy meal prep recipes, especially those that incorporate quinoa and roasted vegetables, and offer variations in protein sources. They might appreciate suggestions that build upon their existing preferences, such as new twists on chicken Caesar salads or turkey and avocado wraps. The user may not prefer responses that suggest unhealthy or high-calorie meal prep options, or those that deviate significantly from their established healthy eating habits.",
+  "hypothesis": "Since you’ve been exploring quinoa bowls, lentils, roasted vegetables, and rosemary sweet potatoes, here are a few fresh directions for next week:\n\n- **Coconut red lentil curry:** Simmer red lentils with coconut milk, tomatoes, ginger, and curry spices; serve with rice or quinoa.\n- **Sesame-ginger tofu bowls:** Bake marinated tofu and serve with rice, broccoli, and a quick soy-sesame dressing.\n- **Black bean and sweet potato chili:** Add smoky spices and tomatoes; portion with rice or cornbread, and freeze extra servings.\n- **Lemon-herb chickpea bowls:** Pair crispy chickpeas with couscous or quinoa, cucumbers, greens, and a lemony yogurt or tahini sauce.\n\nThe curry and chili are especially handy for batch cooking; the tofu and chickpeas add variety to your usual bowl format.",
+  "session_count": 47,
+  "turns": 460,
+  "ingest_ms": 90,
+  "query_ms": 9165,
+  "totals": {
+    "input": 9,
+    "output": 799,
+    "cacheRead": 6059,
+    "cacheWrite": 7430,
+    "cost": 0.00138974,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'meal OR prep OR recipe* OR cook* OR food OR lunch OR dinner' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,2000) ELSE content END AS content FROM events WHERE session_id='3f48b9537c3cc5fb' ORDER BY seq;"
+      }
+    }
+  ]
+}

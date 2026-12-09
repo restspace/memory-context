@@ -1,0 +1,34 @@
+{
+  "question_id": "86f00804",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 18:40",
+  "question": "What book am I currently reading?",
+  "answer": "The Seven Husbands of Evelyn Hugo",
+  "hypothesis": "You’re currently reading *The Seven Husbands of Evelyn Hugo*.",
+  "session_count": 43,
+  "turns": 503,
+  "ingest_ms": 107,
+  "query_ms": 5568,
+  "totals": {
+    "input": 9,
+    "output": 246,
+    "cacheRead": 5329,
+    "cacheWrite": 6988,
+    "cost": 0.00105069,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'book OR read* OR reading OR novel' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2000) AS content FROM events WHERE session_id='dc9ed7f4929e00b4' ORDER BY seq;"
+      }
+    }
+  ]
+}

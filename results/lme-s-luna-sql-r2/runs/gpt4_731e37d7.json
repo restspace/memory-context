@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:35",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You spent **$220** on workshops with stated fees in the last four months: **$200** for the November writing workshop and **$20** for the December mindfulness workshop. The February photography workshop was free. The January entrepreneurship workshop’s cost wasn’t specified, so your actual total may be higher.",
+  "session_count": 48,
+  "turns": 525,
+  "ingest_ms": 111,
+  "query_ms": 14263,
+  "totals": {
+    "input": 9,
+    "output": 1064,
+    "cacheRead": 8779,
+    "cacheWrite": 10125,
+    "cost": 0.001886315,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'workshop* OR spend OR spent OR pay OR paid OR cost*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'workshop*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

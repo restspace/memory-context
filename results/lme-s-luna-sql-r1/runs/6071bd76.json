@@ -1,0 +1,34 @@
+{
+  "question_id": "6071bd76",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/30 (Sun) 05:53",
+  "question": "For the coffee-to-water ratio in my French press, did I switch to more water per tablespoon of coffee, or less?",
+  "answer": "You switched to less water (5 ounces) per tablespoon of coffee.",
+  "hypothesis": "You switched to **less water per tablespoon**: from 6 ounces to 5 ounces per tablespoon, making the coffee ratio stronger.",
+  "session_count": 46,
+  "turns": 482,
+  "ingest_ms": 118,
+  "query_ms": 6355,
+  "totals": {
+    "input": 9,
+    "output": 333,
+    "cacheRead": 6182,
+    "cacheWrite": 5226,
+    "cost": 0.00088247,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'coffee OR french OR press OR tablespoon* OR water OR ratio'\nORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH '\"French press\" coffee tablespoon water ratio'\nAND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

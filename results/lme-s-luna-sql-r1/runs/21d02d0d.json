@@ -1,0 +1,34 @@
+{
+  "question_id": "21d02d0d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/26 (Wed) 23:58",
+  "question": "How many fun runs did I miss in March due to work commitments?",
+  "answer": "2",
+  "hypothesis": "You missed **2 fun runs** in March because of work commitments: March 5 and March 26.",
+  "session_count": 47,
+  "turns": 497,
+  "ingest_ms": 112,
+  "query_ms": 5085,
+  "totals": {
+    "input": 9,
+    "output": 270,
+    "cacheRead": 5859,
+    "cacheWrite": 4902,
+    "cost": 0.00080724,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"fun run\" OR fun* OR run* OR miss* OR March' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"fun run\" OR \"fun runs\" OR \"5K\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

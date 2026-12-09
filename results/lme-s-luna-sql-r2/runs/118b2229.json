@@ -1,0 +1,34 @@
+{
+  "question_id": "118b2229",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How long is my daily commute to work?",
+  "answer": "45 minutes each way",
+  "hypothesis": "Your commute is **45 minutes each way**, or about **90 minutes round trip per workday**.",
+  "session_count": 45,
+  "turns": 485,
+  "ingest_ms": 115,
+  "query_ms": 9945,
+  "totals": {
+    "input": 9,
+    "output": 338,
+    "cacheRead": 5289,
+    "cacheWrite": 4255,
+    "cost": 0.0007546650000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commut* OR work OR travel OR drive OR transit OR bus OR train' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commut* OR \"each way\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

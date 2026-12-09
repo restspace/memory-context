@@ -1,0 +1,34 @@
+{
+  "question_id": "d596882b",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 19:29",
+  "question": "I'm planning another trip to New York City and I was wondering if you could remind me of that vegan eatery you recommended last time, the one with multiple locations throughout the city?",
+  "answer": "By Chloe",
+  "hypothesis": "It was **By Chloe**, a plant-based eatery with multiple NYC locations. They recommended it for vegan burgers, salads, pastas, and baked goods.",
+  "session_count": 44,
+  "turns": 474,
+  "ingest_ms": 80,
+  "query_ms": 5792,
+  "totals": {
+    "input": 9,
+    "output": 249,
+    "cacheRead": 2986,
+    "cacheWrite": 2824,
+    "cost": 0.00050826,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(vegan OR vegetarian) AND (\"New York\" OR NYC OR Manhattan OR city) AND (restaurant OR eatery OR locations)' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'abe4a8f20a15afc6' ORDER BY seq;"
+      }
+    }
+  ]
+}

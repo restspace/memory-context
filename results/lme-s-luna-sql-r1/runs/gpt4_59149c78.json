@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_59149c78",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/01 (Wed) 08:41",
+  "question": "I mentioned that I participated in an art-related event two weeks ago. Where was that event held at?",
+  "answer": "The Metropolitan Museum of Art.",
+  "hypothesis": "The “Impressionist Masterpieces” exhibition was held at the **City Art Museum**.",
+  "session_count": 51,
+  "turns": 497,
+  "ingest_ms": 148,
+  "query_ms": 14792,
+  "totals": {
+    "input": 18,
+    "output": 961,
+    "cacheRead": 22770,
+    "cacheWrite": 8480,
+    "cost": 0.00177,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'art OR artist OR exhibit* OR event* OR participat* OR attend*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'participat* AND art*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"two weeks\" OR \"week ago\" OR \"weeks ago\"' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 35) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'art AND (workshop OR fair OR festival OR gallery OR exhibition OR exhibit OR paint OR craft OR auction OR opening OR event)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='8643fd3024014078' ORDER BY seq;"
+      }
+    }
+  ]
+}

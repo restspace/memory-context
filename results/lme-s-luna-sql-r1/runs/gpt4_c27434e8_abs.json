@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_c27434e8_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/23 (Tue) 11:26",
+  "question": "Which project did I start first, the Ferrari model or the Porsche 991 Turbo S model?",
+  "answer": "The information provided is not enough. You did not mention starting the Porsche 991 Turbo S model.",
+  "hypothesis": "You said you started the Ferrari 288 GTO about three weeks ago. I can’t find a start date for the Porsche 991 Turbo S in the history I can access, so I can’t definitively compare them.",
+  "session_count": 47,
+  "turns": 482,
+  "ingest_ms": 115,
+  "query_ms": 16386,
+  "totals": {
+    "input": 18,
+    "output": 1010,
+    "cacheRead": 26334,
+    "cacheWrite": 12588,
+    "cost": 0.00234364,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Ferrari OR Porsche OR \"Turbo S\" OR 991' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Porsche OR 991 OR Turbo OR model* OR build*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,2000) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Porsche OR 991 OR \"Turbo S\" OR 911 OR Carrera' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,2500) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Ferrari OR 288 OR Porsche OR 991 OR \"Turbo S\" OR \"model car\" OR model* build*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,2000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%porsche%' OR lower(e.content) LIKE '%991 turbo%' OR lower(e.content) LIKE '%turbo s%' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

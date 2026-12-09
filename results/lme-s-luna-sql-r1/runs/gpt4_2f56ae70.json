@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_2f56ae70",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/26 (Fri) 00:18",
+  "question": "Which streaming service did I start using most recently?",
+  "answer": "Disney+",
+  "hypothesis": "Apple TV+ — you said you’d been using it for a few months, while you’d been using Netflix, Hulu, and Amazon Prime for about six months.",
+  "session_count": 45,
+  "turns": 458,
+  "ingest_ms": 106,
+  "query_ms": 7615,
+  "totals": {
+    "input": 12,
+    "output": 477,
+    "cacheRead": 9777,
+    "cacheWrite": 5393,
+    "cost": 0.001011595,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'stream* OR service OR Netflix OR Hulu OR Disney OR Paramount OR Peacock OR HBO OR Max OR Spotify OR subscription*' ORDER BY s.started_at DESC, e.seq LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'stream* AND (start* OR using OR began OR subscrib*)' AND e.role='user' ORDER BY s.started_at DESC, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('00203d539be87d48','35c45abbdb8d3771') AND e.role='user' ORDER BY s.started_at DESC,e.seq;"
+      }
+    }
+  ]
+}

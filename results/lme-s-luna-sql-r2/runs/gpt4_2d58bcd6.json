@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_2d58bcd6",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/30 (Tue) 22:18",
+  "question": "Which book did I finish reading first, 'The Hate U Give' or 'The Nightingale'?",
+  "answer": "'The Hate U Give'",
+  "hypothesis": "You finished **The Nightingale** first—it was finished last weekend, while you finished **The Hate U Give** a few days before your book-club meeting two weeks ago.",
+  "session_count": 46,
+  "turns": 483,
+  "ingest_ms": 120,
+  "query_ms": 5755,
+  "totals": {
+    "input": 9,
+    "output": 350,
+    "cacheRead": 3662,
+    "cacheWrite": 3054,
+    "cost": 0.00059427,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"The Hate U Give\" OR \"The Nightingale\"' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"The Hate U Give\" OR \"The Nightingale\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

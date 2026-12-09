@@ -1,0 +1,34 @@
+{
+  "question_id": "e25c3b8d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:02",
+  "question": "How much did I save on the designer handbag at TK Maxx?",
+  "answer": "$300",
+  "hypothesis": "If it was originally $500 and you paid $200 at TK Maxx, you saved **$300**.",
+  "session_count": 48,
+  "turns": 530,
+  "ingest_ms": 121,
+  "query_ms": 6154,
+  "totals": {
+    "input": 9,
+    "output": 297,
+    "cacheRead": 3865,
+    "cacheWrite": 6883,
+    "cost": 0.001048425,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"TK Maxx\" OR designer OR handbag OR hand* OR bag*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content,1,1200) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('92ea3246d8140f25','297cdb1b2f1e224a') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

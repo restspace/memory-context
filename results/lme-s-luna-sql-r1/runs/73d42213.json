@@ -1,0 +1,40 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:10",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "You left home at 7:00 AM, and the trip took about two hours, so you reached the clinic around **9:00 AM**.",
+  "session_count": 49,
+  "turns": 516,
+  "ingest_ms": 143,
+  "query_ms": 9984,
+  "totals": {
+    "input": 12,
+    "output": 419,
+    "cacheRead": 12241,
+    "cacheWrite": 8922,
+    "cost": 0.0014483599999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'clinic OR doctor OR hospital OR appointment OR Monday OR reached OR arrive*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='60412119d72656e8' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='4ad503626ffb29ca' ORDER BY seq;"
+      }
+    }
+  ]
+}

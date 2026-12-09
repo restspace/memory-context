@@ -1,0 +1,34 @@
+{
+  "question_id": "c960da58",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 18:45",
+  "question": "How many playlists do I have on Spotify?",
+  "answer": "20",
+  "hypothesis": "You mentioned having 20 playlists on Spotify.",
+  "session_count": 46,
+  "turns": 504,
+  "ingest_ms": 200,
+  "query_ms": 6536,
+  "totals": {
+    "input": 9,
+    "output": 234,
+    "cacheRead": 3511,
+    "cacheWrite": 2531,
+    "cost": 0.00046938500000000006,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Spotify OR playlist*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Spotify AND playlist*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

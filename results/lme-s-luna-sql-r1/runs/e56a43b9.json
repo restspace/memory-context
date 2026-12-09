@@ -1,0 +1,40 @@
+{
+  "question_id": "e56a43b9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:15",
+  "question": "How much discount will I get on my next purchase at FreshMart?",
+  "answer": "$5",
+  "hypothesis": "You’ll get a **$5 discount** on your next FreshMart purchase for your 500 points.",
+  "session_count": 45,
+  "turns": 448,
+  "ingest_ms": 108,
+  "query_ms": 7520,
+  "totals": {
+    "input": 12,
+    "output": 381,
+    "cacheRead": 9218,
+    "cacheWrite": 8043,
+    "cost": 0.001289255,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'FreshMart OR \"Fresh Mart\" OR discount* OR coupon*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '1c35ab5b66bf72fa' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '823ef876a2a90c3c' ORDER BY seq;"
+      }
+    }
+  ]
+}

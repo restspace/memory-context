@@ -1,0 +1,34 @@
+{
+  "question_id": "08f4fc43",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/20 (Mon) 21:26",
+  "question": "How many days had passed between the Sunday mass at St. Mary's Church and the Ash Wednesday service at the cathedral?",
+  "answer": "30 days. 31 days (including the last day) is also acceptable.",
+  "hypothesis": "30 days had passed between the January 2 Sunday Mass and the February 1 Ash Wednesday service.",
+  "session_count": 47,
+  "turns": 480,
+  "ingest_ms": 137,
+  "query_ms": 6682,
+  "totals": {
+    "input": 9,
+    "output": 312,
+    "cacheRead": 3502,
+    "cacheWrite": 8589,
+    "cost": 0.001265545,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"St. Mary\" OR cathedral OR \"Ash Wednesday\" OR \"Sunday mass\"' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('52536e98fbecd2bb','e803f30c9a3ffcbe') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_93159ced_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/30 (Tue) 18:54",
+  "question": "How long have I been working before I started my current job at Google?",
+  "answer": "The information provided is not enough. From the information provided, You haven't started working at Google yet.",
+  "hypothesis": "You said you’d been working professionally for **9 years**. I don’t see when you started at Google, though, so I can’t tell how much of that was before your current job.",
+  "session_count": 44,
+  "turns": 608,
+  "ingest_ms": 110,
+  "query_ms": 12790,
+  "totals": {
+    "input": 18,
+    "output": 1142,
+    "cacheRead": 15888,
+    "cacheWrite": 7342,
+    "cost": 0.0016494300000000001,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 28) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Google AND (job OR work* OR career OR employ*)' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Google OR googler OR \"current job\" OR \"started my job\" OR career* OR employ*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,1200) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(worked OR working OR work*) AND (years OR months OR since OR experience OR before OR prior)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"current job\" OR \"at Google\" OR \"working at\" OR \"before I started\" OR \"years of experience\" OR \"work experience\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1800) AS content FROM events WHERE session_id='0280f80f1e2fcf08' ORDER BY seq;"
+      }
+    }
+  ]
+}

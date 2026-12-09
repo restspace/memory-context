@@ -1,0 +1,34 @@
+{
+  "question_id": "6cb6f249",
+  "question_type": "multi-session",
+  "question_date": "2023/03/14 (Tue) 23:56",
+  "question": "How many days did I take social media breaks in total?",
+  "answer": "17 days",
+  "hypothesis": "You took two social media breaks: 10 days in mid-February and 7 days in mid-January—for **17 days total**.",
+  "session_count": 41,
+  "turns": 470,
+  "ingest_ms": 134,
+  "query_ms": 6192,
+  "totals": {
+    "input": 9,
+    "output": 335,
+    "cacheRead": 5382,
+    "cacheWrite": 4412,
+    "cost": 0.00077372,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"social media\" OR break* OR detox* OR abstain* OR off*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"social media\" \"week-long\" OR \"social media\" \"10-day\" OR \"social media\" break*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

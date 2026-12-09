@@ -1,0 +1,34 @@
+{
+  "question_id": "2ce6a0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/03/08 (Wed) 23:27",
+  "question": "How many different art-related events did I attend in the past month?",
+  "answer": 4,
+  "hypothesis": "You attended **4 art-related events** in the past month: the *Women in Art* exhibition (Feb 10), *Art Afternoon* at the Children’s Museum (Feb 17), a History Museum guided tour featuring ancient art (Feb 24), and a lecture on the evolution of street art (Mar 3).",
+  "session_count": 47,
+  "turns": 480,
+  "ingest_ms": 115,
+  "query_ms": 10866,
+  "totals": {
+    "input": 9,
+    "output": 629,
+    "cacheRead": 6061,
+    "cacheWrite": 13036,
+    "cost": 0.0020055100000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'art* OR museum OR gallery OR exhibit* OR exhibition OR concert* OR event* OR attend*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('f93a70bcb776b4f1','cdf0afe547defb89','ac5011c29da80eac','8894e8d2986c3ef7') ORDER BY session_id, seq"
+      }
+    }
+  ]
+}

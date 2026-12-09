@@ -1,0 +1,34 @@
+{
+  "question_id": "5d3d2817",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 20:08",
+  "question": "What was my previous occupation?",
+  "answer": "Marketing specialist at a small startup",
+  "hypothesis": "Your previous occupation was **marketing specialist at a small startup**. You also mentioned managing a team of interns there.",
+  "session_count": 53,
+  "turns": 510,
+  "ingest_ms": 130,
+  "query_ms": 8622,
+  "totals": {
+    "input": 9,
+    "output": 254,
+    "cacheRead": 6223,
+    "cacheWrite": 8390,
+    "cost": 0.00123888,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'occupation OR job OR work OR career OR profession OR employed OR employment OR worked OR previous OR former OR retired OR resume OR CV' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '2c3eaa5373348dbf' ORDER BY seq;"
+      }
+    }
+  ]
+}

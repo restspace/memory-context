@@ -1,0 +1,34 @@
+{
+  "question_id": "6cb6f249",
+  "question_type": "multi-session",
+  "question_date": "2023/03/14 (Tue) 23:56",
+  "question": "How many days did I take social media breaks in total?",
+  "answer": "17 days",
+  "hypothesis": "You took **17 days** of social media breaks in total: one week in mid-January and 10 days in mid-February.",
+  "session_count": 41,
+  "turns": 470,
+  "ingest_ms": 95,
+  "query_ms": 7091,
+  "totals": {
+    "input": 9,
+    "output": 284,
+    "cacheRead": 6034,
+    "cacheWrite": 11584,
+    "cost": 0.00165124,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"social media\" OR break* OR detox OR abstain* OR off*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id IN ('6e45f3f8876322a7','fbfc014be2fbfd28') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

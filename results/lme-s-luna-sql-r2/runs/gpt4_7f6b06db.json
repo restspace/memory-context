@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_7f6b06db",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 03:56",
+  "question": "What is the order of the three trips I took in the past three months, from earliest to latest?",
+  "answer": "I went on a day hike to Muir Woods National Monument with my family, then I went on a road trip with friends to Big Sur and Monterey, and finally I started my solo camping trip to Yosemite National Park.",
+  "hypothesis": "The order appears to be **Muir Woods**, then **Yosemite**, then **Big Sur and Monterey**. The notes also mention another Yosemite camping trip on May 15, so if that was a separate trip, there may have been more than three.",
+  "session_count": 52,
+  "turns": 558,
+  "ingest_ms": 132,
+  "query_ms": 16616,
+  "totals": {
+    "input": 12,
+    "output": 1888,
+    "cacheRead": 17660,
+    "cacheWrite": 14626,
+    "cost": 0.0029500499999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'trip* OR travel* OR vacation* OR visit* OR flew OR flight* OR weekend*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2500) AS content FROM events WHERE session_id IN ('5967e70777227ef4','33c29104b046bfb6','c45ada1f3d852194') ORDER BY session_id, seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-03-01' AND s.started_at < '2023-06-01' AND (e.content LIKE '%trip%' OR e.content LIKE '%hike%' OR e.content LIKE '%camping%' OR e.content LIKE '%road trip%' OR e.content LIKE '%just got back%' OR e.content LIKE '%recently got back%' OR e.content LIKE '%visited%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

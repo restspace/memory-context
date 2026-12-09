@@ -1,0 +1,47 @@
+{
+  "question_id": "60472f9c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:41",
+  "question": "How many projects have I been working on simultaneously, excluding my thesis?",
+  "answer": 2,
+  "hypothesis": "You’ve been working on **2 projects** besides your thesis: the Data Mining group project and the Database Systems group project.",
+  "session_count": 45,
+  "turns": 454,
+  "ingest_ms": 95,
+  "query_ms": 11562,
+  "totals": {
+    "input": 15,
+    "output": 700,
+    "cacheRead": 11053,
+    "cacheWrite": 11896,
+    "cost": 0.00194903,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'project* OR thesis OR simultan* OR work* OR juggling OR ",
+        "?": ""
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'project* OR thesis OR simultan* OR juggling OR \"working on\"' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'thesis AND project* AND simultan* OR \"juggling multiple projects\" OR \"multiple projects at the moment\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1500) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('871bef941a73d94e','a7abc172482a0a66','c08a07ec634650a1') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "0a34ad58",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:40",
+  "question": "I’m a bit anxious about getting around Tokyo. Do you have any helpful tips?",
+  "answer": "The user would prefer responses that utilize their existing resources, such as their Suica card and TripIt app, to provide personalized tips for navigating Tokyo's public transportation. They might not prefer general tips or recommendations that do not take into account their prior preparations.",
+  "hypothesis": "It’s understandable—Tokyo’s stations can feel like a maze at first, but the system is well signposted and you don’t need to master it all at once.\n\n- **Use Google Maps or Japan Travel by NAVITIME** for each trip. Check the line, direction, platform, transfer station, and exit; save or screenshot the route before you set off.\n- **Give yourself extra time**, especially at Shinjuku Station, and follow the line-color and station-name signs rather than rushing.\n- **Use your Suica for ordinary train and bus fares**: tap in and out, and keep the card handy. Some reserved or limited-express trains need a separate ticket too.\n- **If you get turned around, pause and ask station staff**—showing them the destination on your phone can help.\n- **Keep a little cash as backup**, and don’t worry if you take a less-than-perfect route; there are usually several ways to get where you’re going.\n\nFor your Narita-to-Shinjuku trip, the Narita Express is a straightforward option because it goes directly to Shinjuku; just check the ticket requirements before boarding.",
+  "session_count": 42,
+  "turns": 485,
+  "ingest_ms": 90,
+  "query_ms": 8988,
+  "totals": {
+    "input": 9,
+    "output": 856,
+    "cacheRead": 6033,
+    "cacheWrite": 7290,
+    "cost": 0.00140048,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Tokyo OR Japan OR transit OR train* OR subway OR navigat* OR anxious OR anxiet*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1600) AS content FROM events WHERE session_id='18023447d4b3a784' AND seq BETWEEN 0 AND 11 ORDER BY seq;"
+      }
+    }
+  ]
+}

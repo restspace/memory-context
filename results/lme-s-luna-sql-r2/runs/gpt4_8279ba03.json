@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_8279ba03",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/25 (Sat) 18:26",
+  "question": "What kitchen appliance did I buy 10 days ago?",
+  "answer": "a smoker",
+  "hypothesis": "You bought a smoker.",
+  "session_count": 43,
+  "turns": 500,
+  "ingest_ms": 83,
+  "query_ms": 8766,
+  "totals": {
+    "input": 12,
+    "output": 527,
+    "cacheRead": 7956,
+    "cacheWrite": 8872,
+    "cost": 0.00145326,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 20) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'buy OR bought OR purchas* OR appliance OR kitchen' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'appliance OR blender OR toaster OR microwave OR mixer OR airfryer OR \"air fryer\" OR kettle OR oven OR cooktop OR dishwasher' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE s.started_at >= '2023-03-15' AND s.started_at < '2023-03-16' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

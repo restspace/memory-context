@@ -1,0 +1,34 @@
+{
+  "question_id": "6b7dfb22",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 13:57",
+  "question": "I've been feeling a bit stuck with my paintings lately. Do you have any ideas on how I can find new inspiration?",
+  "answer": "The user would prefer responses that build upon their existing sources of inspiration, such as revisiting Instagram art accounts or exploring new techniques from online tutorials. They might also appreciate suggestions that revisit previous themes they found enjoyable, like painting flowers. The user would not prefer generic or vague suggestions for finding inspiration, and would likely appreciate responses that utilize their recent 30-day painting challenge experience.",
+  "hypothesis": "A change of input—and a few playful constraints—can help. Since you’ve been looking at flower paintings on Instagram and started a 30-day painting challenge, try stepping away from polished references for a bit:\n\n- **Paint from life:** Pick a flower, leaf, or even a wilting bouquet and notice its shapes, shadows, and imperfections.\n- **Give yourself a twist:** Paint the same subject with an unexpected palette, from memory, or using only a palette knife for texture.\n- **Make a tiny series:** Do three quick versions of one subject—realistic, abstract, and one with colors that don’t match reality.\n- **Collect non-art references:** Look for inspiration in a walk, music, fabrics, architecture, or the way light falls at home.\n- **Keep the challenge low-pressure:** Make one “messy experiment” a day, with no goal of producing a finished painting.\n\nSometimes the best prompt is simply: *What would be fun to try, even if it doesn’t work?*",
+  "session_count": 45,
+  "turns": 471,
+  "ingest_ms": 105,
+  "query_ms": 7593,
+  "totals": {
+    "input": 9,
+    "output": 653,
+    "cacheRead": 5335,
+    "cacheWrite": 5170,
+    "cost": 0.0010270000000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'paint* OR painting* OR artist* OR inspir* OR creative* OR canvas*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'paint* OR painting* OR inspir*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_7ca326fa",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/08/20 (Sat) 21:47",
+  "question": "Who graduated first, second and third among Emma, Rachel and Alex?",
+  "answer": "Emma graduated first, followed by Rachel and then Alex.",
+  "hypothesis": "Emma graduated first, Rachel second, and Alex third. Emma graduated in late May, Rachel the day before June 22, and Alex about two weeks before July 15.",
+  "session_count": 54,
+  "turns": 516,
+  "ingest_ms": 109,
+  "query_ms": 7523,
+  "totals": {
+    "input": 12,
+    "output": 491,
+    "cacheRead": 6463,
+    "cacheWrite": 5198,
+    "cost": 0.00096108,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Emma Rachel Alex graduat* OR Emma Rachel Alex degree OR Emma Rachel Alex school' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',30) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Emma OR Rachel OR Alex' ORDER BY bm25(events_fts) LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('050df956e67a967f','5d4d20e9688b28f4','0a94f9333ecbad93') AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

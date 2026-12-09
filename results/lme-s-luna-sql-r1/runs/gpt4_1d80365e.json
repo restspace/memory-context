@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_1d80365e",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 17:17",
+  "question": "How many days did I spend on my solo camping trip to Yosemite National Park?",
+  "answer": "2 days. 3 days (including the last day) is also acceptable.",
+  "hypothesis": "You started on May 15 and got back on May 17, so the trip lasted about **2 days** (spanning three calendar dates if you count both the start and return days).",
+  "session_count": 51,
+  "turns": 517,
+  "ingest_ms": 113,
+  "query_ms": 9914,
+  "totals": {
+    "input": 9,
+    "output": 491,
+    "cacheRead": 4343,
+    "cacheWrite": 10193,
+    "cost": 0.001563955,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Yosemite OR camp* OR solo' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('0483b1b2813607ba','03203e389449a2af') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

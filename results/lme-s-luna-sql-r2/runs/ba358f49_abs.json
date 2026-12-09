@@ -1,0 +1,40 @@
+{
+  "question_id": "ba358f49_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:29",
+  "question": "How old will Rachel be when I get married?",
+  "answer": "The information provided is not enough. You did not mention how old Rachel is right now, nor when will you get married.",
+  "hypothesis": "I can’t determine that from what you’ve shared. You said Rachel is getting married next year, and that you’re 32, but you haven’t mentioned Rachel’s age or when you expect to get married.",
+  "session_count": 48,
+  "turns": 477,
+  "ingest_ms": 99,
+  "query_ms": 8142,
+  "totals": {
+    "input": 12,
+    "output": 680,
+    "cacheRead": 5847,
+    "cacheWrite": 3975,
+    "cost": 0.0008965449999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Rachel AND (marri* OR wedding OR wed OR age OR old)' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel OR marri* OR wedding OR wed OR age OR birthday' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role IN ('user','assistant') AND (lower(e.content) LIKE '%rachel%' OR lower(e.content) LIKE '%when i get married%' OR lower(e.content) LIKE '%my wedding%' OR lower(e.content) LIKE '%marry%') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

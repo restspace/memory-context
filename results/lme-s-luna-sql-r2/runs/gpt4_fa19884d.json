@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_fa19884d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/05 (Wed) 19:25",
+  "question": "What is the artist that I started to listen to last Friday?",
+  "answer": "a bluegrass band that features a banjo player",
+  "hypothesis": "On Friday, March 31, you mentioned enjoying a bluegrass band with a banjo player, but you didn’t name the band or artist.",
+  "session_count": 50,
+  "turns": 556,
+  "ingest_ms": 120,
+  "query_ms": 10517,
+  "totals": {
+    "input": 15,
+    "output": 992,
+    "cacheRead": 22297,
+    "cacheWrite": 14859,
+    "cost": 0.002577845,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'artist listen* OR music OR \"last Friday\" OR Friday' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1500) AS content FROM events WHERE session_id='57e88ab9d4d54ee9' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE s.started_at >= '2023-03-31' AND s.started_at < '2023-04-01' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='57e88ab9d4d54ee9' AND seq IN (1,9,11) ORDER BY seq;"
+      }
+    }
+  ]
+}

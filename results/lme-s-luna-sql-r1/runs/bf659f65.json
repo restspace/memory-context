@@ -1,0 +1,34 @@
+{
+  "question_id": "bf659f65",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:58",
+  "question": "How many music albums or EPs have I purchased or downloaded?",
+  "answer": 3,
+  "hypothesis": "You’ve purchased or downloaded **2 distinct music releases**: Billie Eilish’s *Happier Than Ever* (downloaded on Spotify) and The Whiskey Wanderers’ *Midnight Sky* EP (purchased at a festival).",
+  "session_count": 52,
+  "turns": 516,
+  "ingest_ms": 116,
+  "query_ms": 5668,
+  "totals": {
+    "input": 9,
+    "output": 409,
+    "cacheRead": 5546,
+    "cacheWrite": 5309,
+    "cost": 0.0009244850000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'album* OR EP OR music OR purchas* OR download*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'album* OR EP OR vinyl OR record*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "question_id": "1192316e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:00",
+  "question": "What is the total time it takes I to get ready and commute to work?",
+  "answer": "an hour and a half",
+  "hypothesis": "It takes about **1 hour 30 minutes total**: roughly 1 hour to get ready and a 30-minute commute to work.",
+  "session_count": 42,
+  "turns": 467,
+  "ingest_ms": 125,
+  "query_ms": 10262,
+  "totals": {
+    "input": 15,
+    "output": 585,
+    "cacheRead": 22920,
+    "cacheWrite": 9389,
+    "cost": 0.001696825,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'ready OR commute OR commuting OR work OR get ready OR travel* OR morning' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '13ac4298e156d320' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 35) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commut* OR \"to work\" OR \"go to work\" OR \"workplace\" OR office OR drive OR minutes' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('36f612fec06d81a1','13ac4298e156d320') AND e.role='user' AND e.seq IN (0) ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

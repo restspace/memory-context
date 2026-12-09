@@ -1,0 +1,34 @@
+{
+  "question_id": "09ba9854",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 11:49",
+  "question": "How much will I save by taking the train from the airport to my hotel instead of a taxi?",
+  "answer": "$50",
+  "hypothesis": "Using the **about $10** train fare and **about $60** taxi estimate you mentioned, you’d save roughly **$50**. If you take a faster train that costs around **$23–$28**, the savings would be about **$32–$37** instead.",
+  "session_count": 44,
+  "turns": 479,
+  "ingest_ms": 112,
+  "query_ms": 7178,
+  "totals": {
+    "input": 9,
+    "output": 473,
+    "cacheRead": 3730,
+    "cacheWrite": 6775,
+    "cost": 0.001121575,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airport OR train OR taxi OR hotel OR fare OR transport*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1800) AS content FROM events WHERE session_id IN ('cb0e513496f57152','5457ba50ea04e0f7') ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

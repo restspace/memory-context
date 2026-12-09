@@ -1,0 +1,34 @@
+{
+  "question_id": "58bf7951",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 22:53",
+  "question": "What play did I attend at the local community theater?",
+  "answer": "The Glass Menagerie",
+  "hypothesis": "You attended a production of *The Glass Menagerie*.",
+  "session_count": 57,
+  "turns": 616,
+  "ingest_ms": 160,
+  "query_ms": 7401,
+  "totals": {
+    "input": 9,
+    "output": 172,
+    "cacheRead": 4600,
+    "cacheWrite": 4174,
+    "cost": 0.00065465,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'play* OR theater OR theatre OR community' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'a14215cd8ca248b9' AND seq BETWEEN 0 AND 5 ORDER BY seq;"
+      }
+    }
+  ]
+}

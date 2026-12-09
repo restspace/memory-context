@@ -1,0 +1,34 @@
+{
+  "question_id": "eac54adc",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/25 (Sat) 19:57",
+  "question": "How many days ago did I launch my website when I signed a contract with my first client?",
+  "answer": "19 days ago. 20 days (including the last day) is also acceptable.",
+  "hypothesis": "You launched on **February 10** and signed with your first client on **March 1**—so the website had launched **19 days earlier**. As of **March 25**, that was **43 days ago**.",
+  "session_count": 46,
+  "turns": 464,
+  "ingest_ms": 117,
+  "query_ms": 14006,
+  "totals": {
+    "input": 9,
+    "output": 745,
+    "cacheRead": 5513,
+    "cacheWrite": 8051,
+    "cost": 0.001434905,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'launch* OR website OR client* OR contract*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '11f8e050307a12fd' ORDER BY seq;"
+      }
+    }
+  ]
+}

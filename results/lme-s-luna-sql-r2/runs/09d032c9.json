@@ -1,0 +1,34 @@
+{
+  "question_id": "09d032c9",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 16:42",
+  "question": "I've been having trouble with the battery life on my phone lately. Any tips?",
+  "answer": "The user would prefer responses that build upon their previous mention of purchasing a portable power bank, such as suggestions on how to optimize its use, like ensuring it's fully charged before use. They might also appreciate tips on utilizing battery-saving features on their phone. The user may not prefer responses that suggest alternative solutions or unrelated advice.",
+  "hypothesis": "I don’t see any earlier details about your phone or what’s draining it, but these are good first steps:\n\n- Check **Battery settings** to see which apps use the most power; restrict background activity for unexpected heavy users.\n- Lower screen brightness, shorten the screen timeout, and disable always-on display or high refresh rate if you don’t need them.\n- Turn off unused location, Bluetooth, or hotspot features; weak cellular signal can also drain the battery.\n- Restart the phone and install system and app updates.\n- Check **Battery Health** (or the equivalent on your phone). If capacity is significantly degraded, a battery replacement may help.\n\nIf you tell me your phone model and whether it drains quickly while idle or during use, I can narrow it down.",
+  "session_count": 43,
+  "turns": 481,
+  "ingest_ms": 58,
+  "query_ms": 8199,
+  "totals": {
+    "input": 9,
+    "output": 645,
+    "cacheRead": 4322,
+    "cacheWrite": 3401,
+    "cost": 0.000791745,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'batter* OR phone OR mobile OR \"battery life\" OR charg*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'batter* OR drain* OR \"battery life\" OR \"power saving\" OR \"screen brightness\" OR overheat*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

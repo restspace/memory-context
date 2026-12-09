@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_e414231e",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/10 (Mon) 20:29",
+  "question": "How many days passed between the day I fixed my mountain bike and the day I decided to upgrade my road bike's pedals?",
+  "answer": "4 days. 5 days (including the last day) is also acceptable.",
+  "hypothesis": "**4 days** passed—from March 15, when you fixed your mountain bike, to March 19, when you decided to upgrade your road bike’s pedals.",
+  "session_count": 46,
+  "turns": 507,
+  "ingest_ms": 89,
+  "query_ms": 5766,
+  "totals": {
+    "input": 9,
+    "output": 336,
+    "cacheRead": 3963,
+    "cacheWrite": 3022,
+    "cost": 0.00058628,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"mountain bike\" OR \"road bike\" OR pedal*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"mountain bike\" AND fix* OR \"road bike\" AND pedal* AND decid*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

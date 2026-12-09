@@ -1,0 +1,34 @@
+{
+  "question_id": "38146c39",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 20:02",
+  "question": "I've been feeling like my chocolate chip cookies need something extra. Any advice?",
+  "answer": "The user would prefer responses that build upon their previous experimentation with turbinado sugar, suggesting ingredients or techniques that complement its richer flavor. They might not prefer generic cookie-making advice or suggestions that don't take into account their existing use of turbinado sugar.",
+  "hypothesis": "Try **brown butter, toasted pecans, and a pinch of flaky salt**—they add a nutty, caramel-like depth without overpowering the chocolate. If you have turbinado sugar on hand, sprinkle a little on top before baking for extra crunch.",
+  "session_count": 46,
+  "turns": 538,
+  "ingest_ms": 125,
+  "query_ms": 8498,
+  "totals": {
+    "input": 9,
+    "output": 548,
+    "cacheRead": 4684,
+    "cacheWrite": 3523,
+    "cost": 0.000762115,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cookie* OR chocolate OR chip OR bake* OR recipe' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cookie* AND chocolate' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

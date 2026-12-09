@@ -1,0 +1,40 @@
+{
+  "question_id": "1f2b8d4f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:36",
+  "question": "What is the difference in price between my luxury boots and the similar pair found at the budget store?",
+  "answer": "$750",
+  "hypothesis": "Your luxury boots cost **$800**, and the similar budget-store pair was **$50**—a difference of **$750**.",
+  "session_count": 51,
+  "turns": 522,
+  "ingest_ms": 102,
+  "query_ms": 8564,
+  "totals": {
+    "input": 12,
+    "output": 361,
+    "cacheRead": 14866,
+    "cacheWrite": 11847,
+    "cost": 0.001811235,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'boot* OR shoe* OR luxury OR budget OR price* OR similar'\nORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'e3bbf013d982ff8e' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '1e0d9371d32b1ad9' ORDER BY seq;"
+      }
+    }
+  ]
+}

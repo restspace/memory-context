@@ -1,0 +1,46 @@
+{
+  "question_id": "2698e78f_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/16 (Fri) 16:18",
+  "question": "How often do I see Dr. Johnson?",
+  "answer": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+  "hypothesis": "I don’t see a Dr. Johnson in your history. You mentioned seeing Dr. Smith—first every two weeks, then later weekly.",
+  "session_count": 46,
+  "turns": 462,
+  "ingest_ms": 122,
+  "query_ms": 11034,
+  "totals": {
+    "input": 15,
+    "output": 651,
+    "cacheRead": 16655,
+    "cacheWrite": 6497,
+    "cost": 0.0013056749999999998,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Dr. Johnson\" OR doctor OR physician OR appointment* OR visit*' ORDER BY s.started_at LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Johnson OR \"Dr Johnson\" OR \"Dr. Johnson\"' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%johnson%' OR lower(e.content) LIKE '%doctor%' OR lower(e.content) LIKE '%dr.%' OR lower(e.content) LIKE '%appointment%') ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%therap%' OR lower(e.content) LIKE '%session with dr%' OR lower(e.content) LIKE '%counsel%') ORDER BY s.started_at,e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

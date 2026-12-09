@@ -1,0 +1,34 @@
+{
+  "question_id": "e47becba",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "What degree did I graduate with?",
+  "answer": "Business Administration",
+  "hypothesis": "You graduated with a degree in Business Administration.",
+  "session_count": 53,
+  "turns": 550,
+  "ingest_ms": 154,
+  "query_ms": 9279,
+  "totals": {
+    "input": 9,
+    "output": 284,
+    "cacheRead": 3330,
+    "cacheWrite": 2247,
+    "cost": 0.000457075,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'degree OR graduat* OR diploma OR universit* OR college OR bachelor* OR master*'\nORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id\nWHERE events_fts MATCH 'graduat* AND degree AND \"Business Administration\"' AND e.role = 'user'\nORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

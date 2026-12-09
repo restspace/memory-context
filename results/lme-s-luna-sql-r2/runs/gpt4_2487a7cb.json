@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_2487a7cb",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/24 (Wed) 08:02",
+  "question": "Which event did I attend first, the 'Effective Time Management' workshop or the 'Data Analysis using Python' webinar?",
+  "answer": "'Data Analysis using Python' webinar",
+  "hypothesis": "You attended the **“Data Analysis using Python” webinar** first—it was two months ago, while the “Effective Time Management” workshop was last Saturday.",
+  "session_count": 47,
+  "turns": 495,
+  "ingest_ms": 138,
+  "query_ms": 5320,
+  "totals": {
+    "input": 9,
+    "output": 286,
+    "cacheRead": 3844,
+    "cacheWrite": 2862,
+    "cost": 0.00054009,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts,0,'[',']',' … ',24) AS excerpt FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Effective Time Management\" OR \"Data Analysis using Python\" OR \"time management\" OR \"data analysis\"' ORDER BY s.started_at LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Effective Time Management\" OR \"Data Analysis using Python\"' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

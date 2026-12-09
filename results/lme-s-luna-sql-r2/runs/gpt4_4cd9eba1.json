@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_4cd9eba1",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/19 (Wed) 00:38",
+  "question": "How many weeks have I been accepted into the exchange program when I started attending the pre-departure orientation sessions?",
+  "answer": "one week",
+  "hypothesis": "You were accepted on March 20 and started orientation on March 27, so you’d been accepted for **1 week**.",
+  "session_count": 45,
+  "turns": 500,
+  "ingest_ms": 126,
+  "query_ms": 11103,
+  "totals": {
+    "input": 12,
+    "output": 504,
+    "cacheRead": 10512,
+    "cacheWrite": 10133,
+    "cost": 0.0016249449999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'exchange OR \"pre-departure\" OR orientation OR abroad OR accepted' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '76d1f263a104defe' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '09b47cc297eb3a14' ORDER BY seq;"
+      }
+    }
+  ]
+}

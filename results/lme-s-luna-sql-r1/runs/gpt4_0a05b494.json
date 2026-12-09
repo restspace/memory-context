@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_0a05b494",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/23 (Tue) 00:30",
+  "question": "Who did I meet first, the woman selling jam at the farmer's market or the tourist from Australia?",
+  "answer": "the woman selling jam at the farmer's market",
+  "hypothesis": "You met the **jam seller at the farmer’s market first**—two weeks ago. The tourist from Australia was someone you met last Thursday.",
+  "session_count": 45,
+  "turns": 506,
+  "ingest_ms": 101,
+  "query_ms": 6036,
+  "totals": {
+    "input": 9,
+    "output": 322,
+    "cacheRead": 4786,
+    "cacheWrite": 4846,
+    "cost": 0.00081551,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(jam OR farmer* OR market OR Australia OR Australian OR tourist*)' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('bf9a797a8b599dc0','ba4a55860ceffce1') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

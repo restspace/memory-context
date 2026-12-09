@@ -1,0 +1,46 @@
+{
+  "question_id": "0bb5a684",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/01/13 (Fri) 12:09",
+  "question": "How many days before the team meeting I was preparing for did I attend the workshop on 'Effective Communication in the Workplace'?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the workshop on January 10, and your team meeting was January 17—**7 days later**.",
+  "session_count": 42,
+  "turns": 463,
+  "ingest_ms": 85,
+  "query_ms": 9666,
+  "totals": {
+    "input": 15,
+    "output": 506,
+    "cacheRead": 21196,
+    "cacheWrite": 9606,
+    "cost": 0.00166721,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Effective Communication in the Workplace\" OR workshop OR \"team meeting\" OR meeting*' ORDER BY s.started_at, e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '6e88fb17b4a3702c' AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '6e88fb17b4a3702c' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '7e5efa62a737e0f3' AND role = 'user' AND seq IN (0,10) ORDER BY seq;"
+      }
+    }
+  ]
+}

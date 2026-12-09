@@ -1,0 +1,48 @@
+{
+  "question_id": "e3038f8c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:48",
+  "question": "How many rare items do I have in total?",
+  "answer": 99,
+  "hypothesis": "Based on the counts you’ve shared, you have **99 rare items**: 12 figurines, 25 coins, 57 records, and 5 books.",
+  "session_count": 45,
+  "turns": 458,
+  "ingest_ms": 77,
+  "query_ms": 14652,
+  "totals": {
+    "input": 12,
+    "output": 1004,
+    "cacheRead": 11993,
+    "cacheWrite": 11974,
+    "cost": 0.0021198799999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rare item* OR rarity OR ",
+        "rare": "inventory",
+        "legendary": "inventory",
+        "items": "have",
+        "rare items": "how many",
+        "game": "item",
+        "rare item": "total",
+        "item count": "rare",
+        "item*": "rare"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rare OR item* OR inventory OR collectible*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rare OR collectible* OR collection OR antique OR valuable' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

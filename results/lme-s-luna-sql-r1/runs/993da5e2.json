@@ -1,0 +1,34 @@
+{
+  "question_id": "993da5e2",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/26 (Fri) 17:49",
+  "question": "How long had I been using the new area rug when I rearranged my living room furniture?",
+  "answer": "One week. Answers ranging from 7 days to 10 days are also acceptable.",
+  "hypothesis": "About **one week**—you’d had the rug for a month and rearranged the furniture three weeks ago.",
+  "session_count": 49,
+  "turns": 486,
+  "ingest_ms": 131,
+  "query_ms": 5677,
+  "totals": {
+    "input": 9,
+    "output": 312,
+    "cacheRead": 4179,
+    "cacheWrite": 3952,
+    "cost": 0.0006926899999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'rug OR rearrang* OR \"living room\" OR furniture' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('d4b9f2da0f8f3bf9','853c323c1b5a3418') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_d84a3211",
+  "question_type": "multi-session",
+  "question_date": "2023/05/05 (Fri) 23:56",
+  "question": "How much total money have I spent on bike-related expenses since the start of the year?",
+  "answer": "$185",
+  "hypothesis": "You’ve spent **$185** on bike-related items so far this year: **$120** for your helmet, **$25** for the replacement chain, and **$40** for bike lights. I didn’t include the bike rack since you said you were planning to order it, not that you’d bought it.",
+  "session_count": 48,
+  "turns": 495,
+  "ingest_ms": 118,
+  "query_ms": 15617,
+  "totals": {
+    "input": 15,
+    "output": 1076,
+    "cacheRead": 32030,
+    "cacheWrite": 13144,
+    "cost": 0.0025028000000000003,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bicycle OR cycling OR expense* OR spend* OR purchase* OR repair*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike AND (cost OR spend* OR paid OR expense* OR price OR $ OR dollar* OR purchas*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike AND (cost OR spend* OR paid OR expense* OR price OR dollar* OR purchas*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bicycle OR cycling' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

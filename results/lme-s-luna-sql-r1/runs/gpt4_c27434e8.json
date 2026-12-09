@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_c27434e8",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/29 (Mon) 21:05",
+  "question": "Which project did I start first, the Ferrari model or the Japanese Zero fighter plane model?",
+  "answer": "Japanese Zero fighter plane model",
+  "hypothesis": "You started the Japanese Zero fighter plane first—about a month ago, compared with about three weeks ago for the Ferrari model.",
+  "session_count": 51,
+  "turns": 500,
+  "ingest_ms": 103,
+  "query_ms": 4953,
+  "totals": {
+    "input": 9,
+    "output": 290,
+    "cacheRead": 4750,
+    "cacheWrite": 4925,
+    "cost": 0.0008090250000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Ferrari OR Japan* OR Zero OR fighter OR model*' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('e692c630d3ff871d','89fc4084084da1cc') AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

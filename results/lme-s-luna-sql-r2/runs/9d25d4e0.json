@@ -1,0 +1,34 @@
+{
+  "question_id": "9d25d4e0",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:43",
+  "question": "How many pieces of jewelry did I acquire in the last two months?",
+  "answer": 3,
+  "hypothesis": "You acquired **3 pieces** in the last two months: emerald earrings, a silver necklace with a pendant, and an engagement ring. I’m counting the pair of earrings as one item.",
+  "session_count": 44,
+  "turns": 493,
+  "ingest_ms": 101,
+  "query_ms": 11416,
+  "totals": {
+    "input": 9,
+    "output": 695,
+    "cacheRead": 6081,
+    "cacheWrite": 7967,
+    "cost": 0.001405085,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jewel* OR purchas* OR bought OR acquire* OR earrings OR necklace OR ring* OR bracelet*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jewel* OR earrings OR necklace OR ring* OR bracelet* OR pendant OR bought OR got OR new' AND e.role='user' AND s.started_at >= '2023-04-01' AND s.started_at <= '2023-05-30T23:59:59' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

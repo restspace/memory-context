@@ -1,0 +1,40 @@
+{
+  "question_id": "d905b33f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:08",
+  "question": "What percentage discount did I get on the book from my favorite author?",
+  "answer": "20%",
+  "hypothesis": "You got a **20% discount**: the price dropped from $30 to $24, a $6 savings.",
+  "session_count": 48,
+  "turns": 504,
+  "ingest_ms": 125,
+  "query_ms": 7718,
+  "totals": {
+    "input": 12,
+    "output": 384,
+    "cacheRead": 11118,
+    "cacheWrite": 8602,
+    "cost": 0.00137963,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'favorite OR author OR book* OR discount* OR percent*' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = 'd940f7ec20fed885' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '66ae9384f204d202' ORDER BY seq;"
+      }
+    }
+  ]
+}

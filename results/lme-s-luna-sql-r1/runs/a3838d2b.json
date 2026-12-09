@@ -1,0 +1,46 @@
+{
+  "question_id": "a3838d2b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/11/29 (Wed) 03:31",
+  "question": "How many charity events did I participate in before the 'Run for the Cure' event?",
+  "answer": "4",
+  "hypothesis": "You participated in **3 charity events** before “Run for the Cure”: Walk for Wildlife in June, a charity golf tournament on July 17, and the Food for Thought gala on September 25.",
+  "session_count": 47,
+  "turns": 484,
+  "ingest_ms": 104,
+  "query_ms": 14790,
+  "totals": {
+    "input": 15,
+    "output": 1079,
+    "cacheRead": 22030,
+    "cacheWrite": 14635,
+    "cost": 0.0025906749999999997,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charit* OR \"Run for the Cure\" OR \"for the Cure\"' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(participat* OR attend* OR volunteer* OR involved) AND (event* OR charity OR charitable)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1400) AS content FROM events WHERE session_id IN ('065619c249d666b0','b6f33a6f66d50eaf','e212c153bff3d877','6b5aa6bd2fd22730','93287b361628c882') ORDER BY session_id, seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, substr(e.content,1,900) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(participat* OR attend* OR volunteer* OR \"took part\" OR ran OR completed) AND (event* OR gala OR tournament OR thon OR run OR walk OR ride OR race)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

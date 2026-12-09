@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_e061b84f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/07/01 (Sat) 20:43",
+  "question": "What is the order of the three sports events I participated in during the past month, from earliest to latest?",
+  "answer": "I first completed the Spring Sprint Triathlon, then took part in the Midsummer 5K Run, and finally participated in the company's annual charity soccer tournament.",
+  "hypothesis": "The order was: **volleyball league game → Midsummer 5K Run → company charity soccer tournament**.",
+  "session_count": 46,
+  "turns": 467,
+  "ingest_ms": 100,
+  "query_ms": 13285,
+  "totals": {
+    "input": 12,
+    "output": 751,
+    "cacheRead": 10684,
+    "cacheWrite": 6620,
+    "cost": 0.0013110399999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sport* OR event* OR participat* OR game OR race OR match* OR tournament OR marathon OR competition' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'volleyball OR 5K OR soccer OR tournament OR league OR run OR game' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'volleyball OR 5K OR race OR run OR soccer OR baseball OR basketball OR tennis OR tournament OR marathon OR hike OR cycling OR swim OR game OR league' AND e.role='user' AND s.started_at >= '2023-06-01' AND s.started_at < '2023-07-02' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

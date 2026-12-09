@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_5501fe77",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:43",
+  "question": "Which social media platform did I gain the most followers on over the past month?",
+  "answer": "TikTok",
+  "hypothesis": "TikTok—you gained around 200 followers there in three weeks, compared with Twitter’s 120 over the past month.",
+  "session_count": 45,
+  "turns": 516,
+  "ingest_ms": 122,
+  "query_ms": 7058,
+  "totals": {
+    "input": 9,
+    "output": 415,
+    "cacheRead": 6550,
+    "cacheWrite": 6387,
+    "cost": 0.0010722750000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 30) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'follower* OR social OR instagram OR tiktok OR twitter OR linkedin OR facebook OR platform' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('3a5be032056fd480','aa5ceffcea97eb56') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

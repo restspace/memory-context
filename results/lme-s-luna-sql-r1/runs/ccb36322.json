@@ -1,0 +1,34 @@
+{
+  "question_id": "ccb36322",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:26",
+  "question": "What is the name of the music streaming service have I been using lately?",
+  "answer": "Spotify",
+  "hypothesis": "You’ve been using **Spotify** lately.",
+  "session_count": 46,
+  "turns": 471,
+  "ingest_ms": 95,
+  "query_ms": 5017,
+  "totals": {
+    "input": 9,
+    "output": 257,
+    "cacheRead": 5012,
+    "cacheWrite": 6379,
+    "cost": 0.000976895,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'music OR stream* OR spotify OR tidal OR deezer OR pandora OR youtube OR apple' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='afc2bf5516a66eca' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

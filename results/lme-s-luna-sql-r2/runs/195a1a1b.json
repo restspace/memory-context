@@ -1,0 +1,40 @@
+{
+  "question_id": "195a1a1b",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:28",
+  "question": "Can you suggest some activities that I can do in the evening?",
+  "answer": "The user would prefer suggestions that involve relaxing activities that can be done in the evening, preferably before 9:30 pm. They would not prefer suggestions that involve using their phone or watching TV, as these activities have been affecting their sleep quality.",
+  "hypothesis": "Since you’re working toward a project deadline and want to wind down by 9:30, try keeping the evening relaxing but lightly structured:\n\n- **After work:** Spend 10 minutes noting what you finished and your top task for tomorrow, then close work.\n- **Dinner:** Have a relaxed meal, perhaps with family or a friend.\n- **Early evening:** Take a gentle walk or do some light stretching.\n- **Free time:** Choose something enjoyable and low-pressure—reading, a hobby, a game, or a call with someone.\n- **Before bed:** Prepare anything you need for tomorrow, then dim the lights and switch to a calming activity like reading or your Body Scan meditation.\n\nFor example, you could start winding down around **8:30**, giving yourself a screen-light, relaxing half hour before **9:30**.",
+  "session_count": 46,
+  "turns": 515,
+  "ingest_ms": 128,
+  "query_ms": 11544,
+  "totals": {
+    "input": 12,
+    "output": 1050,
+    "cacheRead": 7750,
+    "cacheWrite": 7571,
+    "cost": 0.0015500750000000002,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'evening OR night OR activity OR activities OR after* OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'evening OR night OR activity OR activities OR after*' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'assistant' THEN substr(content, 1, 1200) ELSE content END AS content FROM events WHERE session_id = '0f3c4e99d57fa6c4' ORDER BY seq;"
+      }
+    }
+  ]
+}

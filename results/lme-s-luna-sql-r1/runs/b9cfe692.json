@@ -1,0 +1,34 @@
+{
+  "question_id": "b9cfe692",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/24 (Wed) 08:08",
+  "question": "How long did I take to finish 'The Seven Husbands of Evelyn Hugo' and 'The Nightingale' combined?",
+  "answer": "5.5 weeks",
+  "hypothesis": "You took **5½ weeks total**—about **38½ days**—to finish both books.",
+  "session_count": 48,
+  "turns": 492,
+  "ingest_ms": 113,
+  "query_ms": 5592,
+  "totals": {
+    "input": 9,
+    "output": 315,
+    "cacheRead": 11301,
+    "cacheWrite": 10614,
+    "cost": 0.00159816,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Seven Husbands\" OR Evelyn OR Nightingale OR book* OR read*' AND e.role IN ('user','assistant') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"The Seven Husbands of Evelyn Hugo\" OR \"The Nightingale\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

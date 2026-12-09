@@ -1,0 +1,40 @@
+{
+  "question_id": "06f04340",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 21:35",
+  "question": "What should I serve for dinner this weekend with my homegrown ingredients?",
+  "answer": "The user would prefer dinner suggestions that incorporate their homegrown cherry tomatoes and herbs like basil and mint, highlighting recipes that showcase their garden produce. They might not prefer suggestions that do not utilize these specific ingredients or do not emphasize the use of homegrown elements.",
+  "hypothesis": "Make **cherry tomato and basil pasta** the main event: blister your homegrown tomatoes in olive oil with garlic, toss with pasta, and finish with lots of fresh basil and Parmesan.\n\nUse the mint in a **lemony mint salad dressing** for a simple side salad—or steep it in lemonade for a refreshing drink. That lets your tomatoes, basil, and mint each shine without competing.",
+  "session_count": 55,
+  "turns": 503,
+  "ingest_ms": 117,
+  "query_ms": 14589,
+  "totals": {
+    "input": 12,
+    "output": 791,
+    "cacheRead": 14317,
+    "cacheWrite": 11311,
+    "cost": 0.001953745,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'dinner OR weekend OR homegrown OR homegrown ingredients OR grow* OR garden* OR harvest*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'basil OR mint OR tomato* OR herb* OR harvest* OR garden* OR homegrown OR grow*' AND e.role IN ('user','assistant') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, substr(e.content,1,1500) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'basil OR mint OR tomato* OR garden* OR homegrown OR harvest*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

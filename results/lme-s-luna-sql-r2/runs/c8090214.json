@@ -1,0 +1,34 @@
+{
+  "question_id": "c8090214",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/12/10 (Sun) 17:17",
+  "question": "How many days before I bought the iPhone 13 Pro did I attend the Holiday Market?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the Holiday Market **7 days** before buying the iPhone 13 Pro.",
+  "session_count": 47,
+  "turns": 459,
+  "ingest_ms": 104,
+  "query_ms": 5940,
+  "totals": {
+    "input": 9,
+    "output": 406,
+    "cacheRead": 5412,
+    "cacheWrite": 8717,
+    "cost": 0.001347645,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"iPhone 13 Pro\" OR \"Holiday Market\" OR market OR bought OR purchase' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('75aa5c851f0ad47a','64cb78cfbaa25671') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

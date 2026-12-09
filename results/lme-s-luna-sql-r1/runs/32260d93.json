@@ -1,0 +1,34 @@
+{
+  "question_id": "32260d93",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:43",
+  "question": "Can you recommend a show or movie for me to watch tonight?",
+  "answer": "The user would prefer recommendations for stand-up comedy specials on Netflix, especially those that are known for their storytelling. They may not prefer recommendations for other genres or platforms.",
+  "hypothesis": "My pick for tonight: **James Acaster: *Repertoire*** on Netflix. Since you like the story-driven style of John Mulaney’s *Kid Gorgeous*, you may enjoy Acaster’s sharp storytelling and callbacks across the four connected specials. It’s a bit more surreal, but very clever.",
+  "session_count": 46,
+  "turns": 524,
+  "ingest_ms": 78,
+  "query_ms": 9749,
+  "totals": {
+    "input": 9,
+    "output": 644,
+    "cacheRead": 5650,
+    "cacheWrite": 5392,
+    "cost": 0.0010534,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, snippet(events_fts, 0, '[', ']', ' … ', 24) AS excerpt FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'show OR movie OR watch OR film OR series OR TV OR television OR recommend* OR genre*' AND e.role = 'user' ORDER BY s.started_at DESC, e.seq LIMIT 80;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Netflix OR Hulu OR streaming OR sitcom OR comedy OR drama OR thriller OR horror OR documentary OR actor OR Mulaney OR series OR film OR movies' AND e.role='user' ORDER BY s.started_at DESC, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}
