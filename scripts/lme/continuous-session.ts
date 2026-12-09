@@ -65,12 +65,21 @@ export interface ContinuousBuild {
 	evidenceSeqs: number[];
 }
 
+/** A compaction to record at the end of the session: pi then resumes with summary + messages from firstKept. */
+export interface PresetCompaction {
+	summary: string;
+	/** Index (in continuousMessages) of the first message kept verbatim. */
+	firstKept: number;
+	tokensBefore: number;
+}
+
 /** Write the session file (in sessionDir) and a fresh memory DB holding the same history as events. */
-export function buildContinuous(item: Item, cwd: string, sessionDir: string, dbPath: string): ContinuousBuild {
+export function buildContinuous(item: Item, cwd: string, sessionDir: string, dbPath: string, compaction?: PresetCompaction): ContinuousBuild {
 	const { messages, evidence } = continuousMessages(item);
 	mkdirSync(sessionDir, { recursive: true });
 	const sm = SessionManager.create(cwd, sessionDir);
-	for (const m of messages) sm.appendMessage(m);
+	const ids = messages.map((m) => sm.appendMessage(m));
+	if (compaction) sm.appendCompaction(compaction.summary, ids[compaction.firstKept] ?? null, compaction.tokensBefore);
 	const sessionFile = sm.getSessionFile();
 	if (!sessionFile || !existsSync(sessionFile)) throw new Error("pi did not write the session file");
 	const sessionId = sm.getSessionId();

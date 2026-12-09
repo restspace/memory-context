@@ -8,18 +8,22 @@
 //               compacted many times as the session grew, summarizing summaries). S only.
 //   off64/off32/off16   offloading (PI_MEMORY_OFFLOAD) with that high limit (low = half), recall with sessions_query
 //   off32-nouser        off32 without the user messages in the marker
+//   roll32      fair compaction: a rolling fact-preserving summary updated every ~20k tokens of history (as
+//               repeated compaction at a 32k threshold would), then summary + 12k recent tokens, no tools.
+//               See rolling-summary.ts. S only.
 //
 //   node scripts/lme/continuous.ts --arm off32 --types multi-session,knowledge-update --out results/lmec-s-off32-r1
 //   node scripts/lme/grade.ts --run-dir results/lmec-s-off32-r1
 //
 // Output layout matches run.ts (runs/<question_id>.json, summary.json), so grade.ts and compare.ts apply.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { ModelRuntime } from "@earendil-works/pi-coding-agent";
-import { ROOT, addUsage, emptyUsage, pool, runPi } from "../lib/pi.ts";
-import { buildContinuous } from "./continuous-session.ts";
+import { estimateTokens, ModelRuntime } from "@earendil-works/pi-coding-agent";
+import { ROOT, addUsage, emptyUsage, type PiRun, pool, runPi } from "../lib/pi.ts";
+import { buildContinuous, continuousMessages, type PresetCompaction } from "./continuous-session.ts";
+import { planRolling, rollingPrompt, serializeChunk } from "./rolling-summary.ts";
 import type { Item } from "./ingest.ts";
 
 interface Arm {
@@ -27,6 +31,8 @@ interface Arm {
 	env: Record<string, string>;
 	/** pi compaction: off, or on at this many tokens, keeping this many recent tokens. */
 	compaction?: { threshold: number; keepRecent: number };
+	/** Rolling summary written by the harness before pi resumes (fair compaction baseline). */
+	rolling?: { chunk: number; keepRecent: number; thinking: string };
 	prompt: "plain" | "offload";
 }
 
@@ -43,6 +49,7 @@ export const ARMS: Record<string, Arm> = {
 	off32: offload(32_000),
 	off16: offload(16_000),
 	"off32-nouser": offload(32_000, { PI_MEMORY_OFFLOAD_USER: "none" }),
+	roll32: { tools: [], env: { PI_MEMORY_TOOLS: "0" }, rolling: { chunk: 20_000, keepRecent: 12_000, thinking: "low" }, prompt: "plain" },
 };
 
 const PROMPTS = {
@@ -100,7 +107,7 @@ if (args.sample) items = items.filter((_, i) => i % Number(args.sample) === 0);
 if (args.limit) items = items.slice(0, Number(args.limit));
 
 const split = /(_|-)m\b/.test(args.dataset) ? "m" : "s";
-if (split === "m" && (args.arm === "full" || arm.compaction)) {
+if (split === "m" && (args.arm === "full" || arm.compaction || arm.rolling)) {
 	throw new Error(`--arm ${args.arm} needs the whole history in one model call, which LongMemEval-M does not fit`);
 }
 
@@ -139,10 +146,48 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 	// Project settings: compaction on or off for this arm.
 	writeFileSync(join(cwd, ".pi", "settings.json"), JSON.stringify({ compaction: compactionSettings }, null, 2));
 	const dbPath = join(dir, "memory.db");
+	// Fair compaction arm: summarize the history chunk by chunk before pi resumes.
+	let preset: PresetCompaction | undefined;
+	let rolling: { chunks: number; summaryChars: number; firstKept: number; error?: string } | undefined;
+	let rollUsage = emptyUsage();
+	let rollEvidence: number[] = [];
+	if (arm.rolling) {
+		const { messages, evidence } = continuousMessages(item);
+		const plan = planRolling(messages, messages.map((m) => estimateTokens(m)), arm.rolling.chunk, arm.rolling.keepRecent);
+		const sdir = join(dir, "summarize");
+		mkdirSync(sdir, { recursive: true });
+		let summary: string | undefined;
+		let error: string | undefined;
+		for (const [k, [a, b]] of plan.chunks.entries()) {
+			// The prompt (~80k chars) is far over Windows' command-line limit: pass it as an @file.
+			const promptFile = join(sdir, `prompt-${k}.md`);
+			writeFileSync(promptFile, rollingPrompt(summary, serializeChunk(messages.slice(a, b))));
+			const r = await runPi({
+				prompts: [`@${promptFile}`, "Follow the instructions in the attached file."],
+				model: args.model,
+				tools: [],
+				thinking: arm.rolling.thinking,
+				cwd: sdir,
+				env: { ...process.env, PI_MEMORY_TOOLS: "0", PI_MEMORY_DB: join(sdir, "memory.db"), PI_CODING_AGENT_SESSION_DIR: join(sdir, "sessions") },
+				logFile: join(dir, `summary-${k}.jsonl`),
+				timeoutMs: Number(args.timeout) * 1000,
+			});
+			rollUsage = addUsage(rollUsage, r.usage);
+			if (r.runaway || r.timedOut || r.exitCode !== 0 || !r.answer.trim()) {
+				error = `summary ${k} failed: ${r.runaway ? "runaway" : r.timedOut ? "timeout" : r.stderr.slice(0, 200) || "no answer"}`;
+				break;
+			}
+			summary = r.answer.trim();
+		}
+		rolling = { chunks: plan.chunks.length, summaryChars: summary?.length ?? 0, firstKept: plan.firstKept, error };
+		rollEvidence = evidence.filter((i) => i >= plan.firstKept);
+		if (summary && !error) preset = { summary, firstKept: plan.firstKept, tokensBefore: plan.tokensBefore };
+	}
 	const t0 = Date.now();
-	const built = buildContinuous(item, cwd, join(dir, "sessions"), dbPath);
+	const built = buildContinuous(item, cwd, join(dir, "sessions"), dbPath, preset);
 	const buildMs = Date.now() - t0;
-	const run = await runPi({
+	const skipped: PiRun = { answer: "", toolCalls: [], usage: emptyUsage(), exitCode: 0, ms: 0, stderr: "", timedOut: false };
+	const run: PiRun = rolling?.error ? skipped : await runPi({
 		prompts: [`Current date: ${item.question_date}\n\nQuestion: ${item.question}`],
 		model: args.model,
 		tools: arm.tools,
@@ -175,14 +220,17 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 		history_chars: built.chars,
 		evidence_seqs: built.evidenceSeqs,
 		// Evidence still in context after the last cut (not in the dropped part); the rest had to be found in memory.
-		evidence_in_context: offload ? built.evidenceSeqs.filter((s) => s >= offload!.keptFrom).length : undefined,
+		evidence_in_context: offload ? built.evidenceSeqs.filter((s) => s >= offload!.keptFrom).length : rolling ? rollEvidence.length : undefined,
 		offload,
+		rolling,
 		compactions: run.compactions,
 		build_ms: buildMs,
 		query_ms: run.ms,
-		totals: run.usage,
+		totals: addUsage(run.usage, rollUsage),
 		tool_calls: run.toolCalls,
-		error: run.runaway
+		error: rolling?.error
+			? rolling.error
+			: run.runaway
 			? "runaway generation"
 			: run.compactions?.some((c) => c.error)
 				? `compaction failed: ${run.compactions.find((c) => c.error)!.error}`
@@ -193,10 +241,19 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 					: undefined,
 	};
 	writeFileSync(recordPath, JSON.stringify(record, null, 2));
-	if (!args["keep-work"]) rmSync(dbPath, { force: true });
+	// Keep only the logs (the *.jsonl files at the top: trajectory and summary calls); sessions and DBs are large.
+	if (!args["keep-work"]) {
+		for (const name of readdirSync(dir)) {
+			if (name.endsWith(".jsonl")) continue;
+			try {
+				rmSync(join(dir, name), { recursive: true, force: true });
+			} catch {}
+		}
+	}
 	done++;
 	console.log(
-		`[${done}/${items.length}] ${item.question_id} ${item.question_type} ${record.error ? `ERROR ${record.error.slice(0, 80)}` : "ok"} ${run.usage.modelCalls} calls $${run.usage.cost.toFixed(4)}` +
+		`[${done}/${items.length}] ${item.question_id} ${item.question_type} ${record.error ? `ERROR ${record.error.slice(0, 80)}` : "ok"} ${record.totals.modelCalls} calls $${record.totals.cost.toFixed(4)}` +
+			(rolling ? ` summaries ${rolling.chunks} (${rolling.summaryChars} chars), evidence in context ${rollEvidence.length}` : "") +
 			(offload ? ` cuts ${offload.cuts}, evidence in context ${record.evidence_in_context}/${built.evidenceSeqs.length}` : "") +
 			(run.compactions ? ` compactions ${run.compactions.length}` : ""),
 	);

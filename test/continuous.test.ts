@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import { buildContinuous, continuousMessages } from "../scripts/lme/continuous-session.ts";
+import { planRolling } from "../scripts/lme/rolling-summary.ts";
 import { MemoryStore } from "../extensions/memory/store.ts";
 
 const item = {
@@ -63,4 +64,42 @@ test("buildContinuous writes a session pi can load and a memory DB whose seqs ma
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
+});
+
+test("buildContinuous with a preset compaction: pi resumes with the summary plus the kept messages", () => {
+	const dir = mkdtempSync(join(tmpdir(), "lmec-"));
+	try {
+		const b = buildContinuous(item as any, join(dir, "ws"), join(dir, "sessions"), join(dir, "m.db"), {
+			summary: "User owns a road bike (2023/05/01).",
+			firstKept: 4,
+			tokensBefore: 100,
+		});
+		const ctx = SessionManager.open(b.sessionFile).buildSessionContext().messages as any[];
+		assert.equal(ctx.length, 3); // summary + the last user/assistant pair
+		assert.match(JSON.stringify(ctx[0]), /road bike \(2023\/05\/01\)/);
+		assert.match(JSON.stringify(ctx[1]), /gravel bike/);
+	} finally {
+		try {
+			rmSync(dir, { recursive: true, force: true });
+		} catch {}
+	}
+});
+
+test("planRolling: recent window starts at a user message, chunks cover the rest without splitting turns", () => {
+	const msgs = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? "assistant" : "user" }));
+	const tokens = msgs.map(() => 100);
+	const p = planRolling(msgs, tokens, 450, 500);
+	assert.equal(msgs[p.firstKept].role, "user");
+	assert.ok(tokens.slice(p.firstKept).reduce((a, b) => a + b, 0) <= 500);
+	assert.equal(p.chunks[0][0], 0);
+	assert.equal(p.chunks.at(-1)![1], p.firstKept);
+	for (let i = 1; i < p.chunks.length; i++) assert.equal(p.chunks[i][0], p.chunks[i - 1][1]);
+	for (const [a, b] of p.chunks) {
+		assert.equal(msgs[a].role, "user");
+		assert.ok(b - a <= 5);
+	}
+	assert.equal(p.tokensBefore, 2000);
+	// A huge last turn still keeps one user turn verbatim.
+	const q = planRolling(msgs, msgs.map((_, i) => (i >= 18 ? 10_000 : 10)), 100, 500);
+	assert.equal(q.firstKept, 18);
 });
