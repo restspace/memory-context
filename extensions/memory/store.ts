@@ -458,12 +458,14 @@ export class MemoryStore {
 	/**
 	 * Run one read-only SELECT/WITH statement on a separate read-only connection.
 	 * excludeSessionId hides that session (normally the current one) behind TEMP views named `events`
-	 * and `sessions`, which shadow the real tables for unqualified names. totalRows counts rows up to 10,000.
+	 * and `sessions`, which shadow the real tables for unqualified names. totalRows counts rows up to 10,000; visit sees each of them.
 	 */
 	query(
 		sql: string,
 		maxRows = 200,
 		excludeSessionId?: string,
+		/** Called for every row counted (up to 10,000), including those past maxRows. */
+		visit?: (row: Record<string, unknown>) => void,
 	): { columns: string[]; rows: Record<string, unknown>[]; truncated: boolean; totalRows: number } {
 		const trimmed = sql.trim().replace(/;\s*$/, "");
 		if (!/^(select|with)\b/i.test(trimmed)) throw new Error("Only a single SELECT or WITH statement is allowed.");
@@ -486,6 +488,7 @@ export class MemoryStore {
 		let totalRows = 0;
 		for (const row of stmt.iterate() as Iterable<Record<string, unknown>>) {
 			if (rows.length < maxRows) rows.push(row);
+			visit?.(row);
 			if (++totalRows >= 10_000) break;
 		}
 		const columns = rows.length ? Object.keys(rows[0]) : stmt.columns().map((c) => c.name);

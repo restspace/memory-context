@@ -12,7 +12,7 @@
 //   PI_MEMORY_USER_FULL=1            show matching user messages in full (up to PI_MEMORY_USER_MAX_CHARS, default 800)
 //   PI_MEMORY_SEARCH_HINT=1          grouped layout: remind the model to check every listed session
 //   PI_MEMORY_ORDER=1                give sessions_search an order parameter: relevance | newest | oldest
-//   PI_MEMORY_SQL_GUIDE=1|2          sessions_query with worked examples, long cells, explicit cut notices and
+//   PI_MEMORY_SQL_GUIDE=1|2|3         sessions_query with worked examples, long cells, explicit cut notices and
 //                                    (with scope past) the current session hidden; meant for SQL as the only tool
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { messageToEvents } from "./events.ts";
 import { importSessions } from "./importer.ts";
 import { day, eventLabel as label, formatFlat, formatGrouped, searchFormatFromEnv, shortId as short } from "./format.ts";
-import { SQL_ERROR_HINT, formatSqlResult, sqlGuideText } from "./sql-guide.ts";
+import { OverflowStats, SQL_ERROR_HINT, formatSqlResult, formatSqlResultV3, matchTerms, sqlGuideText } from "./sql-guide.ts";
 import { MemoryStore, RECENCY_POOL, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
 
 const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
@@ -47,7 +47,7 @@ export default function memoryExtension(pi: ExtensionAPI) {
 	const grouped = fmt.layout === "grouped";
 	const orderParam = process.env.PI_MEMORY_ORDER === "1";
 	const sqlGuideVersion = process.env.PI_MEMORY_SQL_GUIDE ?? "";
-	const sqlGuide = sqlGuideVersion === "1" || sqlGuideVersion === "2";
+	const sqlGuide = ["1", "2", "3"].includes(sqlGuideVersion);
 	const sqlText = sqlGuide ? sqlGuideText(sqlGuideVersion) : undefined;
 
 	const getStore = () => (store ??= new MemoryStore(dbPath()));
@@ -251,12 +251,16 @@ export default function memoryExtension(pi: ExtensionAPI) {
 				// SQL-guide mode: the current session is hidden (scope past), cells are long enough to read whole
 				// messages, and a cut result always says how much is missing.
 				let res: ReturnType<MemoryStore["query"]>;
+				// version 3: shorten long messages and report per-term counts when a result overflows
+				const terms = sqlGuideVersion === "3" ? matchTerms(params.sql) : [];
+				const stats = sqlGuideVersion === "3" ? new OverflowStats(terms) : undefined;
 				try {
-					res = getStore().query(params.sql, 200, defaultScope === "past" ? sessionId : undefined);
+					res = getStore().query(params.sql, 200, defaultScope === "past" ? sessionId : undefined, stats?.visit);
 				} catch (err) {
 					throw new Error(`${(err as Error).message}\n${SQL_ERROR_HINT}`);
 				}
-				return text(formatSqlResult(res), { rows: res.rows.length, totalRows: res.totalRows });
+				const body = sqlGuideVersion === "3" ? formatSqlResultV3(res, terms, stats) : formatSqlResult(res);
+				return text(body, { rows: res.rows.length, totalRows: res.totalRows });
 			},
 		});
 	}

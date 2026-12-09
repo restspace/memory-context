@@ -24,12 +24,14 @@ export const VARIANTS: Record<string, Record<string, string>> = {
 	readall: {},
 	sql: { PI_MEMORY_SQL_GUIDE: "1" },
 	sql2: { PI_MEMORY_SQL_GUIDE: "2" },
+	sql3: { PI_MEMORY_SQL_GUIDE: "3" },
 };
 
 // Memory tools a variant gives the agent (default: all four).
 export const VARIANT_TOOLS: Record<string, string[]> = {
 	sql: ["sessions_query"],
 	sql2: ["sessions_query"],
+	sql3: ["sessions_query"],
 };
 
 // The system-prompt line that names the tools, per tool set.
