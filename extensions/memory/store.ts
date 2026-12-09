@@ -156,6 +156,7 @@ export class MemoryStore {
 	readonly path: string;
 	private db: Db;
 	private ro: Db | undefined;
+	private roExcluded: string | undefined;
 	private nextSeq = new Map<string, number>();
 
 	constructor(path: string) {
@@ -454,25 +455,41 @@ export class MemoryStore {
 			.all(...params) as unknown as SessionSummary[];
 	}
 
-	/** Run one read-only SELECT/WITH statement on a separate read-only connection. */
-	query(sql: string, maxRows = 200): { columns: string[]; rows: Record<string, unknown>[]; truncated: boolean } {
+	/**
+	 * Run one read-only SELECT/WITH statement on a separate read-only connection.
+	 * excludeSessionId hides that session (normally the current one) behind TEMP views named `events`
+	 * and `sessions`, which shadow the real tables for unqualified names. totalRows counts rows up to 10,000.
+	 */
+	query(
+		sql: string,
+		maxRows = 200,
+		excludeSessionId?: string,
+	): { columns: string[]; rows: Record<string, unknown>[]; truncated: boolean; totalRows: number } {
 		const trimmed = sql.trim().replace(/;\s*$/, "");
 		if (!/^(select|with)\b/i.test(trimmed)) throw new Error("Only a single SELECT or WITH statement is allowed.");
 		if (/;\s*\S/.test(trimmed)) throw new Error("Only one statement is allowed.");
 		if (this.path === ":memory:") throw new Error("Read-only queries need a file-backed database.");
 		this.ro ??= new sqlite.DatabaseSync(this.path, { readOnly: true });
+		if (excludeSessionId !== this.roExcluded) {
+			this.ro.exec("DROP VIEW IF EXISTS temp.events; DROP VIEW IF EXISTS temp.sessions;");
+			if (excludeSessionId) {
+				const id = excludeSessionId.replace(/'/g, "''");
+				this.ro.exec(
+					`CREATE TEMP VIEW events AS SELECT * FROM main.events WHERE session_id <> '${id}';` +
+						`CREATE TEMP VIEW sessions AS SELECT * FROM main.sessions WHERE id <> '${id}';`,
+				);
+			}
+			this.roExcluded = excludeSessionId;
+		}
 		const stmt = this.ro.prepare(trimmed);
 		const rows: Record<string, unknown>[] = [];
-		let truncated = false;
+		let totalRows = 0;
 		for (const row of stmt.iterate() as Iterable<Record<string, unknown>>) {
-			if (rows.length >= maxRows) {
-				truncated = true;
-				break;
-			}
-			rows.push(row);
+			if (rows.length < maxRows) rows.push(row);
+			if (++totalRows >= 10_000) break;
 		}
 		const columns = rows.length ? Object.keys(rows[0]) : stmt.columns().map((c) => c.name);
-		return { columns, rows, truncated };
+		return { columns, rows, truncated: totalRows > rows.length, totalRows };
 	}
 
 	stats(): { sessions: number; events: number; indexed: number; bytes: number } {

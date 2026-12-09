@@ -22,6 +22,19 @@ export const VARIANTS: Record<string, Record<string, string>> = {
 	"grouped-hint": { PI_MEMORY_SEARCH_FORMAT: "grouped", PI_MEMORY_USER_FULL: "1", PI_MEMORY_SEARCH_HINT: "1" },
 	recency: { PI_MEMORY_ORDER: "1" },
 	readall: {},
+	sql: { PI_MEMORY_SQL_GUIDE: "1" },
+};
+
+// Memory tools a variant gives the agent (default: all four).
+export const VARIANT_TOOLS: Record<string, string[]> = {
+	sql: ["sessions_query"],
+};
+
+// The system-prompt line that names the tools, per tool set.
+const TOOLS_LINE: Record<string, string> = {
+	default:
+		"Use sessions_search (FTS5), sessions_read (verbatim events from one session), sessions_list (sessions with dates) and sessions_query (read-only SQL) to find the exact evidence.",
+	sql: "Use sessions_query (read-only SQL with FTS5 full-text search over every past session) to find the exact evidence.",
 };
 
 // Extra system-prompt text for a variant, appended after APPEND_PROMPT.
@@ -56,12 +69,13 @@ const { values: args } = parseArgs({
 const APPEND_PROMPT = [
 	"You are answering a question about the user's past conversation history.",
 	"Each past session is stored verbatim in long-term memory. Session start times are the dates the conversations happened.",
-	"Use sessions_search (FTS5), sessions_read (verbatim events from one session), sessions_list (sessions with dates) and sessions_query (read-only SQL) to find the exact evidence.",
+	TOOLS_LINE[VARIANT_TOOLS[args.variant] ? args.variant : "default"],
 	"For multi-session, temporal or knowledge-update questions, check session dates and whether later sessions updated earlier facts.",
 	"Answer concisely and directly. If memory does not contain enough information to answer, say so clearly.",
 ].join("\n");
 
 const variantEnv = VARIANTS[args.variant];
+const tools = VARIANT_TOOLS[args.variant] ?? MEMORY_TOOLS;
 if (!variantEnv) throw new Error(`unknown --variant ${args.variant}; one of ${Object.keys(VARIANTS).join(", ")}`);
 
 const all: Item[] = JSON.parse(readFileSync(resolve(ROOT, args.dataset), "utf8"));
@@ -106,7 +120,7 @@ const records = await pool(items, Number(args.concurrency), async (item) => {
 	const run = await runPi({
 		prompts: [`Current date: ${item.question_date}\n\nQuestion: ${item.question}`],
 		model: args.model,
-		tools: MEMORY_TOOLS,
+		tools,
 		thinking: args.thinking,
 		appendSystemPrompt: VARIANT_PROMPTS[args.variant] ? `${APPEND_PROMPT}\n${VARIANT_PROMPTS[args.variant]}` : APPEND_PROMPT,
 		cwd,
@@ -151,6 +165,8 @@ const summary = {
 	variant: args.variant,
 	variantEnv,
 	variantPrompt: VARIANT_PROMPTS[args.variant] ?? null,
+	tools,
+	sessionIds: "opaque", // hashed ids; earlier runs exposed LongMemEval's answer_* ids (see ingest.ts)
 	shard: args.shard,
 	sample: args.sample ?? null,
 	types: args.types ?? null,

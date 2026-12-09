@@ -236,3 +236,38 @@ test("search order: newest/oldest re-order the most relevant matches by time", (
 		done();
 	}
 });
+
+test("sql guide: current session hidden, FTS snippet through the view, totals and cut notices", async () => {
+	const { formatSqlResult } = await import("../extensions/memory/sql-guide.ts");
+	const { store, done } = fresh();
+	try {
+		store.upsertSession({ id: "past-1", startedAt: "2023-05-01T10:00:00Z" });
+		store.upsertSession({ id: "current-1" });
+		const rows = Array.from({ length: 5 }, (_, i) => ({ sessionId: "past-1", role: "user" as const, kind: "text" as const, content: `I bought plant number ${i}` }));
+		store.append(rows);
+		store.append([{ sessionId: "current-1", role: "user", kind: "text", content: "How many plants did I buy?" }]);
+		const fts = `SELECT e.session_id, snippet(events_fts, 0, '[', ']', '…', 8) AS s FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'plant*'`;
+
+		const all = store.query(fts);
+		assert.equal(all.totalRows, 6);
+		const past = store.query(fts, 200, "current-1");
+		assert.equal(past.totalRows, 5);
+		assert.ok(past.rows.every((r) => r.session_id === "past-1"));
+		assert.match(String(past.rows[0].s), /\[plant\]/);
+		assert.equal(store.query("SELECT COUNT(*) AS n FROM sessions", 200, "current-1").rows[0].n, 1);
+		// switching back drops the views
+		assert.equal(store.query("SELECT COUNT(*) AS n FROM events").rows[0].n, 6);
+
+		const cut = store.query("SELECT seq, content FROM events", 2, "current-1");
+		assert.equal(cut.rows.length, 2);
+		assert.equal(cut.truncated, true);
+		assert.match(formatSqlResult(cut), /CUT: showing 2 of 5 rows \(the 200-row limit\)/);
+		assert.match(formatSqlResult(past), /\(5 rows\)$/);
+		const big = formatSqlResult({ columns: ["c"], rows: Array.from({ length: 30 }, () => ({ c: "x".repeat(3000) })), totalRows: 30 });
+		assert.match(big, /CUT: showing 12 of 30 rows \(the output size limit\)/);
+		assert.match(formatSqlResult({ columns: ["c"], rows: [], totalRows: 0 }), /^\(0 rows\)/);
+	} finally {
+		store.close();
+		done();
+	}
+});

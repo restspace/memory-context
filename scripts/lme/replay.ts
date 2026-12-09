@@ -38,6 +38,8 @@ const fmt: SearchFormat =
 		? { layout: "grouped", userFull: true, userMaxChars: 800, hint: false }
 		: { layout: "flat", userFull: false, userMaxChars: 800, hint: false };
 const tmp = mkdtempSync(join(tmpdir(), "lme-replay-"));
+const runSummary = existsSync(join(runDir, "summary.json")) ? JSON.parse(readFileSync(join(runDir, "summary.json"), "utf8")) : {};
+const opaqueIds = runSummary.sessionIds === "opaque";
 
 const rows: any[] = [];
 for (const f of readdirSync(join(runDir, "runs")).sort()) {
@@ -46,9 +48,10 @@ for (const f of readdirSync(join(runDir, "runs")).sort()) {
 	const item = byId.get(run.question_id);
 	const grade = existsSync(join(runDir, "grades", f)) ? JSON.parse(readFileSync(join(runDir, "grades", f), "utf8")) : {};
 	const dbPath = join(tmp, "m.db");
-	const { evidence } = lmeIngest(item, dbPath); // evidence: Map<sessionId, Set<seq>> of has_answer turns
+	// evidence: Map<sessionId, Set<seq>> of has_answer turns; the run's own id scheme, so its tool calls resolve
+	const { evidence, answerSessions } = lmeIngest(item, dbPath, { opaqueIds });
 	const store = new MemoryStore(dbPath);
-	const evSessions = new Set(item.answer_session_ids.map((s: string) => [...evidence.keys()].find((k) => k === s || k.startsWith(`${s}__`)) ?? s));
+	const evSessions = answerSessions;
 	const key = (s: string, q: number) => `${s}#${q}`;
 	const evTurns = new Set<string>();
 	for (const [s, seqs] of evidence) for (const q of seqs) evTurns.add(key(s, q));

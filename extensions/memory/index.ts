@@ -12,6 +12,8 @@
 //   PI_MEMORY_USER_FULL=1            show matching user messages in full (up to PI_MEMORY_USER_MAX_CHARS, default 800)
 //   PI_MEMORY_SEARCH_HINT=1          grouped layout: remind the model to check every listed session
 //   PI_MEMORY_ORDER=1                give sessions_search an order parameter: relevance | newest | oldest
+//   PI_MEMORY_SQL_GUIDE=1            sessions_query with worked examples, long cells, explicit cut notices and
+//                                    (with scope past) the current session hidden; meant for SQL as the only tool
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
@@ -20,6 +22,7 @@ import { join } from "node:path";
 import { messageToEvents } from "./events.ts";
 import { importSessions } from "./importer.ts";
 import { day, eventLabel as label, formatFlat, formatGrouped, searchFormatFromEnv, shortId as short } from "./format.ts";
+import { SQL_ERROR_HINT, SQL_GUIDE_DESCRIPTION, SQL_GUIDE_GUIDELINES, formatSqlResult } from "./sql-guide.ts";
 import { MemoryStore, RECENCY_POOL, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
 
 const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
@@ -43,6 +46,7 @@ export default function memoryExtension(pi: ExtensionAPI) {
 	const fmt = searchFormatFromEnv();
 	const grouped = fmt.layout === "grouped";
 	const orderParam = process.env.PI_MEMORY_ORDER === "1";
+	const sqlGuide = process.env.PI_MEMORY_SQL_GUIDE === "1";
 
 	const getStore = () => (store ??= new MemoryStore(dbPath()));
 
@@ -228,15 +232,29 @@ export default function memoryExtension(pi: ExtensionAPI) {
 		pi.registerTool({
 			name: "sessions_query",
 			label: "Memory: SQL",
-			description: `Run one read-only SQL SELECT (or WITH) over the memory database; at most 200 rows are returned. Use it for counts, time ranges, joins and filters that search cannot express.\n${SCHEMA_DESCRIPTION}`,
+			description: sqlGuide
+				? SQL_GUIDE_DESCRIPTION
+				: `Run one read-only SQL SELECT (or WITH) over the memory database; at most 200 rows are returned. Use it for counts, time ranges, joins and filters that search cannot express.\n${SCHEMA_DESCRIPTION}`,
 			promptSnippet: "Read-only SQL over the memory database",
+			...(sqlGuide ? { promptGuidelines: SQL_GUIDE_GUIDELINES } : {}),
 			parameters: Type.Object({ sql: Type.String({ description: "A single SELECT or WITH statement" }) }),
 			async execute(_id, params) {
-				const { columns, rows, truncated } = getStore().query(params.sql);
-				if (rows.length === 0) return text(`(0 rows)  columns: ${columns.join(", ")}`);
-				const cell = (v: unknown) => (v === null ? "NULL" : String(v).replace(/\s+/g, " ").slice(0, 500));
-				const body = [columns.join("\t"), ...rows.map((r) => columns.map((c) => cell(r[c])).join("\t"))].join("\n");
-				return text(`${body}${truncated ? "\n… (truncated at 200 rows)" : ""}`, { rows: rows.length, truncated });
+				if (!sqlGuide) {
+					const { columns, rows, truncated } = getStore().query(params.sql);
+					if (rows.length === 0) return text(`(0 rows)  columns: ${columns.join(", ")}`);
+					const cell = (v: unknown) => (v === null ? "NULL" : String(v).replace(/\s+/g, " ").slice(0, 500));
+					const body = [columns.join("\t"), ...rows.map((r) => columns.map((c) => cell(r[c])).join("\t"))].join("\n");
+					return text(`${body}${truncated ? "\n… (truncated at 200 rows)" : ""}`, { rows: rows.length, truncated });
+				}
+				// SQL-guide mode: the current session is hidden (scope past), cells are long enough to read whole
+				// messages, and a cut result always says how much is missing.
+				let res: ReturnType<MemoryStore["query"]>;
+				try {
+					res = getStore().query(params.sql, 200, defaultScope === "past" ? sessionId : undefined);
+				} catch (err) {
+					throw new Error(`${(err as Error).message}\n${SQL_ERROR_HINT}`);
+				}
+				return text(formatSqlResult(res), { rows: res.rows.length, totalRows: res.totalRows });
 			},
 		});
 	}
