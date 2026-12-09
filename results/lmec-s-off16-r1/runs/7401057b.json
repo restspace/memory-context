@@ -1,0 +1,44 @@
+{
+  "question_id": "7401057b",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/16 (Fri) 09:50",
+  "question": "How many free night's stays can I redeem at any Hilton property with my accumulated points?",
+  "answer": "Two",
+  "hypothesis": "You later said you’d accumulated enough points for **two free nights** at a Hilton property—up from your earlier estimate of one.",
+  "history_messages": 446,
+  "history_chars": 473285,
+  "evidence_seqs": [
+    103,
+    280
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 440,
+    "keptFrom": 429
+  },
+  "build_ms": 196,
+  "query_ms": 9699,
+  "totals": {
+    "input": 9,
+    "output": 546,
+    "cacheRead": 26642,
+    "cacheWrite": 18380,
+    "cost": 0.0028378200000000004,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hilton OR point* OR free night* OR stay* OR accumulated' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hilton' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

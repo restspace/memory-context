@@ -1,0 +1,68 @@
+{
+  "question_id": "dd2973ad",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:28",
+  "question": "What time did I go to bed on the day before I had a doctor's appointment?",
+  "answer": "2 AM",
+  "hypothesis": "You said you got to bed at **2 AM** the night before.",
+  "history_messages": 515,
+  "history_chars": 499332,
+  "evidence_seqs": [
+    248,
+    477
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 467
+  },
+  "build_ms": 384,
+  "query_ms": 23256,
+  "totals": {
+    "input": 21,
+    "output": 1388,
+    "cacheRead": 107673,
+    "cacheWrite": 23676,
+    "cost": 0.00473233,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor* OR appointment OR bed OR sleep*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bedtime OR \"went to bed\" OR \"go to bed\" OR \"2 AM\" OR \"sleep late\" OR slept') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 220 AND 265 AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sleep* OR midnight OR \"stayed up\" OR \"night before\" OR tired OR wake* OR asleep OR bedtime OR \"late night\"') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor* OR appointment') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '% AM%' OR content LIKE '% PM%' OR content LIKE '%midnight%' OR content LIKE '%bed%' OR content LIKE '%sleep%' OR content LIKE '%slept%' OR content LIKE '%night%') ORDER BY seq;"
+      }
+    }
+  ]
+}

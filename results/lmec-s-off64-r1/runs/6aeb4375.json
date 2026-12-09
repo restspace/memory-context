@@ -1,0 +1,50 @@
+{
+  "question_id": "6aeb4375",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/22 (Sun) 15:38",
+  "question": "How many Korean restaurants have I tried in my city?",
+  "answer": "four",
+  "hypothesis": "You’ve tried **four Korean restaurants** in your city.",
+  "history_messages": 468,
+  "history_chars": 478171,
+  "evidence_seqs": [
+    345,
+    458
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 422,
+    "keptFrom": 377
+  },
+  "build_ms": 583,
+  "query_ms": 10592,
+  "totals": {
+    "input": 12,
+    "output": 537,
+    "cacheRead": 92931,
+    "cacheWrite": 31530,
+    "cost": 0.005140260000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Korean restaurant* city OR restaurant* tried OR Korean cuisine') AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%four different%' OR content LIKE '%Korean restaurants%' OR content LIKE '%tried four%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Korean restaurant* OR \"four different\" OR \"tried four\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 50;"
+      }
+    }
+  ]
+}

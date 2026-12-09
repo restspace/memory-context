@@ -1,0 +1,58 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:35",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "From the workshops dated within the four months before February 26, the **documented fees total $220**: $200 for the November writing workshop and $20 for the December mindfulness workshop. The February photography workshop was free. The January entrepreneurship workshop’s cost wasn’t stated.\n\nI excluded the $500 digital-marketing workshop because it’s dated March 15–16, after the current date. So $220 is the total I can confirm, though the exact total could be higher if the January workshop had a fee.",
+  "history_messages": 525,
+  "history_chars": 491358,
+  "evidence_seqs": [
+    201,
+    211,
+    245,
+    257
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 483,
+    "keptFrom": 425
+  },
+  "build_ms": 145,
+  "query_ms": 23300,
+  "totals": {
+    "input": 15,
+    "output": 1668,
+    "cacheRead": 157651,
+    "cacheWrite": 50612,
+    "cost": 0.008738510000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id='01a25c9f-5606-7261-a67b-38b28a8ca363' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(workshop* OR seminar* OR conference* OR class*) AND (paid OR spend* OR cost OR price OR $ OR free OR attend*)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(workshop* OR seminar* OR conference* OR class*) AND (paid OR spend* OR cost OR price OR free OR attend*)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"$20\" OR \"$200\" OR \"$500\" OR \"paid\" OR \"free event\" OR \"registration\" OR \"attended\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

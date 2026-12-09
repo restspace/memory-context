@@ -1,0 +1,51 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:52",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "The luxury purchases you mentioned total **$2,500**: the evening gown ($800), Gucci handbag ($1,200), and designer leather boots ($500). This only includes the items with prices you provided.",
+  "history_messages": 490,
+  "history_chars": 498558,
+  "evidence_seqs": [
+    138,
+    162,
+    344
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 433
+  },
+  "build_ms": 487,
+  "query_ms": 13099,
+  "totals": {
+    "input": 12,
+    "output": 703,
+    "cacheRead": 64884,
+    "cacheWrite": 27016,
+    "cost": 0.004378539999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'luxury OR spend* OR purchas* OR bought OR cost OR expens* OR item* OR shopping') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'luxury OR designer OR handbag OR boots OR gown OR fashion OR splurge OR purchase') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (instr(content,'$')>0 OR instr(content,'dollar')>0 OR instr(content,'spent')>0 OR instr(content,'bought')>0 OR instr(content,'purchase')>0 OR instr(content,'purchased')>0) ORDER BY seq;"
+      }
+    }
+  ]
+}

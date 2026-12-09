@@ -1,0 +1,55 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:24",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I don’t see a number for chili pepper plants in our conversation history.",
+  "history_messages": 494,
+  "history_chars": 484560,
+  "evidence_seqs": [
+    134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 422
+  },
+  "build_ms": 576,
+  "query_ms": 16601,
+  "totals": {
+    "input": 15,
+    "output": 749,
+    "cacheRead": 66117,
+    "cacheWrite": 22667,
+    "cost": 0.0038705449999999995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.content LIKE '%plant%' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%pepper%' OR e.content LIKE '%chili%' OR e.content LIKE '%chilli%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato OR tomatoes OR pepper* OR chili OR chilli') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'garden OR plant* OR seedling OR harvest OR grow* OR jalapeno OR cayenne OR habanero OR pepper*') ORDER BY seq;"
+      }
+    }
+  ]
+}

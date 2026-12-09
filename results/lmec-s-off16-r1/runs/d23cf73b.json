@@ -1,0 +1,70 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:04",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "Based on what you’ve mentioned, **four**: Ethiopian (restaurant and recipes), Indian (chicken tikka masala class), Korean (bibimbap and kimchi), and vegan cooking (including lasagna). You also talked about trying Thai food at Pok Pok, but didn’t say you’d gone yet.",
+  "history_messages": 512,
+  "history_chars": 493577,
+  "evidence_seqs": [
+    203,
+    333,
+    443,
+    464
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 4,
+    "horizon": 522,
+    "keptFrom": 522
+  },
+  "build_ms": 294,
+  "query_ms": 24828,
+  "totals": {
+    "input": 21,
+    "output": 1702,
+    "cacheRead": 36603,
+    "cacheWrite": 43491,
+    "cost": 0.006655505000000001,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisine* OR cook* OR recipe* OR meal* OR food OR dish* OR vegan OR baking OR bake*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 0 AND 249 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 250 AND 514 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cuisine* OR cook* OR recipe* OR dish* OR food OR meal OR restaurant') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq < 251 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq >= 251 AND seq <= 511 AND (content LIKE '%cook%' OR content LIKE '%cuisine%' OR content LIKE '%restaurant%' OR content LIKE '%recipe%' OR content LIKE '%Thai%' OR content LIKE '%Indian%' OR content LIKE '%Korean%' OR content LIKE '%Ethiopian%' OR content LIKE '%vegan%' OR content LIKE '%food%') ORDER BY seq;"
+      }
+    }
+  ]
+}

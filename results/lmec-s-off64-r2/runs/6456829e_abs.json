@@ -1,0 +1,55 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:24",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I couldn’t find a number for chili pepper plants in the conversation history.",
+  "history_messages": 494,
+  "history_chars": 484560,
+  "evidence_seqs": [
+    134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 440,
+    "keptFrom": 384
+  },
+  "build_ms": 582,
+  "query_ms": 13571,
+  "totals": {
+    "input": 15,
+    "output": 957,
+    "cacheRead": 136415,
+    "cacheWrite": 36476,
+    "cost": 0.00640365,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato* OR chili OR pepper* OR plant* OR garden' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato* OR chili* OR chilli* OR pepper* OR seedling* OR transplant* OR garden*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%pepper%' OR e.content LIKE '%chili%' OR e.content LIKE '%chilli%' OR e.content LIKE '%tomato%' OR e.content LIKE '%plants%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%garden%' OR content LIKE '%seed%' OR content LIKE '%jalape%' OR content LIKE '%capsicum%' OR content LIKE '%bell pepper%' OR content LIKE '%chile%' OR content LIKE '%chilli%' OR content LIKE '%cayenne%') ORDER BY seq;"
+      }
+    }
+  ]
+}

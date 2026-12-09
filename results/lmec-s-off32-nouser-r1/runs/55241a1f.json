@@ -1,0 +1,44 @@
+{
+  "question_id": "55241a1f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:57",
+  "question": "What is the total number of comments on my recent Facebook Live session and my most popular YouTube video?",
+  "answer": "33",
+  "hypothesis": "Your Facebook Live session had **12 comments**, and your most popular YouTube video had **21**—**33 comments total**.",
+  "history_messages": 514,
+  "history_chars": 497321,
+  "evidence_seqs": [
+    171,
+    220
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 479,
+    "keptFrom": 448
+  },
+  "build_ms": 196,
+  "query_ms": 9456,
+  "totals": {
+    "input": 9,
+    "output": 570,
+    "cacheRead": 39365,
+    "cacheWrite": 24572,
+    "cost": 0.00375105,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Facebook OR YouTube OR comment* OR live') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON events_fts.rowid = e.id WHERE events_fts MATCH '\"12 comments\" OR \"21 comments\" OR \"most popular video\" OR \"Facebook Live\"' AND e.role = 'user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

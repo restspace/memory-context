@@ -1,0 +1,62 @@
+{
+  "question_id": "6456829e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How many plants did I initially plant for tomatoes and cucumbers?",
+  "answer": "8",
+  "hypothesis": "You initially planted **5 tomato plants**. You later mentioned having **3 cucumber plants** producing in your garden.",
+  "history_messages": 488,
+  "history_chars": 497221,
+  "evidence_seqs": [
+    399,
+    438
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 494,
+    "keptFrom": 494
+  },
+  "build_ms": 158,
+  "query_ms": 11296,
+  "totals": {
+    "input": 18,
+    "output": 706,
+    "cacheRead": 45290,
+    "cacheWrite": 21904,
+    "cost": 0.0035457,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato* cucumber* OR plant* garden* OR initial* plant*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cucumber* AND (plant* OR seed* OR garden* OR rais* OR initial*)' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,substr(e.content,1,1200) AS content FROM current_events e WHERE e.seq BETWEEN 300 AND 405 AND e.role IN ('user','assistant') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato cucumber plant* OR seedling* OR initially OR planted') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cucumber OR cucumbers') ORDER BY seq;"
+      }
+    }
+  ]
+}

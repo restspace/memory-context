@@ -1,0 +1,59 @@
+{
+  "question_id": "gpt4_59c863d7",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:57",
+  "question": "How many model kits have I worked on or bought?",
+  "answer": "I have worked on or bought five model kits. The scales of the models are: Revell F-15 Eagle (scale not mentioned), Tamiya 1/48 scale Spitfire Mk.V, 1/16 scale German Tiger I tank, 1/72 scale B-29 bomber, and 1/24 scale '69 Camaro.",
+  "hypothesis": "You’ve mentioned **5 distinct kits**: a B-29, a ’69 Camaro, a Revell F-15, a Tiger I, and a Tamiya Spitfire Mk.V. The B-29 counts once even though you said you bought it and later discussed working on it.",
+  "history_messages": 481,
+  "history_chars": 494538,
+  "evidence_seqs": [
+    10,
+    327,
+    417,
+    443,
+    451
+  ],
+  "evidence_in_context": 3,
+  "offload": {
+    "cuts": 1,
+    "horizon": 431,
+    "keptFrom": 387
+  },
+  "build_ms": 530,
+  "query_ms": 16319,
+  "totals": {
+    "input": 15,
+    "output": 1037,
+    "cacheRead": 127538,
+    "cacheWrite": 33777,
+    "cost": 0.006017505,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq <= 386 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'model OR kit OR Tamiya OR Revell OR Spitfire OR B-29 OR Tiger') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq <= 386 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'model OR kit OR Tamiya OR Revell OR Spitfire OR bomber OR tank') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Tiger OR Spitfire OR Camaro OR B29 OR bomber OR F15 OR aircraft' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'metal OR Spitfire OR Tamiya OR paint* OR airbrush') ORDER BY seq;"
+      }
+    }
+  ]
+}

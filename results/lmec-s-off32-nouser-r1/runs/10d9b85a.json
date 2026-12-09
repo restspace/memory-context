@@ -1,0 +1,62 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:15",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You spent **3 days**: one day at a lecture on **April 10** and two days at a workshop on **April 17–18**. I didn’t find a conference mentioned.",
+  "history_messages": 466,
+  "history_chars": 496985,
+  "evidence_seqs": [
+    318,
+    424
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 406
+  },
+  "build_ms": 143,
+  "query_ms": 40628,
+  "totals": {
+    "input": 18,
+    "output": 1033,
+    "cacheRead": 120044,
+    "cacheWrite": 29089,
+    "cost": 0.005354865,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a25c9f-7e19-7565-bfea-00a235718da1' AND role = 'user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.session_id='01a25c9f-7e19-7565-bfea-00a235718da1' AND e.role='user' AND f MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium OR training OR attend* OR class* OR course*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.session_id='01a25c9f-7e19-7565-bfea-00a235718da1' AND e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium OR training OR attend* OR class* OR course*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.session_id='01a25c9f-7e19-7565-bfea-00a235718da1' AND e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'April OR Apr OR 10th OR 17th OR 18th') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.session_id='01a25c9f-7e19-7565-bfea-00a235718da1' AND e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'conference* OR congress OR symposium OR convention OR seminar* OR summit* OR expo OR event*') ORDER BY e.seq"
+      }
+    }
+  ]
+}

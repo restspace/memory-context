@@ -1,0 +1,55 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:19",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Your Sony WH-1000XM4 headphones cost **$378**. I couldn’t find the iPad’s price in our conversation, so I can’t calculate the total yet.",
+  "history_messages": 522,
+  "history_chars": 489604,
+  "evidence_seqs": [
+    224
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 498,
+    "keptFrom": 454
+  },
+  "build_ms": 598,
+  "query_ms": 17542,
+  "totals": {
+    "input": 15,
+    "output": 1087,
+    "cacheRead": 68173,
+    "cacheWrite": 18899,
+    "cost": 0.0035891049999999996,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'iPad OR headphones OR headphone* OR Sony OR tablet') AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'iPad OR tablet OR Apple OR purchas* OR bought OR cost OR price') AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%$%' OR content LIKE '%dollar%' OR content LIKE '%cost%' OR content LIKE '%price%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR tablet OR Apple OR \"iPad Air\" OR \"iPad Pro\" OR \"iPad mini\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

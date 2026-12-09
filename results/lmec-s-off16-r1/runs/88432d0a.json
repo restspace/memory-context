@@ -1,0 +1,52 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "I found **5 distinct baking occasions** in the past two weeks: an apple pie, sourdough bread, a chocolate cake, a whole-wheat baguette, and a batch of cookies. I counted repeated mentions of the cake, baguette, and cookies only once.",
+  "history_messages": 479,
+  "history_chars": 507960,
+  "evidence_seqs": [
+    98,
+    239,
+    395,
+    417
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 483,
+    "keptFrom": 483
+  },
+  "build_ms": 123,
+  "query_ms": 21165,
+  "totals": {
+    "input": 12,
+    "output": 2043,
+    "cacheRead": 24716,
+    "cacheWrite": 26282,
+    "cost": 0.00455511,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'bake OR baked OR baking OR bread OR baguette OR cake OR cookie OR cookies OR pastry OR muffin OR pie' AND e.role = 'user' AND e.ts >= '2023-05-16' AND e.ts <= '2023-05-31' ORDER BY e.ts, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, substr(content,1,1200) AS content FROM current_events WHERE seq BETWEEN 25 AND 112 OR seq BETWEEN 230 AND 250 OR seq BETWEEN 385 AND 425 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND (content LIKE '%bake%' OR content LIKE '%bread%' OR content LIKE '%cake%' OR content LIKE '%cookie%' OR content LIKE '%pie%' OR content LIKE '%baguette%' OR content LIKE '%roast%') ORDER BY seq;"
+      }
+    }
+  ]
+}

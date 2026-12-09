@@ -1,0 +1,50 @@
+{
+  "question_id": "9ee3ecd6",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:46",
+  "question": "How many points do I need to earn to redeem a free skincare product at Sephora?",
+  "answer": "100",
+  "hypothesis": "You need **300 points** to redeem a free skincare product at Sephora.",
+  "history_messages": 476,
+  "history_chars": 492490,
+  "evidence_seqs": [
+    76,
+    436
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 434,
+    "keptFrom": 364
+  },
+  "build_ms": 147,
+  "query_ms": 10607,
+  "totals": {
+    "input": 12,
+    "output": 402,
+    "cacheRead": 94897,
+    "cacheWrite": 31907,
+    "cost": 0.005139545,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Sephora points skincare') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND content LIKE '%300 points%' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%free skincare%' OR content LIKE '%redeem%' OR content LIKE '%300%') ORDER BY seq"
+      }
+    }
+  ]
+}

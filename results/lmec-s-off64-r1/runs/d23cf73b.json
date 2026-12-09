@@ -1,0 +1,58 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:04",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "Based on what you’ve told me, **four**: Ethiopian (you tried a restaurant), Indian (you learned chicken tikka masala), Korean (you tried bibimbap), and vegan cooking (you took a class). You also showed interest in Thai food at Pok Pok, but didn’t say you’d tried it yet.",
+  "history_messages": 512,
+  "history_chars": 493577,
+  "evidence_seqs": [
+    203,
+    333,
+    443,
+    464
+  ],
+  "evidence_in_context": 2,
+  "offload": {
+    "cuts": 1,
+    "horizon": 472,
+    "keptFrom": 423
+  },
+  "build_ms": 142,
+  "query_ms": 18755,
+  "totals": {
+    "input": 15,
+    "output": 1421,
+    "cacheRead": 157624,
+    "cacheWrite": 44665,
+    "cost": 0.007871365,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a25c9e-988d-7261-a67b-388202e0646b' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'cuisine OR cuisines OR cook* OR recipe OR meal OR restaurant OR dish OR food' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'Thai OR Ethiopian OR Indian OR Korean OR vegan OR Japanese OR Italian OR Mexican OR Chinese OR French OR Spanish OR Mediterranean OR Vietnamese OR Persian OR Lebanese OR Greek OR cuisine OR cuisines OR sushi OR tacos OR ramen OR curry OR pasta OR pizza OR dumpling* OR bibimbap OR injera OR misir OR tikka' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'attend* AND (class OR workshop) OR (tried AND (restaurant OR recipe OR cuisine)) OR learned AND cook*' ORDER BY e.seq"
+      }
+    }
+  ]
+}

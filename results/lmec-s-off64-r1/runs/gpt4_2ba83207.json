@@ -1,0 +1,70 @@
+{
+  "question_id": "gpt4_2ba83207",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:59",
+  "question": "Which grocery store did I spend the most money at in the past month?",
+  "answer": "Thrive Market",
+  "hypothesis": "Including online grocery retailers, you spent the most at **Thrive Market**, about **$150**. Among the in-person stores you mentioned, it was **Walmart**, at around **$120**.",
+  "history_messages": 502,
+  "history_chars": 498015,
+  "evidence_seqs": [
+    271,
+    295,
+    400,
+    451
+  ],
+  "evidence_in_context": 2,
+  "offload": {
+    "cuts": 1,
+    "horizon": 451,
+    "keptFrom": 385
+  },
+  "build_ms": 182,
+  "query_ms": 29969,
+  "totals": {
+    "input": 21,
+    "output": 2486,
+    "cacheRead": 200216,
+    "cacheWrite": 35565,
+    "cost": 0.007692885,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-05-01' AND e.ts < '2023-05-31' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Walmart OR \"Trader Joe*\" OR Publix OR grocery OR groceries OR supermarket OR groceries OR \"grocery store\" OR Instacart') ORDER BY e.ts, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-05-01' AND e.ts < '2023-05-31' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Thrive Market\" OR \"$150\" OR \"spent around\" OR \"delivery fee\" OR \"$60\" OR \"$80\" OR \"$120\"') ORDER BY e.ts, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM current_events WHERE role='user' AND seq BETWEEN 440 AND 470 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events e WHERE e.session_id='01a25c9e-d20f-7261-a67b-388d83b377ee' AND e.role='user' AND e.ts >= '2023-05-01' AND e.ts < '2023-05-31' AND e.content MATCH 'Publix OR \"$60\" OR delivery OR Instacart' ORDER BY e.ts, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Publix OR \"$60\" OR delivery OR Instacart' AND e.session_id='01a25c9e-d20f-7261-a67b-388d83b377ee' AND e.role='user' ORDER BY e.ts, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.ts, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Publix OR \"$60\" OR delivery OR Instacart' AND e.role='user' AND e.ts >= '2023-05-01' AND e.ts < '2023-05-31' ORDER BY e.ts, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

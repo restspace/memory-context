@@ -1,0 +1,51 @@
+{
+  "question_id": "edced276",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:53",
+  "question": "How many days did I spend in total traveling in Hawaii and in New York City?",
+  "answer": "15 days",
+  "hypothesis": "You spent **15 days total** traveling: **10 days in Hawaii** and **5 days in New York City**.",
+  "history_messages": 482,
+  "history_chars": 490829,
+  "evidence_seqs": [
+    6,
+    192,
+    194
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 453,
+    "keptFrom": 426
+  },
+  "build_ms": 310,
+  "query_ms": 12036,
+  "totals": {
+    "input": 12,
+    "output": 457,
+    "cacheRead": 49466,
+    "cacheWrite": 19927,
+    "cost": 0.0032152350000000003,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Hawaii OR Honolulu OR Oahu OR Maui OR \"New York City\" OR NYC OR Manhattan') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 343 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'trip AND (day OR week OR duration OR stayed OR travel OR Hawaii OR island)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 180 AND 215 ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:25",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi was **$6 more** than your $6 train fare—twice as much.",
+  "history_messages": 462,
+  "history_chars": 495726,
+  "evidence_seqs": [
+    206,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 463,
+    "keptFrom": 463
+  },
+  "build_ms": 203,
+  "query_ms": 7383,
+  "totals": {
+    "input": 9,
+    "output": 312,
+    "cacheRead": 13982,
+    "cacheWrite": 20437,
+    "cost": 0.002851345,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi OR cab OR train OR commute OR fare OR price OR cost') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi OR fare OR train') ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:25",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi ride was **$12**, compared with your **$6 train fare**—so it cost **$6 more**, or **twice as much (100% more)**.",
+  "history_messages": 462,
+  "history_chars": 495726,
+  "evidence_seqs": [
+    206,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 420,
+    "keptFrom": 366
+  },
+  "build_ms": 154,
+  "query_ms": 17717,
+  "totals": {
+    "input": 15,
+    "output": 425,
+    "cacheRead": 125406,
+    "cacheWrite": 34991,
+    "cost": 0.0058419349999999995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi AND train AND fare') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi OR commute OR train OR $12') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi OR commute OR train OR fare') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1500) AS content FROM current_events WHERE seq BETWEEN 204 AND 218 ORDER BY seq;"
+      }
+    }
+  ]
+}

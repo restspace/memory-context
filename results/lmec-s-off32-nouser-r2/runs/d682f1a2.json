@@ -1,0 +1,51 @@
+{
+  "question_id": "d682f1a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:30",
+  "question": "How many different types of food delivery services have I used recently?",
+  "answer": 3,
+  "hypothesis": "You’ve mentioned **three** food delivery services recently: **Domino’s Pizza, Uber Eats, and Fresh Fusion**.",
+  "history_messages": 469,
+  "history_chars": 488453,
+  "evidence_seqs": [
+    76,
+    283,
+    405
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 399
+  },
+  "build_ms": 567,
+  "query_ms": 11992,
+  "totals": {
+    "input": 12,
+    "output": 690,
+    "cacheRead": 51454,
+    "cacheWrite": 20249,
+    "cost": 0.0033918650000000004,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'deliver* OR takeout OR takeaway OR meal kit OR Fresh OR restaurant' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Domino* OR pizza OR Fresh Fusion OR Grubhub OR Uber Eats OR DoorDash OR Deliveroo OR Postmates OR Instacart OR meal kit OR takeaway OR takeout OR food delivery' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'order* OR app OR meal OR food OR restaurant OR pizza OR delivery OR deliver* OR Uber OR Domino* OR Fresh' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

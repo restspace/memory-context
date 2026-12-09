@@ -1,0 +1,62 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:21",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "I have **440 pages** for *The Nightingale* and **416 pages** for another novel you mentioned. I can’t confirm from the notes that those were the books you finished in January and March, though.",
+  "history_messages": 567,
+  "history_chars": 500310,
+  "evidence_seqs": [
+    102,
+    435
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 537,
+    "keptFrom": 519
+  },
+  "build_ms": 208,
+  "query_ms": 18662,
+  "totals": {
+    "input": 18,
+    "output": 1779,
+    "cacheRead": 99380,
+    "cacheWrite": 27627,
+    "cost": 0.005338475,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'novel* OR book* OR page* OR January OR March OR read* OR finish*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%January%' OR content LIKE '%Jan%' OR content LIKE '%March%' OR content LIKE '%Mar%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%page%' OR content LIKE '%novel%' OR content LIKE '%book%' OR content LIKE '%read%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 102 AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'novel* OR book* OR read* OR page* OR January OR March' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

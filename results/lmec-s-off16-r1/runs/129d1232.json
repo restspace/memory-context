@@ -1,0 +1,51 @@
+{
+  "question_id": "129d1232",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:45",
+  "question": "How much money did I raise in total through all the charity events I participated in?",
+  "answer": "$5,850",
+  "hypothesis": "You raised **$5,850 total**: $250 from the charity walk, $600 from the charity yoga event, and $5,000 from the Bike-a-Thon.",
+  "history_messages": 451,
+  "history_chars": 491120,
+  "evidence_seqs": [
+    168,
+    367,
+    429
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 452,
+    "keptFrom": 452
+  },
+  "build_ms": 444,
+  "query_ms": 8590,
+  "totals": {
+    "input": 12,
+    "output": 480,
+    "cacheRead": 29749,
+    "cacheWrite": 23900,
+    "cost": 0.0035261900000000002,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 432 AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charit* OR fundrais* OR \"raised\" OR donat* OR \"bike-a-thon\" OR \"charity walk\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sponsor* OR \"raise\" OR \"raised\" OR \"fundraising\" OR \"fundraiser\" OR \"donation\" OR \"proceeds\" OR \"contribute\" OR \"charity\"') ORDER BY e.seq"
+      }
+    }
+  ]
+}

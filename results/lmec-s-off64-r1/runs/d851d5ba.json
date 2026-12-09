@@ -1,0 +1,52 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:59",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "You raised **at least $3,750**: over $1,000 for the children’s hospital, $250 for the food bank, $500 for the American Cancer Society, and over $2,000 for the animal shelter. The exact total is higher because two amounts were stated as “over” those figures.",
+  "history_messages": 533,
+  "history_chars": 500281,
+  "evidence_seqs": [
+    88,
+    138,
+    341,
+    399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 485,
+    "keptFrom": 403
+  },
+  "build_ms": 170,
+  "query_ms": 11361,
+  "totals": {
+    "input": 12,
+    "output": 721,
+    "cacheRead": 96178,
+    "cacheWrite": 33970,
+    "cost": 0.005569729999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id='01a25c9f-40ad-7261-a67b-38aac3dd415b' AND role='user' AND content MATCH 'raise* OR fundrais* OR charity' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'rais* OR fundrais* OR charit* OR \"animal shelter\"' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%$%' OR content LIKE '%raise%' OR content LIKE '%fundrais%' OR content LIKE '%donat%') ORDER BY seq;"
+      }
+    }
+  ]
+}

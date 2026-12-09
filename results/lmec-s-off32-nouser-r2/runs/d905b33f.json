@@ -1,0 +1,50 @@
+{
+  "question_id": "d905b33f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:08",
+  "question": "What percentage discount did I get on the book from my favorite author?",
+  "answer": "20%",
+  "hypothesis": "You got **20% off**: the book went from $30 to $24, a $6 discount.",
+  "history_messages": 504,
+  "history_chars": 497930,
+  "evidence_seqs": [
+    197,
+    356
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 474,
+    "keptFrom": 435
+  },
+  "build_ms": 417,
+  "query_ms": 8627,
+  "totals": {
+    "input": 12,
+    "output": 428,
+    "cacheRead": 49069,
+    "cacheWrite": 18939,
+    "cost": 0.003073265,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book author discount OR book author sale OR favorite author') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 345 AND 360 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'book sale OR bookstore discount OR priced price' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

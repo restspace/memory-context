@@ -1,0 +1,62 @@
+{
+  "question_id": "ef9cf60a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:48",
+  "question": "How much did I spend on gifts for my sister?",
+  "answer": "$300",
+  "hypothesis": "You mentioned spending **about $200** on a Tiffany necklace and **$100** on a spa gift card—roughly **$300 total**. The essential-oil gift set was still just an idea, so I haven’t included it.",
+  "history_messages": 522,
+  "history_chars": 502436,
+  "evidence_seqs": [
+    115,
+    496
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 466,
+    "keptFrom": 413
+  },
+  "build_ms": 168,
+  "query_ms": 21008,
+  "totals": {
+    "input": 18,
+    "output": 2001,
+    "cacheRead": 162701,
+    "cacheWrite": 34715,
+    "cost": 0.0069686850000000005,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%sister%' OR content LIKE '%gift%' OR content LIKE '%$100%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a25ca1-1fcb-7261-a67b-392ce7c8f269' AND role='user' AND (content LIKE '%sister%' OR content LIKE '%gift%' OR content LIKE '%$100%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT MAX(seq), COUNT(*) FROM events WHERE session_id='01a25ca1-1fcb-7261-a67b-392ce7c8f269'"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a25ca1-1fcb-7261-a67b-392ce7c8f269' AND seq BETWEEN 413 AND 465 AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sister AND spa AND gift' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 30"
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "question_id": "00ca467f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/27 (Mon) 23:35",
+  "question": "How many doctor's appointments did I go to in March?",
+  "answer": 2,
+  "hypothesis": "You mentioned **two doctor’s appointments in March**: Dr. Smith on **March 3** and a follow-up with Dr. Thompson on **March 20**. I haven’t counted appointments you were only considering or scheduling.",
+  "history_messages": 486,
+  "history_chars": 504737,
+  "evidence_seqs": [
+    2,
+    412
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 434
+  },
+  "build_ms": 134,
+  "query_ms": 15557,
+  "totals": {
+    "input": 18,
+    "output": 1306,
+    "cacheRead": 116921,
+    "cacheWrite": 29407,
+    "cost": 0.0054998849999999995,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'doctor* OR appointment* OR visit* OR physician OR surgeon OR gastroenterologist OR neurologist OR dentist OR clinic' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON events_fts.rowid=e.id WHERE events_fts MATCH 'doctor* OR appointment* OR visit* OR physician OR surgeon OR gastroenterologist OR neurologist OR dentist OR clinic' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON events_fts.rowid=e.id WHERE events_fts MATCH 'March AND (doctor* OR appointment* OR physician OR surgeon OR neurologist OR gastroenterologist OR dentist)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,500) ELSE content END AS content FROM current_events WHERE seq BETWEEN 120 AND 133 OR seq BETWEEN 410 AND 421 ORDER BY seq;"
+      }
+    }
+  ]
+}

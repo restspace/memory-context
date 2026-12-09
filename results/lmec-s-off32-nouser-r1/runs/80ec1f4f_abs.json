@@ -1,0 +1,59 @@
+{
+  "question_id": "80ec1f4f_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:44",
+  "question": "How many different museums or galleries did I visit in December?",
+  "answer": "0. You did not mention visitng any museum in December",
+  "hypothesis": "I don’t see any museum or gallery visits mentioned for December. The visits I found were to The Art Cube in February, the Modern Art Museum in January, and the Natural History Museum in February.",
+  "history_messages": 479,
+  "history_chars": 494221,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 413
+  },
+  "build_ms": 170,
+  "query_ms": 25711,
+  "totals": {
+    "input": 18,
+    "output": 1798,
+    "cacheRead": 91668,
+    "cacheWrite": 22160,
+    "cost": 0.00458748,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum OR museums OR gallery OR galleries OR December OR exhibit* OR visited') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'December OR Decemb* OR museum OR museums OR gallery OR galleries OR artspace OR exhibition') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%Decemb%' OR content LIKE '%December%' OR content LIKE '%Dec %' OR content LIKE '%12/%' OR content LIKE '%12th%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%museum%' OR lower(content) LIKE '%gallery%' OR lower(content) LIKE '%galler%' OR lower(content) LIKE '%exhibition%' OR lower(content) LIKE '%visited%' OR lower(content) LIKE '%visit to%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%louvre%' OR lower(content) LIKE '%moma%' OR lower(content) LIKE '%metropolitan museum%' OR lower(content) LIKE '%the met%' OR lower(content) LIKE '%getty%' OR lower(content) LIKE '%tate%' OR lower(content) LIKE '%smithsonian%' OR lower(content) LIKE '%field museum%' OR lower(content) LIKE '%natural history%' OR lower(content) LIKE '%modern art museum%' OR lower(content) LIKE '%art cube%' OR lower(content) LIKE '%museum of fine arts%' OR lower(content) LIKE '%gallery%') ORDER BY seq;"
+      }
+    }
+  ]
+}

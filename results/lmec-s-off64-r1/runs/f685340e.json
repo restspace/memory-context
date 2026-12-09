@@ -1,0 +1,56 @@
+{
+  "question_id": "f685340e",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/31 (Mon) 11:43",
+  "question": "How often do I play tennis with my friends at the local park previously? How often do I play now?",
+  "answer": "Previously, you play tennis with your friends at the local park every week (on Sunday). Currently, you play tennis every other week (on Sunday).",
+  "hypothesis": "Previously, you said you played tennis with your friends **weekly**. Now, you say you play **every other week** at the local park.",
+  "history_messages": 424,
+  "history_chars": 494660,
+  "evidence_seqs": [
+    12,
+    400
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 381,
+    "keptFrom": 345
+  },
+  "build_ms": 634,
+  "query_ms": 13040,
+  "totals": {
+    "input": 15,
+    "output": 584,
+    "cacheRead": 120243,
+    "cacheWrite": 31135,
+    "cost": 0.005387804999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tennis AND park') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tennis OR weekly OR biweekly OR fortnight* OR every') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"every other week\" OR tennis') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%every other week%' OR content LIKE '%weekly tennis%' OR content LIKE '%tennis with my friends%') ORDER BY seq;"
+      }
+    }
+  ]
+}

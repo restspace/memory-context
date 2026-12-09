@@ -1,0 +1,46 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "I count **at least 5 baking occasions**: sourdough bread, an apple pie, a whole-wheat baguette, cookies, and a chocolate cake. The cookie batch is mentioned as baked on two different Thursdays, so if those were separate batches, the total would be **6**.",
+  "history_messages": 479,
+  "history_chars": 507960,
+  "evidence_seqs": [
+    98,
+    239,
+    395,
+    417
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 452,
+    "keptFrom": 415
+  },
+  "build_ms": 139,
+  "query_ms": 18830,
+  "totals": {
+    "input": 9,
+    "output": 2057,
+    "cacheRead": 32554,
+    "cacheWrite": 20118,
+    "cost": 0.0038696900000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bake OR baked OR baking OR oven OR cake OR bread OR tart') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bake OR bread OR cake OR cookie* OR pie OR muffin* OR pastry OR oven OR sourdough OR baguette OR focaccia OR tart OR brownie* OR cupcake* OR flour') ORDER BY seq;"
+      }
+    }
+  ]
+}

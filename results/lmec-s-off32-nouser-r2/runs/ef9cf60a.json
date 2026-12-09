@@ -1,0 +1,56 @@
+{
+  "question_id": "ef9cf60a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:48",
+  "question": "How much did I spend on gifts for my sister?",
+  "answer": "$300",
+  "hypothesis": "You mentioned spending about **$200** on the Tiffany’s necklace and **$100** on the spa gift card—about **$300 total**. The essential-oil gift set was just an idea, so I haven’t included it.",
+  "history_messages": 522,
+  "history_chars": 502436,
+  "evidence_seqs": [
+    115,
+    496
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 494,
+    "keptFrom": 454
+  },
+  "build_ms": 330,
+  "query_ms": 16376,
+  "totals": {
+    "input": 15,
+    "output": 920,
+    "cacheRead": 90461,
+    "cacheWrite": 25783,
+    "cost": 0.004588985,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 453 AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sister AND (gift OR present OR spent OR cost OR dollar OR $)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sister AND gift*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sister') ORDER BY seq;"
+      }
+    }
+  ]
+}

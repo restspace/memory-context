@@ -1,0 +1,65 @@
+{
+  "question_id": "60bf93ed_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:58",
+  "question": "How many days did it take for my iPad case to arrive after I bought it?",
+  "answer": "The information provided is not enough. You did not mention buying an iPad case.",
+  "hypothesis": "I don’t see purchase and arrival dates for an iPad case in the history I can access. I do see that your backpack was bought on January 15 and arrived January 20—5 days later.",
+  "history_messages": 521,
+  "history_chars": 497813,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 487,
+    "keptFrom": 449
+  },
+  "build_ms": 140,
+  "query_ms": 25729,
+  "totals": {
+    "input": 21,
+    "output": 1790,
+    "cacheRead": 120835,
+    "cacheWrite": 28780,
+    "cost": 0.00570295,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%iPad%' OR content LIKE '%case%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%arriv%' OR content LIKE '%bought%' OR content LIKE '%deliver%' OR content LIKE '%purchase%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%day%' OR content LIKE '%week%' OR content LIKE '%iPad%' OR content LIKE '%tablet%' OR content LIKE '%cover%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM current_events WHERE content LIKE '%iPad%' OR content LIKE '%ipad%' OR content LIKE '%tablet%' OR content LIKE '%case%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'ipad OR tablet OR case OR cover' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%Amazon%' OR content LIKE '%order%' OR content LIKE '%shipped%' OR content LIKE '%delivery%' OR content LIKE '%arrived%' OR content LIKE '%arrive%') ORDER BY seq;"
+      }
+    }
+  ]
+}

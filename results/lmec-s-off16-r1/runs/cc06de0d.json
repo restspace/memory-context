@@ -1,0 +1,44 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:25",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi cost **$12**, compared with your **$6 daily train fare**—so it was **$6 more**, or **twice the fare (100% more)**.",
+  "history_messages": 462,
+  "history_chars": 495726,
+  "evidence_seqs": [
+    206,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 453,
+    "keptFrom": 442
+  },
+  "build_ms": 219,
+  "query_ms": 8319,
+  "totals": {
+    "input": 9,
+    "output": 389,
+    "cacheRead": 20712,
+    "cacheWrite": 15316,
+    "cost": 0.00231702,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'taxi OR cab OR train OR commute OR fare OR ride' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 204 AND 218 OR seq BETWEEN 360 AND 366 ORDER BY seq;"
+      }
+    }
+  ]
+}

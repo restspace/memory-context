@@ -1,0 +1,44 @@
+{
+  "question_id": "00ca467f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/27 (Mon) 23:35",
+  "question": "How many doctor's appointments did I go to in March?",
+  "answer": 2,
+  "hypothesis": "You mentioned **two dated appointments in March**: Dr. Smith on March 3 and Dr. Thompson on March 20. You also mentioned another primary-care appointment without a date, so I can’t tell whether that was a separate visit.",
+  "history_messages": 486,
+  "history_chars": 504737,
+  "evidence_seqs": [
+    2,
+    412
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 448
+  },
+  "build_ms": 543,
+  "query_ms": 7505,
+  "totals": {
+    "input": 9,
+    "output": 553,
+    "cacheRead": 33791,
+    "cacheWrite": 18547,
+    "cost": 0.002933685,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor OR appointment* OR physician OR bronchitis') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor* OR physician* OR surgeon OR appointment* OR visit* OR clinic OR dentist OR medical') ORDER BY seq;"
+      }
+    }
+  ]
+}

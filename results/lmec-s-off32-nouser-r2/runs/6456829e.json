@@ -1,0 +1,50 @@
+{
+  "question_id": "6456829e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How many plants did I initially plant for tomatoes and cucumbers?",
+  "answer": "8",
+  "hypothesis": "You initially planted **5 tomato plants**. You mentioned having **3 cucumber plants** in your garden.",
+  "history_messages": 488,
+  "history_chars": 497221,
+  "evidence_seqs": [
+    399,
+    438
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 455,
+    "keptFrom": 409
+  },
+  "build_ms": 310,
+  "query_ms": 7914,
+  "totals": {
+    "input": 12,
+    "output": 451,
+    "cacheRead": 48607,
+    "cacheWrite": 18163,
+    "cost": 0.002983145,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato cucumber plant*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cucumber OR cucumbers OR tomato* OR planted OR initially OR seedling*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato* AND (five OR 5 OR plant*)') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cucumber* AND (three OR 3 OR plant*)')) ORDER BY e.seq;"
+      }
+    }
+  ]
+}

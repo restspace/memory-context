@@ -1,0 +1,56 @@
+{
+  "question_id": "852ce960",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/18 (Mon) 04:17",
+  "question": "What was the amount I was pre-approved for when I got my mortgage from Wells Fargo?",
+  "answer": "$400,000",
+  "hypothesis": "You said you were pre-approved for **$350,000** by Wells Fargo when you mentioned buying a $325,000 home. A later message mentioned $400,000, but the earlier specific detail was $350,000.",
+  "history_messages": 396,
+  "history_chars": 497595,
+  "evidence_seqs": [
+    26,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 378,
+    "keptFrom": 365
+  },
+  "build_ms": 325,
+  "query_ms": 9780,
+  "totals": {
+    "input": 15,
+    "output": 435,
+    "cacheRead": 36089,
+    "cacheWrite": 9586,
+    "cost": 0.0017781399999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a25ca8-7695-76c7-813e-e3dc9d7065af' AND seq BETWEEN 0 AND 364 AND role='user' AND content MATCH 'Wells Fargo OR pre-approved OR mortgage' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid = e.id WHERE f MATCH '\"Wells Fargo\" OR pre-approv* OR mortgage' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Wells Fargo\" OR pre-approv* OR mortgage') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Wells Fargo\" OR \"pre-approved\" OR mortgage') AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

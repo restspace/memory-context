@@ -1,0 +1,49 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "I can confirm the Hawaii trip was **10 days**, but I don’t find a duration for a Seattle trip in the conversation, so I can’t calculate the total.",
+  "history_messages": 544,
+  "history_chars": 489959,
+  "evidence_seqs": [
+    218
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 535,
+    "keptFrom": 522
+  },
+  "build_ms": 653,
+  "query_ms": 10923,
+  "totals": {
+    "input": 12,
+    "output": 766,
+    "cacheRead": 33013,
+    "cacheWrite": 14402,
+    "cost": 0.00251458,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii OR Seattle OR travel* OR vacation* OR trip*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%Seattle%' OR e.content LIKE '%Hawaii%' OR e.content LIKE '%Washington%' OR e.content LIKE '%trip%' OR e.content LIKE '%travel%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%Seattle%' OR e.content LIKE '%Washington%' OR e.content LIKE '%days%' OR e.content LIKE '%day%') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

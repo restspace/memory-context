@@ -1,0 +1,44 @@
+{
+  "question_id": "1192316e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:00",
+  "question": "What is the total time it takes I to get ready and commute to work?",
+  "answer": "an hour and a half",
+  "hypothesis": "It takes about **1 hour 30 minutes total**: roughly **1 hour to get ready** and a **30-minute commute** to work.",
+  "history_messages": 467,
+  "history_chars": 492796,
+  "evidence_seqs": [
+    32,
+    118
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 453,
+    "keptFrom": 441
+  },
+  "build_ms": 187,
+  "query_ms": 10062,
+  "totals": {
+    "input": 9,
+    "output": 349,
+    "cacheRead": 17980,
+    "cacheWrite": 11444,
+    "cost": 0.0017857,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'commut* OR \"get ready\" OR work OR morning OR travel' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'commut* OR \"get ready\" OR work OR morning OR travel') AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

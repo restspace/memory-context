@@ -1,0 +1,67 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:19",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Your Sony WH-1000XM4 headphones cost **$378**. I don’t have the iPad’s price in the conversation, so I can’t calculate the total yet. Tell me what you paid for it and I’ll add them up.",
+  "history_messages": 522,
+  "history_chars": 489604,
+  "evidence_seqs": [
+    224
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 466,
+    "keptFrom": 414
+  },
+  "build_ms": 607,
+  "query_ms": 21863,
+  "totals": {
+    "input": 21,
+    "output": 978,
+    "cacheRead": 198572,
+    "cacheWrite": 36074,
+    "cost": 0.00698607,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%headphone%' OR content LIKE '%iPad%' OR content LIKE '%i pad%' OR content LIKE '%tablet%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%Apple%' OR content LIKE '%tablet%' OR content LIKE '%iPad%' OR content LIKE '%bought%' OR content LIKE '%purchased%' OR content LIKE '%cost%' OR content LIKE '%$%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%iPad%' OR content LIKE '%i pad%' OR content LIKE '%tablet%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'iPad OR tablet OR purchase* OR bought OR cost* OR Apple OR laptop') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e WHERE e.session_id='01a25cae-8006-714a-b3d3-dbcc5c177506' AND e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'iPad OR tablet OR Apple') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR tablet' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

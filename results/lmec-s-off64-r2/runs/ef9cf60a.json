@@ -1,0 +1,62 @@
+{
+  "question_id": "ef9cf60a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:48",
+  "question": "How much did I spend on gifts for my sister?",
+  "answer": "$300",
+  "hypothesis": "You mentioned spending **about $200** on the Tiffany necklace and **$100** on the spa gift card—**about $300 total**. The diffuser gift set was only an idea, not a purchase.",
+  "history_messages": 522,
+  "history_chars": 502436,
+  "evidence_seqs": [
+    115,
+    496
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 466,
+    "keptFrom": 413
+  },
+  "build_ms": 594,
+  "query_ms": 17446,
+  "totals": {
+    "input": 18,
+    "output": 1168,
+    "cacheRead": 207676,
+    "cacheWrite": 49988,
+    "cost": 0.00891106,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 412 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq >= 0 AND seq <= 412 AND (content LIKE '%sister%' OR content LIKE '%gift card%' OR content LIKE '%$100%' OR content LIKE '%$20%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq > 412 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq >= 0 AND (content LIKE '%sister%' OR content LIKE '%spa%' OR content LIKE '%gift card%' OR content LIKE '%Tiffany%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sister AND (gift OR spa OR necklace OR Tiffany)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

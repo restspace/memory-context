@@ -1,0 +1,50 @@
+{
+  "question_id": "e25c3b8d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:02",
+  "question": "How much did I save on the designer handbag at TK Maxx?",
+  "answer": "$300",
+  "hypothesis": "You saved **$300**—you paid $200 for a bag that was originally $500, a **60% discount**.",
+  "history_messages": 530,
+  "history_chars": 501269,
+  "evidence_seqs": [
+    114,
+    215
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 504,
+    "keptFrom": 466
+  },
+  "build_ms": 140,
+  "query_ms": 9108,
+  "totals": {
+    "input": 12,
+    "output": 439,
+    "cacheRead": 48455,
+    "cacheWrite": 18816,
+    "cost": 0.00305725,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE events_fts MATCH '\"TK Maxx\" OR handbag OR \"designer bag\" OR save* OR discount*' AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH '\"TK Maxx\" OR handbag OR \"designer bag\" OR sav* OR discount*' AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM current_events WHERE seq BETWEEN 112 AND 116 OR seq BETWEEN 209 AND 216 ORDER BY seq;"
+      }
+    }
+  ]
+}

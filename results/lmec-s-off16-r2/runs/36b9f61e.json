@@ -1,0 +1,63 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:52",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "Based on the purchases you mentioned, you spent **$2,500** on luxury items:\n\n- Evening gown: **$800**\n- Gucci handbag: **$1,200**\n- Designer leather boots: **$500**\n\nThat total only includes the luxury purchases with prices you shared.",
+  "history_messages": 490,
+  "history_chars": 498558,
+  "evidence_seqs": [
+    138,
+    162,
+    344
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 3,
+    "horizon": 499,
+    "keptFrom": 493
+  },
+  "build_ms": 554,
+  "query_ms": 21937,
+  "totals": {
+    "input": 18,
+    "output": 1115,
+    "cacheRead": 41450,
+    "cacheWrite": 31325,
+    "cost": 0.004889424999999999,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id='01a25ca4-f2e4-76c7-813e-e2e909960f37' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'luxury OR splurg* OR designer OR Gucci OR handbag OR gown OR expensive OR purchas* OR spend*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bought OR purchase* OR paid OR cost OR price OR luxury OR high-end OR designer OR boot* OR fashion OR shopping OR handbag OR jewelry OR watch OR dress') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bought OR purchase* OR paid OR cost OR price OR luxury OR \"high-end\" OR designer OR boot* OR fashion OR shopping OR handbag OR jewelry OR watch OR dress') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Gucci OR gown OR boot* OR handbag OR \"$800\" OR \"$1,200\" OR \"$500\" OR expense* OR splurg*') ORDER BY seq"
+      }
+    }
+  ]
+}

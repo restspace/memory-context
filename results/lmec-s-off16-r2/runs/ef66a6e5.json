@@ -1,0 +1,56 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You’ve played **two sports competitively**: swimming in college and tennis in high school.",
+  "history_messages": 445,
+  "history_chars": 483723,
+  "evidence_seqs": [
+    239,
+    259
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 446,
+    "keptFrom": 446
+  },
+  "build_ms": 275,
+  "query_ms": 10273,
+  "totals": {
+    "input": 15,
+    "output": 604,
+    "cacheRead": 45542,
+    "cacheWrite": 23970,
+    "cost": 0.0037551700000000004,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id='01a25ca7-1f4d-76c7-813e-e373f109ae2f' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'competit* OR sport* OR athlete* OR tournament* OR team OR match* OR league OR soccer OR tennis OR swim* OR running OR basketball OR football OR volleyball OR baseball OR track') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'played OR play OR compet* OR team OR league OR athlete OR tournament OR varsity OR college OR high-school') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'played OR play OR compet* OR team OR league OR athlete OR tournament OR varsity OR college') ORDER BY e.seq"
+      }
+    }
+  ]
+}

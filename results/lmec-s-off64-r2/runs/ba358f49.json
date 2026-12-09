@@ -1,0 +1,62 @@
+{
+  "question_id": "ba358f49",
+  "question_type": "multi-session",
+  "question_date": "2022/09/01 (Thu) 23:52",
+  "question": "How many years will I be when my friend Rachel gets married?",
+  "answer": "33",
+  "hypothesis": "You said you’re 32, and Rachel’s wedding is next year (2023). You’ll be **32 or 33**, depending on whether the wedding is before or after your birthday.",
+  "history_messages": 409,
+  "history_chars": 491373,
+  "evidence_seqs": [
+    59,
+    269
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 357,
+    "keptFrom": 302
+  },
+  "build_ms": 549,
+  "query_ms": 18731,
+  "totals": {
+    "input": 18,
+    "output": 982,
+    "cacheRead": 195139,
+    "cacheWrite": 47405,
+    "cost": 0.008369815,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 301 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rachel wedding OR Rachel married OR \"getting married\" OR \"gets married\" OR age OR years old') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'birthday OR \"born\" OR \"turning\" OR \"years old\" OR \"I am\" OR \"I\\'m\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'birthday OR born OR turning OR \"years old\" OR age OR \"my age\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%32%' OR content LIKE '%30s%' OR content LIKE '%age%' OR content LIKE '%birthday%' OR content LIKE '%born%' OR content LIKE '%turn %' OR content LIKE '%turning%') ORDER BY seq;"
+      }
+    }
+  ]
+}

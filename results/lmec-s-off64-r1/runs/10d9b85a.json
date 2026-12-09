@@ -1,0 +1,62 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:15",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You spent **3 days** attending them: a two-day workshop on **April 17–18** and a lecture on **April 10**. You haven’t mentioned a conference.",
+  "history_messages": 466,
+  "history_chars": 496985,
+  "evidence_seqs": [
+    318,
+    424
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 422,
+    "keptFrom": 369
+  },
+  "build_ms": 121,
+  "query_ms": 23516,
+  "totals": {
+    "input": 18,
+    "output": 2050,
+    "cacheRead": 171372,
+    "cacheWrite": 43449,
+    "cost": 0.008171645000000002,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium* OR attend*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%april%' OR lower(content) LIKE '%workshop%' OR lower(content) LIKE '%lecture%' OR lower(content) LIKE '%conference%' OR lower(content) LIKE '%seminar%' OR lower(content) LIKE '%symposium%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM events WHERE session_id='01a25c9f-5fd3-7261-a67b-38b75f436a40' AND role='user' AND (lower(content) LIKE '%april%' OR lower(content) LIKE '%workshop%' OR lower(content) LIKE '%lecture%' OR lower(content) LIKE '%conference%' OR lower(content) LIKE '%seminar%' OR lower(content) LIKE '%symposium%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium* OR webinar* OR training* OR convention*') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

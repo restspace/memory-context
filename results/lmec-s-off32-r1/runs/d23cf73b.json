@@ -1,0 +1,52 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:04",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "From what you’ve told me, **four**: Ethiopian, Indian, Korean, and vegan cuisine. You tried Ethiopian food, learned Indian and vegan dishes in classes, and tried Korean bibimbap and made kimchi. (Vegan is a style of cooking rather than a regional cuisine.) Thai food came up too, but you said you were looking forward to trying it, so I haven’t counted it.",
+  "history_messages": 512,
+  "history_chars": 493577,
+  "evidence_seqs": [
+    203,
+    333,
+    443,
+    464
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 470
+  },
+  "build_ms": 184,
+  "query_ms": 14526,
+  "totals": {
+    "input": 12,
+    "output": 1078,
+    "cacheRead": 54346,
+    "cacheWrite": 26714,
+    "cost": 0.00442291,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisine* OR cook* OR recipe* OR cooking OR dish* OR meal* OR food' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Thai OR Ethiopian OR India* OR Korean OR vegan OR Japanese OR Chinese OR Mexican OR Italian OR French OR Mediterranean OR cuisine*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM current_events WHERE seq BETWEEN 16 AND 28 OR seq BETWEEN 199 AND 213 OR seq BETWEEN 329 AND 345 OR seq BETWEEN 439 AND 474 ORDER BY seq;"
+      }
+    }
+  ]
+}

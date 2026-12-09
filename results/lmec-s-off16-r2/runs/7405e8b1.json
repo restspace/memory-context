@@ -1,0 +1,44 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:33",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "Yes—based on what you told me, your first HelloFresh order had **40% off**, while you mentioned **20% off an UberEats order**. That’s 20 percentage points more for HelloFresh. I can’t confirm that the UberEats order was your first, though.",
+  "history_messages": 469,
+  "history_chars": 500139,
+  "evidence_seqs": [
+    113,
+    298
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 447
+  },
+  "build_ms": 657,
+  "query_ms": 11745,
+  "totals": {
+    "input": 9,
+    "output": 877,
+    "cacheRead": 19676,
+    "cacheWrite": 12637,
+    "cost": 0.002215785,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'HelloFresh OR \"Hello Fresh\" OR UberEats OR Uber OR \"first order\" OR discount* OR coupon* OR promo*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id='01a25ca6-e56f-76c7-813e-e35ea16e8cf8' AND e.role='user' AND (e.content LIKE '%Uber%' OR e.content LIKE '%discount%' OR e.content LIKE '%off%' OR e.content LIKE '%HelloFresh%') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

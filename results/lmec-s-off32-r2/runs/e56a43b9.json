@@ -1,0 +1,44 @@
+{
+  "question_id": "e56a43b9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:15",
+  "question": "How much discount will I get on my next purchase at FreshMart?",
+  "answer": "$5",
+  "hypothesis": "You said you had **500 FreshMart points**, and every 100 points is worth $1—so you’ll get **$5 off** your next purchase.",
+  "history_messages": 448,
+  "history_chars": 486453,
+  "evidence_seqs": [
+    126,
+    321
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 423,
+    "keptFrom": 389
+  },
+  "build_ms": 477,
+  "query_ms": 8408,
+  "totals": {
+    "input": 9,
+    "output": 314,
+    "cacheRead": 38902,
+    "cacheWrite": 23914,
+    "cost": 0.00353617,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'FreshMart OR discount* OR coupon* OR purchase*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'FreshMart points OR FreshMart discount OR \"500 points\" OR \"100 points\"') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

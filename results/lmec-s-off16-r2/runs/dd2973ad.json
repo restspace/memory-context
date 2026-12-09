@@ -1,0 +1,56 @@
+{
+  "question_id": "dd2973ad",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:28",
+  "question": "What time did I go to bed on the day before I had a doctor's appointment?",
+  "answer": "2 AM",
+  "hypothesis": "You went to bed at **2 AM** the night before.",
+  "history_messages": 515,
+  "history_chars": 499332,
+  "evidence_seqs": [
+    248,
+    477
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 521,
+    "keptFrom": 516
+  },
+  "build_ms": 700,
+  "query_ms": 14760,
+  "totals": {
+    "input": 15,
+    "output": 1080,
+    "cacheRead": 34923,
+    "cacheWrite": 23846,
+    "cost": 0.00387148,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, e.ts FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor OR appointment OR physician OR clinic OR bedtime OR \"went to bed\" OR sleep') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content, ts FROM current_events WHERE role='user' AND (content LIKE '%bed%' OR content LIKE '%sleep%' OR content LIKE '%2 AM%' OR content LIKE '%doctor%' OR content LIKE '%appointment%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content, ts FROM current_events WHERE role='user' AND (content LIKE '%night%' OR content LIKE '%tired%' OR content LIKE '%sluggish%' OR content LIKE '%midnight%' OR content LIKE '%AM%' OR content LIKE '%Wednesday%' OR content LIKE '%Thursday%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%bed%' OR content LIKE '%doctor%' OR content LIKE '%appointment%' OR content LIKE '%slept%' OR content LIKE '%sleep%') ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "00ca467f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/27 (Mon) 23:35",
+  "question": "How many doctor's appointments did I go to in March?",
+  "answer": 2,
+  "hypothesis": "You went to **two doctor’s appointments in March**: Dr. Smith, your primary care physician, on March 3, and a follow-up with Dr. Thompson, your orthopedic surgeon, on March 20.",
+  "history_messages": 486,
+  "history_chars": 504737,
+  "evidence_seqs": [
+    2,
+    412
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 478,
+    "keptFrom": 469
+  },
+  "build_ms": 674,
+  "query_ms": 9200,
+  "totals": {
+    "input": 9,
+    "output": 493,
+    "cacheRead": 19096,
+    "cacheWrite": 12339,
+    "cost": 0.001980735,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%doctor%' OR e.content LIKE '%appointment%' OR e.content LIKE '%March%' OR e.content LIKE '%doctor%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'doctor OR physician OR appointment* OR visit* OR saw OR went OR clinic OR checkup OR surgeon OR gastroenterologist OR neurologist' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

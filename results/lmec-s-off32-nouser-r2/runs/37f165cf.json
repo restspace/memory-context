@@ -1,0 +1,62 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:21",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "I can’t reliably match the novels to January and March in the notes I have. The page counts recorded are **440 pages** for *The Nightingale* and **416 pages** for another, unnamed novel. *The Power* was noted as **341 pages** and read in December.",
+  "history_messages": 567,
+  "history_chars": 500310,
+  "evidence_seqs": [
+    102,
+    435
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 537,
+    "keptFrom": 507
+  },
+  "build_ms": 471,
+  "query_ms": 24145,
+  "totals": {
+    "input": 18,
+    "output": 1639,
+    "cacheRead": 97471,
+    "cacheWrite": 23916,
+    "cost": 0.00478551,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'novel* OR book* OR page* OR January OR March' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%January%' OR e.content LIKE '%Jan%' OR e.content LIKE '%March%' OR e.content LIKE '%Mar%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'finish* OR completed OR page* OR novel* OR book* OR read*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.content LIKE '%January%' OR e.content LIKE '%January%' OR e.content LIKE '%February%' OR e.content LIKE '%March%' OR e.content LIKE '%Jan.%' OR e.content LIKE '%Mar.%' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'January OR March OR Jan OR Mar' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

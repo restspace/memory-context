@@ -1,0 +1,44 @@
+{
+  "question_id": "6a1eabeb",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/25 (Sun) 13:22",
+  "question": "What was my personal best time in the charity 5K run?",
+  "answer": "25 minutes and 50 seconds (or 25:50)",
+  "hypothesis": "Your personal best in the charity 5K was **27:12**.",
+  "history_messages": 413,
+  "history_chars": 485984,
+  "evidence_seqs": [
+    186,
+    401
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 395,
+    "keptFrom": 365
+  },
+  "build_ms": 674,
+  "query_ms": 8719,
+  "totals": {
+    "input": 9,
+    "output": 298,
+    "cacheRead": 31194,
+    "cacheWrite": 16344,
+    "cost": 0.00250484,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"personal best\" AND \"5K\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"5K\" OR \"27:12\" OR \"25:50\" OR \"personal best\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

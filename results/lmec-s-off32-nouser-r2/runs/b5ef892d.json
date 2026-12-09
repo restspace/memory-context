@@ -1,0 +1,56 @@
+{
+  "question_id": "b5ef892d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/29 (Sat) 23:45",
+  "question": "How many days did I spend on camping trips in the United States this year?",
+  "answer": "8 days.",
+  "hypothesis": "You spent **8 days** on U.S. camping trips this year: 5 days at Yellowstone National Park and 3 days in Big Sur.",
+  "history_messages": 516,
+  "history_chars": 501624,
+  "evidence_seqs": [
+    322,
+    414
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 492,
+    "keptFrom": 456
+  },
+  "build_ms": 544,
+  "query_ms": 21396,
+  "totals": {
+    "input": 15,
+    "output": 816,
+    "cacheRead": 67892,
+    "cacheWrite": 20786,
+    "cost": 0.00368667,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'camp* OR camping OR tent OR campground OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'camping OR camp* OR campground* OR tent* OR trip*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'camping OR camp* OR campground* OR tent* OR trip*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Yellowstone OR \"Big Sur\" OR Yosemite OR camping OR campground OR campsite OR backpacking OR \"national park\" OR overnight') AND role='user' ORDER BY seq"
+      }
+    }
+  ]
+}

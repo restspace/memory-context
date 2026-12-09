@@ -1,0 +1,51 @@
+{
+  "question_id": "81507db6",
+  "question_type": "multi-session",
+  "question_date": "2023/07/21 (Fri) 23:33",
+  "question": "How many graduation ceremonies have I attended in the past three months?",
+  "answer": 3,
+  "hypothesis": "You’ve mentioned attending **three distinct graduation ceremonies** in the past three months: Emma’s preschool graduation, Alex’s leadership-program graduation, and Rachel’s master’s graduation. I counted Emma’s ceremony only once, since you referred to it again later.",
+  "history_messages": 510,
+  "history_chars": 512803,
+  "evidence_seqs": [
+    153,
+    279,
+    313
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 493,
+    "keptFrom": 454
+  },
+  "build_ms": 183,
+  "query_ms": 9868,
+  "totals": {
+    "input": 12,
+    "output": 457,
+    "cacheRead": 61338,
+    "cacheWrite": 24423,
+    "cost": 0.003895955,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id='01a25c9f-d17d-7565-bfea-00b35e5455d6' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'graduat* OR commencement OR ceremony OR ceremonies' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'graduat* OR commencement OR convocation OR diploma OR matriculat*' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

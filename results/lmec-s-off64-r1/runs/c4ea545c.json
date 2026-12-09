@@ -1,0 +1,50 @@
+{
+  "question_id": "c4ea545c",
+  "question_type": "knowledge-update",
+  "question_date": "2023/09/01 (Fri) 19:15",
+  "question": "Do I go to the gym more frequently than I did previously?",
+  "answer": "Yes",
+  "hypothesis": "Yes. Earlier, you said you went to the gym three times a week—Tuesdays, Thursdays, and Saturdays. Later, you said you were going four times a week, so that’s one more session per week.",
+  "history_messages": 490,
+  "history_chars": 500085,
+  "evidence_seqs": [
+    92,
+    314
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 394
+  },
+  "build_ms": 577,
+  "query_ms": 13138,
+  "totals": {
+    "input": 12,
+    "output": 507,
+    "cacheRead": 91356,
+    "cacheWrite": 31637,
+    "cost": 0.005122885,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a25ca2-997a-7261-a67b-399948085a1d' AND role = 'user' AND (content MATCH 'gym OR workout OR exercise OR fitness OR training') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts f JOIN current_events e ON e.id = f.rowid WHERE f MATCH 'gym OR workout OR exercise OR fitness OR train*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'gym OR workout OR exercise OR fitness OR train*' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

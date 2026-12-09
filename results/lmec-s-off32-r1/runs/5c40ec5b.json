@@ -1,0 +1,56 @@
+{
+  "question_id": "5c40ec5b",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/30 (Mon) 13:39",
+  "question": "How many times have I met up with Alex from Germany?",
+  "answer": "We've met up twice.",
+  "hypothesis": "You’ve met up with Alex twice.",
+  "history_messages": 479,
+  "history_chars": 490686,
+  "evidence_seqs": [
+    157,
+    469
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 455,
+    "keptFrom": 433
+  },
+  "build_ms": 183,
+  "query_ms": 11924,
+  "totals": {
+    "input": 15,
+    "output": 717,
+    "cacheRead": 67377,
+    "cacheWrite": 17646,
+    "cost": 0.00323952,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Alex AND (meet* OR Germany OR German)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Alex AND (twice OR met OR meetup OR \"meet up\")') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%Alex%' OR content LIKE '%twice%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT MIN(seq), MAX(seq), COUNT(*) FROM current_events;"
+      }
+    }
+  ]
+}

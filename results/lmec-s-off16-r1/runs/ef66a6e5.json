@@ -1,0 +1,50 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "Two: swimming (competitively in college) and tennis (competitively in high school).",
+  "history_messages": 445,
+  "history_chars": 483723,
+  "evidence_seqs": [
+    239,
+    259
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 435,
+    "keptFrom": 424
+  },
+  "build_ms": 183,
+  "query_ms": 11298,
+  "totals": {
+    "input": 12,
+    "output": 580,
+    "cacheRead": 28699,
+    "cacheWrite": 12433,
+    "cost": 0.002132315,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.content MATCH 'sports OR sport* OR competit* OR team OR tournament OR played OR athlete' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON events_fts.rowid=e.id WHERE events_fts MATCH 'sports OR sport* OR competit* OR team OR tournament OR played OR athlete OR league OR game' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON events_fts.rowid=e.id WHERE events_fts MATCH 'swim* OR tennis OR soccer OR football OR baseball OR basketball OR volleyball OR badminton OR track OR wrestling OR hockey OR golf OR lacrosse OR rugby OR cricket OR skiing OR martial OR dance OR athletic OR varsity OR competitor OR competit*' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

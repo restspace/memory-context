@@ -1,0 +1,50 @@
+{
+  "question_id": "6456829e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How many plants did I initially plant for tomatoes and cucumbers?",
+  "answer": "8",
+  "hypothesis": "You planted **5 tomato plants** and have **3 cucumber plants** producing.",
+  "history_messages": 488,
+  "history_chars": 497221,
+  "evidence_seqs": [
+    399,
+    438
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 455,
+    "keptFrom": 422
+  },
+  "build_ms": 172,
+  "query_ms": 8255,
+  "totals": {
+    "input": 12,
+    "output": 479,
+    "cacheRead": 67717,
+    "cacheWrite": 26905,
+    "cost": 0.004280995,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id = '01a25c9a-bab4-71b1-91c5-6993b1c89e75' AND e.role='user' AND e.seq BETWEEN 0 AND 421 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.session_id='01a25c9a-bab4-71b1-91c5-6993b1c89e75' AND e.role='user' AND f MATCH 'tomato* OR cucumber*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.session_id='01a25c9a-bab4-71b1-91c5-6993b1c89e75' AND e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato* OR cucumber*') ORDER BY e.seq"
+      }
+    }
+  ]
+}

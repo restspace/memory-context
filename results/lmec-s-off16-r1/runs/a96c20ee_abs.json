@@ -1,0 +1,65 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 12:03",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "Harvard University. Your history says you presented a poster on your education-technology research at your first research conference, which you later identified as being at Harvard.",
+  "history_messages": 535,
+  "history_chars": 510323,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 545,
+    "keptFrom": 545
+  },
+  "build_ms": 156,
+  "query_ms": 17433,
+  "totals": {
+    "input": 21,
+    "output": 1175,
+    "cacheRead": 50549,
+    "cacheWrite": 20546,
+    "cost": 0.0036633399999999997,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster OR undergraduate OR undergrad OR university OR conference OR presented') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster OR thesis OR research conference OR course project OR undergraduate OR university OR college') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster OR undergraduate OR undergrad OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster OR undergraduate OR undergrad OR thesis OR conference OR course' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 160 AND 190 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster OR conference OR thesis OR undergraduate OR undergrad OR university') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

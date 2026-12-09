@@ -1,0 +1,55 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "You mentioned that your family trip to Hawaii was 10 days, but I can’t find how long you spent in Seattle. I can’t calculate the total without the Seattle trip duration.",
+  "history_messages": 544,
+  "history_chars": 489959,
+  "evidence_seqs": [
+    218
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 522,
+    "keptFrom": 480
+  },
+  "build_ms": 143,
+  "query_ms": 15894,
+  "totals": {
+    "input": 15,
+    "output": 973,
+    "cacheRead": 82603,
+    "cacheWrite": 23237,
+    "cost": 0.004218655,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Hawaii OR Seattle OR travel* OR trip*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%Seattle%' OR content LIKE '%Hawaii%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Seattle OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Seattle OR \"Emerald City\" OR \"Washington State\" OR \"Pacific Northwest\" OR Hawaii OR Honolulu OR Oahu OR \"island-hopping\"') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

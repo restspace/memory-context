@@ -1,0 +1,71 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 12:03",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "You mentioned Harvard University. You said you attended your first research conference there; you didn’t explicitly confirm that the poster itself was presented there.",
+  "history_messages": 535,
+  "history_chars": 510323,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 517,
+    "keptFrom": 462
+  },
+  "build_ms": 464,
+  "query_ms": 25011,
+  "totals": {
+    "input": 24,
+    "output": 1376,
+    "cacheRead": 109247,
+    "cacheWrite": 17478,
+    "cost": 0.00396762,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'universit* AND poster OR undergrad* AND research AND project') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster OR undergraduate OR undergrad OR research') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Harvard OR university OR college OR conference') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a25ca1-c486-7565-bfea-0148d39df0c6' AND role='user' AND (content LIKE '%poster%' OR content LIKE '%university%' OR content LIKE '%college%' OR content LIKE '%undergrad%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster OR undergrad* OR thesis OR conference OR university' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%Harvard%' OR e.content LIKE '%poster%' OR e.content LIKE '%course research%') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

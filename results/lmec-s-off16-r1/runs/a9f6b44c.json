@@ -1,0 +1,46 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:57",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "Two bikes: your **road bike** was serviced at Pedal Power on March 10 (and you also mentioned cleaning and lubricating its chain), and you planned to replace the front tire on your **commuter bike** before April.",
+  "history_messages": 476,
+  "history_chars": 497837,
+  "evidence_seqs": [
+    137,
+    181,
+    375,
+    381
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 477,
+    "keptFrom": 477
+  },
+  "build_ms": 587,
+  "query_ms": 15087,
+  "totals": {
+    "input": 9,
+    "output": 682,
+    "cacheRead": 13879,
+    "cacheWrite": 20045,
+    "cost": 0.002986315,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike OR bicycle OR motorbike OR motorcycle OR service* OR repair* OR tune*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(bike OR bicycle) AND (March OR service* OR maint* OR repair* OR tune* OR chain OR tire)') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

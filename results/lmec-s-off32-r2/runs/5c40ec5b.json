@@ -1,0 +1,62 @@
+{
+  "question_id": "5c40ec5b",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/30 (Mon) 13:39",
+  "question": "How many times have I met up with Alex from Germany?",
+  "answer": "We've met up twice.",
+  "hypothesis": "You’ve met up with Alex twice.",
+  "history_messages": 479,
+  "history_chars": 490686,
+  "evidence_seqs": [
+    157,
+    469
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 455,
+    "keptFrom": 433
+  },
+  "build_ms": 642,
+  "query_ms": 23225,
+  "totals": {
+    "input": 18,
+    "output": 950,
+    "cacheRead": 99959,
+    "cacheWrite": 26850,
+    "cost": 0.00483264,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'Alex OR Germany OR German OR meet* OR met' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE e.session_id='01a25ca9-d193-718b-a967-bdf9c81d94f1' AND events_fts MATCH 'Alex OR Germany OR German OR meet* OR met' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2000) AS content FROM current_events WHERE seq > 432 ORDER BY seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%Alex%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT MAX(seq) AS max_seq, COUNT(*) AS n FROM current_events;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "question_id": "00ca467f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/27 (Mon) 23:35",
+  "question": "How many doctor's appointments did I go to in March?",
+  "answer": 2,
+  "hypothesis": "You mentioned going to **two doctor’s appointments in March**: Dr. Smith on March 3 and Dr. Thompson on March 20.",
+  "history_messages": 486,
+  "history_chars": 504737,
+  "evidence_seqs": [
+    2,
+    412
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 448
+  },
+  "build_ms": 131,
+  "query_ms": 11813,
+  "totals": {
+    "input": 15,
+    "output": 671,
+    "cacheRead": 71767,
+    "cacheWrite": 20289,
+    "cost": 0.003590795,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor OR physician OR appointment* OR visit* OR March') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor* OR physician* OR surgeon* OR dentist* OR appointment* OR clinic* OR hospital* OR checkup OR check-up OR follow-up OR visit* OR medical OR health OR therapist* OR specialist* OR Dr') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor* OR physician* OR surgeon* OR dentist* OR appointment* OR clinic* OR hospital* OR checkup OR \"check-up\" OR \"follow-up\" OR visit* OR medical OR health OR therapist* OR specialist* OR Dr') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'March') ORDER BY seq"
+      }
+    }
+  ]
+}

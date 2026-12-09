@@ -1,0 +1,45 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:37",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 total**: $225 from jam, $120 from fresh herbs, and $150 from potted herb plants (20 × $7.50).",
+  "history_messages": 491,
+  "history_chars": 507316,
+  "evidence_seqs": [
+    98,
+    431,
+    479
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 473,
+    "keptFrom": 453
+  },
+  "build_ms": 554,
+  "query_ms": 10146,
+  "totals": {
+    "input": 9,
+    "output": 399,
+    "cacheRead": 34827,
+    "cacheWrite": 21141,
+    "cost": 0.003191295,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'market* OR sold OR earn* OR sale* OR revenue OR product* OR farmers') AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%market%' OR content LIKE '%farmers%' OR content LIKE '%sold %' OR content LIKE '%earning%' OR content LIKE '%earned%') ORDER BY seq;"
+      }
+    }
+  ]
+}

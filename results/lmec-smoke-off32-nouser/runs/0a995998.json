@@ -1,0 +1,51 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:50",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "You have **two pickups mentioned**: your navy-blue blazer from the dry cleaner and the replacement pair of boots from Zara. The boots were already exchanged, so there’s no separate return still pending that I can see. If you mean only a regular retail store, it’s **one pickup: the boots**.",
+  "history_messages": 484,
+  "history_chars": 503163,
+  "evidence_seqs": [
+    130,
+    218,
+    350
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 422
+  },
+  "build_ms": 539,
+  "query_ms": 18697,
+  "totals": {
+    "input": 12,
+    "output": 1108,
+    "cacheRead": 65399,
+    "cacheWrite": 27293,
+    "cost": 0.004620815,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clothing OR clothes OR garment* OR apparel OR store OR pickup OR return OR shopping') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"pick up\" OR pickup OR return* OR exchange* OR \"dry cleaning\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Zara OR blazer OR boots OR sweater OR \"dry cleaning\" OR clothing OR clothes OR jacket OR shirt OR pants OR dress OR shoes') ORDER BY seq;"
+      }
+    }
+  ]
+}

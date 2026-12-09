@@ -1,0 +1,51 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:50",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "You have **one pair of boots** to pick up from Zara—the larger-size replacement. The original pair was exchanged, so there isn’t a separate return still pending.",
+  "history_messages": 484,
+  "history_chars": 503163,
+  "evidence_seqs": [
+    130,
+    218,
+    350
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 422
+  },
+  "build_ms": 268,
+  "query_ms": 11147,
+  "totals": {
+    "input": 12,
+    "output": 702,
+    "cacheRead": 66106,
+    "cacheWrite": 29906,
+    "cost": 0.0047515100000000005,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clothing OR clothes OR garment* OR apparel OR pick* OR return* OR store') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clothing OR clothes OR boots OR blazer OR dress OR shirt OR pants OR jacket OR sweater') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 212 AND 220 OR seq BETWEEN 346 AND 352 ORDER BY seq;"
+      }
+    }
+  ]
+}

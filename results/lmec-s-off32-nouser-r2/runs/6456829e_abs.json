@@ -1,0 +1,61 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:24",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I couldn’t find a number for chili pepper plants in our chat history.",
+  "history_messages": 494,
+  "history_chars": 484560,
+  "evidence_seqs": [
+    134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 422
+  },
+  "build_ms": 442,
+  "query_ms": 20033,
+  "totals": {
+    "input": 18,
+    "output": 917,
+    "cacheRead": 87655,
+    "cacheWrite": 25074,
+    "cost": 0.0044711,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato* OR chili OR pepper* OR plant*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato* OR chili OR pepper* OR jalapeño OR jalapeno OR capsicum OR seedling* OR garden') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%plant%' OR content LIKE '%pepper%' OR content LIKE '%chili%' OR content LIKE '%chilli%' OR content LIKE '%garden%' OR content LIKE '%tomato%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1500) AS content FROM current_events WHERE content LIKE '%pepper%' OR content LIKE '%chili%' OR content LIKE '%chilli%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato* OR pepper* OR chili OR chilli OR jalapeño OR jalapeno' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

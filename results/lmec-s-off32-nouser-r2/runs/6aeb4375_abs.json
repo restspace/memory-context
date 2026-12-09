@@ -1,0 +1,53 @@
+{
+  "question_id": "6aeb4375_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/15 (Thu) 13:37",
+  "question": "How many Italian restaurants have I tried in my city?",
+  "answer": "The information provided is not enough. You mentioned trying Korean restaurants but not Italian restaurants.",
+  "hypothesis": "You haven’t mentioned how many Italian restaurants you’ve tried. I do have a later note that you’d tried four Korean restaurants in your city, but no count for Italian ones.",
+  "history_messages": 521,
+  "history_chars": 494754,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 490,
+    "keptFrom": 461
+  },
+  "build_ms": 538,
+  "query_ms": 17463,
+  "totals": {
+    "input": 15,
+    "output": 743,
+    "cacheRead": 89386,
+    "cacheWrite": 30446,
+    "cost": 0.005072609999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id = '01a25cb0-568f-72d1-8853-98b45d573e42' AND e.seq < 461 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Italian OR pasta OR pizzeria OR trattoria OR \"Italian restaurant\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%Italian%' OR content LIKE '%pasta%' OR content LIKE '%pizza%' OR content LIKE '%restaurant%' OR content LIKE '%dinner%' OR content LIKE '%food%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%Italian%' OR content LIKE '%my city%' OR content LIKE '%restaurants%' ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "bc149d6b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:02",
+  "question": "What is the total weight of the new feed I purchased in the past two months?",
+  "answer": "70 pounds",
+  "hypothesis": "You purchased **70 pounds total**: 50 pounds of layer feed and 20 pounds of organic scratch grains.",
+  "history_messages": 467,
+  "history_chars": 488745,
+  "evidence_seqs": [
+    91,
+    103
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 443
+  },
+  "build_ms": 489,
+  "query_ms": 12743,
+  "totals": {
+    "input": 12,
+    "output": 358,
+    "cacheRead": 28609,
+    "cacheWrite": 14385,
+    "cost": 0.002264415,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content,s.started_at FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.content LIKE '%feed%' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'feed OR purchas* OR pound* OR bag* OR grain* OR layer') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 88 AND 105 ORDER BY seq"
+      }
+    }
+  ]
+}

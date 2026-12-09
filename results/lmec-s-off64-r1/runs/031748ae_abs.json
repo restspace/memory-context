@@ -1,0 +1,47 @@
+{
+  "question_id": "031748ae_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/06 (Tue) 08:19",
+  "question": "How many engineers do I lead when I just started my new role as Software Engineer Manager?",
+  "answer": "The information provided is not enough. You mentioned starting the role as Senior Software Engineer but not Software Engineer Manager.",
+  "hypothesis": "You said you led **4 engineers** when you started the role. Later, you mentioned that your team had grown to **5**.",
+  "history_messages": 523,
+  "history_chars": 503777,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 472,
+    "keptFrom": 415
+  },
+  "build_ms": 761,
+  "query_ms": 12972,
+  "totals": {
+    "input": 12,
+    "output": 535,
+    "cacheRead": 96228,
+    "cacheWrite": 33969,
+    "cost": 0.0054771049999999995,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, s.started_at FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.content LIKE '%engineer%' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%manager%' OR content LIKE '%lead%' OR content LIKE '%team of%' OR content LIKE '%started my new role%' OR content LIKE '%Senior Software Engineer%' OR content LIKE '%Software Engineer Manager%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'engineer* OR manager OR \"team of\" OR \"new role\" OR \"software engineer\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

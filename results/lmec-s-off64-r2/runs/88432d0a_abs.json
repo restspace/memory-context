@@ -1,0 +1,59 @@
+{
+  "question_id": "88432d0a_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "How many times did I bake egg tarts in the past two weeks?",
+  "answer": "The information provided is not enough. You did not mention baking egg tarts.",
+  "hypothesis": "I don’t see any mention of baking egg tarts in the past two weeks, so based on our chat history: **0 times**.",
+  "history_messages": 510,
+  "history_chars": 487585,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 463,
+    "keptFrom": 409
+  },
+  "build_ms": 498,
+  "query_ms": 18032,
+  "totals": {
+    "input": 18,
+    "output": 895,
+    "cacheRead": 203572,
+    "cacheWrite": 45333,
+    "cost": 0.008151645,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM current_events WHERE role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"egg tart\" OR \"egg tarts\" OR eggtart* OR \"custard tart\" OR \"Portuguese tart\" OR \"Hong Kong tart\" OR 蛋挞 OR tart*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(egg AND bake*) OR \"egg tart\" OR custard OR pastry OR Portuguese') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'egg OR custard OR pastry OR bake* OR tart*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND ts >= '2023-05-16' AND ts < '2023-05-31' AND (lower(content) LIKE '%egg%' OR lower(content) LIKE '%custard tart%' OR lower(content) LIKE '%蛋挞%' OR lower(content) LIKE '%pastel de nata%') ORDER BY seq"
+      }
+    }
+  ]
+}

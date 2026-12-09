@@ -1,0 +1,52 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:04",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "I count **four**: Ethiopian, Indian, Korean, and vegan cooking. You also talked about trying Thai food at Pok Pok, so that makes **five** if you count cuisines you were interested in exploring.",
+  "history_messages": 512,
+  "history_chars": 493577,
+  "evidence_seqs": [
+    203,
+    333,
+    443,
+    464
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 461
+  },
+  "build_ms": 138,
+  "query_ms": 15161,
+  "totals": {
+    "input": 12,
+    "output": 1278,
+    "cacheRead": 49960,
+    "cacheWrite": 23583,
+    "cost": 0.004087675,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cuisine OR cook* OR recipe* OR food OR meal OR vegan OR workshop OR class') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Thai OR Ethiopian OR Indian OR Korean OR vegan OR Japanese OR Chinese OR Italian OR Mexican OR French OR Mediterranean OR cuisine* OR bibimbap OR tikka OR misir OR injera OR Pok') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1800) AS content FROM current_events WHERE seq BETWEEN 0 AND 30 ORDER BY seq;"
+      }
+    }
+  ]
+}

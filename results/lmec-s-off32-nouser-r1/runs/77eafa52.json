@@ -1,0 +1,50 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:07",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "The corrected total was **$2,800**, compared with the initial quote of **$2,500**—so you’d pay **$300 more**.",
+  "history_messages": 527,
+  "history_chars": 502195,
+  "evidence_seqs": [
+    12,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 496,
+    "keptFrom": 459
+  },
+  "build_ms": 134,
+  "query_ms": 9660,
+  "totals": {
+    "input": 12,
+    "output": 418,
+    "cacheRead": 54225,
+    "cacheWrite": 27689,
+    "cost": 0.004213575,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'trip quote OR travel estimate OR initial cost OR paid extra OR more pay') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'trip OR travel OR ticket* OR Sakura OR quote OR cost OR pay* OR expensive OR amount OR additional') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 8 AND 24 OR seq BETWEEN 360 AND 374 ORDER BY seq;"
+      }
+    }
+  ]
+}

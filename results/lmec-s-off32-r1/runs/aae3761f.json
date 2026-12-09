@@ -1,0 +1,51 @@
+{
+  "question_id": "aae3761f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:37",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "answer": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+  "hypothesis": "You spent about **15 hours** driving in total: 4 hours to the Outer Banks, 5 hours to the mountains in Tennessee, and 6 hours to Washington, D.C.",
+  "history_messages": 485,
+  "history_chars": 478399,
+  "evidence_seqs": [
+    58,
+    70,
+    300
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 461,
+    "keptFrom": 428
+  },
+  "build_ms": 541,
+  "query_ms": 9182,
+  "totals": {
+    "input": 12,
+    "output": 406,
+    "cacheRead": 56666,
+    "cacheWrite": 21116,
+    "cost": 0.0034103600000000003,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'road trip OR destination* OR driv* OR hours') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'drove OR drive OR driving OR trip OR destination*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'hour* AND (trip OR drive OR drove OR destination*)') ORDER BY seq;"
+      }
+    }
+  ]
+}

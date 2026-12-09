@@ -1,0 +1,54 @@
+{
+  "question_id": "28dc39ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "How many hours have I spent playing games in total?",
+  "answer": "140 hours",
+  "hypothesis": "Based on the playtimes you mentioned, that’s **about 140 hours**: Assassin’s Creed Odyssey (70), Hyper Light Drifter (5), The Last of Us Part II on hard (30) and normal (25), and Celeste (10). I counted the two Last of Us playthroughs separately and didn’t double-count the repeated mention of the 30-hour run.",
+  "history_messages": 431,
+  "history_chars": 483230,
+  "evidence_seqs": [
+    18,
+    124,
+    210,
+    258,
+    304
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 423,
+    "keptFrom": 413
+  },
+  "build_ms": 537,
+  "query_ms": 15496,
+  "totals": {
+    "input": 12,
+    "output": 843,
+    "cacheRead": 32537,
+    "cacheWrite": 14748,
+    "cost": 0.0025915699999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'game* OR gam* OR play* OR hour* OR gaming OR videogame* OR ",
+        "limit": 200
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'game* OR play* OR hour* OR gaming OR videogame* OR console*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%hour%' OR e.content LIKE '%hrs%' OR e.content LIKE '%hours%' OR e.content LIKE '%took me%' OR e.content LIKE '%spent %') ORDER BY e.seq"
+      }
+    }
+  ]
+}

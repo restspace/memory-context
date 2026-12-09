@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_2ba83207",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:59",
+  "question": "Which grocery store did I spend the most money at in the past month?",
+  "answer": "Thrive Market",
+  "hypothesis": "You spent the most at **Thrive Market**, about **$150** on an online order. Of the in-person grocery stores you mentioned, **Walmart** was highest at around **$120**.",
+  "history_messages": 502,
+  "history_chars": 498015,
+  "evidence_seqs": [
+    271,
+    295,
+    400,
+    451
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 480,
+    "keptFrom": 435
+  },
+  "build_ms": 147,
+  "query_ms": 11546,
+  "totals": {
+    "input": 9,
+    "output": 601,
+    "cacheRead": 32725,
+    "cacheWrite": 20757,
+    "cost": 0.0032232750000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'grocery OR groceries OR Walmart OR Publix OR Instacart OR store') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'spent OR spend OR grocery OR groceries OR shopping OR Walmart OR Publix OR \"Trader Joe\" OR Kroger OR Aldi OR Safeway OR Costco OR Target OR Whole Foods OR Instacart OR supermarket' AND e.role='user' AND s.started_at >= '2023-04-30' AND s.started_at < '2023-05-31' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

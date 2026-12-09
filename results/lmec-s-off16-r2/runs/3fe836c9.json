@@ -1,0 +1,44 @@
+{
+  "question_id": "3fe836c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:41",
+  "question": "How much more was the pre-approval amount than the final sale price of the house?",
+  "answer": "$25,000",
+  "hypothesis": "The pre-approval was **$25,000 more** than the house’s final sale price ($350,000 − $325,000).",
+  "history_messages": 449,
+  "history_chars": 499844,
+  "evidence_seqs": [
+    159,
+    399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 453,
+    "keptFrom": 453
+  },
+  "build_ms": 456,
+  "query_ms": 8634,
+  "totals": {
+    "input": 9,
+    "output": 365,
+    "cacheRead": 11020,
+    "cacheWrite": 19833,
+    "cost": 0.002772725,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id = '01a25ca7-6eb3-76c7-813e-e38c191ec111' AND (e.role='user' OR e.role='assistant') AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'pre-approv* OR sale OR sold OR house OR home OR purchas* OR mortgage') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role IN ('user','assistant') AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'mortgage OR house OR home OR purchas* OR \"pre-approved\" OR sale OR sold') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

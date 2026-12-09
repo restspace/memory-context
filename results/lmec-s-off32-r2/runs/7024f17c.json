@@ -1,0 +1,50 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:24",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I don’t have enough recorded to calculate last week’s total (May 22–28). The log mentions plans to resume yoga, but no completed sessions. The only recorded jog was 30 minutes on May 20, which was the week before.",
+  "history_messages": 483,
+  "history_chars": 499703,
+  "evidence_seqs": [
+    44,
+    228
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 434
+  },
+  "build_ms": 694,
+  "query_ms": 14774,
+  "totals": {
+    "input": 12,
+    "output": 765,
+    "cacheRead": 67666,
+    "cacheWrite": 28703,
+    "cost": 0.004648234999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'jogg* OR yoga OR exercise OR workout OR running') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'yoga OR jog* OR run OR running OR workout* OR exercise*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'pilates OR treadmill OR gym OR swim* OR cycling OR bike OR walk* OR fitness OR practiced OR session* OR workout OR exercise') ORDER BY seq"
+      }
+    }
+  ]
+}
