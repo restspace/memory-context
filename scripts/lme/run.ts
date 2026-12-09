@@ -9,7 +9,7 @@
 //
 // Output layout follows Hatchery's (runs/<question_id>.json, summary.json) so their grader and ours both apply.
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { MEMORY_TOOLS, ROOT, addUsage, emptyUsage, pool, runPi } from "../lib/pi.ts";
@@ -80,7 +80,13 @@ const variantEnv = VARIANTS[args.variant];
 const tools = VARIANT_TOOLS[args.variant] ?? MEMORY_TOOLS;
 if (!variantEnv) throw new Error(`unknown --variant ${args.variant}; one of ${Object.keys(VARIANTS).join(", ")}`);
 
-const all: Item[] = JSON.parse(readFileSync(resolve(ROOT, args.dataset), "utf8"));
+// --dataset is a JSON file (S), or a folder of one file per question with index.json (M, made by split-m.ts:
+// the M file is too large to parse whole). From a folder, each question is loaded only when it runs.
+const datasetPath = resolve(ROOT, args.dataset);
+const fromDir = statSync(datasetPath).isDirectory();
+type Entry = Pick<Item, "question_id" | "question_type"> & Partial<Item>;
+const all: Entry[] = fromDir ? JSON.parse(readFileSync(join(datasetPath, "index.json"), "utf8")) : JSON.parse(readFileSync(datasetPath, "utf8"));
+const loadItem = (e: Entry): Item => (fromDir ? JSON.parse(readFileSync(join(datasetPath, `${e.question_id}.json`), "utf8")) : (e as Item));
 const [si, sn] = args.shard.split("/").map(Number);
 if (!(si >= 1 && si <= sn)) throw new Error(`bad --shard ${args.shard}`);
 let items = all.filter((_, i) => i % sn === si - 1);
@@ -95,7 +101,7 @@ if (args.types) {
 if (args.sample) items = items.filter((_, i) => i % Number(args.sample) === 0);
 if (args.limit) items = items.slice(0, Number(args.limit));
 
-const split = args.dataset.includes("_m") ? "m" : "s";
+const split = /(_|-)m\b/.test(args.dataset) ? "m" : "s";
 const modelSlug = args.model.replace(/[^A-Za-z0-9.-]+/g, "_");
 const outDir = resolve(ROOT, args.out ?? join("results", `lme-${split}_${modelSlug}_s${si}of${sn}_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "")}`));
 const runsDir = join(outDir, "runs");
@@ -106,12 +112,13 @@ console.log(`LongMemEval-${split.toUpperCase()}: ${items.length} questions, mode
 const startedAt = new Date().toISOString();
 let done = 0;
 
-const records = await pool(items, Number(args.concurrency), async (item) => {
-	const recordPath = join(runsDir, `${item.question_id}.json`);
+const records = await pool(items, Number(args.concurrency), async (entry) => {
+	const recordPath = join(runsDir, `${entry.question_id}.json`);
 	if (existsSync(recordPath)) {
 		const prev = JSON.parse(readFileSync(recordPath, "utf8"));
 		if (!prev.error) return prev; // resume
 	}
+	const item = loadItem(entry);
 	const dir = join(workDir, item.question_id);
 	const cwd = join(dir, "workspace");
 	mkdirSync(cwd, { recursive: true });
@@ -149,7 +156,7 @@ const records = await pool(items, Number(args.concurrency), async (item) => {
 		query_ms: run.ms,
 		totals: run.usage,
 		tool_calls: run.toolCalls,
-		error: run.exitCode !== 0 || run.timedOut || !run.answer ? (run.timedOut ? "timeout" : run.stderr || "no answer") : undefined,
+		error: run.runaway ? "runaway generation" : run.exitCode !== 0 || run.timedOut || !run.answer ? (run.timedOut ? "timeout" : run.stderr || "no answer") : undefined,
 	};
 	writeFileSync(recordPath, JSON.stringify(record, null, 2));
 	if (!args["keep-db"]) rmSync(dbPath, { force: true });

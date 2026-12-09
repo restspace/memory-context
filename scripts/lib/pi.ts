@@ -27,7 +27,14 @@ export interface PiRun {
 	ms: number;
 	stderr: string;
 	timedOut: boolean;
+	/** Killed because one reply streamed without end (e.g. a model emitting "\r" forever in tool-call arguments). */
+	runaway?: boolean;
 }
+
+// A runaway reply: more streamed characters than any real answer or tool call, or a long tail of pure
+// whitespace. Such a reply never ends, so pi reports no usage for it, but the provider still bills it.
+const RUNAWAY_MAX_CHARS = 50_000;
+const RUNAWAY_WHITESPACE_TAIL = 5_000;
 
 export interface PiOptions {
 	prompts: string[];
@@ -39,6 +46,8 @@ export interface PiOptions {
 	thinking?: string;
 	appendSystemPrompt?: string;
 	timeoutMs?: number;
+	/** pi CLI entry point (default: the installed pi); tests pass a stand-in. */
+	cli?: string;
 }
 
 export function emptyUsage(): Usage {
@@ -57,7 +66,7 @@ export function addUsage(a: Usage, b: Usage): Usage {
 }
 
 export function runPi(o: PiOptions): Promise<PiRun> {
-	const args = [PI_CLI, "-e", MEMORY_EXTENSION, "--model", o.model, "--tools", o.tools.join(","), "--mode", "json"];
+	const args = [o.cli ?? PI_CLI, "-e", MEMORY_EXTENSION, "--model", o.model, "--tools", o.tools.join(","), "--mode", "json"];
 	if (o.thinking) args.push("--thinking", o.thinking);
 	if (o.appendSystemPrompt) args.push("--append-system-prompt", o.appendSystemPrompt);
 	args.push("-p", ...o.prompts);
@@ -68,6 +77,8 @@ export function runPi(o: PiOptions): Promise<PiRun> {
 		const child = spawn(process.execPath, args, { cwd: o.cwd, env: o.env, stdio: ["ignore", "pipe", "pipe"] });
 		const log = createWriteStream(o.logFile);
 		let buffer = "";
+		let streamed = 0;
+		let tail = "";
 		const handleLine = (line: string) => {
 			if (!line.trim()) return;
 			let e: any;
@@ -75,6 +86,16 @@ export function runPi(o: PiOptions): Promise<PiRun> {
 				e = JSON.parse(line);
 			} catch {
 				return;
+			}
+			if (e.type === "message_start") (streamed = 0), (tail = "");
+			if (e.type === "message_update" && typeof e.assistantMessageEvent?.delta === "string" && !run.runaway) {
+				const d: string = e.assistantMessageEvent.delta;
+				streamed += d.length;
+				tail = (tail + d).slice(-RUNAWAY_WHITESPACE_TAIL);
+				if (streamed > RUNAWAY_MAX_CHARS || (tail.length >= RUNAWAY_WHITESPACE_TAIL && !tail.trim())) {
+					run.runaway = true;
+					stop();
+				}
 			}
 			if (e.type === "tool_execution_start") run.toolCalls.push({ name: e.toolName, args: e.args });
 			if (e.type === "message_end" && e.message?.role === "assistant") {
@@ -114,17 +135,21 @@ export function runPi(o: PiOptions): Promise<PiRun> {
 			run.ms = Date.now() - t0;
 			resolvePromise(run);
 		};
+		// Kill the child. On Windows a killed child's pipes can stay open (e.g. a stuck network retry), so
+		// "close" may never come: give up waiting after 10 s and finish anyway.
+		const stop = () => {
+			if (forceTimer || settled) return;
+			child.kill();
+			forceTimer = setTimeout(() => {
+				child.stdout.destroy();
+				child.stderr.destroy();
+				finish(null);
+			}, 10_000);
+		};
 		const timer = o.timeoutMs
 			? setTimeout(() => {
 					run.timedOut = true;
-					child.kill();
-					// On Windows a killed child's pipes can stay open (e.g. a stuck network retry), so "close"
-					// may never come: give up waiting after 10 s and report the timeout anyway.
-					forceTimer = setTimeout(() => {
-						child.stdout.destroy();
-						child.stderr.destroy();
-						finish(null);
-					}, 10_000);
+					stop();
 				}, o.timeoutMs)
 			: undefined;
 		child.on("close", (code) => finish(code));
