@@ -1,0 +1,52 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:49",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "Based on what you’ve mentioned, you currently have **2 magazine subscriptions**: *The New Yorker* and *Architectural Digest*. You said you canceled *Forbes*, and described buying a single *National Geographic* issue.",
+  "history_messages": 501,
+  "history_chars": 505838,
+  "evidence_seqs": [
+    12,
+    89,
+    387
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 471,
+    "keptFrom": 449
+  },
+  "other_stream": "c2ac3c61",
+  "build_ms": 1188,
+  "query_ms": 15536,
+  "totals": {
+    "input": 12,
+    "output": 610,
+    "cacheRead": 74595,
+    "cacheWrite": 30199,
+    "cost": 0.0048270249999999995,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='01a25f91-b1b9-7520-a452-ea8f6f24a84e' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON events_fts.rowid=e.id WHERE e.session_id='01a25f91-b1b9-7520-a452-ea8f6f24a84e' AND e.role='user' AND events_fts MATCH 'magazine OR subscription* OR subscrib* OR periodical*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON events_fts.rowid=e.id WHERE e.session_id='01a25f91-b1b9-7520-a452-ea8f6f24a84e' AND e.role='user' AND events_fts MATCH 'Forbes OR \"The New Yorker\" OR \"Architectural Digest\" OR \"National Geographic\" OR magazine OR magazines OR subscription* OR subscrib*' ORDER BY e.seq"
+      }
+    }
+  ]
+}

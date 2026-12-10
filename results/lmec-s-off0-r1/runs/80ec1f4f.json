@@ -1,0 +1,50 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:25",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "You visited **2 different museums or galleries** in February: **The Art Cube** (February 15) and the **Natural History Museum** (February 8).",
+  "history_messages": 487,
+  "history_chars": 499021,
+  "evidence_seqs": [
+    278,
+    330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 487,
+    "keptFrom": 487
+  },
+  "build_ms": 147,
+  "query_ms": 9596,
+  "totals": {
+    "input": 12,
+    "output": 731,
+    "cacheRead": 15739,
+    "cacheWrite": 9592,
+    "cost": 0.0017230899999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH 'museum* OR gallery OR galleries OR exhibit* OR art OR visit* OR February OR Feb'\nAND e.session_id='01a25f8b-922e-72e4-9357-1dd2687b56d1' AND e.role='user'\nORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%2/%' OR content LIKE '%February%' OR content LIKE '%Feb%' OR content LIKE '%February%' OR content LIKE '%Feb.%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%visit%' OR content LIKE '%visited%' OR content LIKE '%attend%' OR content LIKE '%went to%' OR content LIKE '%gallery%' OR content LIKE '%museum%') ORDER BY seq;"
+      }
+    }
+  ]
+}

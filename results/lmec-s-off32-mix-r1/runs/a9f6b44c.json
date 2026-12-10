@@ -1,0 +1,53 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:57",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "**Two distinct bikes:** your road bike (chain cleaned/lubricated and serviced in March) and your commuter bike (you planned to replace its front tire before April). The road-bike maintenance mentions refer to the same bike, not additional bikes.",
+  "history_messages": 476,
+  "history_chars": 497837,
+  "evidence_seqs": [
+    137,
+    181,
+    375,
+    381
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 433
+  },
+  "other_stream": "d851d5ba",
+  "build_ms": 246,
+  "query_ms": 18849,
+  "totals": {
+    "input": 12,
+    "output": 1254,
+    "cacheRead": 56299,
+    "cacheWrite": 21759,
+    "cost": 0.003911065,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike* OR bicycl* OR service* OR servic* OR repair* OR tune* OR maintenance OR March' AND e.role = 'user' AND e.session_id = '01a25f90-927c-7688-b3f7-f2bf877905cb' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'road OR commuter OR mountain OR chain OR brake* OR tire* OR wheel OR cycle* OR bicycle* OR cycling OR tune-up OR tuneup' AND e.role = 'user' AND e.session_id = '01a25f90-927c-7688-b3f7-f2bf877905cb' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'road OR commuter OR mountain OR chain OR brake* OR tire* OR wheel OR cycle* OR bicycle* OR cycling OR \"tune-up\" OR tuneup' AND e.role = 'user' AND e.session_id = '01a25f90-927c-7688-b3f7-f2bf877905cb' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

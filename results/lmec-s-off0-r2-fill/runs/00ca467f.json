@@ -1,0 +1,56 @@
+{
+  "question_id": "00ca467f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/27 (Mon) 23:35",
+  "question": "How many doctor's appointments did I go to in March?",
+  "answer": 2,
+  "hypothesis": "You went to **two doctor’s appointments** in March: Dr. Smith on March 3 and Dr. Thompson on March 20. I didn’t count the appointments you said you were planning to schedule.",
+  "history_messages": 486,
+  "history_chars": 504737,
+  "evidence_seqs": [
+    2,
+    412
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 486,
+    "keptFrom": 484
+  },
+  "build_ms": 429,
+  "query_ms": 14023,
+  "totals": {
+    "input": 15,
+    "output": 1222,
+    "cacheRead": 14050,
+    "cacheWrite": 9014,
+    "cost": 0.00187975,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'doctor OR doctors OR appointment* OR physician OR clinic OR medical OR dentist OR visit*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor OR doctors OR appointment* OR physician OR clinic OR medical OR dentist OR visit*') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'March OR March*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Thompson OR Patel OR Johnson OR Smith OR physician OR orthopedic OR gastroenterologist OR bronchitis') AND e.role IN ('user','assistant') ORDER BY e.seq"
+      }
+    }
+  ]
+}

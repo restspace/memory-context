@@ -1,0 +1,57 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:37",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 total** from those market sales: $225 from jam, $150 from potted herbs (20 × $7.50), and $120 from fresh herbs.",
+  "history_messages": 491,
+  "history_chars": 507316,
+  "evidence_seqs": [
+    98,
+    431,
+    479
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 491,
+    "keptFrom": 489
+  },
+  "build_ms": 1935,
+  "query_ms": 31662,
+  "totals": {
+    "input": 15,
+    "output": 596,
+    "cacheRead": 41054,
+    "cacheWrite": 16117,
+    "cost": 0.0027246650000000002,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id='01a25f91-3af7-7350-8038-dc3b8a9d4f8d' AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'market* AND (sell* OR earn* OR revenue OR dollar* OR sales OR product*)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'market* AND (sell* OR earn* OR revenue OR dollar* OR sales OR product*)') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'market* OR farmers* OR festival OR stall OR craft*') AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "question_id": "dd2973ad",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:28",
+  "question": "What time did I go to bed on the day before I had a doctor's appointment?",
+  "answer": "2 AM",
+  "hypothesis": "You said you went to bed at **2 AM** on Wednesday, the day before your Thursday doctor’s appointment.",
+  "history_messages": 515,
+  "history_chars": 499332,
+  "evidence_seqs": [
+    248,
+    477
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 467
+  },
+  "other_stream": "c4a1ceb8",
+  "build_ms": 412,
+  "query_ms": 11295,
+  "totals": {
+    "input": 12,
+    "output": 656,
+    "cacheRead": 52892,
+    "cacheWrite": 18805,
+    "cost": 0.003208745,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'doctor appointment OR doctor* OR physician* OR \"medical appointment\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bedtime OR \"went to bed\" OR \"go to bed\" OR sleep OR slept OR midnight OR \"2 AM\"') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Thursday OR \"day before\" OR \"doctor appointment\" OR \"doctor’s appointment\"') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

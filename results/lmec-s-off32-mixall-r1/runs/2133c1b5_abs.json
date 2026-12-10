@@ -1,0 +1,48 @@
+{
+  "question_id": "2133c1b5_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/15 (Sun) 10:21",
+  "question": "How long have I been living in my current apartment in Shinjuku?",
+  "answer": "The information provided is not enough. You mentioned living in Harajuku but not Shinjuku.",
+  "hypothesis": "You said you’d been living there for **3 months**. The history I have places the apartment in **Harajuku**, rather than Shinjuku.",
+  "history_messages": 476,
+  "history_chars": 484262,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 440
+  },
+  "other_stream": "0ddfec37_abs",
+  "build_ms": 183,
+  "query_ms": 12460,
+  "totals": {
+    "input": 12,
+    "output": 924,
+    "cacheRead": 54785,
+    "cacheWrite": 20742,
+    "cost": 0.0036038,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'Shinjuku OR apartment OR rent* OR Tokyo OR liv*' AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%apartment%' OR content LIKE '%Shinjuku%' OR content LIKE '%Harajuku%' OR content LIKE '%move%' OR content LIKE '%living in%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Shinjuku apartment OR Shinjuku lived OR Shinjuku living OR apartment Tokyo' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "question_id": "e25c3b8d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:02",
+  "question": "How much did I save on the designer handbag at TK Maxx?",
+  "answer": "$300",
+  "hypothesis": "You saved **$300**—the bag was originally $500 and you bought it for $200. That’s **60% off**.",
+  "history_messages": 530,
+  "history_chars": 501269,
+  "evidence_seqs": [
+    114,
+    215
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 533,
+    "keptFrom": 519
+  },
+  "other_stream": "4adc0475",
+  "build_ms": 224,
+  "query_ms": 8983,
+  "totals": {
+    "input": 12,
+    "output": 419,
+    "cacheRead": 35101,
+    "cacheWrite": 45544,
+    "cost": 0.00625471,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content,s.started_at FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='01a25f8c-bf2b-73a4-9134-6317778dbf9a' AND e.role='user' AND e.seq BETWEEN 0 AND 477 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,substr(content,1,2000) AS content FROM current_events WHERE seq BETWEEN 112 AND 220 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"TK Maxx\" OR handbag') AND e.role IN ('user','assistant') ORDER BY e.seq"
+      }
+    }
+  ]
+}

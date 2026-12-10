@@ -1,0 +1,46 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:59",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "You’ve mentioned raising **at least $8,750** for charity:\n\n- Children’s hospital bake sale: **over $1,000**\n- Run for Hunger: **$250**\n- American Cancer Society fitness challenge: **$500**\n- Animal shelter: **over $2,000**\n- Music education benefit concert: **over $5,000**\n\nI counted the bake sale and animal shelter only once, since you mentioned each more than once. Because three amounts were described as “over,” the exact total is higher than $8,750, but you haven’t given the precise figures.",
+  "history_messages": 533,
+  "history_chars": 500281,
+  "evidence_seqs": [
+    88,
+    138,
+    341,
+    399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 533,
+    "keptFrom": 532
+  },
+  "build_ms": 473,
+  "query_ms": 12845,
+  "totals": {
+    "input": 9,
+    "output": 1205,
+    "cacheRead": 7775,
+    "cacheWrite": 7560,
+    "cost": 0.00162615,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charit* OR fundrais* OR donat* OR raised OR money OR total OR pledge*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sponsor* OR contribut* OR proceeds OR benefit OR charity OR charit* OR fundrais* OR donat* OR \"food bank\" OR \"cancer society\" OR \"animal shelter\" OR \"music education\" OR \"children hospital\"') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

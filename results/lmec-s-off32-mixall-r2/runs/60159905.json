@@ -1,0 +1,45 @@
+{
+  "question_id": "60159905",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:40",
+  "question": "How many dinner parties have I attended in the past month?",
+  "answer": "three",
+  "hypothesis": "You’ve mentioned attending **three dinner parties** in the past month: a potluck at Alex’s, a BBQ at Mike’s, and an Italian feast at Sarah’s.",
+  "history_messages": 448,
+  "history_chars": 498831,
+  "evidence_seqs": [
+    32,
+    54
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 420,
+    "keptFrom": 398
+  },
+  "other_stream": "ef9cf60a",
+  "build_ms": 928,
+  "query_ms": 10610,
+  "totals": {
+    "input": 9,
+    "output": 577,
+    "cacheRead": 32490,
+    "cacheWrite": 21006,
+    "cost": 0.0032400499999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%dinner part%' OR e.content LIKE '%dinner gathering%' OR e.content LIKE '%dinner guest%' OR e.content LIKE '%hosted dinner%' OR e.content LIKE '%attended%party%' OR e.content LIKE '%dinner with%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'dinner OR party OR feast OR potluck OR BBQ OR gathering' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

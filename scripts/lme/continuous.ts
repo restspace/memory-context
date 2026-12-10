@@ -248,10 +248,13 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 	// memory_map's worker calls (outside pi's own usage accounting).
 	let mapUsage = emptyUsage();
 	let mapCalls = 0;
+	let mapFailed = 0;
 	if (existsSync(mapLog)) {
 		for (const line of readFileSync(mapLog, "utf8").split("\n").filter(Boolean)) {
-			const u = JSON.parse(line).usage ?? {};
+			const j = JSON.parse(line);
+			const u = j.usage ?? {};
 			mapCalls++;
+			if (j.stop === "error") mapFailed++;
 			mapUsage = addUsage(mapUsage, { input: u.input ?? 0, output: u.output ?? 0, cacheRead: u.cacheRead ?? 0, cacheWrite: u.cacheWrite ?? 0, cost: u.cost?.total ?? 0, modelCalls: 1 });
 		}
 	}
@@ -287,6 +290,8 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 		tool_calls: run.toolCalls,
 		error: rolling?.error
 			? rolling.error
+			: mapFailed
+			? `memory_map: ${mapFailed} of ${mapCalls} worker calls failed`
 			: run.runaway
 			? "runaway generation"
 			: run.compactions?.some((c) => c.error)

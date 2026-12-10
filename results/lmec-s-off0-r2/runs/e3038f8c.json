@@ -1,0 +1,58 @@
+{
+  "question_id": "e3038f8c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:48",
+  "question": "How many rare items do I have in total?",
+  "answer": 99,
+  "hypothesis": "You have **99 rare items** by the counts you’ve mentioned: 12 figurines, 25 coins, 57 records, and 5 books.",
+  "history_messages": 458,
+  "history_chars": 499216,
+  "evidence_seqs": [
+    71,
+    85,
+    97,
+    145
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 458,
+    "keptFrom": 457
+  },
+  "build_ms": 539,
+  "query_ms": 18038,
+  "totals": {
+    "input": 15,
+    "output": 870,
+    "cacheRead": 23466,
+    "cacheWrite": 19164,
+    "cost": 0.00306666,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'rare OR item* OR collect* OR inventory OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'rare OR item* OR collect* OR inventory' AND e.role = 'user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'have OR own OR collection OR collectibles OR rare OR coin* OR record* OR book* OR figurine* OR stamp* OR antique*' AND e.role = 'user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 65 AND 90 ORDER BY seq"
+      }
+    }
+  ]
+}

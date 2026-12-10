@@ -1,0 +1,51 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:50",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "You need to pick up **one pair of boots** from Zara. You’d also mentioned **one navy blazer** to collect from the dry cleaner, but that’s separate; no other store return was mentioned.",
+  "history_messages": 484,
+  "history_chars": 503163,
+  "evidence_seqs": [
+    130,
+    218,
+    350
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 481,
+    "keptFrom": 478
+  },
+  "build_ms": 234,
+  "query_ms": 12398,
+  "totals": {
+    "input": 12,
+    "output": 861,
+    "cacheRead": 11451,
+    "cacheWrite": 13469,
+    "cost": 0.002229835,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'cloth* OR pick* OR return* OR store OR order* OR package*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cloth* OR pick* OR return* OR store OR order* OR package*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 118 AND 132 OR seq BETWEEN 212 AND 220 OR seq BETWEEN 346 AND 352 ORDER BY seq;"
+      }
+    }
+  ]
+}

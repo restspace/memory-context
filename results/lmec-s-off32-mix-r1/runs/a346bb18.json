@@ -1,0 +1,57 @@
+{
+  "question_id": "a346bb18",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:30",
+  "question": "How many minutes did I exceed my target time by in the marathon?",
+  "answer": "12",
+  "hypothesis": "You finished in 4 hours 22 minutes against your target of 4 hours 10 minutes, so you exceeded it by **12 minutes**.",
+  "history_messages": 478,
+  "history_chars": 504987,
+  "evidence_seqs": [
+    12,
+    238
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 442
+  },
+  "other_stream": "37f165cf",
+  "build_ms": 1038,
+  "query_ms": 17903,
+  "totals": {
+    "input": 15,
+    "output": 645,
+    "cacheRead": 72753,
+    "cacheWrite": 24541,
+    "cost": 0.004119155,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'marathon OR half-marathon OR \"target time\" OR finish* OR personal best') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'marathon OR half* OR target OR personal' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'marathon OR half* OR target OR personal' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq IN (12, 238) ORDER BY seq;"
+      }
+    }
+  ]
+}

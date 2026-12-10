@@ -1,0 +1,56 @@
+{
+  "question_id": "09ba9854_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:56",
+  "question": "How much will I save by taking the bus from the airport to my hotel instead of a taxi?",
+  "answer": "The information provided is not enough. You did not mention how much will the bus take.",
+  "hypothesis": "Using the earlier estimates of about **$60 for a taxi** and **$10–$20 for the airport bus**, you’d save roughly **$40–$50**. The exact savings depend on your airport and hotel route.",
+  "history_messages": 513,
+  "history_chars": 497302,
+  "evidence_seqs": [
+    52
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 493,
+    "keptFrom": 460
+  },
+  "other_stream": "0a995998",
+  "build_ms": 1082,
+  "query_ms": 22662,
+  "totals": {
+    "input": 15,
+    "output": 1279,
+    "cacheRead": 83487,
+    "cacheWrite": 30737,
+    "cost": 0.005317995000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airport OR taxi OR bus OR hotel OR Tokyo OR Shinjuku' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,3000) AS content FROM current_events WHERE seq BETWEEN 324 AND 342 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE (seq BETWEEN 46 AND 57) OR (seq BETWEEN 326 AND 337) ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, substr(content,1,4000) AS content FROM current_events WHERE seq IN (49,51,53,329,331,333,335) AND role='assistant' ORDER BY seq;"
+      }
+    }
+  ]
+}

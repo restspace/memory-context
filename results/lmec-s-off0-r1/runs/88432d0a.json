@@ -1,0 +1,46 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "I count **five distinct baking occasions**: an apple pie, sourdough bread, a whole-wheat baguette, cookies, and a chocolate cake. I treated repeated mentions of the same items as duplicates, and didn’t count the chicken wings since you were only planning to bake them.",
+  "history_messages": 479,
+  "history_chars": 507960,
+  "evidence_seqs": [
+    98,
+    239,
+    395,
+    417
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 477,
+    "keptFrom": 475
+  },
+  "build_ms": 228,
+  "query_ms": 19944,
+  "totals": {
+    "input": 9,
+    "output": 2349,
+    "cacheRead": 7705,
+    "cacheWrite": 10269,
+    "cost": 0.002536075,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid\nWHERE events_fts MATCH 'bake* OR baked OR baking OR oven OR cake OR cookies OR cookie OR bread OR pastry OR muffin OR brownies OR brownie OR pie OR scone OR pizza'\nAND e.role = 'user'\nAND e.ts >= '2023-05-16' AND e.ts < '2023-05-31'\nORDER BY e.ts, e.session_id, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid\nWHERE events_fts MATCH 'cook* OR recipe* OR dessert* OR roast* OR grill* OR food OR flour OR dough OR crust OR starter OR loaf OR baguette OR focaccia OR skillet OR delicious OR homemade OR made OR tried'\nAND e.role = 'user'\nAND e.session_id = '01a25f8b-897b-72e4-9357-1dd1d0904aaf'\nAND e.ts >= '2023-05-16' AND e.ts < '2023-05-31'\nORDER BY e.seq;"
+      }
+    }
+  ]
+}

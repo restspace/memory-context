@@ -1,0 +1,54 @@
+{
+  "question_id": "80ec1f4f_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:44",
+  "question": "How many different museums or galleries did I visit in December?",
+  "answer": "0. You did not mention visitng any museum in December",
+  "hypothesis": "I can’t confirm any museum or gallery visits in December from the history I found. It mentions the Modern Art Museum in January, The Art Cube on 15 February, and the Natural History Museum on 8 February.",
+  "history_messages": 479,
+  "history_chars": 494221,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 427
+  },
+  "other_stream": "eeda8a6d_abs",
+  "build_ms": 2221,
+  "query_ms": 18705,
+  "totals": {
+    "input": 15,
+    "output": 920,
+    "cacheRead": 77169,
+    "cacheWrite": 27499,
+    "cost": 0.004670565,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum OR museums OR gallery OR galleries OR exhibition* OR visited OR visit*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'December OR December* OR Dec OR museum OR gallery OR galleries OR art OR exhibit* OR visited OR visit*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%December%' OR content LIKE '%December%' OR content LIKE '%Dec %' OR content LIKE '%in December%' OR content LIKE '%12/%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'January OR February OR March OR April OR May OR June OR July OR August OR September OR October OR November OR December OR Christmas OR holiday OR museum OR gallery OR galleries OR museum*') ORDER BY seq;"
+      }
+    }
+  ]
+}

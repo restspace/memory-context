@@ -1,0 +1,66 @@
+{
+  "question_id": "80ec1f4f_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:44",
+  "question": "How many different museums or galleries did I visit in December?",
+  "answer": "0. You did not mention visitng any museum in December",
+  "hypothesis": "I can’t determine a December count from what you’ve told me. The visits you mentioned were to the Modern Art Museum in January, the Natural History Museum on 8 February, and The Art Cube on 15 February.",
+  "history_messages": 479,
+  "history_chars": 494221,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 427
+  },
+  "other_stream": "eeda8a6d_abs",
+  "build_ms": 1541,
+  "query_ms": 38692,
+  "totals": {
+    "input": 21,
+    "output": 1664,
+    "cacheRead": 144817,
+    "cacheWrite": 28924,
+    "cost": 0.005897769999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum* OR galleries OR gallery OR exhibit* OR art') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'December OR Dec OR December*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(museum* OR gallery OR galleries) AND (visit* OR went OR saw OR attended OR trip)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum* OR gallery OR galleries') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%Dec%' OR content LIKE '%12/%' OR content LIKE '%December%' OR content LIKE '%12th%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE content LIKE '%Decem%' OR content LIKE '%December%' ORDER BY seq;"
+      }
+    }
+  ]
+}

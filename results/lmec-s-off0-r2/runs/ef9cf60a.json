@@ -1,0 +1,50 @@
+{
+  "question_id": "ef9cf60a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:48",
+  "question": "How much did I spend on gifts for my sister?",
+  "answer": "$300",
+  "hypothesis": "You spent about **$300 total** on the gifts you mentioned: around **$200** for the Tiffany’s necklace and **$100** for the spa gift card. I’m not counting the gifts you’re only planning to buy.",
+  "history_messages": 522,
+  "history_chars": 502436,
+  "evidence_seqs": [
+    115,
+    496
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 520,
+    "keptFrom": 517
+  },
+  "build_ms": 637,
+  "query_ms": 11074,
+  "totals": {
+    "input": 12,
+    "output": 520,
+    "cacheRead": 15288,
+    "cacheWrite": 10550,
+    "cost": 0.0017328299999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE f MATCH 'gift* OR sister OR spend* OR purchas* OR bought' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gift* OR sister OR spend* OR purchas* OR bought') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sister gift*') ORDER BY e.seq"
+      }
+    }
+  ]
+}

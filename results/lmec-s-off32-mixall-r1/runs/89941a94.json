@@ -1,0 +1,57 @@
+{
+  "question_id": "89941a94",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/21 (Wed) 02:24",
+  "question": "Before I purchased the gravel bike, do I have other bikes in addition to my mountain bike and my commuter bike?",
+  "answer": "Yes. (You have a road bike too.)",
+  "hypothesis": "Yes. Before the gravel bike, you’d mentioned having a **road bike** in addition to your mountain bike and commuter bike—three bikes total.",
+  "history_messages": 523,
+  "history_chars": 504960,
+  "evidence_seqs": [
+    336,
+    501
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 491,
+    "keptFrom": 473
+  },
+  "other_stream": "07741c45",
+  "build_ms": 220,
+  "query_ms": 10613,
+  "totals": {
+    "input": 15,
+    "output": 765,
+    "cacheRead": 97606,
+    "cacheWrite": 28459,
+    "cost": 0.004917435,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 472 AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gravel OR mountain OR commuter OR hybrid OR bicycle OR bikes OR bike') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gravel') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'gravel OR mountain OR commuter OR hybrid' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

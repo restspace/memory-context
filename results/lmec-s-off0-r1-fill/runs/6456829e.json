@@ -1,0 +1,50 @@
+{
+  "question_id": "6456829e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How many plants did I initially plant for tomatoes and cucumbers?",
+  "answer": "8",
+  "hypothesis": "You initially planted **5 tomato plants**. You later mentioned having **3 cucumber plants** producing; I don’t see an explicit note that those were the original number planted.",
+  "history_messages": 488,
+  "history_chars": 497221,
+  "evidence_seqs": [
+    399,
+    438
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 484,
+    "keptFrom": 482
+  },
+  "build_ms": 1131,
+  "query_ms": 14608,
+  "totals": {
+    "input": 12,
+    "output": 627,
+    "cacheRead": 10014,
+    "cacheWrite": 10517,
+    "cost": 0.001729465,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'plant* AND (tomato* OR cucumber*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id='01a25f92-76d5-7350-8038-dc6e26cf59ff' AND e.role='user' AND (e.content LIKE '%cucumber%' OR e.content LIKE '%cucumbers%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1600) AS content FROM current_events WHERE session_id='01a25f92-76d5-7350-8038-dc6e26cf59ff' AND seq BETWEEN 330 AND 410 ORDER BY seq;"
+      }
+    }
+  ]
+}

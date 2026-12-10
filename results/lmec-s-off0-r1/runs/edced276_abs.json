@@ -1,0 +1,86 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "You mentioned spending 10 days in Hawaii, but I can’t find how long you traveled in Seattle in the available history. So I can’t determine the total yet.",
+  "history_messages": 544,
+  "history_chars": 489959,
+  "evidence_seqs": [
+    218
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 542,
+    "keptFrom": 540
+  },
+  "build_ms": 1753,
+  "query_ms": 29993,
+  "totals": {
+    "input": 30,
+    "output": 1490,
+    "cacheRead": 77119,
+    "cacheWrite": 19193,
+    "cost": 0.0039183149999999995,
+    "modelCalls": 10
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Hawaii OR Seattle OR travel* OR trip*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 110 AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%Seattle%' OR content LIKE '%Hawaii%' OR content LIKE '%Hawai%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Seattle OR Hawaii OR Hawai*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%Seattle%' OR content LIKE '%Washington%' OR content LIKE '%trip%' OR content LIKE '%vacation%' OR content LIKE '%days%' OR content LIKE '%day%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Seattle OR ",
+        "AND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq; ": "} (invalid syntax tool call? The JSON SQL is truncated with an invalid query, because I malformed quote. Can query LIKE over all events direct SQL. Need maybe current_events all session has Seattle? Current_events query assistant content like. We saw user only. query events content LIKE Seattle in all role. Could directly."
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1000) AS content FROM current_events WHERE content LIKE '%Seattle%' OR content LIKE '%Hawaii%' OR content LIKE '%Hawai%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 102 AND 135 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.content LIKE '%Seattle%' OR e.content LIKE '%Seattle%' OR e.content LIKE '%Hawaii%' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

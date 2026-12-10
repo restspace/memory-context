@@ -1,0 +1,50 @@
+{
+  "question_id": "d3ab962e",
+  "question_type": "multi-session",
+  "question_date": "2022/09/24 (Sat) 23:49",
+  "question": "What is the total distance of the hikes I did on two consecutive weekends?",
+  "answer": "8 miles",
+  "hypothesis": "The two hikes mentioned were 3 miles and 5 miles, for a total of **8 miles**. You described them as “last weekend” and “two weekends ago,” though, so they weren’t consecutive weekends.",
+  "history_messages": 530,
+  "history_chars": 498456,
+  "evidence_seqs": [
+    76,
+    411
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 530,
+    "keptFrom": 528
+  },
+  "build_ms": 1768,
+  "query_ms": 18030,
+  "totals": {
+    "input": 12,
+    "output": 866,
+    "cacheRead": 9582,
+    "cacheWrite": 7502,
+    "cost": 0.0014677700000000002,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'hike OR hikes OR hiking') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'miles OR kilometer* OR distance OR weekend* OR trail OR walk*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'backpack* OR trek OR trail* OR climb* OR outing OR excursion OR walk OR hike OR miles') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

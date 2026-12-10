@@ -1,0 +1,56 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:24",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I couldn’t find a remembered number for the chili pepper plants.",
+  "history_messages": 494,
+  "history_chars": 484560,
+  "evidence_seqs": [
+    134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 427
+  },
+  "other_stream": "e5ba910e_abs",
+  "build_ms": 1004,
+  "query_ms": 20684,
+  "totals": {
+    "input": 15,
+    "output": 942,
+    "cacheRead": 67742,
+    "cacheWrite": 19791,
+    "cost": 0.003623795,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato* OR chili OR pepper* OR plant*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato* OR chilli* OR chili* OR pepper* OR capsicum* OR seedling* OR transplant*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%tomato%' OR lower(e.content) LIKE '%chili%' OR lower(e.content) LIKE '%chilli%' OR lower(e.content) LIKE '%pepper plant%' OR lower(e.content) LIKE '%pepper seed%' OR lower(e.content) LIKE '%capsicum%') ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%planted%' OR lower(e.content) LIKE '%initially%' OR lower(e.content) LIKE '%chili pepper%' OR lower(e.content) LIKE '%chilli pepper%' OR lower(e.content) LIKE '%pepper plants%') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

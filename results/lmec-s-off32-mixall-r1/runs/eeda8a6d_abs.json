@@ -1,0 +1,48 @@
+{
+  "question_id": "eeda8a6d_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:56",
+  "question": "How many fish are there in my 30-gallon tank?",
+  "answer": "The information provided is not enough. You did not mention that you have a 30-gallon tank.",
+  "hypothesis": "I have notes on your **20-gallon** tank: 10 neon tetras, 5 golden honey gouramis, and 1 small pleco—**16 fish total**. I don’t have a separate stocking list for a 30-gallon tank.",
+  "history_messages": 477,
+  "history_chars": 480727,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 453,
+    "keptFrom": 425
+  },
+  "other_stream": "60bf93ed_abs",
+  "build_ms": 2254,
+  "query_ms": 18197,
+  "totals": {
+    "input": 12,
+    "output": 798,
+    "cacheRead": 52057,
+    "cacheWrite": 20818,
+    "cost": 0.0035230199999999995,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='01a25f91-827b-7197-b262-f25b2b26944d' AND e.role='user' AND (e.content LIKE '%fish%' OR e.content LIKE '%gallon%' OR e.content LIKE '%tank%' OR e.content LIKE '%aquarium%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"30-gallon\" OR \"30 gallon\" OR \"thirty gallon\"' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'fish OR aquarium OR tank OR gallon OR tetra OR gourami OR pleco' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

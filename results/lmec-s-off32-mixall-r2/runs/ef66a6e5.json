@@ -1,0 +1,63 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You’ve mentioned playing **two sports competitively**: swimming in college and tennis in high school.",
+  "history_messages": 445,
+  "history_chars": 483723,
+  "evidence_seqs": [
+    239,
+    259
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 453,
+    "keptFrom": 423
+  },
+  "other_stream": "5025383b",
+  "build_ms": 950,
+  "query_ms": 18014,
+  "totals": {
+    "input": 18,
+    "output": 673,
+    "cacheRead": 74455,
+    "cacheWrite": 41984,
+    "cost": 0.00633085,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content,s.started_at FROM current_events e WHERE e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sport* OR competit* OR athlete OR team OR played OR playing OR tournament OR league' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'swim* OR tennis OR soccer OR basketball OR baseball OR softball OR volleyball OR football OR golf OR running OR track OR field OR hockey OR badminton OR lacrosse OR gymnastics OR competitive OR competitively OR athletics OR sports' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (content LIKE '%competitively%' OR content LIKE '%competitive%' OR content LIKE '%competition%') ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:21",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "I have **416 pages** for the novel you’d just finished and **341 pages** for *The Power*. The history I can see doesn’t tie those to January and March—it says *The Power* was read in December.",
+  "history_messages": 567,
+  "history_chars": 500310,
+  "evidence_seqs": [
+    102,
+    435
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 567,
+    "keptFrom": 565
+  },
+  "build_ms": 468,
+  "query_ms": 20618,
+  "totals": {
+    "input": 18,
+    "output": 1836,
+    "cacheRead": 31904,
+    "cacheWrite": 15205,
+    "cost": 0.003139465,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'novel* OR book* OR read OR finish* OR January OR March OR page*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%January%' OR e.content LIKE '%March%' OR e.content LIKE '%Jan%' OR e.content LIKE '%Mar%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%page%' OR content LIKE '%novel%' OR content LIKE '%book%' OR content LIKE '%read%' OR content LIKE '%finished%' OR content LIKE '%finish%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE (content LIKE '%January%' OR content LIKE '%January%' OR content LIKE '%March%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 430 AND 445 ORDER BY seq;"
+      }
+    }
+  ]
+}

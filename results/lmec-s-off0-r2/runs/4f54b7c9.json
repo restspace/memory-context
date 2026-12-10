@@ -1,0 +1,44 @@
+{
+  "question_id": "4f54b7c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:47",
+  "question": "How many antique items did I inherit or acquire from my family members?",
+  "answer": "5",
+  "hypothesis": "**Two** were explicitly described as antiques: the tea set from your cousin and the music box from your great-aunt. I’m not counting the vintage typewriter or necklace, or the Depression-era glassware, since you didn’t explicitly call those antiques.",
+  "history_messages": 491,
+  "history_chars": 461125,
+  "evidence_seqs": [
+    220,
+    455
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 489,
+    "keptFrom": 489
+  },
+  "build_ms": 327,
+  "query_ms": 10683,
+  "totals": {
+    "input": 9,
+    "output": 808,
+    "cacheRead": 6861,
+    "cacheWrite": 5903,
+    "cost": 0.0012113850000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role = 'user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'antique* OR inherit* OR heirloom* OR family OR grandparent* OR grandmother OR grandfather OR acquired OR estate OR vintage') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"tea set\" OR typewriter OR \"music box\" OR glassware OR necklace OR heirloom* OR inherited OR \"family member\"') ORDER BY seq;"
+      }
+    }
+  ]
+}

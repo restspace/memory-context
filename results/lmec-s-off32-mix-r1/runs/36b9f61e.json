@@ -1,0 +1,52 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:52",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "Based on the purchases you mentioned, you spent **$2,500** on luxury items:\n\n- Luxury evening gown: **$800**\n- Gucci handbag: **$1,200**\n- Designer leather boots: **$500**\n\nThat total includes only purchases for which you gave a price.",
+  "history_messages": 490,
+  "history_chars": 498558,
+  "evidence_seqs": [
+    138,
+    162,
+    344
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 439
+  },
+  "other_stream": "28dc39ac",
+  "build_ms": 377,
+  "query_ms": 11048,
+  "totals": {
+    "input": 12,
+    "output": 737,
+    "cacheRead": 52515,
+    "cacheWrite": 23888,
+    "cost": 0.00388085,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content MATCH 'luxur* spend* purchas* bought* amount*' OR e.content MATCH 'brand* watch* handbag* designer* jewelry*') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'luxur* OR spend* OR purchas* OR bought* OR designer* OR handbag* OR watch* OR jewelry* OR jewellery* OR expensive* OR brand*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'dress* OR gown* OR handbag* OR purse* OR bag* OR boot* OR shoe* OR accessory* OR jewel* OR watch* OR coat* OR fashion OR designer OR splurge* OR gift*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

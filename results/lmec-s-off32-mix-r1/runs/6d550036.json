@@ -1,0 +1,53 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:32",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "You’ve mentioned **two projects** you led or appear to be leading: the Marketing Research class project, where you led the data-analysis team, and the upcoming product-feature launch, while leading a team of five engineers.\n\nYou also mentioned completing a high-priority project early, but didn’t explicitly say you led it.",
+  "history_messages": 505,
+  "history_chars": 475198,
+  "evidence_seqs": [
+    74,
+    175,
+    263,
+    409
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 479,
+    "keptFrom": 457
+  },
+  "other_stream": "gpt4_59c863d7",
+  "build_ms": 398,
+  "query_ms": 12104,
+  "totals": {
+    "input": 12,
+    "output": 977,
+    "cacheRead": 53155,
+    "cacheWrite": 21723,
+    "cost": 0.003736625,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'project* AND (lead* OR manag* OR oversee* OR direct*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'project* OR feature* OR initiative* OR launch* OR deliver* OR team*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'lead* OR led OR manag* OR supervis* OR oversee* OR direct* OR team*') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

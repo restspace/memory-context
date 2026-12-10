@@ -1,0 +1,40 @@
+{
+  "benchmark": "longmemeval_v1_s_continuous",
+  "mode": "pi_continuous_session",
+  "model": "openrouter/openai/gpt-6-luna",
+  "thinking": "high",
+  "arm": "off32-map",
+  "armSpec": {
+    "tools": [
+      "sessions_query",
+      "memory_map"
+    ],
+    "env": {
+      "PI_MEMORY_OFFLOAD": "1",
+      "PI_MEMORY_OFFLOAD_HIGH": "32000",
+      "PI_MEMORY_OFFLOAD_PIN_FIRST": "0",
+      "PI_MEMORY_MAP": "1"
+    },
+    "prompt": "offloadMap"
+  },
+  "compactionSettings": {
+    "enabled": false
+  },
+  "appendPrompt": "This conversation is the user's history with you: many separate conversations over time. Each user message starts with the date and time it was sent, in [brackets].\nMost of it no longer fits in your context: the older part was moved into memory (see the [Memory: ...] note). Find the exact evidence there before answering, with two tools:\n- memory_map reads every matching conversation in full, in parallel, and returns what each says. Start with it whenever the question asks how many, which ones, how much in total, or how something changed over time; give it a broad match covering every way the topic could have come up.\n- sessions_query (read-only SQL with FTS5 full-text search on current_events) finds single facts and checks details.\nFor multi-session, temporal or knowledge-update questions, check the dates and whether later conversations updated earlier facts.\nAnswer the question at the end concisely and directly. If memory does not contain enough information to answer, say so clearly.",
+  "shard": "1/1",
+  "sample": "40",
+  "types": "multi-session,knowledge-update",
+  "count": 6,
+  "errors": 0,
+  "startedAt": "2026-12-10T10:46:08.679Z",
+  "finishedAt": "2026-12-10T10:46:20.911Z",
+  "totals": {
+    "input": 48,
+    "output": 2556,
+    "cacheRead": 165733,
+    "cacheWrite": 121613,
+    "cost": 0.018141755,
+    "modelCalls": 16
+  },
+  "meanToolCalls": 1.6666666666666667
+}

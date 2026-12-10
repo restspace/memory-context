@@ -39,3 +39,10 @@ test("formatEpisode cuts at the character budget", () => {
 	assert.match(out, /conversation cut at 200 chars/);
 	assert.ok(out.length < 300);
 });
+
+test("anyTerms ORs plain word lists and keeps expressions", async () => {
+	const { anyTerms } = await import("../extensions/memory/map.ts");
+	assert.equal(anyTerms("property renovation  house"), "property OR renovation OR house");
+	assert.equal(anyTerms("bike* OR cycling"), "bike* OR cycling");
+	assert.equal(anyTerms('"model kit" tank'), '"model kit" tank');
+});

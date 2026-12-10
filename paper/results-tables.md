@@ -4,16 +4,33 @@ Model: GPT-6 Luna via OpenRouter, high thinking; judge GPT-4o (LongMemEval proto
 
 ### Continuous LongMemEval-S, multi-session + knowledge-update (211 questions, development set)
 
-| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Errors |
+| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Median answer time (s) | Errors |
+|---|---|---|---|---|---|---|---|
+| Full context (no limit) | 1 | 187 / 211 | 88.6 (83.6–92.2) | 2.87 | 0.00 | 4.4 | 0 |
+| pi default compaction, 32k | 1 | 62 / 211 | 29.4 (23.7–35.9) | 2.99 | 0.00 | 17.5 | 0 |
+| Rolling fact-preserving summary, 32k | 1 | 186 / 211 | 88.2 (83.1–91.8) | 6.73 | 0.00 | 3.7 | 2 |
+| Offload 16k | 2 | 187, 182 / 211 | 87.4 (83.9–90.3) | 0.47 | 1.99 | 7.9 | 0, 2 |
+| Offload 32k | 2 | 190, 184 / 211 | 88.6 (85.2–91.3) | 0.66 | 1.93 | 8.6 | 1, 2 |
+| Offload 64k | 2 | 183, 184 / 211 | 87.0 (83.4–89.8) | 1.10 | 2.05 | 8.7 | 4, 2 |
+| Offload 32k, marker without user messages | 2 | 186, 187 / 211 | 88.4 (85.0–91.1) | 0.67 | 2.07 | 9.1 | 0, 5 |
+| Stage 1: retrieval-only agent (sql2, sessions) | 3 | 187, 184, 186 / 211 | 88.0 (85.2–90.3) | 0.22 | 2.15 | 8.5 | 0, 0, 0 |
+
+### Context as a per-call view: continuous LongMemEval-S dev (211)
+
+| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Median answer time (s) | Errors |
+|---|---|---|---|---|---|---|---|
+| Offload 32k (reference) | 2 | 190, 184 / 211 | 88.6 (85.2–91.3) | 0.66 | 1.93 | 8.6 | 1, 2 |
+| Near-zero window: cut to 1k at question time | 2 | 185, 183 / 211 | 87.2 (83.7–90.1) | 0.29 | 2.01 | 7.9 | 3, 3 |
+| Two workstreams in one store, search scoped to own stream | 1 | 183 / 211 | 86.7 (81.5–90.7) | 0.66 | 1.93 | 10.2 | 0 |
+| Two workstreams in one store, unscoped | 2 | 183, 185 / 211 | 87.2 (83.7–90.1) | 0.69 | 1.95 | 8.7 | 4, 1 |
+| Parallel readers only (memory_map as the only recall tool) | 2 | 170, 174 / 211 | 81.5 (77.5–84.9) | 1.73 | 1.43 | 9.9 | 0, 0 |
+
+### Per-call view arms (mean passed per run, by question type)
+
+| Type | n | off32 | off0 | mix | mixall | maponly |
 |---|---|---|---|---|---|---|
-| Full context (no limit) | 1 | 187 / 211 | 88.6 (83.6–92.2) | 2.87 | 0.00 | 0 |
-| pi default compaction, 32k | 1 | 62 / 211 | 29.4 (23.7–35.9) | 2.99 | 0.00 | 0 |
-| Rolling fact-preserving summary, 32k | 1 | 186 / 211 | 88.2 (83.1–91.8) | 6.73 | 0.00 | 2 |
-| Offload 16k | 2 | 187, 182 / 211 | 87.4 (83.9–90.3) | 0.47 | 1.99 | 0, 2 |
-| Offload 32k | 2 | 190, 184 / 211 | 88.6 (85.2–91.3) | 0.66 | 1.93 | 1, 2 |
-| Offload 64k | 2 | 183, 184 / 211 | 87.0 (83.4–89.8) | 1.10 | 2.05 | 4, 2 |
-| Offload 32k, marker without user messages | 2 | 186, 187 / 211 | 88.4 (85.0–91.1) | 0.67 | 2.07 | 0, 5 |
-| Stage 1: retrieval-only agent (sql2, sessions) | 3 | 187, 184, 186 / 211 | 88.0 (85.2–90.3) | 0.22 | 2.15 | 0, 0, 0 |
+| knowledge-update | 78 | 74.5 | 74.5 | 73.0 | 73.5 | 73.5 |
+| multi-session | 133 | 112.5 | 109.5 | 110.0 | 110.5 | 98.5 |
 
 ### Continuous LongMemEval-S dev (mean passed per run, by question type)
 
@@ -24,20 +41,20 @@ Model: GPT-6 Luna via OpenRouter, high thinking; judge GPT-4o (LongMemEval proto
 
 ### Continuous LongMemEval-S, single-session-preference (30 questions, development of the recall hint)
 
-| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Errors |
-|---|---|---|---|---|---|---|
-| Offload 32k, no hint | 2 | 12, 12 / 30 | 40.0 (28.6–52.6) | 0.08 | 0.43 | 0, 0 |
-| Offload 32k, recall hint | 2 | 21, 20 / 30 | 68.3 (55.8–78.7) | 0.09 | 1.20 | 0, 0 |
+| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Median answer time (s) | Errors |
+|---|---|---|---|---|---|---|---|
+| Offload 32k, no hint | 2 | 12, 12 / 30 | 40.0 (28.6–52.6) | 0.08 | 0.43 | 5.5 | 0, 0 |
+| Offload 32k, recall hint | 2 | 21, 20 / 30 | 68.3 (55.8–78.7) | 0.09 | 1.20 | 9.2 | 0, 0 |
 
 ### LongMemEval-M, all types (500 questions, held out)
 
-| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Errors |
-|---|---|---|---|---|---|---|
-| Offload 32k, no hint | 2 | 412, 411 / 500 | 82.3 (79.8–84.5) | 2.01 | 2.27 | 3, 0 |
-| Offload 32k, recall hint | 2 | 415, 416 / 500 | 83.1 (80.7–85.3) | 2.01 | 2.31 | 10, 1 |
-| Stage 1: retrieval-only agent (sql3) | 2 | 421, 418 / 500 | 83.9 (81.5–86.0) | 1.01 | 2.40 | 0, 1 |
-| Stage 1: sql2 | 2 | 420, 417 / 500 | 83.7 (81.3–85.9) | 1.08 | 2.64 | 0, 2 |
-| Stage 1: base tools | 2 | 419, 405 / 500 | 82.4 (79.9–84.6) | 0.66 | 5.96 | 0, 0 |
+| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Median answer time (s) | Errors |
+|---|---|---|---|---|---|---|---|
+| Offload 32k, no hint | 2 | 412, 411 / 500 | 82.3 (79.8–84.5) | 2.01 | 2.27 | 17.1 | 3, 0 |
+| Offload 32k, recall hint | 2 | 415, 416 / 500 | 83.1 (80.7–85.3) | 2.01 | 2.31 | 21.8 | 10, 1 |
+| Stage 1: retrieval-only agent (sql3) | 2 | 421, 418 / 500 | 83.9 (81.5–86.0) | 1.01 | 2.40 | 17.8 | 0, 1 |
+| Stage 1: sql2 | 2 | 420, 417 / 500 | 83.7 (81.3–85.9) | 1.08 | 2.64 | 15.1 | 0, 2 |
+| Stage 1: base tools | 2 | 419, 405 / 500 | 82.4 (79.9–84.6) | 0.66 | 5.96 | 14.3 | 0, 0 |
 
 ### LongMemEval-M held out (mean passed per run, by question type)
 
@@ -60,6 +77,22 @@ Model: GPT-6 Luna via OpenRouter, high thinking; judge GPT-4o (LongMemEval proto
 | off32 | roll32 | lmec-s-off32-r2 vs lmec-s-roll32-r1 | 13 | 15 | 0.851 |
 | off32 | compact32 | lmec-s-off32-r1 vs lmec-s-compact32-r1 | 134 | 6 | 0.000 |
 | off32 | compact32 | lmec-s-off32-r2 vs lmec-s-compact32-r1 | 129 | 7 | 0.000 |
+| off0 | off32 | lmec-s-off0-r1 vs lmec-s-off32-r1 | 5 | 10 | 0.302 |
+| off0 | off32 | lmec-s-off0-r1 vs lmec-s-off32-r2 | 12 | 11 | 1.000 |
+| off0 | off32 | lmec-s-off0-r2 vs lmec-s-off32-r1 | 7 | 14 | 0.189 |
+| off0 | off32 | lmec-s-off0-r2 vs lmec-s-off32-r2 | 11 | 12 | 1.000 |
+| off0 | full | lmec-s-off0-r1 vs lmec-s-full-r1 | 7 | 9 | 0.804 |
+| off0 | full | lmec-s-off0-r2 vs lmec-s-full-r1 | 7 | 11 | 0.481 |
+| mixall | off32 | lmec-s-off32-mixall-r1 vs lmec-s-off32-r1 | 6 | 13 | 0.167 |
+| mixall | off32 | lmec-s-off32-mixall-r1 vs lmec-s-off32-r2 | 10 | 11 | 1.000 |
+| mixall | off32 | lmec-s-off32-mixall-r2 vs lmec-s-off32-r1 | 6 | 11 | 0.332 |
+| mixall | off32 | lmec-s-off32-mixall-r2 vs lmec-s-off32-r2 | 11 | 10 | 1.000 |
+| mix | off32 | lmec-s-off32-mix-r1 vs lmec-s-off32-r1 | 5 | 12 | 0.143 |
+| mix | off32 | lmec-s-off32-mix-r1 vs lmec-s-off32-r2 | 8 | 9 | 1.000 |
+| maponly | off32 | lmec-s-off32-maponly-r1 vs lmec-s-off32-r1 | 5 | 25 | 0.000 |
+| maponly | off32 | lmec-s-off32-maponly-r1 vs lmec-s-off32-r2 | 7 | 21 | 0.013 |
+| maponly | off32 | lmec-s-off32-maponly-r2 vs lmec-s-off32-r1 | 7 | 23 | 0.005 |
+| maponly | off32 | lmec-s-off32-maponly-r2 vs lmec-s-off32-r2 | 10 | 20 | 0.099 |
 | off32+hint (M) | sql3 (M) | lmec-m-off32hint-r1 vs lme-m-luna-sql3-r1 | 22 | 28 | 0.480 |
 | off32+hint (M) | sql3 (M) | lmec-m-off32hint-r1 vs lme-m-luna-sql3-r2 | 25 | 28 | 0.784 |
 | off32+hint (M) | sql3 (M) | lmec-m-off32hint-r2 vs lme-m-luna-sql3-r1 | 24 | 29 | 0.583 |

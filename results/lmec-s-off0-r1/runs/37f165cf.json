@@ -1,0 +1,80 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:21",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "I have **440 pages** for *The Nightingale* and **416 pages** for another novel whose title you didn’t mention. I can’t confirm from our chat that those were the ones you finished in January and March. *The Power* was listed as **341 pages**, but you said you read it in December.",
+  "history_messages": 567,
+  "history_chars": 500310,
+  "evidence_seqs": [
+    102,
+    435
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 567,
+    "keptFrom": 565
+  },
+  "build_ms": 290,
+  "query_ms": 30654,
+  "totals": {
+    "input": 27,
+    "output": 2457,
+    "cacheRead": 52260,
+    "cacheWrite": 18019,
+    "cost": 0.004006175000000001,
+    "modelCalls": 9
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'novel* OR book* OR read OR page* OR January OR March' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%January%' OR content LIKE '%Jan%' OR content LIKE '%March%' OR content LIKE '%March%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": ". . ."
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'finish* OR complet* OR novel* OR page* OR January OR March' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, substr(e.content,1,1200) AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'January OR February OR March' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%page%' OR content LIKE '%pages%' OR content LIKE '%finished%' OR content LIKE '%finish%' OR content LIKE '%read%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'book* AND (novel* OR finish* OR page* OR read*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,3000) AS content FROM current_events WHERE seq BETWEEN 420 AND 445 ORDER BY seq;"
+      }
+    }
+  ]
+}

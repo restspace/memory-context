@@ -1,0 +1,61 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:24",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I couldn’t find a number for chili pepper plants in the conversation history.",
+  "history_messages": 494,
+  "history_chars": 484560,
+  "evidence_seqs": [
+    134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 493,
+    "keptFrom": 493
+  },
+  "build_ms": 398,
+  "query_ms": 15702,
+  "totals": {
+    "input": 18,
+    "output": 968,
+    "cacheRead": 26926,
+    "cacheWrite": 14638,
+    "cost": 0.00258481,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.seq,e.content FROM current_events e WHERE e.role='user' AND e.content LIKE '%' ORDER BY e.seq LIMIT 10;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato OR tomatoes OR chili OR chilli OR pepper OR peppers OR plant* OR seedling*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'garden OR jalapeno OR jalapeño OR capsicum OR hot pepper OR bell pepper OR chili OR chilli OR pepper*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'plant* OR tomato* OR pepper* OR chili OR chilli OR seed* OR garden') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'initial* OR planted OR plants OR harvest* OR growing') AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

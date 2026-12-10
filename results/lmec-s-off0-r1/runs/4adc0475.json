@@ -1,0 +1,50 @@
+{
+  "question_id": "4adc0475",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:44",
+  "question": "What is the total number of goals and assists I have in the recreational indoor soccer league?",
+  "answer": "5",
+  "hypothesis": "You’ve reported **3 goals and 2 assists**, for **5 goal contributions** in total.",
+  "history_messages": 490,
+  "history_chars": 505291,
+  "evidence_seqs": [
+    312,
+    405
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 490,
+    "keptFrom": 488
+  },
+  "build_ms": 377,
+  "query_ms": 12618,
+  "totals": {
+    "input": 12,
+    "output": 765,
+    "cacheRead": 28164,
+    "cacheWrite": 16029,
+    "cost": 0.0026689649999999997,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id = '01a25f8c-90d8-72e4-9357-1e4d811d354e' AND e.role = 'user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'soccer OR assist* OR goal*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 310 AND 410 AND role='user' ORDER BY seq"
+      }
+    }
+  ]
+}

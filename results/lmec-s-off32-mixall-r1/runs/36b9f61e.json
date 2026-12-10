@@ -1,0 +1,46 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:52",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "Based on the luxury purchases you gave prices for, you spent **$2,500**: $800 for the evening gown, $1,200 for the Gucci handbag, and $500 for the designer boots. This excludes any luxury purchases without a stated price.",
+  "history_messages": 490,
+  "history_chars": 498558,
+  "evidence_seqs": [
+    138,
+    162,
+    344
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 439
+  },
+  "other_stream": "28dc39ac",
+  "build_ms": 469,
+  "query_ms": 13216,
+  "totals": {
+    "input": 9,
+    "output": 752,
+    "cacheRead": 38332,
+    "cacheWrite": 24610,
+    "cost": 0.00383647,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'luxur* OR spend* OR purchas* OR bought OR cost OR expense* OR item* OR handbag* OR watch* OR jewelry OR jewellery OR designer OR premium OR expensive' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%$%' OR content LIKE '%dollar%' OR content LIKE '%spent%' OR content LIKE '%purchase%' OR content LIKE '%bought%') ORDER BY seq;"
+      }
+    }
+  ]
+}

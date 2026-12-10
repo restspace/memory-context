@@ -1,0 +1,57 @@
+{
+  "question_id": "f685340e",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/31 (Mon) 11:43",
+  "question": "How often do I play tennis with my friends at the local park previously? How often do I play now?",
+  "answer": "Previously, you play tennis with your friends at the local park every week (on Sunday). Currently, you play tennis every other week (on Sunday).",
+  "hypothesis": "Previously, you said you played tennis with your friends **weekly**. More recently, you said you play **every other week** at the local park.",
+  "history_messages": 424,
+  "history_chars": 494660,
+  "evidence_seqs": [
+    12,
+    400
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 396,
+    "keptFrom": 379
+  },
+  "other_stream": "cc5ded98",
+  "build_ms": 642,
+  "query_ms": 12435,
+  "totals": {
+    "input": 15,
+    "output": 817,
+    "cacheRead": 69849,
+    "cacheWrite": 18720,
+    "cost": 0.0034484900000000002,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tennis park every often OR tennis friends') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tennis OR racket') AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tennis AND (weekly OR week OR every OR often)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%every other week%' OR content LIKE '%tennis%' OR content LIKE '%weekly tennis%') ORDER BY seq;"
+      }
+    }
+  ]
+}

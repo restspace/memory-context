@@ -1,0 +1,54 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 12:03",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "You mentioned **Harvard University** as the venue for your first research conference, so that’s the university I’d infer. I don’t see a separate confirmation that the poster was presented there.",
+  "history_messages": 535,
+  "history_chars": 510323,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 517,
+    "keptFrom": 483
+  },
+  "other_stream": "ba358f49_abs",
+  "build_ms": 519,
+  "query_ms": 15994,
+  "totals": {
+    "input": 15,
+    "output": 1249,
+    "cacheRead": 71699,
+    "cacheWrite": 23440,
+    "cost": 0.00427299,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster OR undergraduate OR undergrad OR \"research project\" OR university OR conference') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, substr(e.content,1,2000) AS content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster OR undergrad* OR thesis OR \"course research\" OR \"research conference\" OR Harvard') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 170 AND 190 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'university OR college OR campus OR conference OR poster OR research') ORDER BY seq;"
+      }
+    }
+  ]
+}

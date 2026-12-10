@@ -1,0 +1,45 @@
+{
+  "question_id": "a96c20ee",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:47",
+  "question": "At which university did I present a poster on my thesis research?",
+  "answer": "Harvard University",
+  "hypothesis": "You mentioned attending your first research conference at **Harvard University**, so that’s where you presented your thesis poster.",
+  "history_messages": 489,
+  "history_chars": 491749,
+  "evidence_seqs": [
+    66,
+    100
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 438
+  },
+  "other_stream": "92a0aa75",
+  "build_ms": 1205,
+  "query_ms": 12051,
+  "totals": {
+    "input": 9,
+    "output": 349,
+    "cacheRead": 36196,
+    "cacheWrite": 23508,
+    "cost": 0.00347586,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster OR thesis OR research OR present* OR universit*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 60 AND 110 AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

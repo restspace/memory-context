@@ -1,0 +1,56 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:15",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You spent **3 days** attending: a lecture on April 10 and a two-day workshop on April 17–18. I didn’t find a conference mentioned.",
+  "history_messages": 466,
+  "history_chars": 496985,
+  "evidence_seqs": [
+    318,
+    424
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 464,
+    "keptFrom": 463
+  },
+  "build_ms": 169,
+  "query_ms": 11847,
+  "totals": {
+    "input": 15,
+    "output": 799,
+    "cacheRead": 41455,
+    "cacheWrite": 16045,
+    "cost": 0.0028211750000000004,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id = '01a25f8c-4ffa-72e4-9357-1e08270f047e' AND e.role = 'user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium* OR convention* OR webinar* OR talk* OR attend* OR event*' AND e.session_id='01a25f8c-4ffa-72e4-9357-1e08270f047e' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium* OR convention* OR webinar* OR talk* OR attend* OR event*' AND e.session_id='01a25f8c-4ffa-72e4-9357-1e08270f047e' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'April OR conference* OR seminar* OR symposium* OR summit* OR colloqu* OR convention* OR workshop* OR lecture* OR training* OR class* OR session* OR presentation*' AND e.session_id='01a25f8c-4ffa-72e4-9357-1e08270f047e' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

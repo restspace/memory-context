@@ -1,0 +1,56 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "You mentioned a **10-day trip to Hawaii**. I couldn’t find how long you traveled in Seattle, so I can’t calculate the total without that number.",
+  "history_messages": 544,
+  "history_chars": 489959,
+  "evidence_seqs": [
+    218
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 522,
+    "keptFrom": 490
+  },
+  "other_stream": "gpt4_372c3eed_abs",
+  "build_ms": 2866,
+  "query_ms": 20631,
+  "totals": {
+    "input": 15,
+    "output": 741,
+    "cacheRead": 68669,
+    "cacheWrite": 19639,
+    "cost": 0.0035135649999999993,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%Hawaii%' OR e.content LIKE '%Seattle%' OR e.content LIKE '%travel%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%Seattle%' OR e.content LIKE '%Washington%' OR e.content LIKE '%Hawaii%' OR e.content LIKE '%days%' OR e.content LIKE '%day trip%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Seattle OR Hawaii OR trip* OR travel*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Seattle OR Hawaii' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "question_id": "6456829e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How many plants did I initially plant for tomatoes and cucumbers?",
+  "answer": "8",
+  "hypothesis": "You initially planted **5 tomato plants**. I found you later mentioned having **3 cucumber plants** producing, but the history doesn’t confirm that 3 was the initial number.",
+  "history_messages": 488,
+  "history_chars": 497221,
+  "evidence_seqs": [
+    399,
+    438
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 484,
+    "keptFrom": 482
+  },
+  "build_ms": 484,
+  "query_ms": 14613,
+  "totals": {
+    "input": 18,
+    "output": 706,
+    "cacheRead": 28817,
+    "cacheWrite": 14288,
+    "cost": 0.00242897,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato* cucumber* plant* OR tomatoes OR cucumbers' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cucumber* AND (initial* OR plant* OR seed* OR started OR garden)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "parameters": {
+          "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 250 AND 360 ORDER BY seq;"
+        }
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 250 AND 360 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'tomato* OR cucumber* OR cucurbit* OR seedling*' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

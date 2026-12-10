@@ -135,6 +135,21 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
   - Other types are equal or better, for example multi-session 101.5–103 vs 97.5.
   - Preference still trails (13.5 vs 18.5).
   - KU with the hint is 68.0 vs 71.5 without. Check whether that's noise, since the hint run had 10 runaway errors.
+- **5.7 Per-call view experiments** (S dev 211, 2026-12-10; `results/lmec-s-{off0,off32-mix,off32-mixall,off32-maponly}-r*`):
+  - **Near-zero window** (off0: cut to about 1k tokens at question time, so everything comes from search): 185 and 183 vs off32 190 and 184, and full 187. McNemar p 0.19–1.0. Cost $0.29 vs $0.66 per run, the same latency. This is direct evidence for "context as a view assembled per call".
+  - **Two workstreams in one store** (another question's haystack under its own session id):
+    - scoped search: 183;
+    - unscoped (current_events shows both streams): 183 and 185;
+    - all within noise of off32 (p ≥ 0.12).
+    - Contamination is negligible here; LME haystacks rarely overlap in topic, so a harder test needs streams about similar topics.
+  - **Parallel readers** (memory_map: each matching conversation, meaning a run of messages without a 30-minute gap, is read in full by its own model call, and only the extracts come back):
+    - **Adoption.** Offered alongside sessions_query, Luna never called it (0 of 10 smoke questions, even with a directive prompt). So the arm uses it as the only tool.
+    - **Accuracy.** 170 and 174 vs 190 and 184 (p 0.000–0.10). Cost about 2.6x off32, median latency +1.3 s. Knowledge-update is unchanged; all of the loss is in multi-session (98.5 vs 112.5).
+    - **Failure modes:**
+      1. Selection: the top 12 conversations by hit count are crowded out by filler conversations when the OR terms are common words.
+      2. **Lossy handoff:** workers given a narrow task drop facts the agent would have connected (an added coin, a start-of-year follower count, a bedtime in a neighbouring message). Extraction is summarization by another name.
+    - Earlier bug (fixed): plain word lists were ANDed by FTS5 and matched nothing. Those runs are in `*-maponly-bug-*`, excluded.
+    - **Takeaway for the discussion:** context assembly per call works when the agent assembles its own context from raw rows (off0). Delegating the reading to stateless workers reintroduces the subagent handoff loss. Parallel calls need to return raw evidence (seqs and quotes) rather than conclusions, and selection needs a better ranking (bm25).
 - **5.6 Cost:**
   - Offload is about 4x cheaper than full context on S.
   - On M, offload costs about twice sql3 ($2.01 vs $1.01), because sql3 has no conversational context.

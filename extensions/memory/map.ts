@@ -63,3 +63,13 @@ export function formatEpisode(rows: { seq: number; role: string; content: string
 	}
 	return out;
 }
+
+/**
+ * Plain space-separated words mean "any of these" (FTS5 would AND them, so a long list matches nothing):
+ * join them with OR. Expressions that already use operators, quotes or parentheses are left alone.
+ */
+export function anyTerms(match: string): string {
+	const m = match.trim();
+	if (/\b(AND|OR|NOT|NEAR)\b|["()]/.test(m)) return m;
+	return m.split(/\s+/).filter(Boolean).join(" OR ");
+}

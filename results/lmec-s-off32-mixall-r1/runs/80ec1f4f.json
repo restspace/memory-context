@@ -1,0 +1,69 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:25",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "I can confirm **one** February venue: **The Art Cube**, which you visited on February 15. You also mentioned visiting the **Natural History Museum**, but didn’t say when, so I can’t confirm whether it was in February.",
+  "history_messages": 487,
+  "history_chars": 499021,
+  "evidence_seqs": [
+    278,
+    330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 494,
+    "keptFrom": 481
+  },
+  "other_stream": "d23cf73b",
+  "build_ms": 209,
+  "query_ms": 22915,
+  "totals": {
+    "input": 21,
+    "output": 1566,
+    "cacheRead": 99574,
+    "cacheWrite": 52331,
+    "cost": 0.008322214999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'museum OR museums OR gallery OR galleries OR exhibit* OR art' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%visit%' OR e.content LIKE '%attend%' OR e.content LIKE '%February%' OR e.content LIKE '%2/%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.seq BETWEEN 0 AND 160 AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT content FROM current_events WHERE seq IN (490,493);"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(visit* OR went OR attend* OR saw) AND (February OR Feb OR museum OR gallery OR exhibit* OR exhibition OR art)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,substr(content,1,2000) AS content FROM current_events WHERE seq BETWEEN 260 AND 365 ORDER BY seq;"
+      }
+    }
+  ]
+}

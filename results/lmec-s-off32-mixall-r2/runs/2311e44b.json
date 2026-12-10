@@ -1,0 +1,51 @@
+{
+  "question_id": "2311e44b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:55",
+  "question": "How many pages do I have left to read in 'The Nightingale'?",
+  "answer": "190",
+  "hypothesis": "You have about **190 pages left**: 440 total minus page 250.",
+  "history_messages": 493,
+  "history_chars": 501225,
+  "evidence_seqs": [
+    369,
+    449
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 461,
+    "keptFrom": 437
+  },
+  "other_stream": "cc06de0d",
+  "build_ms": 1001,
+  "query_ms": 16228,
+  "totals": {
+    "input": 12,
+    "output": 620,
+    "cacheRead": 69300,
+    "cacheWrite": 27195,
+    "cost": 0.004403575,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 0 AND 436 AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"The Nightingale\" OR page* OR 440' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE seq>449 AND role='user' AND (content LIKE '%page%' OR content LIKE '%read%' OR content LIKE '%book%') ORDER BY seq;"
+      }
+    }
+  ]
+}

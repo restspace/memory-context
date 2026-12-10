@@ -1,0 +1,64 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:37",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 total** across the markets:\n\n- Homemade jam: **$225**\n- Fresh herb bunches: **$120**\n- Potted herb plants: 20 × $7.50 = **$150**",
+  "history_messages": 491,
+  "history_chars": 507316,
+  "evidence_seqs": [
+    98,
+    431,
+    479
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 473,
+    "keptFrom": 453
+  },
+  "other_stream": "1a8a66a6",
+  "build_ms": 192,
+  "query_ms": 19781,
+  "totals": {
+    "input": 18,
+    "output": 1376,
+    "cacheRead": 100943,
+    "cacheWrite": 27199,
+    "cost": 0.005099105,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'market OR sold OR sale OR earned OR revenue OR farmers* OR festival OR herbs OR plants' AND e.role='user' AND e.session_id='01a25f8c-45d2-73a4-9134-62d8f6e81507' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events e WHERE e.session_id='01a25f8c-45d2-73a4-9134-62d8f6e81507' AND e.role='user' AND (e.content LIKE '%sold%' OR e.content LIKE '%earned%' OR e.content LIKE '%market%' OR e.content LIKE '%$%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%bunches%' OR content LIKE '%potted herb%' OR content LIKE '%jars of my homemade jam%' OR content LIKE '%farmers%market%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%May 15%' OR content LIKE '%organic herbs%' OR content LIKE '%$120%' OR content LIKE '%$7.5%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'market OR sold OR sales OR earned OR revenue OR farmers* OR festival OR herbs OR plants OR bunches OR jars' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

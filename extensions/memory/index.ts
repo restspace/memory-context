@@ -31,7 +31,7 @@ import { applyOffload, emptyState, offloadConfigFromEnv, type OffloadState } fro
 import { estimateTokens } from "@earendil-works/pi-coding-agent";
 import { completeSimple } from "@earendil-works/pi-ai/compat";
 import { appendFileSync } from "node:fs";
-import { MAP_SYSTEM, episodes, formatEpisode, mapPrompt, pickEpisodes } from "./map.ts";
+import { MAP_SYSTEM, anyTerms, episodes, formatEpisode, mapPrompt, pickEpisodes } from "./map.ts";
 import { MemoryStore, RECENCY_POOL, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
 
 const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
@@ -363,14 +363,15 @@ export default function memoryExtension(pi: ExtensionAPI) {
 				`Read every past conversation that matches a full-text query, each one in full by a separate model call running in parallel, and get back what each conversation says about your task (with seqs and dates). Use it when the answer has to be collected across many conversations: counts, lists, totals, everything about a topic. At most ${MAX_EPISODES} conversations, those with the most matches; the result says how many matched. Conversations are runs of messages without a 30-minute gap.`,
 			promptSnippet: "Read matching past conversations in parallel",
 			parameters: Type.Object({
-				match: Type.String({ description: "An FTS5 MATCH expression, e.g. 'bike* OR cycling'" }),
+				match: Type.String({ description: "Words to look for: plain words match any of them (bike* cycling commute); FTS5 operators and \"phrases\" also work" }),
 				task: Type.String({ description: "What to extract from each conversation, e.g. 'every bike the user owns or bought, with dates'" }),
 			}),
 			async execute(_id, params, signal, _onUpdate, ctx) {
 				if (!ctx.model) throw new Error("no model");
 				const scope = sessionId ? { sessionId, visibleBelow: offloadState.horizon } : undefined;
 				const st = getStore();
-				const m = params.match.replace(/'/g, "''");
+				const expr = anyTerms(params.match);
+				const m = expr.replace(/'/g, "''");
 				let hits: number[];
 				try {
 					hits = st.query(`SELECT seq FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '${m}')`, 100_000, scope).rows.map((r) => Number(r.seq));
@@ -379,7 +380,8 @@ export default function memoryExtension(pi: ExtensionAPI) {
 				}
 				const all = st.query("SELECT seq, ts FROM current_events ORDER BY seq", 1_000_000, scope).rows.map((r) => ({ seq: Number(r.seq), ts: String(r.ts) }));
 				const { picked, matched } = pickEpisodes(episodes(all), hits, MAX_EPISODES);
-				if (!picked.length) return text(`No conversation matches ${params.match}.`, { matched: 0 });
+				if (!picked.length)
+					return text(`No conversation matches ${expr}. Memory may still hold the answer under other words: call memory_map again with more and different terms (synonyms, related words, prefix* forms) before answering.`, { matched: 0 });
 				const auth = await ctx.modelRegistry.getApiKeyAndHeaders(ctx.model);
 				if (!auth.ok) throw new Error("no credentials for the model");
 				const results = await Promise.all(
@@ -401,7 +403,7 @@ export default function memoryExtension(pi: ExtensionAPI) {
 					}),
 				);
 				const relevant = results.filter((r) => r.out && r.out !== "NONE");
-				const head = `${matched} conversation(s) matched; read ${picked.length}${matched > picked.length ? ` (the ${picked.length} with most matches)` : ""}; ${relevant.length} had something relevant.`;
+				const head = `Match: ${expr}. ${matched} conversation(s) matched; read ${picked.length}${matched > picked.length ? ` (the ${picked.length} with most matches)` : ""}; ${relevant.length} had something relevant.`;
 				const body = relevant.map((r) => `### conversation seq ${r.ep.from}–${r.ep.to}\n${r.out}`).join("\n\n");
 				return text(`${head}\n\n${body}`, { matched, read: picked.length, relevant: relevant.length });
 			},

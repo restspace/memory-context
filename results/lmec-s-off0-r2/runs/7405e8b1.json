@@ -1,0 +1,50 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:33",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "You told me you got **40% off your first HelloFresh order**. For UberEats, the history only mentions a **$5-off first-order offer**—it doesn’t confirm you used it or give the order total, so I can’t determine the exact percentage. If you did use the $5 offer, it would be less than 40% on an order over **$12.50**.",
+  "history_messages": 469,
+  "history_chars": 500139,
+  "evidence_seqs": [
+    113,
+    298
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 467
+  },
+  "build_ms": 390,
+  "query_ms": 12069,
+  "totals": {
+    "input": 12,
+    "output": 921,
+    "cacheRead": 17277,
+    "cacheWrite": 11482,
+    "cost": 0.00206972,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts, 0, '[', ']', ' … ', 24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'HelloFresh OR \"UberEats\" OR \"Uber Eats\" OR \"first order\" OR discount* OR coupon* OR promo*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'UberEats OR \"Uber Eats\" OR Uber OR food delivery' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 108 AND 120 ORDER BY seq;"
+      }
+    }
+  ]
+}

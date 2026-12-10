@@ -1,0 +1,44 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:25",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "You visited **2 different places** in February: **The Art Cube** and the **Natural History Museum**.",
+  "history_messages": 487,
+  "history_chars": 499021,
+  "evidence_seqs": [
+    278,
+    330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 487,
+    "keptFrom": 487
+  },
+  "build_ms": 547,
+  "query_ms": 8827,
+  "totals": {
+    "input": 9,
+    "output": 499,
+    "cacheRead": 6510,
+    "cacheWrite": 7396,
+    "cost": 0.00124,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum* OR muse* OR gallery OR galleries OR exhibit* OR art OR visit*') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'February OR Feb* OR \"2/\" OR \"Feb 15\" OR \"Feb 8\"') ORDER BY e.seq"
+      }
+    }
+  ]
+}

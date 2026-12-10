@@ -1,0 +1,50 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:15",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You spent **3 days** attending these events in April: a lecture on April 10 and a two-day workshop on April 17–18.",
+  "history_messages": 466,
+  "history_chars": 496985,
+  "evidence_seqs": [
+    318,
+    424
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 464,
+    "keptFrom": 463
+  },
+  "build_ms": 439,
+  "query_ms": 10710,
+  "totals": {
+    "input": 12,
+    "output": 808,
+    "cacheRead": 9115,
+    "cacheWrite": 7185,
+    "cost": 0.001394475,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'workshop* OR lecture* OR conferenc* OR seminar* OR webinar* OR attend*' AND e.role = 'user' AND s.started_at >= '2023-04-01' AND s.started_at < '2023-05-01' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'workshop* OR lecture* OR conferenc* OR seminar* OR webinar* OR attend*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'event* OR train* OR class* OR course* OR talk* OR symposium* OR panel* OR summit* OR convention* OR presentation* OR session* OR meeting*' AND e.session_id = '01a25fa5-3b38-75ab-94dc-9731a850759f' AND e.role = 'user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

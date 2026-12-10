@@ -1,0 +1,44 @@
+{
+  "question_id": "9ea5eabc",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/08 (Thu) 10:33",
+  "question": "Where did I go on my most recent family trip?",
+  "answer": "Paris",
+  "hypothesis": "Your most recent family trip was to Paris.",
+  "history_messages": 537,
+  "history_chars": 478064,
+  "evidence_seqs": [
+    66,
+    451
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 532,
+    "keptFrom": 531
+  },
+  "build_ms": 334,
+  "query_ms": 5141,
+  "totals": {
+    "input": 9,
+    "output": 337,
+    "cacheRead": 7103,
+    "cacheWrite": 5252,
+    "cost": 0.00089693,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'family trip OR vacation OR traveled OR travel OR holiday OR visited' AND e.role='user' ORDER BY s.started_at DESC, e.seq DESC LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id='01a25f8d-ca0b-72e4-9357-1ec662004764' AND role='user' AND (content LIKE '%family trip%' OR content LIKE '%family vacation%' OR content LIKE '%with my family%' OR content LIKE '%family in%') ORDER BY seq;"
+      }
+    }
+  ]
+}

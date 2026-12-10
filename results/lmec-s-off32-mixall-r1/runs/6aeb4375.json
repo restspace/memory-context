@@ -1,0 +1,52 @@
+{
+  "question_id": "6aeb4375",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/22 (Sun) 15:38",
+  "question": "How many Korean restaurants have I tried in my city?",
+  "answer": "four",
+  "hypothesis": "",
+  "history_messages": 468,
+  "history_chars": 478171,
+  "evidence_seqs": [
+    345,
+    458
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 444,
+    "keptFrom": 420
+  },
+  "other_stream": "830ce83f",
+  "build_ms": 290,
+  "query_ms": 30258,
+  "totals": {
+    "input": 9,
+    "output": 543,
+    "cacheRead": 32765,
+    "cacheWrite": 17249,
+    "cost": 0.0027561750000000005,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Korean OR restaurant* OR tried OR dine*' AND e.role = 'user' AND e.session_id = '01a25f8d-f0cc-73a4-9134-638346de5710' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role = 'user' AND (content LIKE '%Korean restaurant%' OR content LIKE '%Korean restaurants%' OR content LIKE '%different ones%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events e WHERE e.session_id = '01a25f8d-f0cc-73a4-9134-638346de5710' AND e.role = 'user' AND (e.content LIKE '%Korean restaurant%' OR e.content LIKE '%Korean restaurants%' OR e.content LIKE '%different ones%') ORDER BY e.seq;"
+      }
+    }
+  ],
+  "error": "runaway generation"
+}

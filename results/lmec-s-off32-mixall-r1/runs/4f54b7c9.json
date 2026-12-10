@@ -1,0 +1,57 @@
+{
+  "question_id": "4f54b7c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:47",
+  "question": "How many antique items did I inherit or acquire from my family members?",
+  "answer": "5",
+  "hypothesis": "You mentioned **five family items**: your grandmother’s vintage diamond necklace, your great-aunt’s antique music box, your mother’s Depression-era glassware, your cousin Rachel’s antique tea set, and your dad’s vintage typewriter. Strictly speaking, **two were explicitly called antique**: the music box and tea set.",
+  "history_messages": 491,
+  "history_chars": 461125,
+  "evidence_seqs": [
+    220,
+    455
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 471,
+    "keptFrom": 451
+  },
+  "other_stream": "85fa3a3f",
+  "build_ms": 1336,
+  "query_ms": 19937,
+  "totals": {
+    "input": 15,
+    "output": 1188,
+    "cacheRead": 71473,
+    "cacheWrite": 22422,
+    "cost": 0.00411298,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a25f91-ea8a-7197-b262-f26be96b0f2a' AND seq IN (SELECT seq FROM current_events WHERE role='user' AND content MATCH 'inherit* OR acquire* OR antique OR family heirloom*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'inherit* OR acquire* OR antique OR heirloom* OR family OR vintage' AND e.session_id='01a25f91-ea8a-7197-b262-f26be96b0f2a' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'grandmother OR great-aunt OR cousin OR dad OR mom OR family heirloom* OR inherit*' AND e.session_id='01a25f91-ea8a-7197-b262-f26be96b0f2a' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'grandmother OR \"great-aunt\" OR cousin OR dad OR mom OR heirloom* OR inherit*' AND e.session_id='01a25f91-ea8a-7197-b262-f26be96b0f2a' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

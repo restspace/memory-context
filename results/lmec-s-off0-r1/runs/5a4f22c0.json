@@ -1,0 +1,44 @@
+{
+  "question_id": "5a4f22c0",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/21 (Wed) 13:02",
+  "question": "What company is Rachel, an old colleague from my previous company, currently working at?",
+  "answer": "TechCorp",
+  "hypothesis": "Rachel is currently working at **TechCorp**.",
+  "history_messages": 487,
+  "history_chars": 504529,
+  "evidence_seqs": [
+    87,
+    408
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 483,
+    "keptFrom": 481
+  },
+  "build_ms": 295,
+  "query_ms": 5528,
+  "totals": {
+    "input": 9,
+    "output": 288,
+    "cacheRead": 5766,
+    "cacheWrite": 5706,
+    "cost": 0.0009158100000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content\nFROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id\nWHERE events_fts MATCH 'Rachel OR colleague* OR coworker* OR \"previous company\" OR \"old colleague\"'\nAND e.role='user'\nORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

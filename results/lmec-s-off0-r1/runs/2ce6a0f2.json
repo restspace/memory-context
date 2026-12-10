@@ -1,0 +1,52 @@
+{
+  "question_id": "2ce6a0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/03/08 (Wed) 23:27",
+  "question": "How many different art-related events did I attend in the past month?",
+  "answer": 4,
+  "hypothesis": "I count **4** art-related events in the past month: the *Women in Art* exhibition (Feb 10), the Children’s Museum’s *Art Afternoon* (Feb 17), the History Museum guided tour (Feb 24), and the street-art lecture (Mar 3). The first, second, and fourth were explicitly art-focused; the tour is included because you said it sparked your interest in art.",
+  "history_messages": 480,
+  "history_chars": 502197,
+  "evidence_seqs": [
+    67,
+    241,
+    376,
+    396
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 480,
+    "keptFrom": 477
+  },
+  "build_ms": 175,
+  "query_ms": 13658,
+  "totals": {
+    "input": 12,
+    "output": 1177,
+    "cacheRead": 17179,
+    "cacheWrite": 14352,
+    "cost": 0.00255549,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'art OR museum OR gallery OR exhibition OR exhibit OR painting OR sculpture OR theater OR theatre OR concert OR performance OR festival OR attended OR visit* OR went' AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content MATCH 'attended OR went OR visited OR participated OR volunteered OR saw OR joined OR event OR show OR exhibit OR exhibition OR lecture OR tour OR workshop OR recital OR play OR opera OR ballet OR film OR screening OR music OR dance OR festival OR museum OR gallery OR art OR culture OR performance') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'attended OR went OR visited OR participat* OR volunteer* OR saw OR joined OR event OR show OR exhibit* OR exhibition OR lecture OR tour OR workshop OR recital OR play OR opera OR ballet OR film OR screening OR music OR dance OR festival OR museum OR gallery OR art OR culture OR performance' AND e.role = 'user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}
