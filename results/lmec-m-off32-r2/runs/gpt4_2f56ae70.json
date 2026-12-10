@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_2f56ae70",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 17:33",
+  "question": "Which streaming service did I start using most recently?",
+  "answer": "Disney+",
+  "hypothesis": "You started using **Disney+** most recently—you mentioned starting a free trial last month.",
+  "history_messages": 4811,
+  "history_chars": 4952090,
+  "evidence_seqs": [
+    415,
+    3518,
+    3769
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4789,
+    "keptFrom": 4767
+  },
+  "build_ms": 3771,
+  "query_ms": 34049,
+  "totals": {
+    "input": 12,
+    "output": 1014,
+    "cacheRead": 54366,
+    "cacheWrite": 26459,
+    "cost": 0.004359235,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'stream* OR Netflix OR Hulu OR Disney OR Spotify OR podcast* OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'stream* OR Netflix OR Hulu OR Disney OR Peacock OR Max OR HBO OR Paramount OR Amazon OR Prime OR Apple') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'stream* OR subscrib* OR \"free trial\" OR \"started using\" OR \"started watching\" OR \"just started\" OR \"recently started\" OR Netflix OR Hulu OR Disney OR Peacock OR \"Apple TV\" OR HBO OR \"Prime Video\"') ORDER BY e.seq"
+      }
+    }
+  ]
+}

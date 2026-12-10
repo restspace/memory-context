@@ -1,0 +1,50 @@
+{
+  "question_id": "2ebe6c92",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/07 (Tue) 21:07",
+  "question": "Which book did I finish a week ago?",
+  "answer": "'The Nightingale' by Kristin Hannah",
+  "hypothesis": "You finished *The Nightingale* by Kristin Hannah.",
+  "history_messages": 4751,
+  "history_chars": 4780351,
+  "evidence_seqs": [
+    1232,
+    4475
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4725,
+    "keptFrom": 4707
+  },
+  "build_ms": 1386,
+  "query_ms": 13771,
+  "totals": {
+    "input": 12,
+    "output": 634,
+    "cacheRead": 71734,
+    "cacheWrite": 30527,
+    "cost": 0.0048514149999999995,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book OR read OR finish*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"week ago\" OR \"last week\"') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book AND finish*') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

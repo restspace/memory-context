@@ -1,0 +1,55 @@
+{
+  "question_id": "6e984302",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/01 (Sat) 06:39",
+  "question": "I mentioned an investment for a competition four weeks ago? What did I buy?",
+  "answer": "I got my own set of sculpting tools.",
+  "hypothesis": "You bought a set of sculpting tools: a modeling tool set, a wire cutter, and a sculpting mat.",
+  "history_messages": 4885,
+  "history_chars": 4994846,
+  "evidence_seqs": [
+    4228
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4892,
+    "keptFrom": 4869
+  },
+  "build_ms": 1252,
+  "query_ms": 20159,
+  "totals": {
+    "input": 15,
+    "output": 1016,
+    "cacheRead": 72997,
+    "cacheWrite": 45294,
+    "cost": 0.00690122,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'invest* OR competition OR contest OR bought OR purchas*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(competition OR contest OR tournament OR race OR event) AND (invest* OR bought OR purchas* OR got)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'competition OR contest OR tournament OR race OR championship' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 4200 AND 4310 AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

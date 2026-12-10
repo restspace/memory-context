@@ -1,0 +1,47 @@
+{
+  "question_id": "19b5f2b3_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How long was I in Korea for?",
+  "answer": "You did not mention this information. You mentioned staying in Japan, but not in Korea.",
+  "hypothesis": "I don’t see a Korea trip or stay recorded in our conversation—you were considering visiting South Korea, but didn’t mention how long you stayed. The two-week trip you mentioned was in Japan.",
+  "history_messages": 4765,
+  "history_chars": 4744948,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4742,
+    "keptFrom": 4709
+  },
+  "build_ms": 3994,
+  "query_ms": 15420,
+  "totals": {
+    "input": 12,
+    "output": 830,
+    "cacheRead": 61224,
+    "cacheWrite": 30469,
+    "cost": 0.004837065000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Korea OR Korean OR Seoul OR Busan OR Jeju') AND e.role = 'user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Korea OR Korean OR Seoul OR Busan OR Jeju OR trip OR visit* OR travel* OR vacation OR stay* OR spent') AND e.role = 'user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Korea OR Korean OR Seoul OR Busan OR Jeju OR South OR Asia' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

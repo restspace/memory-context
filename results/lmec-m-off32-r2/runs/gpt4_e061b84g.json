@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_e061b84g",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/07/01 (Sat) 06:23",
+  "question": "I mentioned participating in a sports event two weeks ago. What was the event?",
+  "answer": "The company's annual charity soccer tournament.",
+  "hypothesis": "You mentioned participating in your company’s annual charity soccer tournament.",
+  "history_messages": 4816,
+  "history_chars": 4874293,
+  "evidence_seqs": [
+    883
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4794,
+    "keptFrom": 4777
+  },
+  "build_ms": 4262,
+  "query_ms": 30042,
+  "totals": {
+    "input": 15,
+    "output": 1115,
+    "cacheRead": 91399,
+    "cacheWrite": 28082,
+    "cost": 0.004983239999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR event OR participat* OR race OR bike OR cycl* OR ride') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'participat* AND (sport* OR event OR race OR tournament OR championship OR triathlon OR marathon OR run OR walk)') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"two weeks ago\" OR fortnight OR \"a couple weeks ago\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%participat%' OR content LIKE '%competed%' OR content LIKE '%took part%') AND (content LIKE '%sport%' OR content LIKE '%race%' OR content LIKE '%event%' OR content LIKE '%tournament%' OR content LIKE '%triathlon%' OR content LIKE '%run%' OR content LIKE '%walk%' OR content LIKE '%championship%') ORDER BY seq;"
+      }
+    }
+  ]
+}

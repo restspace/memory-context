@@ -1,0 +1,64 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:41",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "I can identify **four** you explicitly learned to cook or tried: **vegan** (lasagna), **Ethiopian** (at a restaurant), **Indian** (chicken tikka masala), and **Korean** (bibimbap). You also learned to make sauerkraut and kimchi at a fermentation workshop, if you want to count those separately.",
+  "history_messages": 4974,
+  "history_chars": 4939208,
+  "evidence_seqs": [
+    646,
+    981,
+    1308,
+    3835
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4984,
+    "keptFrom": 4956
+  },
+  "build_ms": 5712,
+  "query_ms": 45460,
+  "totals": {
+    "input": 18,
+    "output": 1687,
+    "cacheRead": 86567,
+    "cacheWrite": 45425,
+    "cost": 0.007389095,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cuisine OR cook* OR recipe* OR food OR dish* OR meal* OR bake* OR tried OR \"made\" OR prepare*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cuisine') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"learned how to\" OR \"cooking class\" OR \"tried out\" OR \"tried some\" OR \"new restaurant\" OR \"new cuisines\" OR \"tried a\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Korean OR Ethiopian OR Indian OR vegan OR Sichuan* OR Mexican OR Italian OR Japanese OR Thai OR Lebanese OR Greek OR German OR French OR Vietnamese OR Chinese OR Mediterranean OR Spanish OR Middle Eastern OR Asian') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE seq IN (135,646,654,981,983,1308,1318,3835,3845,4980,4983) ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "question_id": "2698e78f_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/07 (Wed) 05:10",
+  "question": "How often do I see Dr. Johnson?",
+  "answer": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+  "hypothesis": "I don’t see a mention of Dr. Johnson or how often you see them. The history does mention your primary care physician, Dr. Smith, and a planned visit to your gastroenterologist, but no schedule.",
+  "history_messages": 5011,
+  "history_chars": 4899041,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4983,
+    "keptFrom": 4955
+  },
+  "build_ms": 4087,
+  "query_ms": 26192,
+  "totals": {
+    "input": 12,
+    "output": 814,
+    "cacheRead": 52769,
+    "cacheWrite": 21193,
+    "cost": 0.003585015,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.content LIKE '%Dr. Johnson%' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Johnson OR doctor* OR physician* OR appointment* OR dentist* OR clinic*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Johnson' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

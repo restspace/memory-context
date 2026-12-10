@@ -1,0 +1,49 @@
+{
+  "question_id": "fca762bc",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "I wanted to follow up on our previous conversation about language learning apps. You mentioned a few options, and I was wondering if you could remind me of the one that uses mnemonics to help learners memorize words and phrases?",
+  "answer": "Memrise",
+  "hypothesis": "It was **Memrise**. It uses mnemonics to help learners remember words and phrases.",
+  "history_messages": 5163,
+  "history_chars": 5099484,
+  "evidence_seqs": [
+    2122
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5169,
+    "keptFrom": 5151
+  },
+  "build_ms": 3846,
+  "query_ms": 31057,
+  "totals": {
+    "input": 12,
+    "output": 445,
+    "cacheRead": 35435,
+    "cacheWrite": 41428,
+    "cost": 0.00575655,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'language learning app* mnemonic* OR memor* word* phrase*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1200) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'mnemonic* OR memoriz* OR flashcard* OR vocabulary OR language*' AND e.role IN ('user','assistant') ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'app* AND language*' AND e.role IN ('user','assistant') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

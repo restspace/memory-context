@@ -1,0 +1,64 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "You’ve explicitly mentioned **one project you led**: the data-analysis team for a Marketing Research class project analyzing a new product launch. You also mentioned working on a customer-data analysis project, but didn’t say you were leading it, so I haven’t counted it.",
+  "history_messages": 4815,
+  "history_chars": 4976202,
+  "evidence_seqs": [
+    292,
+    1679,
+    1701,
+    2612
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4822,
+    "keptFrom": 4799
+  },
+  "build_ms": 1621,
+  "query_ms": 25005,
+  "totals": {
+    "input": 18,
+    "output": 1451,
+    "cacheRead": 92746,
+    "cacheWrite": 49267,
+    "cost": 0.007813135,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%project%' OR content LIKE '%led%' OR content LIKE '%leading%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"I led\" OR \"I lead\" OR \"leading project\" OR \"project lead\" OR \"project manager\" OR \"led the\" OR \"leadership\" OR \"manage project\" OR \"leading a\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'lead* AND project*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'led OR headed OR managed OR coordinated OR leading OR \"team leader\" OR \"team lead\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(project* OR initiative* OR campaign*) AND (manage* OR lead* OR led OR oversee* OR coordinat* OR responsible OR owner OR direct*)' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

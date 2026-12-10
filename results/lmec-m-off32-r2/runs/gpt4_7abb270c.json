@@ -1,0 +1,54 @@
+{
+  "question_id": "gpt4_7abb270c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/10 (Fri) 08:04",
+  "question": "What is the order of the six museums I visited from earliest to latest?",
+  "answer": "Science Museum, Museum of Contemporary Art, Metropolitan Museum of Art, Museum of History, Modern Art Museum, Natural History Museum",
+  "hypothesis": "I found **eight** distinct museums in your history, rather than six. Based on the dates you gave, the order is:\n\n1. **City Art Museum** — March 12 (the year is unclear; your message’s timing doesn’t quite match the date)\n2. **Louvre Museum** — the month before January 21, 2023\n3. **Museum of Contemporary Art** — you said you’d attended a lecture there “recently”; the exact date is unclear\n4. **Science Museum** — January 15, 2023\n5. **Metropolitan Museum of Art** — February 10, 2023\n6. **Museum of History** — February 15, 2023\n7. **Modern Art Museum** — February 20, 2023\n8. **Natural History Museum** — March 4, 2023\n\nThe exact ordering of the Museum of Contemporary Art and Science Museum visits may be uncertain, since you didn’t give a specific date for the lecture.",
+  "history_messages": 4897,
+  "history_chars": 4844115,
+  "evidence_seqs": [
+    757,
+    1541,
+    2830,
+    3588,
+    3630,
+    4727
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4866,
+    "keptFrom": 4843
+  },
+  "build_ms": 3996,
+  "query_ms": 33697,
+  "totals": {
+    "input": 12,
+    "output": 2836,
+    "cacheRead": 73565,
+    "cacheWrite": 31589,
+    "cost": 0.006103475000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum* OR museums OR visited OR visit*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'museum* AND visited' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'museum*' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

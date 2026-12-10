@@ -1,0 +1,52 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:58",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "**Three bikes:** your mountain bike, which you repaired; your road bike, which you serviced and planned to have checked; and your commuter hybrid, whose front tire you planned to replace before April.",
+  "history_messages": 4904,
+  "history_chars": 4901786,
+  "evidence_seqs": [
+    1232,
+    2254,
+    2773,
+    2779
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4907,
+    "keptFrom": 4896
+  },
+  "build_ms": 3942,
+  "query_ms": 26019,
+  "totals": {
+    "input": 12,
+    "output": 1095,
+    "cacheRead": 34867,
+    "cacheWrite": 39481,
+    "cost": 0.005832495,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike* OR bicycl* OR service* OR repair* OR tune*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 320 AND 345 OR seq BETWEEN 1170 AND 1245 OR seq BETWEEN 2248 AND 2265 OR seq BETWEEN 2768 AND 2782 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike AND (repair OR service OR maintenance OR tire OR tube OR chain OR tune)') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

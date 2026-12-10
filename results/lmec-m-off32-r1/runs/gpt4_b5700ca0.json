@@ -1,0 +1,49 @@
+{
+  "question_id": "gpt4_b5700ca0",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/10 (Mon) 05:24",
+  "question": "Where did I attend the religious activity last week?",
+  "answer": "the Episcopal Church",
+  "hypothesis": "You attended the Maundy Thursday service at an Episcopal Church.",
+  "history_messages": 4952,
+  "history_chars": 4923240,
+  "evidence_seqs": [
+    1233
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4958,
+    "keptFrom": 4898
+  },
+  "build_ms": 1523,
+  "query_ms": 9701,
+  "totals": {
+    "input": 12,
+    "output": 635,
+    "cacheRead": 42438,
+    "cacheWrite": 47464,
+    "cost": 0.006676080000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'relig* OR church OR mosque OR temple OR worship OR prayer OR service OR sermon OR synagogue OR mass' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%attend%' OR e.content LIKE '%service%' OR e.content LIKE '%church%' OR e.content LIKE '%Easter%' OR e.content LIKE '%Maundy%' OR e.content LIKE '%mass%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1800) AS content FROM current_events WHERE seq BETWEEN 1220 AND 1235 ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "question_id": "86f00804",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "What book am I currently reading?",
+  "answer": "The Seven Husbands of Evelyn Hugo",
+  "hypothesis": "You mentioned that you read *The Economist* during your commute. It’s a weekly magazine, not a book.",
+  "history_messages": 4806,
+  "history_chars": 4889899,
+  "evidence_seqs": [
+    2239
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4812,
+    "keptFrom": 4772
+  },
+  "build_ms": 3480,
+  "query_ms": 34420,
+  "totals": {
+    "input": 15,
+    "output": 667,
+    "cacheRead": 58641,
+    "cacheWrite": 47550,
+    "cost": 0.0068651599999999995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book OR reading OR read* OR chapter* OR author OR textbook') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 0 AND 4755 AND (content LIKE '%currently reading%' OR content LIKE '%currently on%' OR content LIKE '%reading %' OR content LIKE '%reading,%') ORDER BY seq DESC LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 3000 AND 4755 AND (content LIKE '%book%' OR content LIKE '%novel%' OR content LIKE '%reading%' OR content LIKE '%read %') ORDER BY seq DESC LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 3438 AND 3450 ORDER BY seq;"
+      }
+    }
+  ]
+}

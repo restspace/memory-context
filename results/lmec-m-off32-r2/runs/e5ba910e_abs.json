@@ -1,0 +1,67 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:28",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Your Sony WH-1000XM4 headphones cost **$378**. I don’t have a confirmed purchase price for the iPad, so I can’t calculate the total yet. The iPad prices mentioned earlier were deal options, not a confirmed purchase.",
+  "history_messages": 4779,
+  "history_chars": 4710505,
+  "evidence_seqs": [
+    419
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4760,
+    "keptFrom": 4733
+  },
+  "build_ms": 4276,
+  "query_ms": 21145,
+  "totals": {
+    "input": 21,
+    "output": 1322,
+    "cacheRead": 158961,
+    "cacheWrite": 32073,
+    "cost": 0.006261835000000001,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'headphone* OR iPad OR tablet OR purchased OR purchase') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'iPad OR headphones OR headphone OR \"WH-1000XM4\" OR \"iPad Pro\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1800) END AS content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'iPad') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 713 AND 725 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad AND (cost OR price OR bought OR purchase OR purchased)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR \"Apple tablet\" OR tablet' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

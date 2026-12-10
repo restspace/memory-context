@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_2f91af09",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:58",
+  "question": "How many total pieces of writing have I completed since I started writing again three weeks ago, including short stories, poems, and pieces for the writing challenge?",
+  "answer": "23",
+  "hypothesis": "Based on what you’ve told me, that’s **23 pieces**: 5 short stories, 17 poems, and 1 writing-challenge piece (“The Smell of Old Books”). This assumes the challenge piece is separate from the other work and there aren’t additional pieces you haven’t mentioned.",
+  "history_messages": 4924,
+  "history_chars": 5046324,
+  "evidence_seqs": [
+    2270,
+    2945,
+    4104
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4897,
+    "keptFrom": 4884
+  },
+  "build_ms": 4117,
+  "query_ms": 30087,
+  "totals": {
+    "input": 15,
+    "output": 1273,
+    "cacheRead": 104013,
+    "cacheWrite": 31711,
+    "cost": 0.005642005,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'writ* OR poem* OR short stor* OR challenge OR piece*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.seq >= 2000 AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"writing again\" OR \"written\" OR \"short stories\" OR poems OR \"writing challenge\" OR \"writing prompt\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.seq >= 4000 AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"short stories\" OR poem* OR \"writing challenge\" OR \"writing prompt\" OR \"writing again\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"three weeks\" AND (writ* OR poem* OR stor*)') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

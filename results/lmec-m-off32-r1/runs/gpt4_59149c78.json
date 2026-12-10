@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_59149c78",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/01 (Wed) 06:51",
+  "question": "I mentioned that I participated in an art-related event two weeks ago. Where was that event held at?",
+  "answer": "The Metropolitan Museum of Art.",
+  "hypothesis": "You mentioned attending a painting class at the local community center.",
+  "history_messages": 4940,
+  "history_chars": 4906798,
+  "evidence_seqs": [
+    1439
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4949,
+    "keptFrom": 4914
+  },
+  "build_ms": 1420,
+  "query_ms": 16472,
+  "totals": {
+    "input": 15,
+    "output": 1300,
+    "cacheRead": 71746,
+    "cacheWrite": 44873,
+    "cost": 0.006978085,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'art OR artist OR gallery OR museum OR exhibit* OR exhibition OR paint* OR sculpture OR craft OR festival' AND e.role='user' AND e.session_id='01a25cfc-33e8-74cc-aebc-b5a4cdf66537' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"two weeks ago\" AND (art OR artist OR museum OR gallery OR exhibit* OR exhibition OR paint* OR craft)' AND e.role='user' AND e.session_id='01a25cfc-33e8-74cc-aebc-b5a4cdf66537' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(participat* OR attended OR went OR visited OR took) AND (art OR painting OR gallery OR museum OR exhibition OR exhibit OR pottery OR craft OR drawing OR sculpture)' AND e.role='user' AND e.session_id='01a25cfc-33e8-74cc-aebc-b5a4cdf66537' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM current_events WHERE seq BETWEEN 1738 AND 1755 OR seq BETWEEN 3088 AND 3102 ORDER BY seq;"
+      }
+    }
+  ]
+}

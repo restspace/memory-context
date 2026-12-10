@@ -1,0 +1,57 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:57",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "You visited **two different museums or galleries** in February: the **Natural History Museum** on February 8 and **The Art Cube** on February 15.",
+  "history_messages": 4934,
+  "history_chars": 4958382,
+  "evidence_seqs": [
+    3453,
+    4181
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4914,
+    "keptFrom": 4890
+  },
+  "build_ms": 5399,
+  "query_ms": 34260,
+  "totals": {
+    "input": 15,
+    "output": 1210,
+    "cacheRead": 101800,
+    "cacheWrite": 31438,
+    "cost": 0.00555425,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'museum* OR galler* OR exhibit* OR exhibition* OR art OR visited OR visit* OR February OR Feb' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (content LIKE '%February%' OR content LIKE '%Feb%' OR content LIKE '%2/%' OR content LIKE '%2-%') AND (content LIKE '%museum%' OR content LIKE '%Museums%' OR content LIKE '%gallery%' OR content LIKE '%galler%' OR content LIKE '%Art Institute%' OR content LIKE '%exhibition%' OR content LIKE '%art center%' OR content LIKE '%art centre%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'museum* OR galler* OR exhibition* OR exhibit* OR ",
+        "e.g. no? SQL syntax JSON. Need valid FTS phrase containing `museum* OR galler* OR exhibition* OR exhibit* OR ": null
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'museum* OR galler* OR exhibition* OR exhibit* OR \"art institute\" OR \"art center\" OR \"art centre\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "question_id": "gpt4_4fc4f797",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 17:48",
+  "question": "How many days passed between the day I received feedback about my car's suspension and the day I tested my new suspension setup?",
+  "answer": "38 days. 39 days (including the last day) is also acceptable.",
+  "hypothesis": "The feedback was mentioned on **March 17**, and you said you’d test the setup on **April 24**—**38 days later**. You also mentioned a separate event on May 15; if that’s the test date you mean, it would be **59 days** after March 17.",
+  "history_messages": 4887,
+  "history_chars": 4726018,
+  "evidence_seqs": [
+    66,
+    2767
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4894,
+    "keptFrom": 4847
+  },
+  "build_ms": 3755,
+  "query_ms": 36503,
+  "totals": {
+    "input": 18,
+    "output": 1501,
+    "cacheRead": 82223,
+    "cacheWrite": 53472,
+    "cost": 0.00825853,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'suspension OR car OR feedback OR setup OR tested' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1500) AS content FROM current_events WHERE seq BETWEEN 52 AND 70 OR seq BETWEEN 2763 AND 2772 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%suspension%' OR content LIKE '%judges%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 56 AND 68 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2763 AND 2772 ORDER BY seq;"
+      }
+    }
+  ]
+}

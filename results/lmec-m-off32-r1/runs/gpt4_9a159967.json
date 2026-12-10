@@ -1,0 +1,63 @@
+{
+  "question_id": "gpt4_9a159967",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/27 (Thu) 15:51",
+  "question": "Which airline did I fly with the most in March and April?",
+  "answer": "United Airlines",
+  "hypothesis": "United Airlines—you said your March Chicago trip involved two flights each way, for four flight segments total.",
+  "history_messages": 4809,
+  "history_chars": 4674282,
+  "evidence_seqs": [
+    1153,
+    1367,
+    1634
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4814,
+    "keptFrom": 4799
+  },
+  "build_ms": 1303,
+  "query_ms": 29756,
+  "totals": {
+    "input": 18,
+    "output": 2176,
+    "cacheRead": 77149,
+    "cacheWrite": 54747,
+    "cost": 0.008704665,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airline* OR flew OR flight* OR March OR April') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'flight* OR airline* OR flew OR flown OR air travel OR airport' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2148 AND 2180 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'airline* OR flight* OR fly OR flew OR flown OR flying OR airport' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 1148 AND 1170 OR seq BETWEEN 1328 AND 1374 OR seq BETWEEN 1628 AND 1645 OR seq BETWEEN 2428 AND 2450 OR seq BETWEEN 4444 AND 4456 ORDER BY seq;"
+      }
+    }
+  ]
+}

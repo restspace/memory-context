@@ -1,0 +1,49 @@
+{
+  "question_id": "0bc8ad93",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/11 (Sat) 08:11",
+  "question": "I mentioned visiting a museum two months ago. Did I visit with a friend or not?",
+  "answer": "No, you did not visit with a friend.",
+  "hypothesis": "I don’t see a museum visit from around two months ago that mentions a friend. The closest mention is a January 11 note about attending a lecture at the History Museum; it doesn’t say anyone went with you. There’s an older October mention of a Science Museum tour with a friend, but that was several months earlier.",
+  "history_messages": 5118,
+  "history_chars": 5057595,
+  "evidence_seqs": [
+    3586
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5104,
+    "keptFrom": 5086
+  },
+  "build_ms": 4369,
+  "query_ms": 19701,
+  "totals": {
+    "input": 12,
+    "output": 835,
+    "cacheRead": 69035,
+    "cacheWrite": 30727,
+    "cost": 0.004949925,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum OR museums OR exhibit* OR gallery OR visited OR visit*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 3500 AND 3700 AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'friend* AND (museum OR gallery OR exhibit* OR tour*)') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

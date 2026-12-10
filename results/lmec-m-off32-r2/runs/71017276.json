@@ -1,0 +1,43 @@
+{
+  "question_id": "71017276",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/01 (Sat) 19:17",
+  "question": "How many weeks ago did I meet up with my aunt and receive the crystal chandelier?",
+  "answer": 4,
+  "hypothesis": "You received the chandelier on March 4. As of April 1, that was **4 weeks ago**.",
+  "history_messages": 5055,
+  "history_chars": 5130411,
+  "evidence_seqs": [
+    4586
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5035,
+    "keptFrom": 5019
+  },
+  "build_ms": 4021,
+  "query_ms": 16004,
+  "totals": {
+    "input": 9,
+    "output": 377,
+    "cacheRead": 31870,
+    "cacheWrite": 16960,
+    "cost": 0.0026281,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, s.started_at FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='01a25d19-9023-729e-bf22-201dab9f7afa' AND e.role='user' AND (e.content LIKE '%aunt%' OR e.content LIKE '%crystal chandelier%' OR e.content LIKE '%chandelier%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts f JOIN events e ON e.id=f.rowid WHERE e.session_id='01a25d19-9023-729e-bf22-201dab9f7afa' AND e.role='user' AND events_fts MATCH 'aunt AND (chandelier OR meet* OR gave OR receive*)' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

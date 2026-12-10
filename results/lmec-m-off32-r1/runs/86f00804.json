@@ -1,0 +1,61 @@
+{
+  "question_id": "86f00804",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "What book am I currently reading?",
+  "answer": "The Seven Husbands of Evelyn Hugo",
+  "hypothesis": "The latest book you said you were actively reading was *The Seven Husbands of Evelyn Hugo* by Taylor Jenkins Reid.",
+  "history_messages": 4806,
+  "history_chars": 4889899,
+  "evidence_seqs": [
+    2239
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4817,
+    "keptFrom": 4782
+  },
+  "build_ms": 4934,
+  "query_ms": 40731,
+  "totals": {
+    "input": 18,
+    "output": 1285,
+    "cacheRead": 93012,
+    "cacheWrite": 42094,
+    "cost": 0.00683617,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%book%' OR content LIKE '%reading%' OR content LIKE '%chapter%' OR content LIKE '%original%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%currently reading%' OR content LIKE '%reading right now%' OR content LIKE '%reading now%' OR content LIKE '%currently on page%' OR content LIKE '%currently on chapter%' OR content LIKE '%I am reading%' OR content LIKE '%I’m reading%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, substr(e.content,1,2000) AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"currently reading\" OR \"reading now\" OR \"reading at the moment\" OR \"I am reading\" OR \"I\\'m reading\" OR \"read right now\" OR \"reading book\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, substr(e.content,1,1800) AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'currently AND reading OR \"currently reading\" OR \"reading now\" OR \"reading at the moment\" OR \"on page\" OR \"on chapter\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 2000 AND 4755 AND (content LIKE '%currently%' OR content LIKE '%reading%' OR content LIKE '%finished%' OR content LIKE '%read%') AND (content LIKE '%book%' OR content LIKE '%novel%' OR content LIKE '%page%' OR content LIKE '%chapter%' OR content LIKE '%read%') ORDER BY seq;"
+      }
+    }
+  ]
+}

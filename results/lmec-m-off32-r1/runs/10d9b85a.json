@@ -1,0 +1,56 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:55",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You spent **3 days** attending workshops and lectures in April: a lecture on **April 10** and a two-day workshop on **April 17–18**. I didn’t find a conference you attended in April.",
+  "history_messages": 4899,
+  "history_chars": 5046967,
+  "evidence_seqs": [
+    1872,
+    3076
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4881,
+    "keptFrom": 4866
+  },
+  "build_ms": 4135,
+  "query_ms": 27251,
+  "totals": {
+    "input": 15,
+    "output": 943,
+    "cacheRead": 84699,
+    "cacheWrite": 31191,
+    "cost": 0.005218865,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'attend* OR participat* OR workshop* OR lecture* OR conference* OR seminar* OR symposium* OR training*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'April OR Apr* OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'April OR Apr* OR 10th OR 15th OR 17th OR 18th') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

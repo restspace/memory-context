@@ -1,0 +1,49 @@
+{
+  "question_id": "18dcd5a5",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:24",
+  "question": "I'm going back to our previous chat about the Lost Temple of the Djinn one-shot. Can you remind me how many mummies the party will face in the temple?",
+  "answer": "4",
+  "hypothesis": "The party will face **four mummies** in the Lost Temple of the Djinn.",
+  "history_messages": 4904,
+  "history_chars": 4956108,
+  "evidence_seqs": [
+    3094
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4872,
+    "keptFrom": 4850
+  },
+  "build_ms": 5568,
+  "query_ms": 29900,
+  "totals": {
+    "input": 12,
+    "output": 446,
+    "cacheRead": 55738,
+    "cacheWrite": 23197,
+    "cost": 0.0036812049999999995,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Lost Temple\" OR Djinn OR mummy OR mummies' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1200) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"one-shot\" OR \"one shot\" OR temple OR mummy OR mummies OR djinn OR genie OR tomb' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq=3094;"
+      }
+    }
+  ]
+}

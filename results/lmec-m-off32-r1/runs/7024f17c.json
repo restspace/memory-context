@@ -1,0 +1,68 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I can’t calculate an exact total for last week from what you told me. You said you jog three times a week and mentioned one 30-minute run; **if all three runs were 30 minutes, that would be about 1.5 hours of jogging**.\n\nYour old yoga routine was 3 sessions of 2 hours (6 hours a week), but you also said you’d been slacking off, and didn’t specify how many or how long you practiced last week.",
+  "history_messages": 4868,
+  "history_chars": 4841998,
+  "evidence_seqs": [
+    575,
+    2116
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4876,
+    "keptFrom": 4855
+  },
+  "build_ms": 4782,
+  "query_ms": 49707,
+  "totals": {
+    "input": 21,
+    "output": 2339,
+    "cacheRead": 106001,
+    "cacheWrite": 53485,
+    "cost": 0.008917234999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'jogg* OR yoga OR exercise OR workout OR run OR fitness') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(jogg* OR jog OR ran OR running) AND (hour* OR minute* OR session* OR time)' AND e.role='user' AND e.ts >= '2023-05-22' AND e.ts < '2023-05-29' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'yoga AND (hour* OR minute* OR class* OR attend* OR practice*)' AND e.role='user' AND e.ts >= '2023-05-22' AND e.ts < '2023-05-29' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-05-22' AND e.ts < '2023-05-29' AND (e.content LIKE '%yoga%' OR e.content LIKE '%jog%' OR e.content LIKE '%run%' OR e.content LIKE '%workout%' OR e.content LIKE '%fitness%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 3100 AND 3108 OR seq BETWEEN 2114 AND 2124 OR seq BETWEEN 3925 AND 3935 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2298 AND 2312 ORDER BY seq;"
+      }
+    }
+  ]
+}

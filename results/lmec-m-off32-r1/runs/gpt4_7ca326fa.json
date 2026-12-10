@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_7ca326fa",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/08/20 (Sat) 16:37",
+  "question": "Who graduated first, second and third among Emma, Rachel and Alex?",
+  "answer": "Emma graduated first, followed by Rachel and then Alex.",
+  "hypothesis": "Emma graduated first, Rachel second, and Alex third: Emma’s high school graduation was in late May, Rachel’s master’s ceremony was June 21, and Alex had graduated about two weeks before July 15.",
+  "history_messages": 5058,
+  "history_chars": 5012034,
+  "evidence_seqs": [
+    942,
+    2827,
+    4785
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5032,
+    "keptFrom": 5012
+  },
+  "build_ms": 1624,
+  "query_ms": 13576,
+  "totals": {
+    "input": 15,
+    "output": 695,
+    "cacheRead": 100345,
+    "cacheWrite": 28722,
+    "cost": 0.0049427,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'graduat* OR Emma OR Rachel OR Alex OR first OR second OR third' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Emma Rachel Alex graduat*' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Alex graduat*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq IN (942,944,946,2827,4785) ORDER BY seq;"
+      }
+    }
+  ]
+}

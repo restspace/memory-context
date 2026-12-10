@@ -1,0 +1,50 @@
+{
+  "question_id": "21d02d0d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/26 (Wed) 23:59",
+  "question": "How many fun runs did I miss in March due to work commitments?",
+  "answer": "2",
+  "hypothesis": "You mentioned missing **two** 5K fun runs in March: on **March 5** and **March 26**. The March 5 miss was explicitly due to work commitments; you said you were busy with work when mentioning March 26.",
+  "history_messages": 5060,
+  "history_chars": 5201139,
+  "evidence_seqs": [
+    1851,
+    2144
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5044,
+    "keptFrom": 5028
+  },
+  "build_ms": 4128,
+  "query_ms": 21751,
+  "totals": {
+    "input": 12,
+    "output": 449,
+    "cacheRead": 65693,
+    "cacheWrite": 25373,
+    "cost": 0.004054255,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"fun run\" OR runs OR running OR marathon OR race OR work OR commitment*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"fun run\"') AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'miss* AND (\"March 5th\" OR \"March 26th\" OR \"5K\" OR marathon OR running)') AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "852ce960",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/18 (Mon) 04:34",
+  "question": "What was the amount I was pre-approved for when I got my mortgage from Wells Fargo?",
+  "answer": "$400,000",
+  "hypothesis": "You initially said you were pre-approved for **$350,000**. Later, you mentioned **$400,000** from Wells Fargo, so your conversation history contains both amounts.",
+  "history_messages": 4856,
+  "history_chars": 4914589,
+  "evidence_seqs": [
+    1060,
+    4341
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4829,
+    "keptFrom": 4802
+  },
+  "build_ms": 4196,
+  "query_ms": 18093,
+  "totals": {
+    "input": 12,
+    "output": 730,
+    "cacheRead": 49322,
+    "cacheWrite": 18465,
+    "cost": 0.003167545,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Wells Fargo mortgage pre-approved OR preapproval OR \"pre-approved\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'Wells Fargo mortgage OR preapproval OR \"pre-approved\" OR \"pre-approved\"' AND e.session_id = '01a25d14-8a24-729e-bf22-1f825ea11f43' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Wells Fargo OR mortgage OR \"pre-approved\" OR preapprov*' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

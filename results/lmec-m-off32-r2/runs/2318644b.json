@@ -1,0 +1,74 @@
+{
+  "question_id": "2318644b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:54",
+  "question": "How much more did I spend on accommodations per night in Hawaii compared to Tokyo?",
+  "answer": "$270",
+  "hypothesis": "You spent **more than $270 extra per night** in Maui: over $300 per night versus about $30 in Tokyo.",
+  "history_messages": 4846,
+  "history_chars": 4902305,
+  "evidence_seqs": [
+    2809,
+    3302
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4829,
+    "keptFrom": 4804
+  },
+  "build_ms": 1641,
+  "query_ms": 24611,
+  "totals": {
+    "input": 24,
+    "output": 865,
+    "cacheRead": 173981,
+    "cacheWrite": 28820,
+    "cost": 0.00577721,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Hawaii OR Hawai* OR Tokyo OR accommodat* OR hotel* OR lodging') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Hawaii AND night') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Hawaii AND (price OR cost OR dollar OR $)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Hawaii AND (price OR cost OR dollar OR expensive OR budget)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tokyo AND (price OR cost OR dollar OR expensive OR budget OR accommodation OR hotel)') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Hawaii OR Hawai*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Oahu OR Maui OR Honolulu OR Waikiki OR Tokyo') ORDER BY seq"
+      }
+    }
+  ]
+}

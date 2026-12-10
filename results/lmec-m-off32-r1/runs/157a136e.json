@@ -1,0 +1,57 @@
+{
+  "question_id": "157a136e",
+  "question_type": "multi-session",
+  "question_date": "2024/02/05 (Mon) 23:59",
+  "question": "How many years older is my grandma than me?",
+  "answer": "43",
+  "hypothesis": "I know your grandma celebrated her 75th birthday, but I don’t know your age, so I can’t calculate the difference. Tell me your age and I’ll work it out.",
+  "history_messages": 5037,
+  "history_chars": 4866642,
+  "evidence_seqs": [
+    1525,
+    1806,
+    1808
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5042,
+    "keptFrom": 5002
+  },
+  "build_ms": 1606,
+  "query_ms": 12069,
+  "totals": {
+    "input": 15,
+    "output": 804,
+    "cacheRead": 56153,
+    "cacheWrite": 48229,
+    "cost": 0.006993655,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'grandma OR grandmother OR grandparent* OR birthday OR \"born\" OR age OR older') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"my birthday\" OR \"years old\" OR \"I am\" OR \"I’m\" OR \"turning\" OR \"my age\" OR \"born\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"years old\" OR \"year old\" OR \"age of\" OR turned OR turning OR \"born in\" OR \"birthday was\" OR \"my birthday\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 1798 AND 1810 ORDER BY seq;"
+      }
+    }
+  ]
+}

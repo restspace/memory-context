@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_0b2f1d21",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 17:12",
+  "question": "Which event happened first, the purchase of the coffee maker or the malfunction of the stand mixer?",
+  "answer": "The malfunction of the stand mixer",
+  "hypothesis": "The stand mixer malfunction happened first. It was taken to a repair shop last month, while you bought the coffee maker about three weeks ago.",
+  "history_messages": 5006,
+  "history_chars": 4993310,
+  "evidence_seqs": [
+    882,
+    3355
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4979,
+    "keptFrom": 4953
+  },
+  "build_ms": 1456,
+  "query_ms": 14795,
+  "totals": {
+    "input": 12,
+    "output": 462,
+    "cacheRead": 69134,
+    "cacheWrite": 30569,
+    "cost": 0.004744665,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"coffee maker\" OR coffeemaker OR \"stand mixer\" OR malfunction* OR purchas*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"coffee maker\" OR \"stand mixer\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 3310 AND 3365 ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "60159905",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "How many dinner parties have I attended in the past month?",
+  "answer": "three",
+  "hypothesis": "Based on what you’ve mentioned, you attended **three dinner parties** in the past month: the Italian feast at Sarah’s, the potluck at Alex’s, and the BBQ and football gathering at Mike’s. I haven’t counted the dinner party you were planning to host.",
+  "history_messages": 4988,
+  "history_chars": 4854335,
+  "evidence_seqs": [
+    3578,
+    4139
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4964,
+    "keptFrom": 4937
+  },
+  "build_ms": 1613,
+  "query_ms": 11541,
+  "totals": {
+    "input": 12,
+    "output": 843,
+    "cacheRead": 68184,
+    "cacheWrite": 28550,
+    "cost": 0.00467329,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"dinner party\" OR dinner* OR party* OR hosted OR attended') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, substr(content,1,4000) AS content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"dinner party\" OR \"dinner gathering\" OR \"dinner event\" OR \"dinner invitation\" OR \"dinner with\" OR \"dinner at\" OR \"went to dinner\" OR \"attended dinner\" OR \"dinner last\" OR \"dinner yesterday\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dinner') ORDER BY seq;"
+      }
+    }
+  ]
+}

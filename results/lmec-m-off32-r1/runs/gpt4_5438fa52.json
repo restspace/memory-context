@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_5438fa52",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 04:04",
+  "question": "Which event happened first, my attendance at a cultural festival or the start of my Spanish classes?",
+  "answer": "Spanish classes",
+  "hypothesis": "You started your Spanish classes first—they’d been going on for about three months. You attended the cultural festival only yesterday.",
+  "history_messages": 4843,
+  "history_chars": 4847272,
+  "evidence_seqs": [
+    1649,
+    2380
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4805,
+    "keptFrom": 4759
+  },
+  "build_ms": 4443,
+  "query_ms": 21035,
+  "totals": {
+    "input": 12,
+    "output": 617,
+    "cacheRead": 62443,
+    "cacheWrite": 24401,
+    "cost": 0.003984255,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"cultural festival\" OR festival OR Spanish OR classes OR class') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"cultural festival\" OR \"cultural event\" OR \"culture festival\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Spanish') ORDER BY seq;"
+      }
+    }
+  ]
+}

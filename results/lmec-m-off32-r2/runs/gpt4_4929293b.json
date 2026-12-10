@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_4929293b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/22 (Thu) 20:10",
+  "question": "What was the the life event of one of my relatives that I participated in a week ago?",
+  "answer": "my cousin's wedding",
+  "hypothesis": "You were a bridesmaid at your cousin’s wedding.",
+  "history_messages": 4709,
+  "history_chars": 4743648,
+  "evidence_seqs": [
+    3685
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4717,
+    "keptFrom": 4693
+  },
+  "build_ms": 3283,
+  "query_ms": 22227,
+  "totals": {
+    "input": 15,
+    "output": 799,
+    "cacheRead": 69977,
+    "cacheWrite": 41428,
+    "cost": 0.00627927,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'relativ* OR famil* OR wedding OR wed OR graduat* OR funeral OR birthday OR anniversary OR baptis* OR ceremony OR participated OR attend* OR event') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 3500 AND 4657 AND role='user' AND (content MATCH 'wedding OR birthday OR graduat* OR family OR famil* OR cousin OR aunt OR uncle OR brother OR sister OR relative OR ceremony OR anniversary OR funeral OR engagement OR baby') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.seq BETWEEN 3500 AND 4657 AND e.role='user' AND f MATCH 'wedding OR birthday OR graduat* OR family OR famil* OR cousin OR aunt OR uncle OR brother OR sister OR relativ* OR ceremony OR anniversary OR funeral OR engagement OR baby' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts ON events_fts.rowid=e.id WHERE e.seq BETWEEN 3500 AND 4657 AND e.role='user' AND events_fts MATCH 'wedding OR birthday OR graduat* OR family OR famil* OR cousin OR aunt OR uncle OR brother OR sister OR relativ* OR ceremony OR anniversary OR funeral OR engagement OR baby' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

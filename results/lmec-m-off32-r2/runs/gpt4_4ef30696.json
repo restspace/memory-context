@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_4ef30696",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/05/01 (Sun) 14:57",
+  "question": "How many days passed between the day I finished reading 'The Nightingale' and the day I started reading 'The Hitchhiker's Guide to the Galaxy'?",
+  "answer": "1 day. 2 days (including the last day) is also acceptable.",
+  "hypothesis": "One day passed: you finished *The Nightingale* on January 15 and started *The Hitchhiker’s Guide to the Galaxy* on January 16, 2022.",
+  "history_messages": 4709,
+  "history_chars": 4754683,
+  "evidence_seqs": [
+    1115,
+    3655
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4685,
+    "keptFrom": 4671
+  },
+  "build_ms": 4518,
+  "query_ms": 14520,
+  "totals": {
+    "input": 12,
+    "output": 506,
+    "cacheRead": 59149,
+    "cacheWrite": 26591,
+    "cost": 0.004169565,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"The Nightingale\" OR \"Hitchhiker\" OR \"Hitchhiker\\'s Guide\" OR read* OR finish* OR start*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Nightingale OR Hitchhiker OR Galaxy OR book* OR read*' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Nightingale OR Hitchhiker OR Adams OR Douglas' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "982b5123_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/24 (Wed) 17:37",
+  "question": "When did I book the Airbnb in Sacramento?",
+  "answer": "The information provided is not enough. You only mentioned booking Airbnb in San Francisco.",
+  "hypothesis": "I can’t find a mention of an Airbnb booking in Sacramento in the conversation history, so I don’t know when you booked it.",
+  "history_messages": 4616,
+  "history_chars": 4656923,
+  "evidence_seqs": [
+    3145
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4589,
+    "keptFrom": 4562
+  },
+  "build_ms": 3519,
+  "query_ms": 15296,
+  "totals": {
+    "input": 12,
+    "output": 471,
+    "cacheRead": 49630,
+    "cacheWrite": 25107,
+    "cost": 0.0038713750000000003,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a25d22-2e0c-729e-bf22-211bd230e6c8' AND role = 'user' AND (content LIKE '%Airbnb%' OR content LIKE '%Sacramento%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%Sacramento%' OR e.content LIKE '%Airbnb%' OR e.content LIKE '%Air BnB%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Sacramento OR Airbnb OR booking OR reservation OR booked OR lodging OR rental' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

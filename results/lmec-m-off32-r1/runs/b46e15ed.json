@@ -1,0 +1,59 @@
+{
+  "question_id": "b46e15ed",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 21:43",
+  "question": "How many months have passed since I participated in two charity events in a row, on consecutive days?",
+  "answer": 2,
+  "hypothesis": "About **two months**—specifically, **2 months and 3 days** since the consecutive-day events on **February 14 and 15** (the charity bike ride and the Books for Kids book drive).",
+  "history_messages": 4955,
+  "history_chars": 4869179,
+  "evidence_seqs": [
+    315,
+    2445,
+    3609,
+    4209,
+    4215
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4921,
+    "keptFrom": 4877
+  },
+  "build_ms": 1486,
+  "query_ms": 16975,
+  "totals": {
+    "input": 15,
+    "output": 1032,
+    "cacheRead": 85242,
+    "cacheWrite": 26745,
+    "cost": 0.004713045,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content,s.started_at FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%charity%' OR e.content LIKE '%fundrais%' OR e.content LIKE '%volunteer%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE role='user' AND (content LIKE '%consecutive%' OR content LIKE '%in a row%' OR content LIKE '%charity event%' OR content LIKE '%charity events%' OR content LIKE '%fundraising event%' OR content LIKE '%charity run%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 300 AND 340 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE role='user' AND (content LIKE '%attended%' OR content LIKE '%participated%' OR content LIKE '%volunteered%' OR content LIKE '%donated%') AND (content LIKE '%event%' OR content LIKE '%run%' OR content LIKE '%walk%' OR content LIKE '%charit%' OR content LIKE '%fundrais%') ORDER BY seq"
+      }
+    }
+  ]
+}

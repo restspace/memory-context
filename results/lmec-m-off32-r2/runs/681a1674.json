@@ -1,0 +1,44 @@
+{
+  "question_id": "681a1674",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:57",
+  "question": "How many Marvel movies did I re-watch?",
+  "answer": "2",
+  "hypothesis": "You re-watched **2 Marvel movies**: *Spider-Man: No Way Home* and *Avengers: Endgame*.",
+  "history_messages": 4865,
+  "history_chars": 4729723,
+  "evidence_seqs": [
+    2165,
+    3928
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4843,
+    "keptFrom": 4809
+  },
+  "build_ms": 3820,
+  "query_ms": 12669,
+  "totals": {
+    "input": 9,
+    "output": 374,
+    "cacheRead": 39881,
+    "cacheWrite": 25081,
+    "cost": 0.0037218349999999997,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Marvel OR movie* OR film* OR rewatch* OR \"watched again\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'Marvel OR rewatch* OR \"watched again\" OR \"watch again\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

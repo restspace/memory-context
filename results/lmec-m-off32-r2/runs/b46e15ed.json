@@ -1,0 +1,59 @@
+{
+  "question_id": "b46e15ed",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 21:43",
+  "question": "How many months have passed since I participated in two charity events in a row, on consecutive days?",
+  "answer": 2,
+  "hypothesis": "Your two consecutive charity events were the **24-Hour Bike Ride on February 14** and the **Books for Kids charity book drive on February 15**. As of **April 18**, it’s been **2 months and 3 days** since the second event.",
+  "history_messages": 4955,
+  "history_chars": 4869179,
+  "evidence_seqs": [
+    315,
+    2445,
+    3609,
+    4209,
+    4215
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4921,
+    "keptFrom": 4877
+  },
+  "build_ms": 3913,
+  "query_ms": 23579,
+  "totals": {
+    "input": 15,
+    "output": 849,
+    "cacheRead": 88541,
+    "cacheWrite": 28524,
+    "cost": 0.004876910000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, s.started_at FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (events_fts MATCH 'charity OR volunteer OR fundraiser OR fundraising OR consecutive OR \"two days\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content,s.started_at FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charity OR volunteer OR fundraiser* OR fundraising OR consecutive OR \"two days\" OR event*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charity AND (consecutive OR \"next day\" OR \"following day\" OR consecutive* OR \"in a row\" OR yesterday OR tomorrow OR \"day before\")' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charity OR charitable OR fundraiser* OR donation* OR \"food bank\" OR \"animal shelter\" OR \"cancer research\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

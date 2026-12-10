@@ -1,0 +1,45 @@
+{
+  "question_id": "8c18457d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/29 (Wed) 22:24",
+  "question": "How many days had passed between the day I bought a gift for my brother's graduation ceremony and the day I bought a birthday gift for my best friend?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "Seven days had passed—from March 8, when you bought your brother’s graduation gift, to March 15, when you got your best friend’s birthday gift.",
+  "history_messages": 4843,
+  "history_chars": 4775657,
+  "evidence_seqs": [
+    979,
+    985,
+    1797
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4810,
+    "keptFrom": 4779
+  },
+  "build_ms": 4159,
+  "query_ms": 14274,
+  "totals": {
+    "input": 9,
+    "output": 515,
+    "cacheRead": 33457,
+    "cacheWrite": 17678,
+    "cost": 0.00280272,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'brother graduation gift OR \"best friend\" birthday gift OR \"bought a gift\" OR \"birthday gift\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE e.session_id='01a25cfe-d0bc-74cc-aebc-b62936b73ac2' AND events_fts MATCH 'best friend birthday bought OR best friend birthday purchased OR friend \"birthday gift\" necklace March OR \"15th of March\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

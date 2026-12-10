@@ -1,0 +1,88 @@
+{
+  "question_id": "gpt4_45189cb4",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/01/30 (Mon) 11:53",
+  "question": "What is the order of the sports events I watched in January?",
+  "answer": "First, I attended a NBA game at the Staples Center, then I watched the College Football National Championship game, and finally, I watched the NFL playoffs.",
+  "hypothesis": "Based on what you told me, the events you watched in January were:\n\n1. **Lakers vs. Chicago Bulls** — an NBA game you attended on January 5.\n2. **Georgia vs. Alabama** — the College Football National Championship, watched around January 14.\n3. **1970 FIFA World Cup Final** — watched around January 15.\n4. **Kansas City Chiefs vs. Buffalo Bills** — an NFL Divisional Round game, watched the weekend of January 21.",
+  "history_messages": 4944,
+  "history_chars": 4934180,
+  "evidence_seqs": [
+    3015,
+    3073,
+    4920
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4950,
+    "keptFrom": 4918
+  },
+  "build_ms": 1435,
+  "query_ms": 35176,
+  "totals": {
+    "input": 30,
+    "output": 2342,
+    "cacheRead": 228334,
+    "cacheWrite": 48069,
+    "cost": 0.009465965000000002,
+    "modelCalls": 10
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR watch* OR game* OR match* OR playoff* OR football OR basketball OR soccer OR hockey OR event*') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 3000 AND 4893 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR football OR NFL OR NBA OR NHL OR MLB OR hockey OR baseball OR basketball OR soccer OR tennis OR golf OR cricket OR Chiefs OR Bills OR Rangers OR Lakers OR playoffs OR match*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 3000 AND 4893 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'watch* AND (sport* OR game* OR match* OR football OR basketball OR baseball OR hockey OR soccer OR playoffs OR NFL OR NBA OR NHL OR Chiefs OR Bills OR Lakers OR Bulls OR Georgia OR Alabama OR World Cup)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 3000 AND 4893 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Chiefs OR Bills OR Buffalo OR Kansas City OR Divisional OR playoff*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Chiefs OR Bills OR Buffalo OR ",
+        "Kansas City": " OR Divisional OR playoff*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Chiefs OR Bills OR Buffalo OR \"Kansas City\" OR Divisional OR playoff*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT min(seq), max(seq), count(*) FROM current_events"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq>=4894 AND (content LIKE '%Chiefs%' OR content LIKE '%Bills%' OR content LIKE '%Watched%' OR content LIKE '%watched%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,500) FROM current_events WHERE seq>=4894 ORDER BY seq"
+      }
+    }
+  ]
+}

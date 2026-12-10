@@ -1,0 +1,58 @@
+{
+  "question_id": "gpt4_2ba83207",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:47",
+  "question": "Which grocery store did I spend the most money at in the past month?",
+  "answer": "Thrive Market",
+  "hypothesis": "You spent the most at **Walmart**: you mentioned grocery trips of about **$120**. For comparison, you said you and your sister spent around **$80 total** at Trader Joe’s, and you spent about **$60** at Publix.",
+  "history_messages": 4840,
+  "history_chars": 4732991,
+  "evidence_seqs": [
+    470,
+    2240,
+    2283,
+    3902
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4816,
+    "keptFrom": 4789
+  },
+  "build_ms": 4720,
+  "query_ms": 32387,
+  "totals": {
+    "input": 15,
+    "output": 979,
+    "cacheRead": 92843,
+    "cacheWrite": 29531,
+    "cost": 0.0051108049999999995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content,e.ts FROM current_events e WHERE e.role='user' AND (e.content LIKE '%grocery%' OR e.content LIKE '%grocer%' OR e.content LIKE '%spent%' OR e.content LIKE '%store%' OR e.content LIKE '%money%' OR e.content LIKE '%purchas%' OR e.content LIKE '%receipt%' OR e.content LIKE '%month%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.content MATCH 'grocery AND spend' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON events_fts.rowid=e.id WHERE events_fts MATCH 'grocery AND spend' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON events_fts.rowid=e.id WHERE events_fts MATCH 'Walmart OR Publix OR \"Trader Joe\" OR Aldi OR Kroger OR Costco OR \"Whole Foods\" OR Safeway OR grocery OR groceries OR supermarket OR grocer*' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "question_id": "3a704032",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:59",
+  "question": "How many plants did I acquire in the last month?",
+  "answer": 3,
+  "hypothesis": "You mentioned acquiring **3 plants** in the last month: a snake plant from your sister, plus a peace lily and a succulent from the nursery.",
+  "history_messages": 4988,
+  "history_chars": 5116414,
+  "evidence_seqs": [
+    2236,
+    2714
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4996,
+    "keptFrom": 4959
+  },
+  "build_ms": 5226,
+  "query_ms": 35159,
+  "totals": {
+    "input": 18,
+    "output": 1721,
+    "cacheRead": 92233,
+    "cacheWrite": 49252,
+    "cost": 0.007941130000000001,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'plant* OR purchas* OR bought OR buy OR acquire* OR got OR repott* OR new' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'plant* OR purchas* OR bought OR buy OR acquire* OR got OR repott* OR new') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'plant*') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"peace lily\" OR succulent OR \"snake plant\" OR nursery OR \"brought home\" OR \"got from\"') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'basil OR fern OR \"fiddle leaf\" OR \"spider plant\" OR marigold OR zinnia OR tomato OR \"prayer plant\"') AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

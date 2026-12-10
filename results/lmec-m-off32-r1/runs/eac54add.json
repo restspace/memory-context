@@ -1,0 +1,67 @@
+{
+  "question_id": "eac54add",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/28 (Tue) 07:48",
+  "question": "What was the significant buisiness milestone I mentioned four weeks ago?",
+  "answer": "I signed a contract with my first client.",
+  "hypothesis": "You mentioned signing a contract with your first freelance client—a major milestone for your freelance business.",
+  "history_messages": 4888,
+  "history_chars": 4848937,
+  "evidence_seqs": [
+    3221
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4897,
+    "keptFrom": 4867
+  },
+  "build_ms": 1280,
+  "query_ms": 27296,
+  "totals": {
+    "input": 21,
+    "output": 2837,
+    "cacheRead": 100701,
+    "cacheWrite": 48577,
+    "cost": 0.008499735,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(business OR milestone OR company OR venture OR launch OR founded OR achievement OR accomplished OR expansion) AND (business OR milestone OR company OR venture OR launch OR founded OR achievement OR accomplished OR expansion)' AND e.role='user' AND s.started_at BETWEEN '2023-02-25' AND '2023-03-03' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'business OR milestone OR company OR startup OR venture OR launch OR founded OR achievement OR accomplished OR expansion OR promotion OR contract OR deal' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, substr(content,1,3500) AS content FROM current_events WHERE role='user' AND content LIKE '[2023/02/28%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, substr(content,1,2500) AS content FROM current_events WHERE role='user' AND (content LIKE '%2023/02/%' OR content LIKE '%business%' OR content LIKE '%company%' OR content LIKE '%milestone%' OR content LIKE '%launch%') ORDER BY seq DESC LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND content LIKE '[2023/02/28%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'milestone OR \"business achievement\" OR \"business success\" OR \"first sale\" OR \"first client\" OR \"first customer\" OR \"business launch\" OR \"opened my\" OR \"started my business\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

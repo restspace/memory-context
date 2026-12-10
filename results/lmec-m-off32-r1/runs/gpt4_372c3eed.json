@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_372c3eed",
+  "question_type": "multi-session",
+  "question_date": "2021/08/20 (Fri) 23:56",
+  "question": "How many years in total did I spend in formal education from high school to the completion of my Bachelor's degree?",
+  "answer": "10 years",
+  "hypothesis": "About **10 years total**: 4 years at Arcadia High School (2010–2014), roughly 2 years at Pasadena City College before earning your associate degree in 2016, and 4 years at UCLA for your bachelor’s (completed in 2020).",
+  "history_messages": 4933,
+  "history_chars": 4882297,
+  "evidence_seqs": [
+    742,
+    3192,
+    3447
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4913,
+    "keptFrom": 4883
+  },
+  "build_ms": 3353,
+  "query_ms": 15837,
+  "totals": {
+    "input": 12,
+    "output": 761,
+    "cacheRead": 53536,
+    "cacheWrite": 19395,
+    "cost": 0.003341435,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"formal education\" OR high school OR bachelor* OR college OR university OR degree') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content MATCH 'Arcadia' OR content MATCH 'Pasadena' OR content MATCH 'UCLA') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Arcadia OR Pasadena OR UCLA' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

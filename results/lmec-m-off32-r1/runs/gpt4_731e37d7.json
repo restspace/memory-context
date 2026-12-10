@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:59",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "Based on the amounts you mentioned for the last four months, you spent **$220**: $200 for the writing workshop in November and $20 for the mindfulness workshop on December 12. I excluded the $500 digital-marketing workshop because its stated dates, March 15–16, are after February 26 and outside that period.",
+  "history_messages": 4806,
+  "history_chars": 4746929,
+  "evidence_seqs": [
+    703,
+    713,
+    1152,
+    2467
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4788,
+    "keptFrom": 4756
+  },
+  "build_ms": 3603,
+  "query_ms": 22765,
+  "totals": {
+    "input": 12,
+    "output": 1145,
+    "cacheRead": 77825,
+    "cacheWrite": 33831,
+    "cost": 0.005580825000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'workshop* OR seminar* OR class* OR conference* OR training*' AND e.role='user' AND s.started_at >= '2022-10-26' AND s.started_at <= '2023-02-26T23:59' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'workshop*' AND e.role='user' AND e.session_id='01a25d04-d485-74cc-aebc-b6cdc6ab8da9' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (content LIKE '%workshop%' OR content LIKE '%workshops%') AND (content LIKE '%$%' OR content LIKE '%paid%' OR content LIKE '%cost%' OR content LIKE '%spent%') ORDER BY seq;"
+      }
+    }
+  ]
+}

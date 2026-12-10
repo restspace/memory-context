@@ -1,0 +1,63 @@
+{
+  "question_id": "gpt4_f420262d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/02 (Thu) 16:49",
+  "question": "What was the airline that I flied with on Valentine's day?",
+  "answer": "American Airlines",
+  "hypothesis": "You mentioned **American Airlines**—your LAX-to-JFK flight was delayed. I don’t see a clear note that it was specifically on Valentine’s Day, though.",
+  "history_messages": 4956,
+  "history_chars": 4947075,
+  "evidence_seqs": [
+    1735,
+    2584,
+    2588
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4934,
+    "keptFrom": 4900
+  },
+  "build_ms": 1462,
+  "query_ms": 23911,
+  "totals": {
+    "input": 18,
+    "output": 1930,
+    "cacheRead": 120365,
+    "cacheWrite": 30168,
+    "cost": 0.005941450000000001,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Valentine* OR \"Valentine day\" OR \"February 14\" OR airline* OR flew OR flied') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Valentine* OR \"Feb 14\" OR \"February 14\" OR \"February 14th\" OR \"Valentine day\" OR \"Valentines day\" OR \"Feb 14th\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'flight* AND (Feb* OR 14th OR 14 OR Valentine*)') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"14th\" OR \"Feb\" OR \"February\" OR \"2/14\" OR \"Valentines\" OR \"Valentine\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,700) ELSE content END AS content FROM current_events WHERE seq BETWEEN 1728 AND 1745 ORDER BY seq;"
+      }
+    }
+  ]
+}

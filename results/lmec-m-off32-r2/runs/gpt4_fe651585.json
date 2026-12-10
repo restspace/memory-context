@@ -1,0 +1,56 @@
+{
+  "question_id": "gpt4_fe651585",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/17 (Fri) 09:17",
+  "question": "Who became a parent first, Rachel or Alex?",
+  "answer": "Alex",
+  "hypothesis": "Rachel appears to have become a parent first: her twins’ first birthday was coming up, while Alex had just adopted a baby in January.",
+  "history_messages": 4910,
+  "history_chars": 5007944,
+  "evidence_seqs": [
+    1097,
+    1744
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4892,
+    "keptFrom": 4865
+  },
+  "build_ms": 4632,
+  "query_ms": 22318,
+  "totals": {
+    "input": 15,
+    "output": 1306,
+    "cacheRead": 87556,
+    "cacheWrite": 29517,
+    "cost": 0.005219685,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel Alex parent OR parents OR child OR baby OR became' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rachel OR Alex') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, substr(e.content,1,1500) AS content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(Rachel OR Alex) AND (twin* OR adopt* OR parent* OR baby OR child* OR born)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 1738 AND 1746 ORDER BY seq;"
+      }
+    }
+  ]
+}

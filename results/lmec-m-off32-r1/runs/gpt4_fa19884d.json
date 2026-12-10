@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_fa19884d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/05 (Wed) 04:09",
+  "question": "What is the artist that I started to listen to last Friday?",
+  "answer": "a bluegrass band that features a banjo player",
+  "hypothesis": "You mentioned starting to enjoy a bluegrass band with a banjo player, but you didn’t name the band, so I can’t identify the artist.",
+  "history_messages": 4889,
+  "history_chars": 4894934,
+  "evidence_seqs": [
+    3049
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4892,
+    "keptFrom": 4871
+  },
+  "build_ms": 1272,
+  "query_ms": 15198,
+  "totals": {
+    "input": 15,
+    "output": 1032,
+    "cacheRead": 57256,
+    "cacheWrite": 46075,
+    "cost": 0.006849435,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'artist OR listen* OR music OR album OR song') AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Friday OR listen* OR discover* OR artist*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2500) AS content FROM current_events WHERE seq BETWEEN 3037 AND 3055 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"last Friday\" OR \"started listening\" OR \"started to listen\" OR \"began listening\" OR \"new artist\"') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

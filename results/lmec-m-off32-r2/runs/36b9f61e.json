@@ -1,0 +1,51 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:28",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "Based on what you’ve told me, **$1,200** is the only luxury purchase with a stated price: the Gucci handbag. You also mentioned splurging on shoes and occasional evening gowns, but didn’t give prices for those, so your full total may be higher.",
+  "history_messages": 5040,
+  "history_chars": 5094975,
+  "evidence_seqs": [
+    2075,
+    4013,
+    4737
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5022,
+    "keptFrom": 4999
+  },
+  "build_ms": 1791,
+  "query_ms": 15806,
+  "totals": {
+    "input": 12,
+    "output": 1148,
+    "cacheRead": 77219,
+    "cacheWrite": 32127,
+    "cost": 0.005363265,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'luxur* OR spend* OR purchas* OR bought OR buy OR expensive OR designer OR handbag OR jewelry OR watch OR premium' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2040 AND 2110 AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Gucci OR Chanel OR Prada OR Dior OR Versace OR Burberry OR \"Louis Vuitton\" OR \"Michael Kors\" OR Coach OR \"Saint Laurent\" OR Balenciaga OR Fendi OR Cartier OR Rolex OR \"Tiffany\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "60472f9c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "How many projects have I been working on simultaneously, excluding my thesis?",
+  "answer": 2,
+  "hypothesis": "You’ve mentioned **two projects besides your thesis**: a **Data Mining course group project** and a **Database Systems course group project**.",
+  "history_messages": 4793,
+  "history_chars": 4686347,
+  "evidence_seqs": [
+    4115,
+    4448
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4796,
+    "keptFrom": 4771
+  },
+  "build_ms": 4205,
+  "query_ms": 22992,
+  "totals": {
+    "input": 12,
+    "output": 500,
+    "cacheRead": 33864,
+    "cacheWrite": 40966,
+    "cost": 0.00571059,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id='01a25d04-59cf-74cc-aebc-b6bf43b86e3e' AND e.role='user' AND e.seq < 4729 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.session_id='01a25d04-59cf-74cc-aebc-b6bf43b86e3e' AND events_fts MATCH 'project* OR thesis OR dissertation OR simultaneously OR \"working on\" OR \"side project\" OR \"my projects\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id='01a25d04-59cf-74cc-aebc-b6bf43b86e3e' AND seq IN (3282,3288,3290,3292,4115,4448,4450,4452) ORDER BY seq"
+      }
+    }
+  ]
+}

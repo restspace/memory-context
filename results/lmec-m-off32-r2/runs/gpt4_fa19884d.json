@@ -1,0 +1,61 @@
+{
+  "question_id": "gpt4_fa19884d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/05 (Wed) 04:09",
+  "question": "What is the artist that I started to listen to last Friday?",
+  "answer": "a bluegrass band that features a banjo player",
+  "hypothesis": "You mentioned starting to enjoy a bluegrass band with a banjo player on Friday, March 31, but you didn’t name the band or artist.",
+  "history_messages": 4889,
+  "history_chars": 4894934,
+  "evidence_seqs": [
+    3049
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4897,
+    "keptFrom": 4857
+  },
+  "build_ms": 4415,
+  "query_ms": 33700,
+  "totals": {
+    "input": 18,
+    "output": 1572,
+    "cacheRead": 105889,
+    "cacheWrite": 48372,
+    "cost": 0.007893190000000001,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, e.ts FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'artist OR listen* OR music OR album OR song OR singer' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 0 AND 4836 AND (content LIKE '%started listening%' OR content LIKE '%started to listen%' OR content LIKE '%began listening%' OR content LIKE '%listening to%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 0 AND 4836 AND content LIKE '[2023/03/31 (Fri)%' AND (content LIKE '%listen%' OR content LIKE '%music%' OR content LIKE '%artist%' OR content LIKE '%band%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 0 AND 4836 AND (content LIKE '%last Friday%' OR content LIKE '%started listening to%' OR content LIKE '%started to listen to%' OR content LIKE '%began listening to%' OR content LIKE '%started listening%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2000) AS content FROM current_events WHERE seq BETWEEN 3037 AND 3051 ORDER BY seq"
+      }
+    }
+  ]
+}

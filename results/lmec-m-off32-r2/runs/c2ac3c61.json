@@ -1,0 +1,50 @@
+{
+  "question_id": "c2ac3c61",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "How many online courses have I completed in total?",
+  "answer": 5,
+  "hypothesis": "You explicitly mentioned completing **2 courses on edX** and **3 on Coursera**, for **5 courses total**. You also mentioned taking a Coursera data science course, but it’s unclear whether that was included in the three.",
+  "history_messages": 4852,
+  "history_chars": 4687861,
+  "evidence_seqs": [
+    2867,
+    4756
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4834,
+    "keptFrom": 4806
+  },
+  "build_ms": 1523,
+  "query_ms": 16872,
+  "totals": {
+    "input": 12,
+    "output": 1074,
+    "cacheRead": 67294,
+    "cacheWrite": 28684,
+    "cost": 0.00479664,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'course* OR class* OR Coursera OR completed OR finish* OR certificate*') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'completed AND (course* OR Coursera OR edX OR class*)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(course* OR Coursera OR edX OR online) AND (completed OR finished OR completed OR \"have taken\" OR \"took\")' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

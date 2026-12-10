@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_7f6b06db",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 22:56",
+  "question": "What is the order of the three trips I took in the past three months, from earliest to latest?",
+  "answer": "I went on a day hike to Muir Woods National Monument with my family, then I went on a road trip with friends to Big Sur and Monterey, and finally I started my solo camping trip to Yosemite National Park.",
+  "hypothesis": "The likely order is **Yosemite solo camping → Big Sur and Monterey road trip → Moab mountain-biking trip**. The first two were both mentioned around April 20, and the Moab trip was mentioned later. I can’t confirm exact dates for the Yosemite and Moab trips from the notes.",
+  "history_messages": 4685,
+  "history_chars": 4704328,
+  "evidence_seqs": [
+    74,
+    3249,
+    3394
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4690,
+    "keptFrom": 4657
+  },
+  "build_ms": 1220,
+  "query_ms": 31464,
+  "totals": {
+    "input": 15,
+    "output": 3232,
+    "cacheRead": 62194,
+    "cacheWrite": 48005,
+    "cost": 0.008240065,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'trip* OR travel OR vacation OR visit* OR flight OR holiday' AND e.role='user' AND e.session_id='01a25cfa-b45b-74cc-aebc-b549afbbdc35' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%just got back%' OR content LIKE '%recent trip%' OR content LIKE '%last trip%' OR content LIKE '%trip I took%' OR content LIKE '%I took a trip%' OR content LIKE '%I went on a trip%' OR content LIKE '%returned from%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%trip to %' OR content LIKE '%trip in %' OR content LIKE '%trip around %' OR content LIKE '%trip with %' OR content LIKE '%road trip%' OR content LIKE '%camping trip%' OR content LIKE '%hiking trip%' OR content LIKE '%mountain biking trip%' OR content LIKE '%vacation%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%just got back%' OR content LIKE '%recently went%' OR content LIKE '%recent trip%' OR content LIKE '%last trip%' OR content LIKE '%last vacation%' OR content LIKE '%came back%' OR content LIKE '%returned from%' OR content LIKE '%I traveled to%' OR content LIKE '%I visited % last %') ORDER BY seq"
+      }
+    }
+  ]
+}

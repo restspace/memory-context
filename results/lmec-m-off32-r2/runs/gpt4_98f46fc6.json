@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_98f46fc6",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/01 (Mon) 03:58",
+  "question": "Which event did I participate in first, the charity gala or the charity bake sale?",
+  "answer": "I participated in the charity bake sale first.",
+  "hypothesis": "The charity bake sale came first: you mentioned it on March 15, before the charity gala.",
+  "history_messages": 4906,
+  "history_chars": 4950072,
+  "evidence_seqs": [
+    2308,
+    2667
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4880,
+    "keptFrom": 4847
+  },
+  "build_ms": 4455,
+  "query_ms": 32268,
+  "totals": {
+    "input": 9,
+    "output": 1106,
+    "cacheRead": 33500,
+    "cacheWrite": 24812,
+    "cost": 0.0039904,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, s.started_at FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"charity gala\" OR \"charity bake sale\" OR gala OR \"bake sale\"') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1000) AS content FROM current_events WHERE seq BETWEEN 2298 AND 2320 OR seq BETWEEN 2658 AND 2674 OR seq BETWEEN 2828 AND 2842 ORDER BY seq;"
+      }
+    }
+  ]
+}

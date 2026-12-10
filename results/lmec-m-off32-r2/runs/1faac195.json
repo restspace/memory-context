@@ -1,0 +1,49 @@
+{
+  "question_id": "1faac195",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:39",
+  "question": "Where does my sister Emily live?",
+  "answer": "Denver",
+  "hypothesis": "You mentioned that your sister Emily lives in Denver.",
+  "history_messages": 4808,
+  "history_chars": 4916110,
+  "evidence_seqs": [
+    2089
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4790,
+    "keptFrom": 4775
+  },
+  "build_ms": 4286,
+  "query_ms": 30832,
+  "totals": {
+    "input": 12,
+    "output": 387,
+    "cacheRead": 67278,
+    "cacheWrite": 26410,
+    "cost": 0.00416873,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Emily OR sister OR live* OR lives OR home OR location OR address') AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE f MATCH 'Emily' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Emily') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

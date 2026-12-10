@@ -1,0 +1,63 @@
+{
+  "question_id": "gpt4_4fc4f797",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 17:48",
+  "question": "How many days passed between the day I received feedback about my car's suspension and the day I tested my new suspension setup?",
+  "answer": "38 days. 39 days (including the last day) is also acceptable.",
+  "hypothesis": "Based on the dates in our conversation, **38 days** passed—from receiving the judges’ feedback on March 17 to the planned test on April 24.",
+  "history_messages": 4887,
+  "history_chars": 4726018,
+  "evidence_seqs": [
+    66,
+    2767
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4894,
+    "keptFrom": 4863
+  },
+  "build_ms": 1335,
+  "query_ms": 17194,
+  "totals": {
+    "input": 18,
+    "output": 1035,
+    "cacheRead": 79847,
+    "cacheWrite": 48451,
+    "cost": 0.0073741449999999995,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, s.started_at FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%suspension%' OR e.content LIKE '%car%feedback%' OR e.content LIKE '%tested%setup%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'suspension AND (feedback OR judge* OR test* OR track)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'judge* OR ",
+        "content": "'"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'judge* OR feedback OR soft OR suspension') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 54 AND 68 OR seq BETWEEN 2765 AND 2772 ORDER BY seq"
+      }
+    }
+  ]
+}

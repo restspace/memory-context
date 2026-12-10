@@ -1,0 +1,50 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:55",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You spent **3 days** attending these events in April: a lecture on **April 10** (1 day) and a workshop on **April 17–18** (2 days). I don’t see an April conference attendance mentioned.",
+  "history_messages": 4899,
+  "history_chars": 5046967,
+  "evidence_seqs": [
+    1872,
+    3076
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4881,
+    "keptFrom": 4866
+  },
+  "build_ms": 1825,
+  "query_ms": 17291,
+  "totals": {
+    "input": 12,
+    "output": 743,
+    "cacheRead": 63516,
+    "cacheWrite": 26727,
+    "cost": 0.004348735,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR attend* OR April' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'April AND (workshop* OR lecture* OR conference* OR seminar* OR attend* OR event*)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'April OR Apr*' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:48",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "You left home at 7:00 AM, and the trip to the clinic took about two hours, so you likely arrived around 9:00 AM.",
+  "history_messages": 4941,
+  "history_chars": 4839532,
+  "evidence_seqs": [
+    512,
+    2330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4910,
+    "keptFrom": 4879
+  },
+  "build_ms": 1354,
+  "query_ms": 16424,
+  "totals": {
+    "input": 18,
+    "output": 589,
+    "cacheRead": 118476,
+    "cacheWrite": 29280,
+    "cost": 0.005141059999999999,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clinic Monday OR clinic monday OR arrived clinic OR reach* clinic') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clinic OR doctor OR hospital OR appointment OR Monday OR arrived OR reached') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2320 AND 2340 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clinic AND "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'clinic AND \"9 AM\"' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

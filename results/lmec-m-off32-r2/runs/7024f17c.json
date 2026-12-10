@@ -1,0 +1,50 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I can’t determine the exact hours from what you shared. You said you jog about three times a week, but didn’t give the session lengths; your usual yoga routine was three 2-hour sessions (6 hours), though you also said you’d been slacking that month. I don’t have a specific log of what you actually did last week.",
+  "history_messages": 4868,
+  "history_chars": 4841998,
+  "evidence_seqs": [
+    575,
+    2116
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4855,
+    "keptFrom": 4831
+  },
+  "build_ms": 1583,
+  "query_ms": 18225,
+  "totals": {
+    "input": 12,
+    "output": 1231,
+    "cacheRead": 68144,
+    "cacheWrite": 29040,
+    "cost": 0.00492814,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'jog* OR yoga OR jog OR run OR exercise OR workout') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(jog* OR yoga) AND (hour* OR minute* OR session* OR practice OR attended OR did OR last week)') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2000 AND 4300 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(jog* OR yoga OR run OR running) AND (minut* OR hour* OR session* OR class* OR week*)') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

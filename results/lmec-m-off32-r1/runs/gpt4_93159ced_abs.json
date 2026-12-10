@@ -1,0 +1,53 @@
+{
+  "question_id": "gpt4_93159ced_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/30 (Tue) 04:18",
+  "question": "How long have I been working before I started my current job at Google?",
+  "answer": "The information provided is not enough. From the information provided, You haven't started working at Google yet.",
+  "hypothesis": "I can’t determine that from the history I can see. The only employment dates you shared were for Product Manager at Ambroise Solutions, from February 2015 to November 2018; I don’t see when you started at Google.",
+  "history_messages": 4799,
+  "history_chars": 4738825,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4770,
+    "keptFrom": 4723
+  },
+  "build_ms": 3784,
+  "query_ms": 23083,
+  "totals": {
+    "input": 15,
+    "output": 1199,
+    "cacheRead": 90820,
+    "cacheWrite": 28534,
+    "cost": 0.00507595,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Google AND job OR work OR career OR started OR current') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Google') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'employ* OR tenure OR hired OR career OR resume OR \"work experience\" OR \"years experience\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Google AND (job OR work OR employment OR career OR start*)' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

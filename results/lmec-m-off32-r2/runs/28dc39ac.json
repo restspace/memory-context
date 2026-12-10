@@ -1,0 +1,65 @@
+{
+  "question_id": "28dc39ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:11",
+  "question": "How many hours have I spent playing games in total?",
+  "answer": "140 hours",
+  "hypothesis": "Based on the playtime you’ve mentioned, that’s **about 155–160 hours**: 25 + 30 for the two *The Last of Us Part II* playthroughs, 10 for *Celeste*, 5 for *Hyper Light Drifter*, 70 for *Assassin’s Creed Odyssey*, 5 for *Overwatch*, and 10–15 for five recent gaming sessions.\n\nThat assumes the five sessions are separate from the Overwatch time; if that Overwatch session was one of them, the total would be lower.",
+  "history_messages": 4948,
+  "history_chars": 4989648,
+  "evidence_seqs": [
+    114,
+    182,
+    2113,
+    2309,
+    3428
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4924,
+    "keptFrom": 4888
+  },
+  "build_ms": 1505,
+  "query_ms": 27956,
+  "totals": {
+    "input": 18,
+    "output": 1683,
+    "cacheRead": 126940,
+    "cacheWrite": 29811,
+    "cost": 0.005839075,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'game* OR gaming OR play* OR hour* OR total' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'game* AND hour*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'play* AND hour*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(game* OR gaming OR play*) AND (hour* OR hrs) AND (session* OR spent OR total OR playing)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'hour* AND (play* OR game* OR gaming OR video OR session*)' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

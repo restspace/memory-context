@@ -1,0 +1,56 @@
+{
+  "question_id": "e25c3b8d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "How much did I save on the designer handbag at TK Maxx?",
+  "answer": "$300",
+  "hypothesis": "If it was the same handbag—originally **$500** and bought for **$200** at TK Maxx—you saved **$300**.",
+  "history_messages": 4770,
+  "history_chars": 4714250,
+  "evidence_seqs": [
+    211,
+    3534
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4746,
+    "keptFrom": 4724
+  },
+  "build_ms": 1463,
+  "query_ms": 16341,
+  "totals": {
+    "input": 15,
+    "output": 791,
+    "cacheRead": 79036,
+    "cacheWrite": 26128,
+    "cost": 0.00445336,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE f MATCH 'handbag OR purse OR TK OR Maxx OR designer OR discount OR saved OR save' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'handbag OR purse OR \"TK Maxx\" OR designer OR discount OR saved OR save') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 200 AND 215 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'handbag OR handbags') ORDER BY seq;"
+      }
+    }
+  ]
+}

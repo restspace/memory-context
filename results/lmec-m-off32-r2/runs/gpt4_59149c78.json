@@ -1,0 +1,49 @@
+{
+  "question_id": "gpt4_59149c78",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/01 (Wed) 06:51",
+  "question": "I mentioned that I participated in an art-related event two weeks ago. Where was that event held at?",
+  "answer": "The Metropolitan Museum of Art.",
+  "hypothesis": "You mentioned attending a painting class at your local community center.",
+  "history_messages": 4940,
+  "history_chars": 4906798,
+  "evidence_seqs": [
+    1439
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4912,
+    "keptFrom": 4884
+  },
+  "build_ms": 4133,
+  "query_ms": 17551,
+  "totals": {
+    "input": 12,
+    "output": 642,
+    "cacheRead": 57263,
+    "cacheWrite": 29853,
+    "cost": 0.004626455,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'art event OR art-related OR exhibit* OR gallery OR museum OR participated') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'art OR exhibit* OR gallery OR museum OR participated') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"two weeks\" OR \"last week\" OR \"two weeks ago\" OR \"art class\" OR \"art event\" OR painting OR sculpture') ORDER BY seq;"
+      }
+    }
+  ]
+}

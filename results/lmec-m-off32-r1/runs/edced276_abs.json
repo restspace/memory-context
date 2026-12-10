@@ -1,0 +1,43 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "You said your Hawaii trip was **10 days**. I don’t see a duration for a trip to Seattle in what you shared—Seattle came up as a chapter in *The Last of Us Part II*, not as a trip—so I can’t calculate the combined total.",
+  "history_messages": 5016,
+  "history_chars": 5202512,
+  "evidence_seqs": [
+    4898
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4983,
+    "keptFrom": 4958
+  },
+  "build_ms": 4174,
+  "query_ms": 15214,
+  "totals": {
+    "input": 9,
+    "output": 760,
+    "cacheRead": 42983,
+    "cacheWrite": 30288,
+    "cost": 0.00459673,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii OR Seattle OR travel* OR trip* OR vacation*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Seattle') ORDER BY e.seq"
+      }
+    }
+  ]
+}

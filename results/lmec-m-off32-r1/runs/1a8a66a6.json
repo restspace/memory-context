@@ -1,0 +1,51 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:59",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "Based on what you’ve told me, you currently have **one magazine subscription: The New Yorker**. You said you canceled Forbes, and mentioned buying a National Geographic issue—not having a subscription to it.",
+  "history_messages": 5058,
+  "history_chars": 4945134,
+  "evidence_seqs": [
+    133,
+    330,
+    1432
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5032,
+    "keptFrom": 4994
+  },
+  "build_ms": 4165,
+  "query_ms": 20921,
+  "totals": {
+    "input": 12,
+    "output": 1077,
+    "cacheRead": 60342,
+    "cacheWrite": 26394,
+    "cost": 0.00444237,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'magazine* OR subscription* OR subscribe* OR periodical*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"The New Yorker\" OR Forbes OR Vogue OR \"National Geographic\" OR Economist OR \"Reader Digest\" OR \"Time magazine\" OR \"magazine subscription\" OR \"magazine subscriptions\" OR subscribed OR subscription*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1800) AS content FROM current_events WHERE seq BETWEEN 128 AND 138 OR seq BETWEEN 499 AND 506 ORDER BY seq;"
+      }
+    }
+  ]
+}

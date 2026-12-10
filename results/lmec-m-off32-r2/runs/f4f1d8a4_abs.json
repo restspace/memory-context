@@ -1,0 +1,71 @@
+{
+  "question_id": "f4f1d8a4_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:20",
+  "question": "What did my dad gave me as a birthday gift?",
+  "answer": "You did not mention this information. You mentioned receiving a birthday gift from your sister, but not your dad.",
+  "hypothesis": "I don’t see a birthday gift from your dad mentioned in our conversation history, so I can’t tell what it was.",
+  "history_messages": 5011,
+  "history_chars": 4844560,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4983,
+    "keptFrom": 4963
+  },
+  "build_ms": 3591,
+  "query_ms": 27842,
+  "totals": {
+    "input": 24,
+    "output": 1274,
+    "cacheRead": 164693,
+    "cacheWrite": 28836,
+    "cost": 0.00589083,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'birthday OR gift OR present OR dad OR father') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dad AND (gift OR present OR gave OR bought) OR father AND (gift OR present OR gave OR bought) OR \"birthday present\" OR \"birthday gift\"') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'birthday AND (father OR dad OR parent OR gave OR receive* OR got OR present OR gift)') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dad OR father OR \"my father\" OR \"my dad\"') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"gave me\" OR \"got me\" OR \"bought me\" OR \"my birthday\" OR \"for my birthday\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%birthday%' OR lower(content) LIKE '%dad%' OR lower(content) LIKE '%father%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(dad OR father) AND (birthday OR gift OR present OR gave OR got)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

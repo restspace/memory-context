@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_7f6b06db",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 22:56",
+  "question": "What is the order of the three trips I took in the past three months, from earliest to latest?",
+  "answer": "I went on a day hike to Muir Woods National Monument with my family, then I went on a road trip with friends to Big Sur and Monterey, and finally I started my solo camping trip to Yosemite National Park.",
+  "hypothesis": "The three trips you explicitly linked were: **Nashville** (January) → **New York City** (five days with friends) → **Europe** (with your best friend). Note that Nashville was in January, so it falls outside the three months before June 1.",
+  "history_messages": 4685,
+  "history_chars": 4704328,
+  "evidence_seqs": [
+    74,
+    3249,
+    3394
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4688,
+    "keptFrom": 4667
+  },
+  "build_ms": 4302,
+  "query_ms": 57186,
+  "totals": {
+    "input": 12,
+    "output": 2491,
+    "cacheRead": 35369,
+    "cacheWrite": 49664,
+    "cost": 0.00780839,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.seq,e.content,s.started_at FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'trip* OR travel* OR vacation* OR holiday* OR flight* OR visited OR traveled' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (content LIKE '%trip%' OR content LIKE '%vacation%' OR content LIKE '%road trip%' OR content LIKE '%getaway%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (content LIKE '%got back%' OR content LIKE '%recent trip%' OR content LIKE '%last trip%' OR content LIKE '%went on%' OR content LIKE '%took a %trip%' OR content LIKE '%trip to %last%') ORDER BY seq"
+      }
+    }
+  ]
+}

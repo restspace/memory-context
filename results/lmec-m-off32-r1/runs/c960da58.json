@@ -1,0 +1,43 @@
+{
+  "question_id": "c960da58",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "How many playlists do I have on Spotify?",
+  "answer": "20",
+  "hypothesis": "You previously said you had **20 playlists on Spotify** (as of May 27). You also mentioned wanting to make a new relaxing playlist, but didn’t say whether you’d created it.",
+  "history_messages": 4941,
+  "history_chars": 4864668,
+  "evidence_seqs": [
+    3304
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4905,
+    "keptFrom": 4878
+  },
+  "build_ms": 4663,
+  "query_ms": 21084,
+  "totals": {
+    "input": 9,
+    "output": 357,
+    "cacheRead": 39859,
+    "cacheWrite": 25490,
+    "cost": 0.0037642400000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Spotify OR playlist* OR music streaming OR saved music') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM current_events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'playlist*') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

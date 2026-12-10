@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_e061b84f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/07/01 (Sat) 03:38",
+  "question": "What is the order of the three sports events I participated in during the past month, from earliest to latest?",
+  "answer": "I first completed the Spring Sprint Triathlon, then took part in the Midsummer 5K Run, and finally participated in the company's annual charity soccer tournament.",
+  "hypothesis": "The three events I can place in order are:\n\n1. **Spring Sprint Triathlon** — June 2  \n2. **Midsummer 5K Run** — June 10  \n3. **Walk for Hunger** — June 13  \n\nI also see a **company charity soccer tournament** mentioned on June 17, so there are four dated events if that one should be included.",
+  "history_messages": 4822,
+  "history_chars": 4901482,
+  "evidence_seqs": [
+    1029,
+    2201,
+    3134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4795,
+    "keptFrom": 4761
+  },
+  "build_ms": 4025,
+  "query_ms": 26086,
+  "totals": {
+    "input": 12,
+    "output": 2114,
+    "cacheRead": 70151,
+    "cacheWrite": 31016,
+    "cost": 0.0056367100000000005,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR event* OR participat* OR compete* OR game* OR race* OR tournament* OR match*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'basketball OR ",
+        " ": "}"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'basketball OR \"5K\" OR \"Walk for Hunger\" OR volleyball OR tournament OR triathlon OR race OR \"bike ride\" OR marathon OR running') AND e.ts >= '2023-06-01' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

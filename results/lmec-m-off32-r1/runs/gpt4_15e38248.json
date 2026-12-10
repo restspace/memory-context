@@ -1,0 +1,59 @@
+{
+  "question_id": "gpt4_15e38248",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:21",
+  "question": "How many pieces of furniture did I buy, assemble, sell, or fix in the past few months?",
+  "answer": "4",
+  "hypothesis": "You mentioned **3 pieces of furniture**: you bought a coffee table, assembled an IKEA bookshelf, and fixed a wobbly leg on your kitchen table. You didn’t mention selling any furniture. You also ordered a mattress; counting that as a furniture item would make **4**.",
+  "history_messages": 4903,
+  "history_chars": 4902923,
+  "evidence_seqs": [
+    391,
+    1000,
+    3145,
+    3147,
+    3169
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4907,
+    "keptFrom": 4860
+  },
+  "build_ms": 4504,
+  "query_ms": 27685,
+  "totals": {
+    "input": 15,
+    "output": 1370,
+    "cacheRead": 54563,
+    "cacheWrite": 42380,
+    "cost": 0.00652963,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'furniture OR furnitur* OR assemble* OR assembled OR build* OR bookshelf OR chair OR table OR desk OR couch OR sofa OR cabinet OR dresser OR bed OR wardrobe OR repair* OR fix* OR sell* OR bought OR purchase*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'furniture OR furnitur* OR assemble* OR bookshelf OR chair OR table OR desk OR couch OR sofa OR cabinet OR dresser OR wardrobe OR repair* OR fix*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(bought OR buy OR buying OR purchased OR purchase* OR ordered OR order*) AND (table OR desk OR chair OR sofa OR couch OR mattress OR bed OR dresser OR bookshelf OR bookcase OR nightstand OR sideboard OR cabinet OR furniture OR futon OR stool OR wardrobe OR coffee)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(sell OR sold OR selling OR fix OR fixed OR fixing OR repair OR repaired OR assemble OR assembled) AND (table OR chair OR desk OR bed OR mattress OR cabinet OR dresser OR bookshelf OR bookcase OR furniture OR couch OR sofa OR shelf OR shelves OR coffee OR nightstand OR stool OR wardrobe OR dining OR kitchen)') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

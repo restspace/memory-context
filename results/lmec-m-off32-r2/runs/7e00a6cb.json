@@ -1,0 +1,43 @@
+{
+  "question_id": "7e00a6cb",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:39",
+  "question": "I'm planning my trip to Amsterdam again and I was wondering, what was the name of that hostel near the Red Light District that you recommended last time?",
+  "answer": "International Budget Hostel",
+  "hypothesis": "The hostel I mentioned was **International Budget Hostel**, which I described as being near Amsterdam’s Red Light District. That recommendation was from an earlier conversation, so check its current location, reviews, and availability before booking.",
+  "history_messages": 4958,
+  "history_chars": 4945188,
+  "evidence_seqs": [
+    2321
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4936,
+    "keptFrom": 4919
+  },
+  "build_ms": 4712,
+  "query_ms": 30968,
+  "totals": {
+    "input": 9,
+    "output": 291,
+    "cacheRead": 34186,
+    "cacheWrite": 19970,
+    "cost": 0.00298451,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,700) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Amsterdam hostel OR \"Red Light District\" OR hostel* travel' ORDER BY bm25(events_fts) LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2308 AND 2324 ORDER BY seq;"
+      }
+    }
+  ]
+}

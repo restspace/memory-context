@@ -1,0 +1,80 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:48",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "You said the trip to the clinic took about two hours and that you left home at 7:00 AM, so that suggests you arrived around **9:00 AM**. You didn’t explicitly confirm Monday’s arrival time, though.",
+  "history_messages": 4941,
+  "history_chars": 4839532,
+  "evidence_seqs": [
+    512,
+    2330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4955,
+    "keptFrom": 4925
+  },
+  "build_ms": 4614,
+  "query_ms": 63281,
+  "totals": {
+    "input": 27,
+    "output": 1501,
+    "cacheRead": 170343,
+    "cacheWrite": 55779,
+    "cost": 0.009429005,
+    "modelCalls": 9
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content, ts FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clinic OR doctor OR appointment OR Monday OR monday') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"reach the clinic\" OR \"arrive at the clinic\" OR \"got to the clinic\" OR \"clinic on Monday\" OR \"clinic Monday\" OR \"reached clinic\" OR \"arrived clinic\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clinic AND (arriv* OR reach* OR got OR Monday OR monday OR am OR pm)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%clinic%' OR content LIKE '%hospital%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'clinic AND Monday') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'reach* OR arriv* OR got OR came') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2310 AND 2335 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'appoint* OR clinic OR medical OR doctor*') ORDER BY seq;"
+      }
+    }
+  ]
+}
