@@ -1,0 +1,62 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:10",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "Memory doesn't record what time you reached the clinic. I found no message about a clinic visit on Monday, May 29.\n\nThe only related details are from May 20, when you said your doctor's appointment was \"last Monday\" (May 15). You left home at 7 AM that day, took a half-day off, and got back to the office around 1:00 PM. You also said the trip to the clinic took two hours.",
+  "history_messages": 516,
+  "history_chars": 493225,
+  "evidence_seqs": [
+    58,
+    470
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 494,
+    "keptFrom": 460
+  },
+  "build_ms": 148,
+  "query_ms": 11023,
+  "totals": {
+    "input": 10,
+    "output": 1671,
+    "cacheRead": 77400,
+    "cacheWrite": 30973,
+    "cost": 0.005482125,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'clinic OR reached OR arrived OR arrive* OR appointment*' AND e.role = 'user' AND s.started_at >= '2023-05-27' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.content LIKE '%clinic%' AND s.started_at >= '2023-05-28' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'clinic* OR hospital* OR doctor*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '01a261c4-3307-7488-b327-40d7d6544127' AND seq BETWEEN 50 AND 62 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content, 1, 600) AS c FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(clinic* OR doctor* OR appointment* OR hospital*) AND (arriv* OR reach* OR got OR \"o''clock\" OR AM OR PM)' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

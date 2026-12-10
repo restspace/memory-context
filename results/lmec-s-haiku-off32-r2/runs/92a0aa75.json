@@ -1,0 +1,44 @@
+{
+  "question_id": "92a0aa75",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:25",
+  "question": "How long have I been working in my current role?",
+  "answer": "1 year and 5 months",
+  "hypothesis": "You've been a Senior Marketing Specialist for about **1 year and 5 months**, but that's derived rather than stated directly.\n\n- On May 27, 2023, you said you started as a Marketing Coordinator and reached Senior Marketing Specialist after **2 years and 4 months**.\n- On May 29, 2023, you said you have **3 years and 9 months** of experience in the company.\n\n3 years 9 months minus 2 years 4 months gives about 1 year 5 months. This assumes both figures refer to the same company and that the promotion came after the 2 years 4 months.",
+  "history_messages": 455,
+  "history_chars": 501173,
+  "evidence_seqs": [
+    312,
+    358
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 435,
+    "keptFrom": 412
+  },
+  "build_ms": 258,
+  "query_ms": 7006,
+  "totals": {
+    "input": 6,
+    "output": 1065,
+    "cacheRead": 27250,
+    "cacheWrite": 31603,
+    "cost": 0.004755975,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'role OR position OR promoted OR months OR years') AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"current role\" OR \"my role\" OR \"in my role\" OR \"been working\" OR \"been at\" OR \"years and\" OR \"months\" OR \"promoted\" OR \"Senior Marketing\")' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

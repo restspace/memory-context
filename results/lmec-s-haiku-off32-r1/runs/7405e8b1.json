@@ -1,0 +1,50 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:33",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "Yes. Your first HelloFresh order came with a 40% discount (you mentioned this on 2023/05/23). For UberEats, you mentioned a 20% discount on an order last week (2023/05/28), but you never said that was your first UberEats order, so I can't compare first orders directly. On the figures you gave, the HelloFresh discount was higher (40% vs. 20%).",
+  "history_messages": 469,
+  "history_chars": 500139,
+  "evidence_seqs": [
+    113,
+    298
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 447,
+    "keptFrom": 409
+  },
+  "build_ms": 263,
+  "query_ms": 6308,
+  "totals": {
+    "input": 8,
+    "output": 879,
+    "cacheRead": 63760,
+    "cacheWrite": 35950,
+    "cost": 0.005571650000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'HelloFresh OR UberEats OR \"Uber Eats\" OR discount* OR promo*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%HelloFresh%' OR e.content LIKE '%Hello Fresh%' OR e.content LIKE '%Uber%Eats%' OR e.content LIKE '%UberEats%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%first order%' OR e.content LIKE '%first%Uber%' OR e.content LIKE '%Uber%first%' OR e.content LIKE '%% off%' OR e.content LIKE '%percent%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

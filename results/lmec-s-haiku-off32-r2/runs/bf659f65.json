@@ -1,0 +1,69 @@
+{
+  "question_id": "bf659f65",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:58",
+  "question": "How many music albums or EPs have I purchased or downloaded?",
+  "answer": 3,
+  "hypothesis": "Based on memory, you've acquired **2 albums/EPs** (plus one ambiguous case):\n\n1. **Happier Than Ever** by Billie Eilish, downloaded on Spotify (May 20, 2023).\n2. **Midnight Sky** EP by The Whiskey Wanderers, bought at the festival merchandise booth (mentioned May 20 and May 29, 2023).\n\nA possible third is a **Tame Impala vinyl** that you got signed after the Red Rocks show. Memory doesn't say whether you bought it, so I haven't counted it.",
+  "history_messages": 516,
+  "history_chars": 493730,
+  "evidence_seqs": [
+    31,
+    328,
+    471
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 483,
+    "keptFrom": 463
+  },
+  "build_ms": 185,
+  "query_ms": 13449,
+  "totals": {
+    "input": 10,
+    "output": 2595,
+    "cacheRead": 81454,
+    "cacheWrite": 32673,
+    "cost": 0.006197165,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(album* OR EP OR EPs OR vinyl OR LP OR record OR download* OR purchas* OR bought OR bandcamp OR itunes OR spotify) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'EP' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(album* OR vinyl* OR download* OR purchas* OR bought OR buy* OR bandcamp OR itunes OR spotify OR EPs OR LP OR LPs OR cassette* OR CD OR CDs OR record OR records) AND role:user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%album%' OR e.content LIKE '%vinyl%' OR e.content LIKE '%download%' OR e.content LIKE '%purchas%' OR e.content LIKE '%bought%' OR e.content LIKE '%EP %' OR e.content LIKE '%EP.%' OR e.content LIKE '%Bandcamp%' OR e.content LIKE '%iTunes%' OR e.content LIKE '%Spotify%' OR e.content LIKE '%Tame Impala%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, s.name, (SELECT COUNT(*) FROM events e WHERE e.session_id = s.id) AS n FROM sessions s ORDER BY s.started_at;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events e WHERE e.session_id = '01a261c9-5dd6-7634-8ad2-a812d6507388' AND e.role = 'user' AND (e.content LIKE '%record%' OR e.content LIKE '%CD%' OR e.content LIKE '%single%' OR e.content LIKE '%Apple Music%' OR e.content LIKE '%soundtrack%' OR e.content LIKE '%mixtape%' OR e.content LIKE '%cassette%' OR e.content LIKE '%Happier%' OR e.content LIKE '%Midnight%' OR e.content LIKE '%collection%' OR e.content LIKE '%bought%' OR e.content LIKE '%got the%' OR e.content LIKE '%just got%') ORDER BY e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

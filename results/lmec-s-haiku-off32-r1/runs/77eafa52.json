@@ -1,0 +1,56 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:07",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "You paid $300 more than the initial quote. Sakura Travel Agency first quoted $2,500 for the entire trip, and you later said the corrected price was $2,800 (your messages of 2023/05/21 and 2023/05/27).",
+  "history_messages": 527,
+  "history_chars": 502195,
+  "evidence_seqs": [
+    12,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 496,
+    "keptFrom": 464
+  },
+  "build_ms": 181,
+  "query_ms": 8960,
+  "totals": {
+    "input": 10,
+    "output": 1126,
+    "cacheRead": 91269,
+    "cacheWrite": 31971,
+    "cost": 0.005473065,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'trip AND (quote OR quoted OR paid OR pay OR price OR cost OR total)' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'quote* OR initial OR \"extra fee\" OR surcharge OR \"additional fee\" OR \"went up\" OR increased' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,250) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '2800 OR 2,800 OR 2500 OR \"2,500\" OR corrected' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,250) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '2800 OR \"2,800\" OR 2500 OR \"2,500\" OR corrected' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

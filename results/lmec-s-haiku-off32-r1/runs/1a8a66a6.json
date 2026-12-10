@@ -1,0 +1,51 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:49",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "You currently have **2 magazine subscriptions**:\n\n1. **The New Yorker**, subscribed in early February.\n2. **Architectural Digest**, which you mentioned while talking about home decor.\n\nYou canceled your **Forbes** subscription in early March, so it doesn't count. You also mentioned a book subscription box, but that isn't a magazine.",
+  "history_messages": 501,
+  "history_chars": 505838,
+  "evidence_seqs": [
+    12,
+    89,
+    387
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 471,
+    "keptFrom": 449
+  },
+  "build_ms": 160,
+  "query_ms": 7400,
+  "totals": {
+    "input": 8,
+    "output": 1081,
+    "cacheRead": 59870,
+    "cacheWrite": 32909,
+    "cost": 0.005253625,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'subscri* OR magazine* OR cancel* OR newsletter*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%subscri%' OR content LIKE '%magazine%' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%Architectural%' OR e.content LIKE '%Forbes%' OR e.content LIKE '%New Yorker%' OR e.content LIKE '%Vogue%' OR e.content LIKE '%Digest%' OR e.content LIKE '%Time magazine%' OR e.content LIKE '%Wired%' OR e.content LIKE '%Sports Illustrated%' OR e.content LIKE '%Bon App%' OR e.content LIKE '%Atlantic%' OR e.content LIKE '%Economist%' OR e.content LIKE '%Monthly%' OR e.content LIKE '%magazine%' OR e.content LIKE '%subscri%') ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

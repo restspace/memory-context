@@ -1,0 +1,50 @@
+{
+  "question_id": "00ca467f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/27 (Mon) 23:35",
+  "question": "How many doctor's appointments did I go to in March?",
+  "answer": 2,
+  "hypothesis": "You had **2 doctor's appointments in March** based on what you've told me:\n\n1. **March 3**: primary care visit with Dr. Smith, who diagnosed bronchitis.\n2. **March 20**: orthopedic follow-up with Dr. Thompson about your knee, which you said is healing well.\n\nI left out a few things: the physical therapy sessions you started March 25 (not doctor visits), the April 1 EMG with Dr. Johnson (April, not March), and the Dr. Patel and Dr. Johnson appointments you planned but didn't date. One earlier message mentions a primary care appointment and an antibiotic without a date, so I assumed it was the March 3 visit.",
+  "history_messages": 486,
+  "history_chars": 504737,
+  "evidence_seqs": [
+    2,
+    412
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 450
+  },
+  "build_ms": 193,
+  "query_ms": 10090,
+  "totals": {
+    "input": 8,
+    "output": 1677,
+    "cacheRead": 57031,
+    "cacheWrite": 31842,
+    "cost": 0.00538986,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(doctor OR doctors OR physician OR appointment* OR clinic OR dentist OR dermatologist OR neurologist OR therapist OR checkup OR \"check-up\" OR \"Dr.*\") AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%Dr. %' OR content LIKE '%doctor%' OR content LIKE '%appointment%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'appointment* OR visit* OR \"primary care\" OR physician OR \"Dr\" OR therapist OR therapy OR clinic OR checkup OR \"check-up\" OR hospital' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

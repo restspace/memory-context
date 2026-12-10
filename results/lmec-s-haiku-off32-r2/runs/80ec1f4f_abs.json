@@ -1,0 +1,53 @@
+{
+  "question_id": "80ec1f4f_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:44",
+  "question": "How many different museums or galleries did I visit in December?",
+  "answer": "0. You did not mention visitng any museum in December",
+  "hypothesis": "Memory has no record of you visiting any museums or galleries in December, so I can't give a count for that month.\n\nThe visits I did find are in January and February:\n- **Modern Art Museum**: a guided workshop in January.\n- **The Art Cube**: the opening night on 15 February, where you met the curator Rachel Lee.\n- **Natural History Museum**: a visit with your niece on 2/8.",
+  "history_messages": 479,
+  "history_chars": 494221,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 427
+  },
+  "build_ms": 201,
+  "query_ms": 11628,
+  "totals": {
+    "input": 10,
+    "output": 1575,
+    "cacheRead": 97105,
+    "cacheWrite": 41381,
+    "cost": 0.006932175,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%museum%' OR e.content LIKE '%gallery%' OR e.content LIKE '%galleries%' OR e.content LIKE '%exhibit%' OR e.content LIKE '%December%' OR e.content LIKE '%Dec %') ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'museum* OR galler* OR exhibition* OR MoMA OR Met OR Louvre OR planetarium OR aquarium' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'December OR Dec* OR visited OR visit* OR attended OR toured OR zoo OR aquarium OR gallery* OR museum*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%12/%' OR e.content LIKE '%Dec%' OR e.content LIKE '%winter break%' OR e.content LIKE '%holiday%' OR e.content LIKE '%Christmas%' OR e.content LIKE '%New Year%' OR e.content LIKE '%last month%') ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    }
+  ]
+}

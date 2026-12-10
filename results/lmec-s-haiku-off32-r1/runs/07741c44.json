@@ -1,0 +1,44 @@
+{
+  "question_id": "07741c44",
+  "question_type": "knowledge-update",
+  "question_date": "2023/11/30 (Thu) 23:52",
+  "question": "Where do I initially keep my old sneakers?",
+  "answer": "under my bed",
+  "hypothesis": "You initially kept your old sneakers **under your bed** for storage. You mentioned this in August 2023, when they had started to smell. Later you said you planned to move them to a shoe rack in your closet.",
+  "history_messages": 513,
+  "history_chars": 513579,
+  "evidence_seqs": [
+    87,
+    321
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 489,
+    "keptFrom": 459
+  },
+  "build_ms": 189,
+  "query_ms": 4902,
+  "totals": {
+    "input": 6,
+    "output": 517,
+    "cacheRead": 27213,
+    "cacheWrite": 37119,
+    "cost": 0.0051711050000000005,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sneaker* OR shoe* OR trainers OR sneakers') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sneaker* OR shoes OR shoebox OR closet OR \"old shoes\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

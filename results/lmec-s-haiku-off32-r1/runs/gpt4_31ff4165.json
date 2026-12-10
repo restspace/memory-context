@@ -1,0 +1,48 @@
+{
+  "question_id": "gpt4_31ff4165",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:38",
+  "question": "How many health-related devices do I use in a day?",
+  "answer": "4",
+  "hypothesis": "You use **four health-related devices** each day, based on what you've told me:\n\n1. **Accu-Chek Aviva Nano** blood glucose meter: you test three times a day.\n2. **Nebulizer machine**: you did inhalation treatments twice a day, and on May 30 you decided to increase that to three times a day.\n3. **Phonak behind-the-ear hearing aids**: you rely on them daily (you ordered Energizer size 13 batteries for them).\n4. **Fitbit Versa 3**: you wear it nearly non-stop to track steps and sleep, and you do a guided breathing session on it daily.",
+  "history_messages": 457,
+  "history_chars": 477695,
+  "evidence_seqs": [
+    140,
+    152,
+    154,
+    294,
+    318,
+    433
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 437,
+    "keptFrom": 409
+  },
+  "build_ms": 151,
+  "query_ms": 7623,
+  "totals": {
+    "input": 6,
+    "output": 1323,
+    "cacheRead": 28306,
+    "cacheWrite": 30765,
+    "cost": 0.004790785,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(device OR machine OR monitor OR meter OR tracker OR nebulizer OR glucometer OR fitbit OR accu* OR cpap OR oximeter OR inhaler OR pump OR cuff OR thermometer OR wearable OR watch OR app) AND (use* OR using OR my OR i)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%nebuliz%' OR e.content LIKE '%Accu%' OR e.content LIKE '%Fitbit%' OR e.content LIKE '%glucose%' OR e.content LIKE '%CPAP%' OR e.content LIKE '%oximeter%' OR e.content LIKE '%blood pressure%' OR e.content LIKE '%inhaler%' OR e.content LIKE '%insulin%' OR e.content LIKE '%pump%' OR e.content LIKE '%thermometer%' OR e.content LIKE '%TENS%' OR e.content LIKE '%heart rate%' OR e.content LIKE '%hearing aid%') ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

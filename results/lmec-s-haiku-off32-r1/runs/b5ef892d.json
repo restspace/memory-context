@@ -1,0 +1,50 @@
+{
+  "question_id": "b5ef892d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/29 (Sat) 23:45",
+  "question": "How many days did I spend on camping trips in the United States this year?",
+  "answer": "8 days.",
+  "hypothesis": "You spent **8 days** on camping trips in the United States this year, based on two trips you mentioned:\n\n- **5-day camping trip to Yellowstone National Park** in March (you said \"last month\" in a April 29 message).\n- **3-day solo camping trip to Big Sur** in early April.\n\nYour 7-day Utah road trip in February doesn't count because you said you did not camp on it.",
+  "history_messages": 516,
+  "history_chars": 501624,
+  "evidence_seqs": [
+    322,
+    414
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 492,
+    "keptFrom": 472
+  },
+  "build_ms": 189,
+  "query_ms": 9363,
+  "totals": {
+    "input": 8,
+    "output": 1402,
+    "cacheRead": 55366,
+    "cacheWrite": 27077,
+    "cost": 0.0046400849999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(camping OR camp OR campsite OR campground OR camped OR tent OR yellowstone OR \"big sur\" OR trip OR backpacking) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'camping* OR campsite* OR campground* OR yosemite OR \"national park*\" OR \"national forest\" OR \"state park*\" OR glamping OR rv' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"camp*\" OR tent OR tents OR \"rv\" OR glamping OR \"backcountry\" OR \"national park\" OR \"national parks\" OR \"big sur\" OR yellowstone OR yosemite OR \"grand canyon\" OR \"joshua tree\" OR zion OR glacier OR acadia OR \"road trip\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

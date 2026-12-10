@@ -1,0 +1,44 @@
+{
+  "question_id": "6c49646a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:17",
+  "question": "What is the total distance I covered in my four road trips?",
+  "answer": "3,000 miles",
+  "hypothesis": "You covered about **3,000 miles** across four road trips:\n\n- **Three trips (Durango solo, Breckenridge weekend, Santa Fe family): 1,800 miles combined**, per your message on 2023/05/23.\n- **Yellowstone family trip (4 days, last month): 1,200 miles**, per your message on 2023/05/26.\n\nYour Yosemite weekend trip is not included because you didn't give a mileage for it. The Denver–Aspen and Denver–Mount Rushmore drives were only being planned, so I left them out.",
+  "history_messages": 429,
+  "history_chars": 504238,
+  "evidence_seqs": [
+    163,
+    281
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 405,
+    "keptFrom": 383
+  },
+  "build_ms": 150,
+  "query_ms": 7007,
+  "totals": {
+    "input": 6,
+    "output": 1125,
+    "cacheRead": 26017,
+    "cacheWrite": 32357,
+    "cost": 0.0048678950000000006,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"road trip*\" OR roadtrip* OR \"road-trip*\" OR drove OR driving OR miles OR mileage OR odometer' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'trip* OR km OR kilometers OR kilometres' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

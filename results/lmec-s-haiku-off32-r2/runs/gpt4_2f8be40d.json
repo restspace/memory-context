@@ -1,0 +1,45 @@
+{
+  "question_id": "gpt4_2f8be40d",
+  "question_type": "multi-session",
+  "question_date": "2023/10/15 (Sun) 23:47",
+  "question": "How many weddings have I attended in this year?",
+  "answer": "I attended three weddings. The couples were Rachel and Mike, Emily and Sarah, and Jen and Tom.",
+  "hypothesis": "You attended **4 weddings** in 2023, based on what you've told me in this conversation:\n\n1. **College roommate's wedding** in the city (Emily and Sarah), a rooftop garden ceremony.\n2. **Cousin Rachel's wedding** at a vineyard in August, where you were a bridesmaid.\n3. **Your sister's wedding**, which you helped plan.\n4. **Your friend Jen's wedding** at a rustic barn, the weekend before October 15.\n\nTwo points are uncertain. Your cousin's wedding where you lost the locket was \"last month,\" which may be the vineyard wedding or a separate one. I counted it as the vineyard wedding. Also, \"cousin Emily\" in one message appears to be the same event as your college roommate's wedding, so I counted it once.",
+  "history_messages": 474,
+  "history_chars": 497762,
+  "evidence_seqs": [
+    56,
+    92,
+    424
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 424
+  },
+  "build_ms": 373,
+  "query_ms": 12081,
+  "totals": {
+    "input": 6,
+    "output": 2080,
+    "cacheRead": 27107,
+    "cacheWrite": 44667,
+    "cost": 0.006895045000000001,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'wedding* OR married OR marriage OR bride OR groom OR \"got married\" OR reception' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%wedding%' OR e.content LIKE '%attend%' OR e.content LIKE '%bride%' OR e.content LIKE '%married%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

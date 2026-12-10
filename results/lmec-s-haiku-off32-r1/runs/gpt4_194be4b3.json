@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_194be4b3",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:29",
+  "question": "How many musical instruments do I currently own?",
+  "answer": "I currently own 4 musical instruments. I've had the Fender Stratocaster electric guitar for 5 years, the Yamaha FG800 acoustic guitar for 8 years, the 5-piece Pearl Export drum set for an unspecified amount of time, and the Korg B1 piano for 3 years.",
+  "hypothesis": "You currently own **four** musical instruments, based on what you've told me:\n\n1. **Black Fender Stratocaster** electric guitar (about 5 years)\n2. **Yamaha FG800** acoustic guitar (about 8 years)\n3. **Korg B1** piano (about 3 years)\n4. **Pearl Export 5-piece drum set**, which you haven't played in years. You were considering selling it on 5/22, and I found no record that you did.\n\nThe ukulele you were planning to buy doesn't count, since I found no record that you bought one. The violin belongs to your niece, not you.",
+  "history_messages": 474,
+  "history_chars": 483687,
+  "evidence_seqs": [
+    6,
+    60,
+    101,
+    355
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 452,
+    "keptFrom": 428
+  },
+  "build_ms": 195,
+  "query_ms": 9172,
+  "totals": {
+    "input": 10,
+    "output": 1411,
+    "cacheRead": 80168,
+    "cacheWrite": 28563,
+    "cost": 0.005078555,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(instrument OR guitar OR piano OR ukulele OR keyboard OR drum OR violin OR bass OR synth OR flute OR saxophone OR trumpet OR harmonica OR banjo OR mandolin OR cello OR own OR owns) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'instrument* OR guitar* OR piano* OR ukulele* OR keyboard* OR drum* OR violin* OR synth* OR flute* OR saxophone* OR trumpet* OR harmonica* OR banjo* OR mandolin* OR cello* OR korg OR amp OR amplifier*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(sold OR sell* OR bought OR buy* OR got OR picked OR purchas* OR ukulele* OR drum*) AND (ukulele* OR drum* OR kit OR Pearl OR Cordoba OR Kala OR Fender OR Yamaha OR Korg)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "question_id": "2698e78f_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/16 (Fri) 16:18",
+  "question": "How often do I see Dr. Johnson?",
+  "answer": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+  "hypothesis": "Memory has no record of a Dr. Johnson. The only doctor who comes up in your therapy sessions is Dr. Smith, and your statements about how often you see her changed:\n\n- **May 21, 2023:** you said your sessions with Dr. Smith were every two weeks.\n- **May 24, 2023:** you said you see her every week.\n\nThe most recent statement is weekly. If you meant a different doctor, tell me and I'll search for them.",
+  "history_messages": 462,
+  "history_chars": 490149,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 434,
+    "keptFrom": 407
+  },
+  "build_ms": 140,
+  "query_ms": 5598,
+  "totals": {
+    "input": 6,
+    "output": 830,
+    "cacheRead": 26920,
+    "cacheWrite": 31041,
+    "cost": 0.004564925,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Johnson' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'doctor* OR dr* OR physician* OR appointment* OR checkup* OR \"check-up\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

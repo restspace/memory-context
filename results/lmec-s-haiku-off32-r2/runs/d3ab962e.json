@@ -1,0 +1,44 @@
+{
+  "question_id": "d3ab962e",
+  "question_type": "multi-session",
+  "question_date": "2022/09/24 (Sat) 23:49",
+  "question": "What is the total distance of the hikes I did on two consecutive weekends?",
+  "answer": "8 miles",
+  "hypothesis": "The two consecutive weekend hikes total **8 miles**:\n\n- **Valley of Fire State Park:** 3-mile loop trail, last weekend (seq 76, Sept 24 message)\n- **Red Rock Canyon:** 5-mile hike, two weekends ago (seq 411, Sept 24 message)",
+  "history_messages": 530,
+  "history_chars": 498456,
+  "evidence_seqs": [
+    76,
+    411
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 503,
+    "keptFrom": 477
+  },
+  "build_ms": 269,
+  "query_ms": 6773,
+  "totals": {
+    "input": 8,
+    "output": 904,
+    "cacheRead": 57330,
+    "cacheWrite": 31532,
+    "cost": 0.0049676,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'hike OR hiking OR hiked OR trail OR miles OR mile*' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS c FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Valley of Fire\" OR \"Red Rock\" OR trek* OR backpack* OR \"John Muir\" OR \"last weekend\" OR \"weekend\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

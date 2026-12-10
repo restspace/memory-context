@@ -1,0 +1,53 @@
+{
+  "question_id": "gpt4_f2262a51",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:43",
+  "question": "How many different doctors did I visit?",
+  "answer": "I visited three different doctors: a primary care physician, an ENT specialist, and a dermatologist.",
+  "hypothesis": "You visited **three different doctors**, based on what you've told me:\n\n1. **Dr. Smith**, your primary care physician, who diagnosed a UTI and prescribed antibiotics.\n2. **Dr. Patel**, an ENT specialist, who diagnosed chronic sinusitis and prescribed a nasal spray.\n3. **Dr. Lee**, a dermatologist, who did a follow-up and biopsy on a suspicious mole on your back. It was benign.\n\nYou also mentioned thinking about a colonoscopy, but you didn't name a doctor for it, so I haven't counted one.",
+  "history_messages": 479,
+  "history_chars": 492146,
+  "evidence_seqs": [
+    24,
+    60,
+    64,
+    156,
+    160
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 451,
+    "keptFrom": 435
+  },
+  "build_ms": 1557,
+  "query_ms": 13325,
+  "totals": {
+    "input": 8,
+    "output": 1487,
+    "cacheRead": 58760,
+    "cacheWrite": 32803,
+    "cost": 0.005432275,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, s.started_at, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%doctor%' OR e.content LIKE '%dr.%' OR e.content LIKE '%dr %' OR e.content LIKE '%physician%' OR e.content LIKE '%dentist%' OR e.content LIKE '%clinic%' OR e.content LIKE '%specialist%' OR e.content LIKE '%surgeon%' OR e.content LIKE '%appointment%' OR e.content LIKE '%therapist%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.id, e.seq, s.started_at, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'doctor* OR physician* OR dentist* OR dr OR clinic* OR specialist* OR surgeon* OR pediatrician* OR cardiologist* OR dermatologist* OR optometrist* OR ophthalmologist* OR psychiatrist* OR gp OR hospital*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, s.started_at, substr(e.content, 1, 700) AS c FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'colonoscopy OR gastro* OR ENT OR \"eye doctor\" OR ophthalm* OR optician OR chiropract* OR osteopath* OR vet OR veterinarian OR \"primary care\" OR \"Dr\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

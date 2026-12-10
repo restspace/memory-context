@@ -1,0 +1,44 @@
+{
+  "question_id": "1f2b8d4f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:36",
+  "question": "What is the difference in price between my luxury boots and the similar pair found at the budget store?",
+  "answer": "$750",
+  "hypothesis": "The difference is **$750**. You paid $800 for your black ankle boots from the luxury brand (May 22), and you found similar boots at a budget store for $50 (May 22).",
+  "history_messages": 522,
+  "history_chars": 495061,
+  "evidence_seqs": [
+    120,
+    134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 496,
+    "keptFrom": 482
+  },
+  "build_ms": 161,
+  "query_ms": 5572,
+  "totals": {
+    "input": 6,
+    "output": 621,
+    "cacheRead": 26083,
+    "cacheWrite": 31598,
+    "cost": 0.00452168,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,400) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'boots OR boot OR luxury OR \"budget store\" OR \"similar pair\"' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%boot%' ORDER BY seq LIMIT 100"
+      }
+    }
+  ]
+}

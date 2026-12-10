@@ -1,0 +1,50 @@
+{
+  "question_id": "1192316e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:00",
+  "question": "What is the total time it takes I to get ready and commute to work?",
+  "answer": "an hour and a half",
+  "hypothesis": "Your total is about **1 hour 30 minutes** from waking up to arriving at work.\n\n- **Getting ready: about 1 hour.** You wake at 6:30 AM, then spend roughly 20 minutes meditating, 30 minutes on a workout, and a quick breakfast. (You mentioned this on 2023-05-23.)\n- **Commute: about 30 minutes.** You said your commute to work takes about 30 minutes. (2023-05-20)\n\nI'm assuming the 30 minutes is one way and that you leave right after getting ready. Memory doesn't record a specific departure time.",
+  "history_messages": 467,
+  "history_chars": 492796,
+  "evidence_seqs": [
+    32,
+    118
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 441,
+    "keptFrom": 410
+  },
+  "build_ms": 143,
+  "query_ms": 7778,
+  "totals": {
+    "input": 8,
+    "output": 1163,
+    "cacheRead": 61263,
+    "cacheWrite": 34055,
+    "cost": 0.005451805,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'commute* OR \"get ready\" OR getting ready OR minutes OR \"to work\" OR drive* OR \"train\" OR \"bus\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%commut%' OR content LIKE '%get ready%' OR content LIKE '%getting ready%' ORDER BY seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(wake OR woke OR routine OR meditation OR workout OR \"morning routine\" OR \"work by\" OR \"leave for work\" OR \"to work\") AND e.role_placeholder' AND 0 UNION ALL SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%wake up%' OR e.content LIKE '%meditat%' OR e.content LIKE '%workout%' OR e.content LIKE '%commute%' OR e.content LIKE '%to work%' OR e.content LIKE '%get ready%') ORDER BY 1, 2;"
+      }
+    }
+  ]
+}

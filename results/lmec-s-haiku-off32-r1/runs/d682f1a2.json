@@ -1,0 +1,51 @@
+{
+  "question_id": "d682f1a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:30",
+  "question": "How many different types of food delivery services have I used recently?",
+  "answer": 3,
+  "hypothesis": "You've mentioned **three** food delivery services recently:\n\n1. **Domino's Pizza**: you had it three times in the week before May 22.\n2. **Uber Eats**: you said your weekends had been \"all about\" it as of May 27.\n3. **Fresh Fusion**: a new service you found for pre-made meals, mentioned May 30.\n\nDomino's is a pizza chain that runs its own delivery, so you could argue it isn't a separate delivery platform. Without it, the count is two.",
+  "history_messages": 469,
+  "history_chars": 488453,
+  "evidence_seqs": [
+    76,
+    283,
+    405
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 407
+  },
+  "build_ms": 252,
+  "query_ms": 9733,
+  "totals": {
+    "input": 8,
+    "output": 1525,
+    "cacheRead": 60964,
+    "cacheWrite": 32679,
+    "cost": 0.0054578149999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'deliver* OR doordash OR \"uber eats\" OR ubereats OR grubhub OR postmates OR seamless OR instacart OR \"meal kit*\" OR \"meal kits\" OR \"food delivery\" OR takeout OR \"take-out\" OR \"fresh fusion\" OR hellofresh OR \"blue apron\" OR gopuff OR \"delivery service*\" OR \"delivery app*\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%deliver%' OR content LIKE '%DoorDash%' OR content LIKE '%Uber Eats%' OR content LIKE '%Grubhub%' OR content LIKE '%Fresh Fusion%' OR content LIKE '%takeout%' OR content LIKE '%meal kit%' OR content LIKE '%Instacart%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'deliveroo OR \"just eat\" OR justeat OR foodpanda OR swiggy OR zomato OR glovo OR talabat OR \"uber eat*\" OR \"domino*\" OR pizza* OR \"order* food\" OR \"ordered food\" OR \"ordered takeout\" OR \"order in\" OR \"food app*\" OR \"meal delivery\" OR \"chowbus\" OR \"ele.me\" OR seamless OR caviar OR \"door dash\" OR eats' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

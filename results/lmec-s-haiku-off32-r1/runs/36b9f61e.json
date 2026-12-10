@@ -1,0 +1,51 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:52",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "You spent about **$2,500** on luxury items, based on three purchases you mentioned in our conversations:\n\n1. **Luxury evening gown:** $800 (mentioned May 24)\n2. **Gucci designer handbag:** $1,200 (mentioned May 25)\n3. **Leather boots from a high-end Italian designer:** $500 (mentioned May 28)\n\nI didn't find any other luxury purchases with amounts. Your H&M graphic tees ($20) were budget-friendly, so I left them out.",
+  "history_messages": 490,
+  "history_chars": 498558,
+  "evidence_seqs": [
+    138,
+    162,
+    344
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 439
+  },
+  "build_ms": 186,
+  "query_ms": 8947,
+  "totals": {
+    "input": 8,
+    "output": 1365,
+    "cacheRead": 56410,
+    "cacheWrite": 29495,
+    "cost": 0.004934275,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(luxury OR designer OR splurge OR splurged OR expensive OR boutique OR handbag OR watch OR jewelry OR jewellery) AND (spent OR spend OR spending OR paid OR cost OR bought OR purchase OR purchased OR total OR dollars OR bucks)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'luxury' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND e.session_id = '01a261c0-26c8-7488-b327-401d7011d536' AND (e.content LIKE '%$%' OR e.content LIKE '%bought%' OR e.content LIKE '%purchased%' OR e.content LIKE '%splurg%') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

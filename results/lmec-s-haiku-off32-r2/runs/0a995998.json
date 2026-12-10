@@ -1,0 +1,45 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:50",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "You need to pick up **one item** from a store: the new pair of boots from Zara. You exchanged them on 2/5 for a larger size, and you still need to collect the replacement pair (mentioned on 2/15).\n\nYou also mentioned needing to pick up dry cleaning for a navy blue blazer, but that's from a dry cleaner, not a store, so I haven't counted it.",
+  "history_messages": 484,
+  "history_chars": 503163,
+  "evidence_seqs": [
+    130,
+    218,
+    350
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 438
+  },
+  "build_ms": 254,
+  "query_ms": 7918,
+  "totals": {
+    "input": 8,
+    "output": 911,
+    "cacheRead": 50861,
+    "cacheWrite": 24899,
+    "cost": 0.004077285,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(pick* OR return* OR exchange* OR refund* OR zara OR boots OR store*) AND e.role = ''user''' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'pick* OR return* OR exchange* OR refund* OR zara OR boots' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

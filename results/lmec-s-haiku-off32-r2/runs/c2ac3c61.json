@@ -1,0 +1,50 @@
+{
+  "question_id": "c2ac3c61",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:30",
+  "question": "How many online courses have I completed in total?",
+  "answer": 5,
+  "hypothesis": "You have completed **5 online courses** in total, based on what you've told me: 3 on Coursera (mentioned May 23, 2023) and 2 on edX (mentioned May 30, 2023). I'm assuming the two sets don't overlap, and you haven't mentioned any other platforms.",
+  "history_messages": 528,
+  "history_chars": 511231,
+  "evidence_seqs": [
+    164,
+    508
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 504,
+    "keptFrom": 480
+  },
+  "build_ms": 164,
+  "query_ms": 8594,
+  "totals": {
+    "input": 8,
+    "output": 1144,
+    "cacheRead": 53492,
+    "cacheWrite": 26328,
+    "cost": 0.00439872,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(course* OR MOOC* OR edX OR Coursera OR Udemy OR certificate*) AND (completed OR finished OR complete* OR finish* OR certif* OR done)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'course OR courses OR MOOC OR edX OR Coursera OR Udemy OR Khan OR bootcamp OR certificate' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%completed%' OR e.content LIKE '%finished%' OR e.content LIKE '%Udacity%' OR e.content LIKE '%DataCamp%' OR e.content LIKE '%Pluralsight%' OR e.content LIKE '%LinkedIn Learning%' OR e.content LIKE '%Codecademy%' OR e.content LIKE '%course%') ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

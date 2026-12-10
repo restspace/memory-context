@@ -1,0 +1,44 @@
+{
+  "question_id": "dfde3500",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/20 (Tue) 14:46",
+  "question": "What day of the week did I meet with my previous language exchange tutor Juan?",
+  "answer": "Wednesday",
+  "hypothesis": "You met with Juan on **Wednesday evenings**. You told me this on 2023-05-20, when you said you were paired with a Colombian tutor named Juan for a language exchange class at a local language school, meeting every Wednesday evening.",
+  "history_messages": 480,
+  "history_chars": 503726,
+  "evidence_seqs": [
+    153,
+    251
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 425
+  },
+  "build_ms": 212,
+  "query_ms": 5326,
+  "totals": {
+    "input": 6,
+    "output": 660,
+    "cacheRead": 25562,
+    "cacheWrite": 28415,
+    "cost": 0.004138095,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 400) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Juan OR \"language exchange\" OR tutor*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%Juan%' OR content LIKE '%language exchange%' ORDER BY seq LIMIT 100;"
+      }
+    }
+  ]
+}

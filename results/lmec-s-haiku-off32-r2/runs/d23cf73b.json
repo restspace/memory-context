@@ -1,0 +1,64 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:04",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "You've tried or cooked **four** cuisines in the period covered by memory (May 2023):\n\n1. **Ethiopian**: You tried a new Ethiopian restaurant in town (May 24) and planned to make misir wot and injera at home.\n2. **Indian**: You learned to make chicken tikka masala in a cooking class and served it at a dinner party (May 26).\n3. **Korean**: You made bibimbap from the cooking class's online recipe library (May 29). You had also made kimchi at a fermentation workshop.\n4. **Vegan**: You attended a vegan cuisine class and learned to make vegan lasagna with a cashew-based ricotta (May 30).\n\nThai food at Pok Pok in Portland came up only as a restaurant you were considering, so I didn't count it.",
+  "history_messages": 512,
+  "history_chars": 493577,
+  "evidence_seqs": [
+    203,
+    333,
+    443,
+    464
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 470
+  },
+  "build_ms": 434,
+  "query_ms": 17095,
+  "totals": {
+    "input": 10,
+    "output": 2955,
+    "cacheRead": 90184,
+    "cacheWrite": 34620,
+    "cost": 0.006707839999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(cuisine* OR cook* OR recipe* OR class OR classes OR workshop* OR tried OR try* OR dish* OR bibimbap OR kimchi OR lasagna OR vegan OR korean OR thai OR indian OR italian OR mexican OR japanese OR chinese OR ethiopian OR greek OR french OR vietnamese OR sushi OR curry OR taco* OR ramen OR pho OR paella OR tagine OR falafel OR mole OR pasta) AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM current_events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%cook%' OR e.content LIKE '%cuisine%' OR e.content LIKE '%recipe%' OR e.content LIKE '%class%' OR e.content LIKE '%workshop%' OR e.content LIKE '%dish%' OR e.content LIKE '%tried%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Pok Pok\" OR thai OR ethiopian OR indian OR korean OR vegan OR italian OR mexican OR japanese OR chinese OR vietnamese OR greek OR french OR moroccan OR peruvian OR cuisine OR cuisines OR \"cooking class\" OR \"cooking classes\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq IN (20,21,22,23) OR (role='user' AND (content LIKE '%Pok%' OR content LIKE '%tried%' OR content LIKE '%class%' OR content LIKE '%restaurant%')) ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,200) END AS content FROM current_events WHERE seq BETWEEN 204 AND 216 OR seq BETWEEN 334 AND 336 OR (role='user' AND (content LIKE '%sushi%' OR content LIKE '%taco%' OR content LIKE '%ramen%' OR content LIKE '%pho%' OR content LIKE '%curry%' OR content LIKE '%Mexican%' OR content LIKE '%Japanese%' OR content LIKE '%Chinese%' OR content LIKE '%Greek%' OR content LIKE '%Thai %' OR content LIKE '%Italian%' OR content LIKE '%French%' OR content LIKE '%Vietnam%' OR content LIKE '%Peruvian%' OR content LIKE '%Moroccan%' OR content LIKE '%injera%' OR content LIKE '%misir%')) ORDER BY seq;"
+      }
+    }
+  ]
+}

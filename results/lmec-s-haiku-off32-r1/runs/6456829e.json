@@ -1,0 +1,44 @@
+{
+  "question_id": "6456829e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How many plants did I initially plant for tomatoes and cucumbers?",
+  "answer": "8",
+  "hypothesis": "You initially planted **5 tomato plants** (you said so on 2023-05-29). For cucumbers, you mentioned **3 plants** on 2023-05-28, and that's the only count you gave. You didn't say how many you started with, so that's the closest answer.",
+  "history_messages": 488,
+  "history_chars": 497221,
+  "evidence_seqs": [
+    399,
+    438
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 455,
+    "keptFrom": 422
+  },
+  "build_ms": 139,
+  "query_ms": 4863,
+  "totals": {
+    "input": 6,
+    "output": 634,
+    "cacheRead": 26736,
+    "cacheWrite": 25380,
+    "cost": 0.0037574600000000002,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(plant* OR seedling* OR seeds) AND (tomato* OR cucumber*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role = 'user' AND (content LIKE '%tomato plants%' OR content LIKE '%cucumber%plants%' OR content LIKE '%3 plants%' OR content LIKE '%5 tomato%') ORDER BY seq;"
+      }
+    }
+  ]
+}

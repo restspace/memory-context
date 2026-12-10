@@ -54,6 +54,8 @@ export interface PiOptions {
 	approve?: boolean;
 	/** pi CLI entry point (default: the installed pi); tests pass a stand-in. */
 	cli?: string;
+	/** Extra pi extensions to load after the memory extension. */
+	extensions?: string[];
 }
 
 export function emptyUsage(): Usage {
@@ -72,7 +74,7 @@ export function addUsage(a: Usage, b: Usage): Usage {
 }
 
 export function runPi(o: PiOptions): Promise<PiRun> {
-	const args = [o.cli ?? PI_CLI, "-e", MEMORY_EXTENSION, "--model", o.model, ...(o.tools.length ? ["--tools", o.tools.join(",")] : ["--no-tools"]), "--mode", "json"];
+	const args = [o.cli ?? PI_CLI, "-e", MEMORY_EXTENSION, ...(o.extensions ?? []).flatMap((e) => ["-e", e]), "--model", o.model, ...(o.tools.length ? ["--tools", o.tools.join(",")] : ["--no-tools"]), "--mode", "json"];
 	if (o.thinking) args.push("--thinking", o.thinking);
 	if (o.appendSystemPrompt) args.push("--append-system-prompt", o.appendSystemPrompt);
 	if (o.session) args.push("--session", o.session);

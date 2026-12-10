@@ -1,0 +1,45 @@
+{
+  "question_id": "gpt4_372c3eed",
+  "question_type": "multi-session",
+  "question_date": "2021/08/20 (Fri) 23:34",
+  "question": "How many years in total did I spend in formal education from high school to the completion of my Bachelor's degree?",
+  "answer": "10 years",
+  "hypothesis": "You spent **8 years** in formal education from high school through your Bachelor's: 4 at Arcadia High School (2010–2014) and 4 at UCLA, which you said took four years and ended in 2020.\n\nYou also earned an Associate's degree in Computer Science from Pasadena City College in May 2016, before starting at UCLA. You didn't say how long that took, so it isn't included in the 8. If you attended PCC for about two years (roughly 2014–2016), the total would be about 10 years.",
+  "history_messages": 465,
+  "history_chars": 500583,
+  "evidence_seqs": [
+    36,
+    244,
+    390
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 439,
+    "keptFrom": 396
+  },
+  "build_ms": 163,
+  "query_ms": 7160,
+  "totals": {
+    "input": 6,
+    "output": 1139,
+    "cacheRead": 25999,
+    "cacheWrite": 25123,
+    "cost": 0.003970465,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e WHERE e.session_id = '01a261c9-69ad-7634-8ad2-a815ddc513c3' AND e.role = 'user' AND (e.content LIKE '%UCLA%' OR e.content LIKE '%graduat%' OR e.content LIKE '%Arcadia High%' OR e.content LIKE '%bachelor%' OR e.content LIKE '%undergrad%' OR e.content LIKE '%years%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'UCLA OR bachelor* OR graduated OR \"high school\" OR \"Arcadia High\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 60;"
+      }
+    }
+  ]
+}

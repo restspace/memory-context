@@ -1,0 +1,62 @@
+{
+  "question_id": "a96c20ee",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:47",
+  "question": "At which university did I present a poster on my thesis research?",
+  "answer": "Harvard University",
+  "hypothesis": "The memory points to **Harvard University**, but not explicitly. In one session (May 21, 2023), you said you presented a poster on your thesis research at your first research conference over the summer. In a later message the same day, you said you had \"been to Harvard University to attend my first research conference.\" Neither message names the poster venue directly, so I'm inferring that the conference, and therefore the poster, was at Harvard.",
+  "history_messages": 489,
+  "history_chars": 491749,
+  "evidence_seqs": [
+    66,
+    100
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 438
+  },
+  "build_ms": 149,
+  "query_ms": 8820,
+  "totals": {
+    "input": 10,
+    "output": 1326,
+    "cacheRead": 89269,
+    "cacheWrite": 31142,
+    "cost": 0.00544944,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(poster OR posters OR presented OR presentation) AND (thesis OR research OR university OR conference)' ORDER BY s.started_at, e.seq LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'thesis' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(university OR college OR alma OR graduated OR campus OR conference OR poster*) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 80;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS c FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.session_id = '01a261cb-0d86-7634-8ad2-a86605ced02e' AND e.seq BETWEEN 60 AND 80 ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'university OR college OR conference OR poster* OR alma' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 80;"
+      }
+    }
+  ]
+}

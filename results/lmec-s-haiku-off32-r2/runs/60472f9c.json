@@ -1,0 +1,50 @@
+{
+  "question_id": "60472f9c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:41",
+  "question": "How many projects have I been working on simultaneously, excluding my thesis?",
+  "answer": 2,
+  "hypothesis": "Two, excluding your thesis: your Data Mining project and your Database Systems project. You said on 2023/05/25 that you had separate Trello boards for your thesis, Data Mining project, and Database Systems project. On 2023/05/26 you described the Data Mining group project (a Bike Sharing dataset), and on 2023/05/28 you mentioned the Database Systems group project.",
+  "history_messages": 454,
+  "history_chars": 468197,
+  "evidence_seqs": [
+    300,
+    368
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 434,
+    "keptFrom": 416
+  },
+  "build_ms": 153,
+  "query_ms": 6932,
+  "totals": {
+    "input": 8,
+    "output": 976,
+    "cacheRead": 52771,
+    "cacheWrite": 26736,
+    "cost": 0.00435851,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, s.started_at, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(project* OR thesis OR juggl* OR side*) AND (I OR my OR I''m OR working)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%project%' OR e.content LIKE '%thesis%' OR e.content LIKE '%juggl%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS c FROM events e JOIN sessions s ON s.id = e.session_id WHERE (e.content LIKE '%Data Mining%' OR e.content LIKE '%Database Systems%' OR e.content LIKE '%group project%' OR e.content LIKE '%Trello%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

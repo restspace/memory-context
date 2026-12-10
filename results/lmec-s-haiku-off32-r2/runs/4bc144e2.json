@@ -1,0 +1,44 @@
+{
+  "question_id": "4bc144e2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:46",
+  "question": "How much did I spend on car wash and parking ticket?",
+  "answer": "$65",
+  "hypothesis": "You spent **$65** in total: a **$15** car wash on February 3rd and a **$50** parking ticket on January 5th near your work. Both were mentioned in your earlier messages about car expenses (sessions at 2023/05/21 and 2023/05/29).",
+  "history_messages": 530,
+  "history_chars": 497459,
+  "evidence_seqs": [
+    40,
+    450
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 507,
+    "keptFrom": 478
+  },
+  "build_ms": 165,
+  "query_ms": 4804,
+  "totals": {
+    "input": 6,
+    "output": 542,
+    "cacheRead": 27933,
+    "cacheWrite": 33494,
+    "cost": 0.00473768,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE (content LIKE '%car wash%' OR content LIKE '%carwash%' OR content LIKE '%parking ticket%' OR content LIKE '%parking%') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'wash OR parking OR ticket OR carwash') ORDER BY seq"
+      }
+    }
+  ]
+}

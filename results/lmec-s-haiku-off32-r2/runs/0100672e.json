@@ -1,0 +1,44 @@
+{
+  "question_id": "0100672e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 03:16",
+  "question": "How much did I spend on each coffee mug for my coworkers?",
+  "answer": "$12",
+  "hypothesis": "You spent **$60 in total** on the coffee mugs, not per mug. You didn't state a price for each one. Across the 5 mugs for your 5 coworkers, that works out to **$12 each**, assuming the $60 covered all five.",
+  "history_messages": 486,
+  "history_chars": 507684,
+  "evidence_seqs": [
+    356,
+    440
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 456,
+    "keptFrom": 435
+  },
+  "build_ms": 171,
+  "query_ms": 6113,
+  "totals": {
+    "input": 6,
+    "output": 812,
+    "cacheRead": 26666,
+    "cacheWrite": 25311,
+    "cost": 0.0038371349999999998,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'mug* OR coworker* OR \"coffee mug*\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.content LIKE '%mug%' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "87f22b4a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 09:50",
+  "question": "How much have I made from selling eggs this month?",
+  "answer": "$120",
+  "hypothesis": "Based on what you've told me, you've made about **$120** from egg sales this month, but it's an estimate.\n\n- On May 22 you said you had sold **40 dozen eggs** so far this month.\n- On May 26 you said you've been selling eggs to your neighbor for **$3 a dozen**.\n\n40 dozen × $3 = $120. This may be low, since the 40-dozen count was from May 22 and you may have sold more since then. Tell me your updated count and I can recalculate.",
+  "history_messages": 474,
+  "history_chars": 502516,
+  "evidence_seqs": [
+    132,
+    352
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 426
+  },
+  "build_ms": 139,
+  "query_ms": 6437,
+  "totals": {
+    "input": 6,
+    "output": 933,
+    "cacheRead": 27433,
+    "cacheWrite": 27318,
+    "cost": 0.00415618,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(egg* OR dozen*) AND (sell* OR sold OR sale* OR earn* OR made OR revenue OR income OR price* OR profit*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'egg* AND (sold OR sell* OR sale* OR income OR revenue OR profit* OR dollar* OR earn*)' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

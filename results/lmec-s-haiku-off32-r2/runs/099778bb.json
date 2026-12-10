@@ -1,0 +1,44 @@
+{
+  "question_id": "099778bb",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:26",
+  "question": "What percentage of leadership positions do women hold in the my company?",
+  "answer": "20%",
+  "hypothesis": "Women hold **20%** of leadership positions at your company: 20 of the 100 total. You said on 2023-05-21 that women occupy 20 of the leadership positions, and on 2023-05-30 that the company has 100 leadership positions in total.",
+  "history_messages": 466,
+  "history_chars": 516672,
+  "evidence_seqs": [
+    67,
+    427
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 438,
+    "keptFrom": 403
+  },
+  "build_ms": 148,
+  "query_ms": 5607,
+  "totals": {
+    "input": 6,
+    "output": 760,
+    "cacheRead": 25572,
+    "cacheWrite": 30646,
+    "cost": 0.00446707,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(women OR woman OR female OR females OR gender OR percent* OR \"%\") AND (leadership OR leader* OR company OR executive OR manager*)' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'company AND (employees OR headcount OR staff OR \"our company\" OR \"my company\")' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

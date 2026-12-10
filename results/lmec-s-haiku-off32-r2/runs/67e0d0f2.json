@@ -1,0 +1,56 @@
+{
+  "question_id": "67e0d0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "What is the total number of online courses I've completed?",
+  "answer": "20",
+  "hypothesis": "You've completed about **20 online courses**: 8 on edX and 12 on Coursera. You mentioned the edX count on 2023-05-21 (\"my previous 8 edX courses\") and the Coursera count on 2023-05-27 (\"I've already completed 12 courses on Coursera\"). I'm adding them on the assumption that none overlap, which memory doesn't confirm.",
+  "history_messages": 510,
+  "history_chars": 502918,
+  "evidence_seqs": [
+    65,
+    394
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 484,
+    "keptFrom": 461
+  },
+  "build_ms": 184,
+  "query_ms": 9042,
+  "totals": {
+    "input": 8,
+    "output": 1460,
+    "cacheRead": 59753,
+    "cacheWrite": 32178,
+    "cost": 0.005350580000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(course* OR coursera OR udemy OR edx OR bootcamp OR MOOC OR certificate*) AND (complet* OR finish* OR done OR earned OR certif*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'course* OR coursera OR udemy OR edx OR MOOC OR bootcamp OR certificat*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(edx OR coursera OR udemy OR datacamp OR udacity OR pluralsight OR skillshare OR linkedin OR khan OR futurelearn OR codecademy OR \"online course*\" OR \"online class*\") AND (I OR I''ve OR completed OR finished OR taken OR total OR courses)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%edX%' OR e.content LIKE '%Coursera%' OR e.content LIKE '%completed%' OR e.content LIKE '%finished%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

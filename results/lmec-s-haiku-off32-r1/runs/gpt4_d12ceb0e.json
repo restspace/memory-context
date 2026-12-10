@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_d12ceb0e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:44",
+  "question": "What is the average age of me, my parents, and my grandparents?",
+  "answer": "59.6",
+  "hypothesis": "The average age is **59.6 years**, based on: you (32), your mom (55), your dad (58), your grandma (75), and your grandpa (78). Your age comes from your February 12 birthday, and the other ages are from your earlier messages.\n\nThere's a conflict in your history: you said your grandma passed away in March, but you also described her as 75 in a later message. If you leave her out, the average of the other four is 55.75.",
+  "history_messages": 477,
+  "history_chars": 489440,
+  "evidence_seqs": [
+    57,
+    181,
+    279
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 450,
+    "keptFrom": 432
+  },
+  "build_ms": 145,
+  "query_ms": 10588,
+  "totals": {
+    "input": 8,
+    "output": 1707,
+    "cacheRead": 55621,
+    "cacheWrite": 28600,
+    "cost": 0.00498551,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(my OR I OR i) AND (age OR old OR years OR birthday OR born) AND (mom OR dad OR mother OR father OR parents OR grandma OR grandmother OR grandpa OR grandfather OR grandparents OR I OR me OR myself)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'grandmother OR grandfather OR grandpa OR grandma OR grandparents OR mother OR father OR mom OR dad OR parents' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,700) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'grandma OR grandpa OR grandmother OR grandfather OR passed OR passing OR funeral' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

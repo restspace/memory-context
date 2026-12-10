@@ -1,0 +1,64 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:35",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You spent **$220** on workshops in the last four months, based on the costs you mentioned:\n\n- **Writing workshop** (two-day, at a literary festival, November): $200\n- **Mindfulness workshop** (half-day, yoga studio, December 12): $20\n\nTwo others are excluded. The **digital marketing workshop** cost $500, but its date was given as March 15-16, which falls outside the window. The entrepreneurship and photography workshops didn't have costs mentioned, and the February 22 photography workshop was free. If you count the digital marketing workshop anyway, the total would be $720.",
+  "history_messages": 525,
+  "history_chars": 491358,
+  "evidence_seqs": [
+    201,
+    211,
+    245,
+    257
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 531,
+    "keptFrom": 499
+  },
+  "build_ms": 162,
+  "query_ms": 13961,
+  "totals": {
+    "input": 10,
+    "output": 2355,
+    "cacheRead": 56135,
+    "cacheWrite": 66720,
+    "cost": 0.01007985,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'workshop* OR class* OR seminar* OR course* OR paid OR spent OR cost OR fee*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%workshop%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events e WHERE e.role='user' AND (e.content LIKE '%$%' OR e.content LIKE '%paid%' OR e.content LIKE '%free%' OR e.content LIKE '%ticket%' OR e.content LIKE '%registration%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, substr(e.content,1,400) FROM events e WHERE e.role='user' AND (e.content LIKE '%entrepreneurship workshop%' OR e.content LIKE '%photography workshop%' OR e.content LIKE '%workshop%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE seq IN (201, 209, 211, 245, 257, 289) AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

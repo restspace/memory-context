@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_d84a3211",
+  "question_type": "multi-session",
+  "question_date": "2023/05/05 (Fri) 23:56",
+  "question": "How much total money have I spent on bike-related expenses since the start of the year?",
+  "answer": "$185",
+  "hypothesis": "You've spent about **$185** on bike-related expenses since the start of the year, based on what you've told me:\n\n- **Bell Zephyr helmet: $120** (local bike shop downtown, April 10)\n- **Replacement chain: $25** (April 20 tune-up)\n- **New bike lights: $40** (installed during the April 20 tune-up)\n\nThe tune-up's labor cost wasn't mentioned, so it isn't included. The Saris Bones rack isn't counted either, since you hadn't ordered it yet.",
+  "history_messages": 495,
+  "history_chars": 497453,
+  "evidence_seqs": [
+    2,
+    105,
+    117,
+    481
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 471,
+    "keptFrom": 441
+  },
+  "build_ms": 765,
+  "query_ms": 14580,
+  "totals": {
+    "input": 8,
+    "output": 1792,
+    "cacheRead": 58805,
+    "cacheWrite": 30000,
+    "cost": 0.00523485,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '01a261b8-c9d0-73d6-9120-085cc93e2a94' AND role = 'user' AND (content LIKE '%$%' OR content LIKE '%dollar%' OR content LIKE '%spent%' OR content LIKE '%paid%' OR content LIKE '%cost%' OR content LIKE '%bike%' OR content LIKE '%bought%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(bike OR bicycle OR cycling OR helmet OR tune-up OR tuneup) AND (spent OR paid OR cost OR bought OR dollars OR price OR $)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike* OR bicycle* OR helmet* OR \"bike shop\" OR tune*' AND e.role = 'user' AND e.session_id <> '01a261b8-c9d0-73d6-9120-085cc93e2a94' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

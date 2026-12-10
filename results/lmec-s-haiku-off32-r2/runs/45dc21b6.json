@@ -1,0 +1,44 @@
+{
+  "question_id": "45dc21b6",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/16 (Fri) 17:33",
+  "question": "How many of Emma's recipes have I tried out?",
+  "answer": "3",
+  "hypothesis": "You've tried **3** of Emma's recipes. You told me so on May 30, 2023, when you said you'd \"tried out 3 of Emma's recipes so far.\" That's the most recent mention in memory. Earlier, on May 29, you had tried two, so the count went up by one.",
+  "history_messages": 485,
+  "history_chars": 479114,
+  "evidence_seqs": [
+    130,
+    425
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 439
+  },
+  "build_ms": 249,
+  "query_ms": 4770,
+  "totals": {
+    "input": 6,
+    "output": 584,
+    "cacheRead": 26463,
+    "cacheWrite": 24206,
+    "cost": 0.00358298,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, s.started_at, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Emma' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, s.started_at, substr(e.content, 1, 400) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Emma* AND (recipe* OR tried OR tried*)' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

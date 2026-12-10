@@ -1,0 +1,50 @@
+{
+  "question_id": "0977f2af",
+  "question_type": "knowledge-update",
+  "question_date": "2023/05/31 (Wed) 07:54",
+  "question": "What new kitchen gadget did I invest in before getting the Air Fryer?",
+  "answer": "Instant Pot",
+  "hypothesis": "You invested in an **Instant Pot** before the Air Fryer. On May 21, you mentioned \"my new Instant Pot\" and asked for pressure-cooking recipes. You got the Air Fryer the day before you mentioned it that evening (around May 20). Memory doesn't give the exact purchase date of the Instant Pot.",
+  "history_messages": 484,
+  "history_chars": 487986,
+  "evidence_seqs": [
+    247,
+    432
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 436
+  },
+  "build_ms": 163,
+  "query_ms": 8064,
+  "totals": {
+    "input": 8,
+    "output": 1223,
+    "cacheRead": 57243,
+    "cacheWrite": 29258,
+    "cost": 0.00484198,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"air fryer\" OR airfryer OR gadget* OR \"kitchen\" OR appliance* OR \"instant pot\" OR blender OR \"food processor\" OR \"stand mixer\" OR \"rice cooker\" OR toaster OR \"sous vide\" OR juicer)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%air fryer%' OR content LIKE '%Air Fryer%' OR content LIKE '%gadget%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content, 1, 700) AS c FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"instant pot\" OR instantpot OR \"pressure cooker\" OR \"air fryer\" OR bought OR purchased OR \"just got\" OR \"I got\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "question_id": "c18a7dc8",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "How many years older am I than when I graduated from college?",
+  "answer": "7",
+  "hypothesis": "You are **7 years older** than when you graduated from college.\n\n- You completed your Bachelor's degree in Business Administration (Marketing concentration) at UC Berkeley at age 25 (your message on 2023/05/26).\n- You told me you're 32 (your message on 2023/05/25).\n\n32 − 25 = 7.",
+  "history_messages": 509,
+  "history_chars": 509697,
+  "evidence_seqs": [
+    265,
+    341
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 479,
+    "keptFrom": 461
+  },
+  "build_ms": 170,
+  "query_ms": 12103,
+  "totals": {
+    "input": 12,
+    "output": 1885,
+    "cacheRead": 114585,
+    "cacheWrite": 32468,
+    "cost": 0.00614805,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'graduat* OR college OR university OR \"years old\" OR \"my age\" OR birthday OR \"I am * years\" OR \"I'm * years\"' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'graduated OR graduation OR \"in college\" OR \"my degree\" OR alumni' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"college\" OR \"graduated\" OR \"years old\" OR \"my age\" OR \"turned\" OR \"born in\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%college%' OR e.content LIKE '%graduat%' OR e.content LIKE '%years old%' OR e.content LIKE '% my age%' OR e.content LIKE '%born in%' OR e.content LIKE '%I am 3%' OR e.content LIKE '%I''m 3%' OR e.content LIKE '%I''m 4%' OR e.content LIKE '%I am 4%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,250) END AS text FROM events e JOIN sessions s ON s.id = e.session_id WHERE (e.content LIKE '%college%' OR e.content LIKE '%university%' OR e.content LIKE '%bachelor%' OR e.content LIKE '%class of%' OR e.content LIKE '%alma mater%' OR e.content LIKE '%graduated in%' OR e.content LIKE '%graduated from%' OR e.content LIKE '%years old%' OR e.content LIKE '%-year-old%') AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%my age%' OR e.content LIKE '%I am 3%' OR e.content LIKE '%I''m 3%' OR e.content LIKE '%turn%' OR e.content LIKE '%birthday%' OR e.content LIKE '%years old%' OR e.content LIKE '%age of%') ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

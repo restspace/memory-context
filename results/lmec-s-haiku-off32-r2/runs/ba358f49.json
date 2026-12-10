@@ -1,0 +1,50 @@
+{
+  "question_id": "ba358f49",
+  "question_type": "multi-session",
+  "question_date": "2022/09/01 (Thu) 23:52",
+  "question": "How many years will I be when my friend Rachel gets married?",
+  "answer": "33",
+  "hypothesis": "You'll be **32 or 33**. You said you're 32 (on 2022/09/01), and Rachel's wedding is next year, in 2023. You'll turn 33 on your birthday in the next year, so you'll be 33 if the wedding falls after it, and 32 if it falls before. Memory doesn't have your birthday or the wedding date.",
+  "history_messages": 409,
+  "history_chars": 491373,
+  "evidence_seqs": [
+    59,
+    269
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 385,
+    "keptFrom": 355
+  },
+  "build_ms": 127,
+  "query_ms": 8964,
+  "totals": {
+    "input": 8,
+    "output": 1347,
+    "cacheRead": 58215,
+    "cacheWrite": 38722,
+    "cost": 0.0060967,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Rachel OR married OR wedding OR engaged OR engagement' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(years OR old OR birthday OR age OR born) AND e.role=''user''' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%years old%' OR e.content LIKE '%my age%' OR e.content LIKE '%I''m 2%' OR e.content LIKE '%I am 2%' OR e.content LIKE '%I''m 3%' OR e.content LIKE '%I''m 1%' OR e.content LIKE '%birthday%' OR e.content LIKE '%turned%' OR e.content LIKE '%born in%' OR e.content LIKE '%-year-old%' OR e.content LIKE '%age%') ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

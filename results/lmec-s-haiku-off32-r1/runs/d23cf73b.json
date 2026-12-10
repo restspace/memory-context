@@ -1,0 +1,46 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:04",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "You've picked up or tried about **four** cuisines in the past few months, based on what you've told me:\n\n1. **Ethiopian**: you tried a restaurant in town (May 24) and asked for a misir wot recipe and injera from scratch.\n2. **Indian**: you learned to make chicken tikka masala in a class on Indian cuisine (May 26), and planned naan and saag paneer for a dinner party.\n3. **Korean**: you made bibimbap from the cooking class's online recipe library (May 29), and you've made kimchi at a fermentation workshop.\n4. **Vegan/plant-based**: you attended a vegan cuisine class and learned to make a vegan lasagna with cashew ricotta (May 30).\n\nIf you count the vegan lasagna as Italian-style, the number could be five, but I've left it under vegan. You also asked about Thai (Pok Pok) and Tokyo restaurants, but only as research, so I didn't count them.",
+  "history_messages": 512,
+  "history_chars": 493577,
+  "evidence_seqs": [
+    203,
+    333,
+    443,
+    464
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 470
+  },
+  "build_ms": 220,
+  "query_ms": 11752,
+  "totals": {
+    "input": 8,
+    "output": 2013,
+    "cacheRead": 56035,
+    "cacheWrite": 29941,
+    "cost": 0.005310275,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cuisine OR cooking OR recipe* OR cook* OR class* OR workshop* OR bibimbap OR kimchi OR lasagna OR sushi OR curry OR taco* OR pho OR ramen OR tikka OR pad OR paella OR dumpling* OR tagine OR ethiopian OR thai OR indian OR mexican OR italian OR japanese OR korean OR vietnamese OR greek OR moroccan OR chinese OR french' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Pok OR restaurant* OR tried OR taste* OR dish* OR food* OR \"Thai\" OR Mexican OR Japanese OR Italian OR Chinese OR Greek OR Vietnamese OR Peruvian OR Lebanese OR Moroccan OR Filipino OR Caribbean OR Brazilian' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

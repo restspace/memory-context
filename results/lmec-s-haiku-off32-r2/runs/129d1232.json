@@ -1,0 +1,63 @@
+{
+  "question_id": "129d1232",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:45",
+  "question": "How much money did I raise in total through all the charity events I participated in?",
+  "answer": "$5,850",
+  "hypothesis": "You raised **$5,850** in total across three charity events you mentioned:\n\n- **Charity walk:** $250 through sponsors (seq 168)\n- **Charity yoga event:** $600 for a local animal shelter, which you helped organize (seq 367)\n- **Bike-a-Thon for Cancer Research:** $5,000 raised by your team (seq 429)\n\nThese are the amounts you reported, so the $5,000 is your team's total, not necessarily your personal contribution.",
+  "history_messages": 451,
+  "history_chars": 491120,
+  "evidence_seqs": [
+    168,
+    367,
+    429
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 433,
+    "keptFrom": 419
+  },
+  "build_ms": 147,
+  "query_ms": 10936,
+  "totals": {
+    "input": 12,
+    "output": 1693,
+    "cacheRead": 108787,
+    "cacheWrite": 29463,
+    "cost": 0.005618445,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(raised OR raise OR fundrais* OR donat* OR charity OR charities OR Bike-a-Thon OR run OR marathon OR walkathon OR auction OR gala) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT COUNT(*) FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'raised OR fundrais* OR charity OR donat*' AND e.role = 'user';"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'raised OR fundrais* OR charity OR donat* OR \"Bike-a-Thon\" OR marathon OR auction OR \"charity run\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,700) AS c FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(sponsor* OR pledge* OR \"bake sale\" OR 5k OR 10k OR walkathon OR \"walk-a-thon\" OR telethon OR benefit OR volunteer* OR \"raised\" OR \"raise\") AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sponsor* OR pledge* OR \"bake sale\" OR 5k OR 10k OR walkathon OR telethon OR benefit OR volunteer* OR raised OR raise' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

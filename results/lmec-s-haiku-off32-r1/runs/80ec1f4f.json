@@ -1,0 +1,50 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:25",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "You visited **2** different museums or galleries in February:\n\n1. **Natural History Museum**, on 2/8, with your niece (the dinosaur exhibit).\n2. **The Art Cube**, a contemporary art gallery, on 15 February for its opening night.\n\nThe Modern Art Museum workshop was in January, so it doesn't count. The National Waterfront Museum came up only as a place you planned to visit.",
+  "history_messages": 487,
+  "history_chars": 499021,
+  "evidence_seqs": [
+    278,
+    330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 471,
+    "keptFrom": 447
+  },
+  "build_ms": 169,
+  "query_ms": 8608,
+  "totals": {
+    "input": 8,
+    "output": 1247,
+    "cacheRead": 56426,
+    "cacheWrite": 29273,
+    "cost": 0.004847685,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(museum* OR gallery* OR galleries OR exhibit* OR exhibition*) AND (visit* OR went OR attend* OR visited OR trip OR last OR recently)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'february OR feb OR \"last month\" OR \"this month\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content, 1, 1500) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Natural History\" OR \"Art Cube\" OR \"Modern Art\" OR \"Waterfront Museum\" OR \"Art Museum\" OR \"History Museum\" OR \"Science Museum\" OR gallery OR galleries' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

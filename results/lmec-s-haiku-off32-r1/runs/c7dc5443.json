@@ -1,0 +1,44 @@
+{
+  "question_id": "c7dc5443",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/21 (Fri) 20:30",
+  "question": "What is my current record in the recreational volleyball league?",
+  "answer": "5-2",
+  "hypothesis": "Your most recent reported record was **5-2**, which you mentioned on June 30, 2023 (the Net Ninjas). That's the latest update in memory. You haven't mentioned the record since, so it may have changed. Let me know the current result and I'll update it.",
+  "history_messages": 478,
+  "history_chars": 499614,
+  "evidence_seqs": [
+    80,
+    442
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 448,
+    "keptFrom": 423
+  },
+  "build_ms": 152,
+  "query_ms": 6689,
+  "totals": {
+    "input": 8,
+    "output": 764,
+    "cacheRead": 56175,
+    "cacheWrite": 31112,
+    "cost": 0.00483355,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'volleyball OR \"Net Ninjas\" OR Ninjas OR record OR league' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%Net Ninja%' OR e.content LIKE '%volleyball%' OR e.content LIKE '%record%' OR e.content LIKE '%-2%' OR e.content LIKE '%-3%' OR e.content LIKE '%won %' OR e.content LIKE '%lost %') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

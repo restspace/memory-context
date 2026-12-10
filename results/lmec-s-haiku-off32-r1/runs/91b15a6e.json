@@ -1,0 +1,50 @@
+{
+  "question_id": "91b15a6e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:17",
+  "question": "What is the minimum amount I could get if I sold the vintage diamond necklace and the antique vanity?",
+  "answer": "$5,150",
+  "hypothesis": "The minimum is about **$5,150**, based on the figures you gave earlier:\n\n- **Vintage diamond necklace: $5,000.** You described it as \"worth $5,000\" after an appraisal (May 23 conversation). That is its appraised value, not a guaranteed sale price. Jewelers and consignment buyers often pay less than appraised value, so the real offer could come in lower.\n- **Antique vanity: at least $150.** You said you could sell it for at least what you paid for it (May 25 conversation). My earlier estimates of $200–$500 were rough guesses, not sourced prices.\n\nIf the necklace sells for less than its appraisal, the total would drop by the same amount. Also, you had planned to insure and keep the necklace, so selling it is still an open decision.",
+  "history_messages": 489,
+  "history_chars": 496208,
+  "evidence_seqs": [
+    148,
+    312
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 464,
+    "keptFrom": 438
+  },
+  "build_ms": 147,
+  "query_ms": 10433,
+  "totals": {
+    "input": 8,
+    "output": 1441,
+    "cacheRead": 64368,
+    "cacheWrite": 45519,
+    "cost": 0.0070548550000000005,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,500) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'necklace OR vanity OR antique OR vintage OR diamond' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sell* OR sold OR appraisal OR appraised OR worth OR jewelry OR jewellery' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.content LIKE '%vanity%' OR e.content LIKE '%necklace%' OR e.content LIKE '%$5,000%' OR e.content LIKE '%consign%' OR e.content LIKE '%commission%' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "21d02d0d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/26 (Wed) 23:58",
+  "question": "How many fun runs did I miss in March due to work commitments?",
+  "answer": "2",
+  "hypothesis": "You missed **two** fun runs in March due to work commitments, based on two conversations:\n\n1. **March 5th**: You said you had to miss the weekly 5K fun run at the local park because of work commitments (April 26, 15:47 conversation).\n2. **March 26th**: You said you'd been busy with work and missed a 5K fun run that day, though you didn't explicitly say what kept you away (April 26, 01:52 conversation).\n\nIf you only count the run you explicitly tied to work, the answer is one.",
+  "history_messages": 497,
+  "history_chars": 501710,
+  "evidence_seqs": [
+    36,
+    316
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 463,
+    "keptFrom": 434
+  },
+  "build_ms": 196,
+  "query_ms": 8024,
+  "totals": {
+    "input": 8,
+    "output": 1148,
+    "cacheRead": 55500,
+    "cacheWrite": 27087,
+    "cost": 0.004515675,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"fun run*\" OR \"fun-run*\" OR funrun* OR \"fun run\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'run* AND (missed OR miss* OR skip* OR work*) AND (March OR march OR \"fun run\")' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '5K OR \"5k\" OR \"local park\" OR \"March 5\" OR \"March 26\" OR \"March 12\" OR \"March 19\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

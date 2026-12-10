@@ -1,0 +1,50 @@
+{
+  "question_id": "4b24c848",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/20 (Fri) 08:09",
+  "question": "How many tops have I bought from H&M so far?",
+  "answer": "five",
+  "hypothesis": "You've bought **five tops** from H&M so far. You told me this on September 30, 2023, when you said you'd \"already got five tops from H&M\" and were thinking of getting a few more. That's the latest count in memory; in August you had mentioned three.",
+  "history_messages": 514,
+  "history_chars": 498715,
+  "evidence_seqs": [
+    70,
+    466
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 495,
+    "keptFrom": 474
+  },
+  "build_ms": 156,
+  "query_ms": 6673,
+  "totals": {
+    "input": 8,
+    "output": 790,
+    "cacheRead": 56265,
+    "cacheWrite": 28936,
+    "cost": 0.00457545,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'H&M OR HM OR tops OR top OR blouse OR shirt*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%H&M%' OR content LIKE '%tops%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%H&M%' OR e.content LIKE '%tops%' OR e.content LIKE '%top %') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

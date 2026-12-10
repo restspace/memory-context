@@ -1,0 +1,47 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 12:03",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "I can't find a university named for that poster. The only mention is in your message of 2023/05/23 (seq 177), where you said you presented a poster on your thesis research at your first research conference over the summer. It doesn't say which university the conference or your course was at, and it doesn't mention an undergrad course project.\n\nYour 2023/05/30 message says you went to Harvard University for your first research conference, which may be the answer you're after. That message doesn't say you presented a poster there, though.",
+  "history_messages": 535,
+  "history_chars": 510323,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 517,
+    "keptFrom": 483
+  },
+  "build_ms": 187,
+  "query_ms": 6398,
+  "totals": {
+    "input": 8,
+    "output": 830,
+    "cacheRead": 51870,
+    "cacheWrite": 24428,
+    "cost": 0.003988,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'poster* OR undergrad* OR \"research project\" OR \"under graduate\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%poster%' OR content LIKE '%undergrad%' ORDER BY seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'conference OR university OR Harvard OR thesis OR presented OR presenting' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "9ea5eabc",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/08 (Thu) 10:33",
+  "question": "Where did I go on my most recent family trip?",
+  "answer": "Paris",
+  "hypothesis": "Your most recent family trip was to **Paris**. On May 28, 2023, you said you had \"just gone there as a family last month\" and that your kids loved it.\n\nYour notes conflict on timing, though. In a later message you mentioned lost luggage \"on my way to Paris last October,\" so that may have been a separate trip.",
+  "history_messages": 537,
+  "history_chars": 478064,
+  "evidence_seqs": [
+    66,
+    451
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 513,
+    "keptFrom": 486
+  },
+  "build_ms": 249,
+  "query_ms": 6746,
+  "totals": {
+    "input": 6,
+    "output": 947,
+    "cacheRead": 28493,
+    "cacheWrite": 36716,
+    "cost": 0.005348530000000001,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'trip OR vacation OR family OR Paris OR Disney OR Florida OR beach OR cruise OR visited OR \"went to\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%trip%' OR content LIKE '%Paris%' OR content LIKE '%vacation%' OR content LIKE '%family%') ORDER BY seq;"
+      }
+    }
+  ]
+}

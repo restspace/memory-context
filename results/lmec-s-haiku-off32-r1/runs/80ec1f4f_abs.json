@@ -1,0 +1,59 @@
+{
+  "question_id": "80ec1f4f_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:44",
+  "question": "How many different museums or galleries did I visit in December?",
+  "answer": "0. You did not mention visitng any museum in December",
+  "hypothesis": "Memory has no record of you visiting any museum or gallery in December, so I can't give a count for that month.\n\nThe visits it does record are:\n- **The Art Cube**, a contemporary gallery: opening night on 15 February.\n- **Modern Art Museum**: a guided workshop in January.\n- **Natural History Museum**: with your niece on 2/8 (8 February).",
+  "history_messages": 479,
+  "history_chars": 494221,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 427
+  },
+  "build_ms": 160,
+  "query_ms": 10133,
+  "totals": {
+    "input": 10,
+    "output": 1450,
+    "cacheRead": 82511,
+    "cacheWrite": 31663,
+    "cost": 0.005508985,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(museum* OR galler* OR exhibit* OR exhibition*) AND (visit* OR went OR trip OR toured OR attended)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%December%' OR e.content LIKE '%Dec %' OR e.content LIKE '%12/%') ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%museum%' OR e.content LIKE '%gallery%' OR e.content LIKE '%galleries%' OR e.content LIKE '%exhibit%') ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT COUNT(*), MIN(started_at), MAX(started_at) FROM sessions"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content, 1, 300) AS c FROM events WHERE content LIKE '%December%' OR content LIKE '%Dec%' OR content LIKE '%visited%' OR content LIKE '%Toyota Museum%' ORDER BY seq LIMIT 60"
+      }
+    }
+  ]
+}

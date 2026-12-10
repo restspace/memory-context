@@ -1,0 +1,51 @@
+{
+  "question_id": "5a7937c8",
+  "question_type": "multi-session",
+  "question_date": "2024/01/10 (Wed) 23:41",
+  "question": "How many days did I spend participating in faith-related activities in December?",
+  "answer": "3 days.",
+  "hypothesis": "Memory shows three faith-related activities in December, on three different days:\n\n1. **December 10**: Helped at the church's annual holiday food drive (sorting donations and packing boxes).\n2. **December 17**: Led or attended a Bible study at your church.\n3. **December 24**: Attended midnight mass at St. Mary's Church with your family.\n\nThat makes **3 days**. The food drive is the least clearly faith-related of the three, since it was a church event but is really community service. If you count only worship and study, the answer is 2.",
+  "history_messages": 419,
+  "history_chars": 479723,
+  "evidence_seqs": [
+    46,
+    248,
+    341
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 398,
+    "keptFrom": 383
+  },
+  "build_ms": 174,
+  "query_ms": 8276,
+  "totals": {
+    "input": 8,
+    "output": 1313,
+    "cacheRead": 60206,
+    "cacheWrite": 29892,
+    "cost": 0.0049958599999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e WHERE e.session_id = '01a261c8-e0d3-7634-8ad2-a7ff4d275c5c' AND e.role = 'user' AND (e.content LIKE '%December%' OR e.content LIKE '%church%' OR e.content LIKE '%Bible%' OR e.content LIKE '%worship%' OR e.content LIKE '%prayer%' OR e.content LIKE '%mass%' OR e.content LIKE '%service%' OR e.content LIKE '%faith%' OR e.content LIKE '%temple%' OR e.content LIKE '%mosque%' OR e.content LIKE '%synagogue%' OR e.content LIKE '%retreat%' OR e.content LIKE '%pastor%' OR e.content LIKE '%congregation%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(church OR bible OR worship OR prayer OR faith OR sermon OR pastor OR congregation OR volunteer* OR mosque OR temple OR synagogue OR retreat OR \"Bible study\") AND December' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(christmas OR advent OR sunday OR chapel OR religious OR spiritual OR devotion OR communion OR holy OR \"food drive\" OR \"midnight mass\") AND (went OR attended OR did OR just OR back OR volunteered OR visited OR helped)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

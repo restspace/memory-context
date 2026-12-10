@@ -1,0 +1,44 @@
+{
+  "question_id": "db467c8c",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/22 (Sun) 09:15",
+  "question": "How long have my parents been staying with me in the US?",
+  "answer": "nine months",
+  "hypothesis": "Your parents have been staying with you for about **nine months** as of today (Oct 22, 2023). You said so on Oct 20, and it matches your July 16 message, when you said they'd been with you for six months. That puts their arrival around January 2023.",
+  "history_messages": 475,
+  "history_chars": 498188,
+  "evidence_seqs": [
+    76,
+    359
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 439,
+    "keptFrom": 419
+  },
+  "build_ms": 150,
+  "query_ms": 6484,
+  "totals": {
+    "input": 6,
+    "output": 842,
+    "cacheRead": 26776,
+    "cacheWrite": 34150,
+    "cost": 0.00495811,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, s.started_at, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(parents OR parent OR mom OR dad OR visa OR overstay*) AND (staying OR stay* OR arrived OR arrival OR months OR visa OR overstay* OR moved)' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, s.started_at, e.role, substr(e.content,1,400) AS c FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%parents%' OR e.content LIKE '%months%' OR e.content LIKE '%arrived%') ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

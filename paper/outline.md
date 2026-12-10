@@ -141,6 +141,11 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
   - Cost per run: off32 $12.22 vs full $57.25 (21%) vs roll32 $16.16.
   - M held out: offload + hint 457 vs sql3 459 (91.4% vs 91.8%, p 0.82); offload costs $35.39 vs $16.80.
   - So the ranking holds across two model sizes, and the gap to compaction-style summaries widens with the stronger model.
+- **5.5c Second model family, Claude Haiku 5.5 (Table 4, S dev only):**
+  - Offload 32k 190, 191 (90.3%) vs full context 194 (91.9%; p 0.50–0.68) vs roll32 184 (87.2%; p 0.23–0.33). Full vs roll32: 18 vs 8, p 0.08.
+  - Cost per run: off32 $1.04 vs full $22.70 (1/22) vs roll32 $7.05. Haiku bills input over 100k tokens at 5×, and Claude's tokenizer puts the S haystack at about 165k tokens, so every full-context call is in the expensive tier: long-context surcharges strengthen the cost case.
+  - Roll32 again loses multi-session facts (109 vs 119 full, 114 offload); 4 summarizer runaways (Luna) count as failures.
+  - Across three models and two families, offload is within noise of full context everywhere and never below roll32.
   - Preference still trails (13.5 vs 18.5).
   - KU with the hint is 68.0 vs 71.5 without. Check whether that's noise, since the hint run had 10 runaway errors.
 - **5.7 Per-call view experiments** (S dev 211, 2026-12-10; `results/lmec-s-{off0,off32-mix,off32-mixall,off32-maponly}-r*`):
@@ -200,7 +205,7 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
   - dynamic external sources (provenance, untrusted content).
 
 ## 7. Limitations
-- Two models from one family (GPT-6 Luna, GPT-6.2 Sol); the Sol arms have one run each except S off32.
+- Three models, two families (GPT-6 Luna, GPT-6.2 Sol, Claude Haiku 5.5); Sol and Haiku arms have one run each except S off32, and Haiku was run on S dev only.
 - One benchmark, and conversational QA only. Agentic tasks and working state are not tested.
 - Questions come at the end of a static replay. This is not a live interleaved agent.
 - The hint was developed on S preference questions, which are in-domain for the benchmark, though not on M.
@@ -219,7 +224,8 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
 ---
 
 ## Gaps before submission
-1. **Second, stronger model: done 2026-12-10** (GPT-6.2 Sol, $151.58 incl. smoke tests; see 5.5b). Remaining: same-family only; a different family (Claude, Gemini) would answer MemDelta fully. Optional: second Sol runs for full / roll32 / M (about $125).
+1. **Second model and second family: done 2026-12-10.** GPT-6.2 Sol ($151.58, see 5.5b) and Claude Haiku 5.5 ($32.27, see 5.5c). Optional: Claude Sonnet 5.5 (about $98, same price as Sol) for a mid-tier Claude point; second runs of single-run arms.
+8. **Coding (SWE-bench Verified), in progress.** Harness in scripts/swe (pi on the host, tools routed into the task's container; arms full / off8 / compact8 / mask10; official grader via scripts/swe/grade.py, which fixes CRLF on Windows). Smoke task resolved; 10-task pilot blocked on disk space (Docker plus a growing pagefile on a nearly full C:).
 2. **Preference fix (recommended).**
    - Test an end-of-context or system-prompt cue plus read-around-a-hit guidance on S preference.
    - Then confirm on M. About $4.50.

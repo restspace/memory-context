@@ -1,0 +1,56 @@
+{
+  "question_id": "09ba9854",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 11:49",
+  "question": "How much will I save by taking the train from the airport to my hotel instead of a taxi?",
+  "answer": "$50",
+  "hypothesis": "**Roughly $110–250 saved** by taking the train instead of a taxi from Narita to Shinjuku, based on my earlier estimates (at about ¥108 to the dollar):\n\n- **Narita Express (N'EX):** ¥3,020 (about $28)\n- **Keisei Skyliner + subway:** ¥2,520 plus ¥200–400 (about $23–27)\n- **Taxi:** ¥15,000–30,000 (about $140–270), depending on time of day and traffic\n\nThose taxi figures came from different replies, so treat them as rough. If your friend's $60 taxi estimate is right, the saving is only about $30–35. Also, the train drops you at Shinjuku Station, so you'd pay a short taxi or walk to the hotel. The $10 train fare your friend mentioned doesn't match published prices, so check the current fares before you travel.",
+  "history_messages": 479,
+  "history_chars": 491163,
+  "evidence_seqs": [
+    137,
+    295
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 443,
+    "keptFrom": 412
+  },
+  "build_ms": 155,
+  "query_ms": 12649,
+  "totals": {
+    "input": 8,
+    "output": 2046,
+    "cacheRead": 62877,
+    "cacheWrite": 43627,
+    "cost": 0.007105945,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'airport OR hotel OR taxi OR train OR trip OR flight OR Uber OR lyft OR subway OR shuttle' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'airport* OR hotel* OR taxi* OR \"train\" OR trip* OR travel* OR fare* OR cab' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '01a261c4-5eb3-7488-b327-40dd0fe63b7a' AND seq IN (136, 294, 296) OR (session_id IN (SELECT id FROM sessions) AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Narita' ) AND 0) ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Narita OR Shinjuku OR \"N''EX\" OR yen OR ¥') ORDER BY e.session_id, e.seq;"
+      }
+    }
+  ]
+}

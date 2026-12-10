@@ -1,0 +1,58 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:32",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "Based on memory, you've led **three projects**, though the first two are inferred from context:\n\n1. **High-priority project (completed)**: You delivered it two months ahead of schedule, and it led to a significant increase in company revenue. You were leading your team of five engineers at the time (mentioned 2023-05-28).\n2. **Marketing Research class project (completed)**: You led the data analysis team on a comprehensive market analysis for a new product launch (mentioned 2023-05-21).\n3. **June product feature launch (current)**: You're leading the team of five engineers on this, and you were planning its project timeline in Asana (mentioned 2023-05-28).\n\nMemory doesn't clearly say you led the case competition team, the Ethereum México event, or the Nigeria water project, so I haven't counted them.",
+  "history_messages": 505,
+  "history_chars": 475198,
+  "evidence_seqs": [
+    74,
+    175,
+    263,
+    409
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 479,
+    "keptFrom": 457
+  },
+  "build_ms": 348,
+  "query_ms": 14907,
+  "totals": {
+    "input": 10,
+    "output": 2402,
+    "cacheRead": 87794,
+    "cacheWrite": 36558,
+    "cost": 0.00664969,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(led OR leading OR lead OR led* OR projects OR project) AND (I OR my OR I''ve OR I''m)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%lead%' OR e.content LIKE '%project%' OR e.content LIKE '%team%') ORDER BY s.started_at, e.seq LIMIT 150;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, substr(e.content,1,1500) AS content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%led %' OR e.content LIKE '%leading%' OR e.content LIKE '%leader%' OR e.content LIKE '%manag%' OR e.content LIKE '%in charge%' OR e.content LIKE '%coordinat%' OR e.content LIKE '%spearhead%' OR e.content LIKE '%headed%' OR e.content LIKE '%ownership%' OR e.content LIKE '%promot%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.session_id='01a261bf-67c7-7488-b327-4003277ad568' AND (e.content LIKE '%case competition%' OR e.content LIKE '%Nigeria%' OR e.content LIKE '%Ethereum%' OR e.content LIKE '%web design project%' OR e.content LIKE '%my team%' OR e.content LIKE '%our team%') ORDER BY e.seq LIMIT 60;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "8979f9ec",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:03",
+  "question": "What is the total number of lunch meals I got from the chicken fajitas and lentil soup?",
+  "answer": "8 meals",
+  "hypothesis": "You got **8 lunch meals** in total: 3 from the chicken fajitas and 5 from the lentil soup.\n\n- **Chicken fajitas:** On 2023/05/24 you said you had just finished the last of them, and that this was the third meal you got from them.\n- **Lentil soup:** On 2023/05/26 you said a big batch lasted you 5 lunches.",
+  "history_messages": 469,
+  "history_chars": 504978,
+  "evidence_seqs": [
+    223,
+    317
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 451,
+    "keptFrom": 425
+  },
+  "build_ms": 134,
+  "query_ms": 5133,
+  "totals": {
+    "input": 6,
+    "output": 645,
+    "cacheRead": 26444,
+    "cacheWrite": 32644,
+    "cost": 0.00466804,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'fajita* OR \"lentil soup\" OR lentil* OR lunches OR \"lunch meals\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'fajita* OR lentil* OR lunch*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

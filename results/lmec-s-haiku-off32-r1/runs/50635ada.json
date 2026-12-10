@@ -1,0 +1,44 @@
+{
+  "question_id": "50635ada",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/29 (Thu) 04:09",
+  "question": "What was my previous frequent flyer status on United Airlines before I got the current status?",
+  "answer": "Premier Silver",
+  "hypothesis": "Your previous United MileagePlus status was **Premier Silver**. On 2022-09-16 you said you had just hit 20,000 miles and become eligible for it. On 2023-05-30 you said you had just reached **Premier Gold**, your current status.",
+  "history_messages": 531,
+  "history_chars": 496155,
+  "evidence_seqs": [
+    204,
+    462
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 508,
+    "keptFrom": 486
+  },
+  "build_ms": 199,
+  "query_ms": 6050,
+  "totals": {
+    "input": 6,
+    "output": 782,
+    "cacheRead": 28055,
+    "cacheWrite": 36018,
+    "cost": 0.0051744,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'MileagePlus OR Premier OR \"frequent flyer\" OR \"Gold status\" OR \"Silver status\" OR \"Platinum\" OR \"Premier Silver\" OR \"1K\" OR \"status\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%MileagePlus%' OR content LIKE '%Premier%' OR content LIKE '%status%' ORDER BY seq;"
+      }
+    }
+  ]
+}

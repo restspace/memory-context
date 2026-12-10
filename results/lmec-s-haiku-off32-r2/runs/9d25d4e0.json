@@ -1,0 +1,59 @@
+{
+  "question_id": "9d25d4e0",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:43",
+  "question": "How many pieces of jewelry did I acquire in the last two months?",
+  "answer": 3,
+  "hypothesis": "You acquired **3 pieces of jewelry** in the last two months (roughly March 30 to May 30, 2023):\n\n1. **Emerald earrings**, bought at a flea market the weekend before May 21, so around May 13–14.\n2. **Silver necklace with a small pendant**, received on April 15.\n3. **Engagement ring**, received about a month before May 28, so late April.\n\nI left out your great-grandmother's locket. It's a family heirloom you had already mentioned, not a recent purchase. Your gold chains and rings also don't appear to be recent acquisitions. The dates are inferred from \"last weekend\" and \"a month ago\" in your messages, so they're approximate.",
+  "history_messages": 493,
+  "history_chars": 507293,
+  "evidence_seqs": [
+    66,
+    74,
+    324,
+    332,
+    354
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 465,
+    "keptFrom": 446
+  },
+  "build_ms": 248,
+  "query_ms": 13420,
+  "totals": {
+    "input": 10,
+    "output": 2285,
+    "cacheRead": 104217,
+    "cacheWrite": 42283,
+    "cost": 0.007471045,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.id, s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%jewel%' OR e.content LIKE '%ring%' OR e.content LIKE '%necklace%' OR e.content LIKE '%earring%' OR e.content LIKE '%bracelet%' OR e.content LIKE '%pendant%' OR e.content LIKE '%chain%' OR e.content LIKE '%brooch%' OR e.content LIKE '%bangle%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jewelry OR jewellery OR necklace* OR earring* OR bracelet* OR pendant* OR brooch* OR bangle* OR gold OR silver OR diamond*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'locket OR ring* OR inherit* OR heirloom* OR \"flea market\" OR bought OR purchased OR thrift' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%locket%' OR e.content LIKE '%estate%' OR e.content LIKE '%grandmother%') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "3c1045c8",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:08",
+  "question": "How much older am I than the average age of employees in my department?",
+  "answer": "2.5 years",
+  "hypothesis": "You're about **2.5 years older** than the department average. You told me you're 32 (May 25 conversation), and that the average age of employees in your department is 29.5.",
+  "history_messages": 542,
+  "history_chars": 483300,
+  "evidence_seqs": [
+    267,
+    286
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 518,
+    "keptFrom": 495
+  },
+  "build_ms": 157,
+  "query_ms": 6604,
+  "totals": {
+    "input": 8,
+    "output": 871,
+    "cacheRead": 49194,
+    "cacheWrite": 24671,
+    "cost": 0.004012115,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'age OR old OR years OR birthday OR department OR employees OR coworkers OR colleagues OR team' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"I am\" OR \"I''m\" OR \"my age\" OR \"years old\" OR \"turned\" OR born' AND e.role = 'user' AND (e.content LIKE '%years old%' OR e.content LIKE '%my age%' OR e.content LIKE '%I''m 2%' OR e.content LIKE '%I am 2%' OR e.content LIKE '%born%' OR e.content LIKE '%turned%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"years old\" OR birthday OR \"my age\" OR \"turned 3*\" OR \"average age\" OR \"I am 3*\" OR \"I''m 3*\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "720133ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:40",
+  "question": "What is the total cost of Lola's vet visit and flea medication?",
+  "answer": "$75",
+  "hypothesis": "The total is **$75**: the vet consultation was $50 (the discounted regular-customer rate, mentioned on 2023/05/25) and the flea and tick prevention was $25 for a 3-month supply (mentioned on 2023/05/30). Memory doesn't record any other vet charges.",
+  "history_messages": 466,
+  "history_chars": 505707,
+  "evidence_seqs": [
+    221,
+    442
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 414
+  },
+  "build_ms": 190,
+  "query_ms": 7237,
+  "totals": {
+    "input": 8,
+    "output": 886,
+    "cacheRead": 55432,
+    "cacheWrite": 28622,
+    "cost": 0.00457587,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE role='user' AND (content LIKE '%vet%' OR content LIKE '%Lola%' OR content LIKE '%flea%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT session_id, seq, role, content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'vet* OR veterinar* OR clinic OR checkup OR exam* OR \"flea\" OR Lola' ORDER BY e.session_id, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, s.started_at, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%vet%' OR e.content LIKE '%consultation%' OR e.content LIKE '%flea%' OR e.content LIKE '%tick%' OR e.content LIKE '%vaccin%' OR e.content LIKE '%medication%' OR e.content LIKE '%prescri%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

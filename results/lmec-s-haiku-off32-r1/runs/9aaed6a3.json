@@ -1,0 +1,44 @@
+{
+  "question_id": "9aaed6a3",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:17",
+  "question": "How much cashback did I earn at SaveMart last Thursday?",
+  "answer": "$0.75",
+  "hypothesis": "Memory doesn't record how much cashback you earned at SaveMart last Thursday. The only SaveMart spending I found is a $75 grocery trip you mentioned on May 23, which you described as \"last Thursday\" (May 18). You also said your SaveMart membership earns 1% cashback. At that rate, the $75 would earn about $0.75, but that's an estimate, not a figure you recorded. Check your SaveMart account or receipt for the actual amount.",
+  "history_messages": 541,
+  "history_chars": 502222,
+  "evidence_seqs": [
+    98,
+    138
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 513,
+    "keptFrom": 477
+  },
+  "build_ms": 158,
+  "query_ms": 7562,
+  "totals": {
+    "input": 8,
+    "output": 1042,
+    "cacheRead": 60947,
+    "cacheWrite": 34226,
+    "cost": 0.00540952,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'SaveMart OR cashback OR \"save mart\" OR cash*' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%save%mart%' OR e.content LIKE '%cash back%' OR e.content LIKE '%cashback%' OR e.content LIKE '%rebate%' OR e.content LIKE '%Thursday%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "c2ac3c61",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:30",
+  "question": "How many online courses have I completed in total?",
+  "answer": 5,
+  "hypothesis": "You have completed **5 online courses** in total, based on what you've told me:\n\n- **3 on Coursera** (mentioned on 2023/05/23)\n- **2 on edX** (mentioned on 2023/05/30)\n\nThe cooking class you mentioned on 2023/05/25 was in person, so I didn't count it.",
+  "history_messages": 528,
+  "history_chars": 511231,
+  "evidence_seqs": [
+    164,
+    508
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 504,
+    "keptFrom": 480
+  },
+  "build_ms": 177,
+  "query_ms": 6868,
+  "totals": {
+    "input": 8,
+    "output": 1020,
+    "cacheRead": 53003,
+    "cacheWrite": 25527,
+    "cost": 0.0042317050000000005,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(course* OR coursera OR edx OR udemy OR skillshare OR masterclass OR bootcamp OR workshop*) AND (completed OR finished OR complete OR finish* OR certif*)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'edx OR coursera OR udemy OR skillshare OR linkedin OR codecademy OR datacamp OR pluralsight OR udacity OR khan' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%course%' OR e.content LIKE '%class%' OR e.content LIKE '%lesson%' OR e.content LIKE '%certificate%') AND (e.content LIKE '%complet%' OR e.content LIKE '%finish%' OR e.content LIKE '%took%' OR e.content LIKE '%done%') ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

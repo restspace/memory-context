@@ -1,0 +1,52 @@
+{
+  "question_id": "2ce6a0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/03/08 (Wed) 23:27",
+  "question": "How many different art-related events did I attend in the past month?",
+  "answer": 4,
+  "hypothesis": "You attended **4** art-related events in the past month (Feb 8 to Mar 8, 2023):\n\n1. **\"Women in Art\" exhibition**, Feb 10. You saw Rachel Lee's work there.\n2. **Children's Museum \"Art Afternoon\"**, Feb 17. You volunteered, so you were there as a helper rather than a visitor.\n3. **Guided tour at the History Museum**, Feb 24. This one is borderline, since it was a history museum, but it sparked your interest in ancient art and pottery.\n4. **Lecture at the Art Gallery, \"The Evolution of Street Art\"**, Mar 3.\n\nIf you only count strictly art-focused events, the answer is 3.",
+  "history_messages": 480,
+  "history_chars": 502197,
+  "evidence_seqs": [
+    67,
+    241,
+    376,
+    396
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 458,
+    "keptFrom": 436
+  },
+  "build_ms": 162,
+  "query_ms": 9367,
+  "totals": {
+    "input": 8,
+    "output": 1638,
+    "cacheRead": 58191,
+    "cacheWrite": 31856,
+    "cost": 0.005383709999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'exhibition OR exhibit OR gallery OR museum OR \"art show\" OR concert OR opening OR \"guided tour\" OR attended OR attend*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%February%' OR e.content LIKE '%Feb %' OR e.content LIKE '%Feb.%' OR e.content LIKE '%last month%' OR e.content LIKE '%past month%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%lecture%' OR e.content LIKE '%workshop%' OR e.content LIKE '%mural%' OR e.content LIKE '%painting%' OR e.content LIKE '%sculpture%' OR e.content LIKE '%photograph%' OR e.content LIKE '%gallery%' OR e.content LIKE '%exhibit%' OR e.content LIKE '%Art Afternoon%' OR e.content LIKE '%performance%' OR e.content LIKE '%opening%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "6071bd76",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/30 (Sun) 05:53",
+  "question": "For the coffee-to-water ratio in my French press, did I switch to more water per tablespoon of coffee, or less?",
+  "answer": "You switched to less water (5 ounces) per tablespoon of coffee.",
+  "hypothesis": "You switched to **less water per tablespoon** of coffee, so your brew is now stronger.\n\n- **Feb 11, 2023:** you said 1 tablespoon per 6 ounces of water.\n- **Jun 30, 2023:** you said 1 tablespoon per 5 ounces of water, which is the current ratio.",
+  "history_messages": 482,
+  "history_chars": 492512,
+  "evidence_seqs": [
+    12,
+    208
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 456,
+    "keptFrom": 432
+  },
+  "build_ms": 320,
+  "query_ms": 7043,
+  "totals": {
+    "input": 8,
+    "output": 815,
+    "cacheRead": 61515,
+    "cacheWrite": 34490,
+    "cost": 0.0053346999999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"french press\" OR \"coffee\" OR ratio OR tablespoon*) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%French press%' OR content LIKE '%tablespoon%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%ounce%' OR e.content LIKE '%oz%' OR e.content LIKE '%ratio%' OR e.content LIKE '%French press%' OR e.content LIKE '%tablespoon%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

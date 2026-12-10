@@ -1,0 +1,58 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:35",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You spent **$220** on workshops in the last four months, based on the costs you mentioned:\n\n- **Writing workshop at a literary festival (November):** $200 for the two-day workshop (seq 245)\n- **Mindfulness workshop at a yoga studio (December 12):** $20 (seq 211)\n\nExcluded:\n- **Digital marketing workshop ($500):** You gave its date as March 15-16. That falls outside the four-month window (roughly Oct 26, 2022 to Feb 26, 2023), so I left it out.\n- **Photography workshop (February 22):** Free, so it adds $0.\n- **Entrepreneurship workshop (January) and the March 22 photography workshop:** You didn't mention a cost for either.",
+  "history_messages": 525,
+  "history_chars": 491358,
+  "evidence_seqs": [
+    201,
+    211,
+    245,
+    257
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 531,
+    "keptFrom": 513
+  },
+  "build_ms": 164,
+  "query_ms": 14546,
+  "totals": {
+    "input": 8,
+    "output": 2528,
+    "cacheRead": 30242,
+    "cacheWrite": 63011,
+    "cost": 0.009443594999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(workshop* OR class* OR course* OR seminar* OR masterclass* OR bootcamp* OR lesson*) AND (spent OR paid OR cost* OR fee* OR price* OR tuition OR dollars OR \"$\" OR USD OR yen OR ticket*)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'workshop*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'attended OR paid OR attend* OR registration OR register* OR conference* OR retreat* OR webinar* OR summit*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events e WHERE e.role='user' AND e.session_id='01a261c9-01dc-7634-8ad2-a805b06c532d' AND (e.content LIKE '%$%' OR e.content LIKE '%paid%' OR e.content LIKE '%workshop%' OR e.content LIKE '%cost%') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

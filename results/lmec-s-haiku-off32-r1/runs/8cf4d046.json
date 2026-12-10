@@ -1,0 +1,50 @@
+{
+  "question_id": "8cf4d046",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:42",
+  "question": "What is the average GPA of my undergraduate and graduate studies?",
+  "answer": "3.83",
+  "hypothesis": "Your average GPA across your undergraduate and graduate studies is about **3.83 out of 4.0**.\n\n- **Undergraduate (University of Mumbai):** 3.86 out of 4.0 (83%, First-Class distinction), per your message on 2023/05/30.\n- **Graduate (University of Illinois at Urbana-Champaign):** 3.8 out of 4.0, per your message on 2023/05/24.\n\n(3.86 + 3.8) / 2 = 3.83. This is a simple average of the two GPAs, not a credit-weighted one.",
+  "history_messages": 468,
+  "history_chars": 487308,
+  "evidence_seqs": [
+    165,
+    458
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 450,
+    "keptFrom": 429
+  },
+  "build_ms": 139,
+  "query_ms": 7062,
+  "totals": {
+    "input": 8,
+    "output": 1068,
+    "cacheRead": 53961,
+    "cacheWrite": 26288,
+    "cost": 0.00436041,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'GPA OR CGPA OR \"grade point\" OR gpa*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(GPA OR CGPA OR \"grade point\" OR percentage OR \"4.0\" OR \"4.00\") AND e.role = ''user''' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,400) AS content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%GPA%' OR e.content LIKE '%grade point%' OR e.content LIKE '%percentage%' OR e.content LIKE '%CGPA%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

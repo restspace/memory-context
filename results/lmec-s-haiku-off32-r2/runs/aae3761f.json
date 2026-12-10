@@ -1,0 +1,57 @@
+{
+  "question_id": "aae3761f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:37",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "answer": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+  "hypothesis": "You spent **15 hours** driving to your three road trip destinations: 4 hours to the Outer Banks in North Carolina, 5 hours to the mountains in Tennessee, and 6 hours to Washington D.C.\n\nI left out Tybee Island because it was a planned trip with no drive you had taken.",
+  "history_messages": 485,
+  "history_chars": 478399,
+  "evidence_seqs": [
+    58,
+    70,
+    300
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 461,
+    "keptFrom": 428
+  },
+  "build_ms": 955,
+  "query_ms": 14673,
+  "totals": {
+    "input": 8,
+    "output": 1325,
+    "cacheRead": 60488,
+    "cacheWrite": 35172,
+    "cost": 0.00566468,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'road AND trip* OR drive* OR driving OR destination* OR hours' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"road trip\" OR roadtrip* OR \"road-trip\"' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,200) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Tennessee OR \"Washington D.C\" OR \"Outer Banks\" OR Tybee OR \"drove\" OR \"drive for\" OR \"hours to\"' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,200) END AS content FROM current_events WHERE seq BETWEEN 56 AND 72 OR seq BETWEEN 298 AND 306 ORDER BY seq"
+      }
+    }
+  ]
+}

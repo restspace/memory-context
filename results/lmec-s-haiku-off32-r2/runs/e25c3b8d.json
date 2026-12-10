@@ -1,0 +1,44 @@
+{
+  "question_id": "e25c3b8d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:02",
+  "question": "How much did I save on the designer handbag at TK Maxx?",
+  "answer": "$300",
+  "hypothesis": "You saved **$300** on the designer handbag from TK Maxx. You mentioned it was originally $500 and that you got it for $200 (sessions from 2023/05/21 and 2023/05/24).",
+  "history_messages": 530,
+  "history_chars": 501269,
+  "evidence_seqs": [
+    114,
+    215
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 504,
+    "keptFrom": 478
+  },
+  "build_ms": 189,
+  "query_ms": 6444,
+  "totals": {
+    "input": 6,
+    "output": 884,
+    "cacheRead": 27669,
+    "cacheWrite": 27302,
+    "cost": 0.00413204,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 600) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"TK Maxx\" OR \"TKMaxx\" OR \"TK Max\" OR tjmaxx OR \"T.K. Maxx\" OR \"T.K Maxx\") OR (handbag* AND (saved OR save* OR discount* OR off OR price*))' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'handbag* OR purse* OR \"designer bag*\" OR tote*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

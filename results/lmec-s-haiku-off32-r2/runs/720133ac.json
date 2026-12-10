@@ -1,0 +1,50 @@
+{
+  "question_id": "720133ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:40",
+  "question": "What is the total cost of Lola's vet visit and flea medication?",
+  "answer": "$75",
+  "hypothesis": "The total is **$75**: the vet consultation fee of **$50** (the discounted regular-customer rate, from your visit last week, mentioned on 2023/05/25) plus the **$25** flea and tick prevention medication (3-month supply, mentioned on 2023/05/30).",
+  "history_messages": 466,
+  "history_chars": 505707,
+  "evidence_seqs": [
+    221,
+    442
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 414
+  },
+  "build_ms": 200,
+  "query_ms": 7493,
+  "totals": {
+    "input": 8,
+    "output": 1031,
+    "cacheRead": 55739,
+    "cacheWrite": 27584,
+    "cost": 0.00452169,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(vet OR veterinarian OR clinic OR checkup OR \"check-up\" OR \"vet visit\") AND (Lola OR cat OR kitty OR paid OR cost OR visit)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'flea OR tick OR medication OR vet* OR \"vet visit\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'vaccin* OR shots OR \"consultation fee\" OR \"3-month\" OR \"flea medication\" OR \"flea and tick\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

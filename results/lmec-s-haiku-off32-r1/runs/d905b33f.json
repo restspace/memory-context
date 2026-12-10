@@ -1,0 +1,50 @@
+{
+  "question_id": "d905b33f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:08",
+  "question": "What percentage discount did I get on the book from my favorite author?",
+  "answer": "20%",
+  "hypothesis": "You got a **20% discount** on the book. It was the new release from your favorite author, originally priced at $30, and you paid $24 (sale at your favorite bookstore, mentioned May 27, 2023).",
+  "history_messages": 504,
+  "history_chars": 497930,
+  "evidence_seqs": [
+    197,
+    356
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 474,
+    "keptFrom": 448
+  },
+  "build_ms": 304,
+  "query_ms": 6041,
+  "totals": {
+    "input": 8,
+    "output": 565,
+    "cacheRead": 58165,
+    "cacheWrite": 31180,
+    "cost": 0.0047624500000000005,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'discount* OR coupon* OR \"percent off\" OR \"% off\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'author* AND book*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 350 AND 358 ORDER BY seq;"
+      }
+    }
+  ]
+}

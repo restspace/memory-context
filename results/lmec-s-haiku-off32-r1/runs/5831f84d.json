@@ -1,0 +1,44 @@
+{
+  "question_id": "5831f84d",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/05 (Thu) 05:19",
+  "question": "How many Crash Course videos have I watched in the past few weeks?",
+  "answer": "15",
+  "hypothesis": "You've watched **15 Crash Course videos** in the past few weeks. You said so on 2023/09/30, which is the most recent mention. Earlier, on 2023/08/11, you reported 10 and then 12, so the count rose over time and 15 is the latest figure.",
+  "history_messages": 422,
+  "history_chars": 491036,
+  "evidence_seqs": [
+    115,
+    299
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 396,
+    "keptFrom": 374
+  },
+  "build_ms": 150,
+  "query_ms": 4354,
+  "totals": {
+    "input": 6,
+    "output": 541,
+    "cacheRead": 26304,
+    "cacheWrite": 23924,
+    "cost": 0.00352464,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"crash course\" OR crash* OR \"crash course videos\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%Crash Course%' OR e.content LIKE '%crash course%' OR e.content LIKE '%videos%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

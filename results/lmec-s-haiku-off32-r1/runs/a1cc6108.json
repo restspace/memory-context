@@ -1,0 +1,62 @@
+{
+  "question_id": "a1cc6108",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:23",
+  "question": "How old was I when Alex was born?",
+  "answer": "11",
+  "hypothesis": "Memory doesn't say how old you were when Alex was born. No message mentions Alex's birth or your age at that time.\n\nThe only Alex in memory is your intern, whom you described as 21 on 2023-05-21. You also said on 2023-05-24 that you had just turned 32. If that's the same Alex and both figures are current, you'd have been about 11 when he was born. That's only an inference from those two ages, not something you stated.",
+  "history_messages": 492,
+  "history_chars": 493485,
+  "evidence_seqs": [
+    103,
+    221
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 472,
+    "keptFrom": 444
+  },
+  "build_ms": 193,
+  "query_ms": 12566,
+  "totals": {
+    "input": 12,
+    "output": 1762,
+    "cacheRead": 115162,
+    "cacheWrite": 29879,
+    "cost": 0.005768695000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 300) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Alex' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 300) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'born OR birth* OR \"years old\" OR age OR old' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(born OR birth OR birthday OR baby OR newborn OR son OR daughter OR child* OR kid* OR parent* OR mom OR dad OR mother OR father OR years) AND (I OR my OR me)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content, 1, 400) AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Alexander OR Alexandra OR Alexa* OR Alec OR Alexis OR \"was born\" OR \"when I was\" OR \"I was born\" OR \"my age\" OR \"I'm 3*\" OR \"turned 3*\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content, 1, 400) AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Alexander OR Alexandra OR Alexa* OR Alec OR Alexis OR \"was born\" OR \"when I was\" OR \"I was born\" OR \"my age\" OR \"turned 3*\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

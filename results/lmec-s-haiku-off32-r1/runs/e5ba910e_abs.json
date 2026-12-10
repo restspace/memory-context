@@ -1,0 +1,49 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:19",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Memory doesn't contain an iPad purchase, so I can't calculate a total. I found only one headphone price: you said the Sony WH-1000XM4 headphones cost you **$378** (message from 2023/05/25). If you tell me what you paid for the iPad, I can add it up.",
+  "history_messages": 522,
+  "history_chars": 489604,
+  "evidence_seqs": [
+    224
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 498,
+    "keptFrom": 464
+  },
+  "build_ms": 306,
+  "query_ms": 6772,
+  "totals": {
+    "input": 8,
+    "output": 982,
+    "cacheRead": 58031,
+    "cacheWrite": 30152,
+    "cost": 0.00484111,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'ipad OR headphones OR headphone OR earbuds OR \"WH-1000XM4\" OR \"Sony\"' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%iPad%' OR e.content LIKE '%ipad%' OR e.content LIKE '%headphone%' OR e.content LIKE '%$%') ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%pad%' OR e.content LIKE '%tablet%' OR e.content LIKE '%Apple%' OR e.content LIKE '%bought%' OR e.content LIKE '%purchas%' OR e.content LIKE '%costed%' OR e.content LIKE '%cost me%') ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

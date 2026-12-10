@@ -1,0 +1,49 @@
+{
+  "question_id": "09ba9854_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:56",
+  "question": "How much will I save by taking the bus from the airport to my hotel instead of a taxi?",
+  "answer": "The information provided is not enough. You did not mention how much will the bus take.",
+  "hypothesis": "Based on memory, you'd save roughly **$30–40**, but that rests on estimates rather than confirmed fares.\n\n- **Taxi:** You were told about $60 (message from May 20).\n- **Bus:** I never gave you a single bus fare. For Narita to Shinjuku, I quoted the Airport Limousine Bus at ¥3,200 (about $29), and in an earlier reply I gave ¥2,000–3,000.\n\nSo the saving is about $31 using the ¥3,200 bus fare, or up to about $42 using the lower ¥2,000 figure. My own taxi estimates for Narita were much higher ($140–270), so the $60 quote may be for a different airport or may be wrong. Check the current bus fare and taxi meter estimate before you travel.",
+  "history_messages": 513,
+  "history_chars": 497302,
+  "evidence_seqs": [
+    52
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 493,
+    "keptFrom": 460
+  },
+  "build_ms": 172,
+  "query_ms": 10708,
+  "totals": {
+    "input": 8,
+    "output": 1772,
+    "cacheRead": 64388,
+    "cacheWrite": 36442,
+    "cost": 0.00608593,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE (events_fts MATCH 'airport OR taxi OR bus OR hotel OR shuttle' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airport OR taxi OR bus OR hotel OR shuttle')) AND role='user' ORDER BY session_id, seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(airport OR taxi OR \"bus fare\" OR shuttle OR \"airport bus\" OR \"hotel\") AND (taxi* OR bus* OR fare* OR cost* OR yen OR dollar* OR price*)' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%bus%' OR e.content LIKE '%taxi%' OR e.content LIKE '%airport%' OR e.content LIKE '%hotel%' OR e.content LIKE '%Narita%' OR e.content LIKE '%Haneda%') ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

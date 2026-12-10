@@ -1,0 +1,50 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:21",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "Memory doesn't show any novels you finished in January or March. The closest matches are:\n\n- **The Power** by Naomi Alderman: **341 pages**, finished in December (per your May 27 message).\n- **The Nightingale** by Kristin Hannah: **440 pages**, mentioned as just finished in your May 22 messages. You gave two reading times for it (about 3 weeks and about 5 weeks).\n- An unnamed novel: **416 pages**, mentioned as just finished in your May 27 message.\n\nIf you meant different books or different months, tell me the titles and I can check them.",
+  "history_messages": 567,
+  "history_chars": 500310,
+  "evidence_seqs": [
+    102,
+    435
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 537,
+    "keptFrom": 519
+  },
+  "build_ms": 163,
+  "query_ms": 7612,
+  "totals": {
+    "input": 8,
+    "output": 1153,
+    "cacheRead": 54381,
+    "cacheWrite": 27717,
+    "cost": 0.0045857350000000005,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, s.started_at, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%pages%' OR e.content LIKE '%finished%' OR e.content LIKE '%novel%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e WHERE e.role = 'user' AND (e.content LIKE '%January%' OR e.content LIKE '%March%' OR e.content LIKE '%Jan%' OR e.content LIKE '%Mar%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, substr(e.content,1,300) FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'pages OR novel* OR \"page count\" OR finished' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "question_id": "51c32626",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:23",
+  "question": "When did I submit my research paper on sentiment analysis?",
+  "answer": "February 1st",
+  "hypothesis": "I don't have the exact date you submitted your sentiment analysis paper. You only said that you submitted it to ACL (in a message on 2023/05/22), and no date appears in memory.\n\nThe only date in memory is **February 1st**, which you gave on 2023/05/30 as ACL's submission date while asking about reviewing for the conference. That is the conference's deadline, not necessarily your own submission date. If you tell me when you submitted, I can note it.",
+  "history_messages": 490,
+  "history_chars": 501407,
+  "evidence_seqs": [
+    80,
+    460
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 447
+  },
+  "build_ms": 178,
+  "query_ms": 9153,
+  "totals": {
+    "input": 10,
+    "output": 1202,
+    "cacheRead": 85623,
+    "cacheWrite": 28711,
+    "cost": 0.005047105,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(submit* OR submission* OR paper* OR thesis OR manuscript* OR arxiv OR published) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,300) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sentiment* AND (paper* OR submit* OR thesis OR research OR conference OR journal)' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq IN (80,81) OR (content LIKE '%submitted%' AND role='user') OR (content LIKE '%February%' OR content LIKE '%submission date%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%submit%' OR e.content LIKE '%ACL%' OR e.content LIKE '%EACL%' OR e.content LIKE '%research paper%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

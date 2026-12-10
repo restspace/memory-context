@@ -1,0 +1,51 @@
+{
+  "question_id": "d682f1a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:30",
+  "question": "How many different types of food delivery services have I used recently?",
+  "answer": 3,
+  "hypothesis": "You've used **three** different food delivery services recently, based on what you've mentioned here:\n\n1. **Domino's Pizza** (week of May 22, when you ordered it three times)\n2. **Uber Eats** (weekends, as of May 27)\n3. **Fresh Fusion** (a new service you found, mentioned May 30)",
+  "history_messages": 469,
+  "history_chars": 488453,
+  "evidence_seqs": [
+    76,
+    283,
+    405
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 407
+  },
+  "build_ms": 402,
+  "query_ms": 8312,
+  "totals": {
+    "input": 8,
+    "output": 1020,
+    "cacheRead": 54669,
+    "cacheWrite": 26237,
+    "cost": 0.004337115,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(food OR meal OR grocery OR restaurant OR takeout OR takeaway OR order*) AND (deliver* OR delivery OR app OR service*)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'doordash OR \"uber eats\" OR ubereats OR grubhub OR postmates OR instacart OR seamless OR deliveroo OR \"just eat\" OR gopuff OR \"fresh fusion\" OR \"meal kit\" OR hellofresh OR blue*apron OR factor OR \"fresh*\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'deliver* OR ordered OR pizza OR \"take out\" OR takeout OR domino* OR eats' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

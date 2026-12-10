@@ -1,0 +1,50 @@
+{
+  "question_id": "7401057b",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/16 (Fri) 09:50",
+  "question": "How many free night's stays can I redeem at any Hilton property with my accumulated points?",
+  "answer": "Two",
+  "hypothesis": "Based on your most recent statement, you have points for **two free night's stays** at any Hilton property.\n\nOn May 29 you said you had enough for one free night, but on May 30 you said you had enough for two, so I'm going with the later figure. You haven't given your exact point balance, so I can't confirm the count. Check your balance in the Hilton Honors app, since Hilton's redemption prices vary by hotel and date.",
+  "history_messages": 446,
+  "history_chars": 473285,
+  "evidence_seqs": [
+    103,
+    280
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 428,
+    "keptFrom": 410
+  },
+  "build_ms": 144,
+  "query_ms": 8554,
+  "totals": {
+    "input": 8,
+    "output": 1086,
+    "cacheRead": 63642,
+    "cacheWrite": 36152,
+    "cost": 0.00569922,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content,1,400) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'hilton OR \"honors\" OR points OR \"free night*\" OR \"free night\" OR marriott OR \"reward night*\"' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'hilton* OR honors OR \"points\"' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '01a261ce-6c64-7634-8ad2-a92256e5c3c5' AND seq IN (102, 104, 280) ORDER BY seq"
+      }
+    }
+  ]
+}

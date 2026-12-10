@@ -1,0 +1,46 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:57",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "**Two bikes**, both from your conversations:\n\n1. **Road bike**: serviced at Pedal Power on March 10th, when they replaced the brake pads and cables (seq 375, 381). You also said you cleaned and lubricated its chain on March 2nd (seq 181).\n2. **Commuter hybrid bike**: you planned to replace its front tire \"this month, before April comes\" (seq 137, 139). I don't see a confirmed date for that replacement.\n\nYour mountain bike came up only for its new water bottle cage, not for service. You also mentioned cleaning the road bike chain on March 22nd (seq 187), but today is March 20th, so that date is probably a slip. It doesn't change the count.",
+  "history_messages": 476,
+  "history_chars": 497837,
+  "evidence_seqs": [
+    137,
+    181,
+    375,
+    381
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 433
+  },
+  "build_ms": 143,
+  "query_ms": 7156,
+  "totals": {
+    "input": 6,
+    "output": 1048,
+    "cacheRead": 27423,
+    "cacheWrite": 27842,
+    "cost": 0.004279079999999999,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike* OR service* OR tune* OR Pedal OR cycl*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'march AND (bike* OR bicycle* OR service*)' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

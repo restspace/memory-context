@@ -1,0 +1,52 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:57",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "**Two bikes:**\n\n1. **Road bike**: serviced at Pedal Power on March 10th, when the worn brake pads and cables were replaced. You also mentioned cleaning and lubricating the chain, dated March 2nd in one message and March 22nd in another.\n2. **Commuter bike (hybrid)**: you planned to replace the worn front tire \"this month, before April comes.\" That was a plan, not a completed service.\n\nYour mountain bike came up only for its water bottle cage, not for any service.",
+  "history_messages": 476,
+  "history_chars": 497837,
+  "evidence_seqs": [
+    137,
+    181,
+    375,
+    381
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 433
+  },
+  "build_ms": 144,
+  "query_ms": 9015,
+  "totals": {
+    "input": 8,
+    "output": 1246,
+    "cacheRead": 57875,
+    "cacheWrite": 30536,
+    "cost": 0.00501955,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(bike OR bikes OR bicycle OR tune* OR service* OR serviced OR \"tune-up\" OR tuneup) AND (March OR Pedal OR shop OR mountain OR road OR \"service\")' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike* OR bicycle* OR cycling OR tune*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'chain OR tire OR tyre OR brake* OR \"mountain bike\" OR \"commuter bike\" OR \"road bike\" OR \"hybrid bike\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    }
+  ]
+}

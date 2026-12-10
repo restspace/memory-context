@@ -1,0 +1,44 @@
+{
+  "question_id": "1c549ce4",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:21",
+  "question": "What is the total cost of the car cover and detailing spray I purchased?",
+  "answer": "$140",
+  "hypothesis": "The total is **$140**: the waterproof car cover cost $120 (mentioned on May 25, 2023), and the detailing spray cost $20 from Amazon (mentioned on May 28, 2023).\n\nThe detailing spray is a bit ambiguous. On May 28 you said you were \"thinking of getting\" a detailing spray and referred to the $20 Amazon one as a past experience, so it may not be a purchase you've made yet.",
+  "history_messages": 462,
+  "history_chars": 495618,
+  "evidence_seqs": [
+    232,
+    354
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 417
+  },
+  "build_ms": 169,
+  "query_ms": 5795,
+  "totals": {
+    "input": 6,
+    "output": 818,
+    "cacheRead": 27291,
+    "cacheWrite": 26421,
+    "cost": 0.003985135,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"car cover\" OR \"detailing spray\" OR cover* OR spray*) AND (bought OR purchas* OR got OR paid OR cost OR \"$\")' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"car cover\" OR \"detailing spray\" OR \"car cover*\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

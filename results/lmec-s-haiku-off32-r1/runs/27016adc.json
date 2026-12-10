@@ -1,0 +1,44 @@
+{
+  "question_id": "27016adc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:29",
+  "question": "What percentage of the countryside property's price is the cost of the renovations I plan to do on my current house?",
+  "answer": "10%",
+  "hypothesis": "The renovations are **10%** of the countryside property's price: $20,000 ÷ $200,000 = 0.10.\n\n- **Property price:** the 5-acre countryside plot is listed at $200,000 (your message of 2023/05/23).\n- **Renovation cost:** you estimated $20,000 for the deck and patio on your current house (your messages of 2023/05/26).",
+  "history_messages": 491,
+  "history_chars": 506281,
+  "evidence_seqs": [
+    125,
+    349
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 466,
+    "keptFrom": 437
+  },
+  "build_ms": 149,
+  "query_ms": 6777,
+  "totals": {
+    "input": 6,
+    "output": 792,
+    "cacheRead": 27194,
+    "cacheWrite": 31290,
+    "cost": 0.00457979,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'countryside OR renovation* OR renovate* OR \"current house\" OR \"my house\" OR property* OR \"per cent\" OR percent*' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%countryside%' OR e.content LIKE '%renovat%' OR e.content LIKE '%house%' OR e.content LIKE '%property%' OR e.content LIKE '%price%' OR e.content LIKE '%cost%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

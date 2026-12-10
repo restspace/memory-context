@@ -1,0 +1,46 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:59",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "You've mentioned about **$3,750** in personal charity fundraising across these events:\n\n- **$1,000** at a charity bake sale for the local children's hospital\n- **$250** from the \"Run for Hunger\" 5K on March 12th, for a local food bank\n- **$500** from a charity fitness challenge in February, for the American Cancer Society\n- **$2,000** for a local animal shelter on January 20th\n\nIf you count the music benefit concert you helped organize at the Independent, which raised over $5,000 for a local music education program, the total is about **$8,750**. That figure is the event's total, not necessarily your own contribution.",
+  "history_messages": 533,
+  "history_chars": 500281,
+  "evidence_seqs": [
+    88,
+    138,
+    341,
+    399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 503,
+    "keptFrom": 485
+  },
+  "build_ms": 143,
+  "query_ms": 7283,
+  "totals": {
+    "input": 6,
+    "output": 1098,
+    "cacheRead": 27520,
+    "cacheWrite": 29248,
+    "cost": 0.0044808,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e WHERE e.session_id = '01a261c1-740a-7488-b327-4052fb486435' AND e.role = 'user' AND (e.content LIKE '%raise%' OR e.content LIKE '%$%' OR e.content LIKE '%donat%' OR e.content LIKE '%charity%' OR e.content LIKE '%fundrais%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'raised OR raise* OR donated OR donation* OR charity OR fundraiser* OR fundraising OR benefit' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

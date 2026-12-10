@@ -1,0 +1,65 @@
+{
+  "question_id": "28dc39ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "How many hours have I spent playing games in total?",
+  "answer": "140 hours",
+  "hypothesis": "You've logged about **140 hours** of game time across five playthroughs:\n\n- Assassin's Creed Odyssey: 70 hours (May 20)\n- The Last of Us Part II, hard difficulty: 30 hours (May 25)\n- The Last of Us Part II, normal difficulty: 25 hours (May 29)\n- Celeste: 10 hours (May 27)\n- Hyper Light Drifter: 5 hours (May 23)\n\nI counted the two The Last of Us Part II runs separately because they were different difficulties. The 30-hour figure appeared twice on May 25, so I counted it once. This total only covers games where you gave a time, so any other games you played aren't included.",
+  "history_messages": 431,
+  "history_chars": 483230,
+  "evidence_seqs": [
+    18,
+    124,
+    210,
+    258,
+    304
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 413,
+    "keptFrom": 391
+  },
+  "build_ms": 309,
+  "query_ms": 12115,
+  "totals": {
+    "input": 10,
+    "output": 1861,
+    "cacheRead": 92568,
+    "cacheWrite": 32312,
+    "cost": 0.00589618,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(hour* OR hrs OR hr) AND (game* OR gaming OR played OR playing OR play)' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'hours AND (played OR playing OR spent OR total)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(hours OR hour OR hrs) AND e.role=''user''' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"took me\" OR completed OR finished OR \"hours played\" OR playtime OR \"play time\") AND (game* OR playthrough* OR hard OR normal OR Switch OR PS5 OR Steam)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'hours' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    }
+  ]
+}

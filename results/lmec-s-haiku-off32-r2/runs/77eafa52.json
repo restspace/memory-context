@@ -1,0 +1,50 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:07",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "You had to pay **$300 more** than the initial quote. Sakura Travel Agency first quoted $2,500 for the entire Japan trip, and the corrected price was $2,800 (per your messages of 2023/05/21 and 2023/05/27).",
+  "history_messages": 527,
+  "history_chars": 502195,
+  "evidence_seqs": [
+    12,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 496,
+    "keptFrom": 464
+  },
+  "build_ms": 181,
+  "query_ms": 6862,
+  "totals": {
+    "input": 8,
+    "output": 778,
+    "cacheRead": 62775,
+    "cacheWrite": 34936,
+    "cost": 0.00538455,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'trip OR quote OR quoted OR quotes' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'trip OR quote OR initial OR extra OR fee OR paid' ) AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS c FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"2,800\" OR 2800 OR \"2,500\" OR 2500 OR corrected OR Sakura' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

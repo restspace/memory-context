@@ -1,0 +1,56 @@
+{
+  "question_id": "3a704032",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:51",
+  "question": "How many plants did I acquire in the last month?",
+  "answer": 3,
+  "hypothesis": "Memory shows **2 plants** acquired in the last month, with a possible third:\n\n1. **Peace lily** and **1 succulent**, both from a nursery about two weeks before May 20, so around May 6.\n2. **Snake plant**, from your sister \"last month\" as of May 25, so sometime in April. It's borderline for a window starting April 30, so I've left it out of the count.\n\nYour fern, basil, spider plant and orchid came up in conversation, but memory doesn't say when you got them, so I can't count them.",
+  "history_messages": 479,
+  "history_chars": 497333,
+  "evidence_seqs": [
+    8,
+    167
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 443,
+    "keptFrom": 423
+  },
+  "build_ms": 3792,
+  "query_ms": 19122,
+  "totals": {
+    "input": 10,
+    "output": 2259,
+    "cacheRead": 85278,
+    "cacheWrite": 30471,
+    "cost": 0.005792154999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'plant* OR succulent* OR cactus OR cacti OR fern* OR orchid* OR seedling* OR sapling* OR houseplant* OR nursery OR bought OR acquired' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%plant%' OR e.content LIKE '%succulent%' OR e.content LIKE '%cactus%' OR e.content LIKE '%fern%' OR e.content LIKE '%orchid%' OR e.content LIKE '%seedling%' OR e.content LIKE '%sapling%' OR e.content LIKE '%herb%' OR e.content LIKE '%tree%') ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events e WHERE e.role='user' AND (e.content LIKE '%fern%' OR e.content LIKE '%basil%' OR e.content LIKE '%spider plant%' OR e.content LIKE '%orchid%' OR e.content LIKE '%snake plant%' OR e.content LIKE '%peace lily%' OR e.content LIKE '%succulent%' OR e.content LIKE '%cactus%' OR e.content LIKE '%monstera%' OR e.content LIKE '%pothos%') ORDER BY e.session_id, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, substr(e.content,1,400) AS c FROM events e WHERE e.session_id='01a261b8-93e3-73d6-9120-085a468001f5' AND (e.content LIKE '%nursery%' OR e.content LIKE '%sister%' OR e.content LIKE '%garden center%' OR e.content LIKE '%plant shop%' OR e.content LIKE '%bought a%plant%' OR e.content LIKE '%got a%plant%' OR e.content LIKE '%new plant%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

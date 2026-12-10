@@ -1,0 +1,44 @@
+{
+  "question_id": "031748ae",
+  "question_type": "knowledge-update",
+  "question_date": "2023/11/10 (Fri) 04:20",
+  "question": "How many engineers do I lead when I just started my new role as Senior Software Engineer? How many engineers do I lead now?",
+  "answer": "When you just started your new role as Senior Software Engineer, you led 4 engineers. Now, you lead 5 engineers",
+  "hypothesis": "When you started as Senior Software Engineer, you led **4 engineers**. As of your October 24, 2023 message, you lead **5 engineers**.",
+  "history_messages": 494,
+  "history_chars": 504580,
+  "evidence_seqs": [
+    10,
+    66
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 476,
+    "keptFrom": 442
+  },
+  "build_ms": 142,
+  "query_ms": 5539,
+  "totals": {
+    "input": 6,
+    "output": 759,
+    "cacheRead": 26081,
+    "cacheWrite": 33261,
+    "cost": 0.004798535,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'engineers OR engineer* OR lead* OR team* OR \"senior software\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,400) FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"Senior Software Engineer\" OR promoted OR promotion OR \"new role\" OR \"my team\" OR reports OR \"direct reports\")' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

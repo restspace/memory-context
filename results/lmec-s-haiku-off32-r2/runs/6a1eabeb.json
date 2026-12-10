@@ -1,0 +1,50 @@
+{
+  "question_id": "6a1eabeb",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/25 (Sun) 13:22",
+  "question": "What was my personal best time in the charity 5K run?",
+  "answer": "25 minutes and 50 seconds (or 25:50)",
+  "hypothesis": "Your most recent stated personal best for the charity 5K is **25:50**, from your message on May 30, 2023, where you said you were hoping to beat it.\n\nThat conflicts with an earlier message from May 23, 2023, where you said you had set a personal best of **27:12** in a charity 5K. Both could be right if you ran a faster time after May 23, but your records don't say so. If 25:50 is your current best, it's the one to beat.",
+  "history_messages": 413,
+  "history_chars": 485984,
+  "evidence_seqs": [
+    186,
+    401
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 395,
+    "keptFrom": 373
+  },
+  "build_ms": 194,
+  "query_ms": 8497,
+  "totals": {
+    "input": 8,
+    "output": 1228,
+    "cacheRead": 56589,
+    "cacheWrite": 29272,
+    "cost": 0.004839690000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '5K OR \"personal best\" OR PB OR \"personal record\" OR \"5 km\" OR 5k*' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%5K%' OR content LIKE '%personal best%' OR content LIKE '%25:%' OR content LIKE '%minutes%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"25:50\" OR \"27:12\" OR \"personal best\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

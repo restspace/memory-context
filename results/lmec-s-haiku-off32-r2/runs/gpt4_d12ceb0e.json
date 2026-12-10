@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_d12ceb0e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:44",
+  "question": "What is the average age of me, my parents, and my grandparents?",
+  "answer": "59.6",
+  "hypothesis": "The average is about **59.6 years**, based on: you **32**, mom **55**, dad **58**, grandma **75**, and grandpa **78** (298 ÷ 5).\n\nYour grandmother's age comes from a May 22 message that says she is 75, but earlier messages mention her passing. If you meant a different grandmother, or only the living grandparents, let me know and I'll recalculate.",
+  "history_messages": 477,
+  "history_chars": 489440,
+  "evidence_seqs": [
+    57,
+    181,
+    279
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 450,
+    "keptFrom": 432
+  },
+  "build_ms": 154,
+  "query_ms": 9960,
+  "totals": {
+    "input": 8,
+    "output": 1556,
+    "cacheRead": 54286,
+    "cacheWrite": 26895,
+    "cost": 0.004683535,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(my OR I OR I''m) AND (age OR years OR old OR born OR birthday)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'mother OR father OR mom OR dad OR parents OR grandmother OR grandfather OR grandparents OR grandma OR grandpa OR grandparent*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"years old\" OR \"I am\" OR \"I''m\" OR age* OR \"my age\"' AND e.role = 'user' AND (e.content LIKE '%years old%' OR e.content LIKE '%my age%' OR e.content LIKE '%I''m 3%' OR e.content LIKE '%I''m 2%' OR e.content LIKE '%I am 3%' OR e.content LIKE '%early thirties%' OR e.content LIKE '%my grand%' OR e.content LIKE '%my mom%' OR e.content LIKE '%my dad%') ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

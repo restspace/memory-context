@@ -1,0 +1,50 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:24",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "Memory doesn't record any jogging or yoga hours for last week (May 22–28, 2023), so I can't give you a total.\n\n- **Jogging:** The only logged jog was a 30-minute neighborhood jog on Saturday, May 20, which falls before last week.\n- **Yoga:** On May 22 you said you'd been slacking off and planned to schedule Monday, Wednesday, and Friday 7:00 am sessions. On May 23 you said you hoped to start with one or two sessions a week. Neither message says whether you actually practiced. (You also mentioned past practice of three 2-hour sessions a week, but that was your earlier routine, not last week.)\n\nIf you tell me what you actually did, I can add it up.",
+  "history_messages": 483,
+  "history_chars": 499703,
+  "evidence_seqs": [
+    44,
+    228
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 435
+  },
+  "build_ms": 141,
+  "query_ms": 9604,
+  "totals": {
+    "input": 8,
+    "output": 1452,
+    "cacheRead": 63647,
+    "cacheWrite": 37818,
+    "cost": 0.0060905199999999994,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'jog* OR yoga OR run* OR running OR marathon' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,300) AS content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%hour%' OR e.content LIKE '%minute%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%workout%' OR e.content LIKE '%session%' OR e.content LIKE '%exercis%' OR e.content LIKE '%yoga%' OR e.content LIKE '%jog%') AND e.seq IN (SELECT seq FROM events WHERE session_id = e.session_id) ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

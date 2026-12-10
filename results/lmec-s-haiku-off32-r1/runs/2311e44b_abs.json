@@ -1,0 +1,47 @@
+{
+  "question_id": "2311e44b_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:25",
+  "question": "How many pages do I have left to read in 'Sapiens'?",
+  "answer": "The information provided is not enough. You did not mention how many paged do you have left to read in 'Sapiens'.",
+  "hypothesis": "I can't tell from memory. Your conversations mention reading \"Sapiens\" at 10-20 pages a week and finding it slow going, but they never give its total page count or the page you're on. If you tell me both, I can work out how many pages are left.",
+  "history_messages": 494,
+  "history_chars": 502431,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 436
+  },
+  "build_ms": 151,
+  "query_ms": 7829,
+  "totals": {
+    "input": 8,
+    "output": 798,
+    "cacheRead": 59084,
+    "cacheWrite": 30871,
+    "cost": 0.004849515,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, s.started_at FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Sapiens' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%Sapiens%' OR content LIKE '%page%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT session_id, seq, role, content FROM events WHERE (content LIKE '%Sapiens%' OR content LIKE '%page%' OR content LIKE '%pages%') AND role='user' ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "0100672e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 03:16",
+  "question": "How much did I spend on each coffee mug for my coworkers?",
+  "answer": "$12",
+  "hypothesis": "Based on what you told me, you paid **$60 for 5 mugs, about $12 each**. You mentioned the $60 spend on 27 May and the 5 mugs on 28 May, and I've assumed they're the same purchase. Your 27 May records also listed the mugs among the past 3 months' expenses, but you described the mugs as a holiday-season gift, so the dates may not line up.",
+  "history_messages": 486,
+  "history_chars": 507684,
+  "evidence_seqs": [
+    356,
+    440
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 456,
+    "keptFrom": 435
+  },
+  "build_ms": 160,
+  "query_ms": 6706,
+  "totals": {
+    "input": 6,
+    "output": 852,
+    "cacheRead": 26664,
+    "cacheWrite": 28103,
+    "cost": 0.004206115,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'mugs OR mug') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'mugs OR mug' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

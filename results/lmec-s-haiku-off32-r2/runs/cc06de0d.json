@@ -1,0 +1,44 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:25",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi ride was $6 more expensive than the train. You paid $12 for the taxi after missing your train by 5 minutes last Wednesday (May 24), and your daily train fare is $6.",
+  "history_messages": 462,
+  "history_chars": 495726,
+  "evidence_seqs": [
+    206,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 418
+  },
+  "build_ms": 140,
+  "query_ms": 5559,
+  "totals": {
+    "input": 8,
+    "output": 557,
+    "cacheRead": 59587,
+    "cacheWrite": 33387,
+    "cost": 0.005048545,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi OR cab OR Grab OR Uber OR fare OR commute') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'taxi* OR cab OR train* OR \"$6\" OR \"$12\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

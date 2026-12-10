@@ -1,0 +1,53 @@
+{
+  "question_id": "ba358f49_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:29",
+  "question": "How old will Rachel be when I get married?",
+  "answer": "The information provided is not enough. You did not mention how old Rachel is right now, nor when will you get married.",
+  "hypothesis": "I can't answer that from memory. Nothing in your past conversations mentions your own marriage plans or a wedding date for you, and nothing gives Rachel's age.\n\nWhat I do have:\n- **Rachel** is your friend, and she's getting married next year (mentioned May 22, 2023).\n- **You** said you're 32 (May 22 and May 29, 2023).\n\nIf you tell me Rachel's age and when you expect to marry, I can work out the difference.",
+  "history_messages": 477,
+  "history_chars": 505380,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 435
+  },
+  "build_ms": 247,
+  "query_ms": 9772,
+  "totals": {
+    "input": 10,
+    "output": 1388,
+    "cacheRead": 95124,
+    "cacheWrite": 36484,
+    "cost": 0.00620674,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 400) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Rachel OR married OR marriage OR wedding OR fiancé OR fiance OR engaged OR engagement' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%Rachel%' OR content LIKE '%married%' OR content LIKE '%wedding%' ORDER BY seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Rachel OR \"years old\" OR \"I am 3*\" OR \"I\\'m 3*\" OR birthday OR \"my age\" OR born OR \"get married\" OR \"getting married\" OR fiance* OR partner OR boyfriend OR girlfriend OR husband OR wife OR \"my wedding\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Rachel OR \"years old\" OR birthday OR \"my age\" OR born OR \"get married\" OR \"getting married\" OR fiance* OR partner OR boyfriend OR girlfriend OR husband OR wife OR wedding OR engaged OR \"32\"' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    }
+  ]
+}

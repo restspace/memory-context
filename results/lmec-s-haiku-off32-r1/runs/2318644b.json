@@ -1,0 +1,44 @@
+{
+  "question_id": "2318644b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How much more did I spend on accommodations per night in Hawaii compared to Tokyo?",
+  "answer": "$270",
+  "hypothesis": "You spent about **$270 more per night** in Hawaii. Your Maui resort cost over $300 per night, and the Tokyo hostel you stayed at last January cost around $30 per night. Since the Maui figure is \"over $300,\" the real gap may be slightly larger.",
+  "history_messages": 523,
+  "history_chars": 476463,
+  "evidence_seqs": [
+    173,
+    213
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 503,
+    "keptFrom": 396
+  },
+  "build_ms": 162,
+  "query_ms": 6287,
+  "totals": {
+    "input": 6,
+    "output": 773,
+    "cacheRead": 28267,
+    "cacheWrite": 26724,
+    "cost": 0.00401027,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(Hawaii OR Tokyo OR hotel* OR accommodation* OR Airbnb OR resort* OR hostel*) AND (night* OR spent OR paid OR cost* OR price* OR per)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Hawaii OR Tokyo OR Honolulu OR Maui OR Waikiki OR Kyoto OR Osaka' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

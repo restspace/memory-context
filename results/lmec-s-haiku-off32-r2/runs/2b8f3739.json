@@ -1,0 +1,45 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:37",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495** from market sales across three events:\n\n- **May 15, farmers' market:** 12 bunches of fresh organic herbs, $120\n- **May 29, Homemade and Handmade Market:** 15 jars of homemade jam, $225\n- **Summer Solstice Market:** 20 potted herb plants at $7.50 each, $150",
+  "history_messages": 491,
+  "history_chars": 507316,
+  "evidence_seqs": [
+    98,
+    431,
+    479
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 473,
+    "keptFrom": 453
+  },
+  "build_ms": 154,
+  "query_ms": 7236,
+  "totals": {
+    "input": 6,
+    "output": 901,
+    "cacheRead": 27048,
+    "cacheWrite": 30785,
+    "cost": 0.004569705,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'market* OR sold OR sell* OR earned OR revenue' AND e.role = 'user' ORDER BY e.session_id, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.role, e.content FROM events e WHERE e.role = 'user' AND (e.content LIKE '%$%' OR e.content LIKE '%market%') ORDER BY e.session_id, e.seq;"
+      }
+    }
+  ]
+}

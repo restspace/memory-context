@@ -1,0 +1,67 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "I can't answer this from memory. I found no trip to Seattle at all, and the only Hawaii mention is one message from May 23, 2023, where you said you'd just returned from an island-hopping trip to Hawaii with your family. That message gives no number of days. A later message mentions a \"10-day\" plan, but it is garbled and doesn't clearly say the trip lasted 10 days.",
+  "history_messages": 544,
+  "history_chars": 489959,
+  "evidence_seqs": [
+    218
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 522,
+    "keptFrom": 490
+  },
+  "build_ms": 195,
+  "query_ms": 11780,
+  "totals": {
+    "input": 12,
+    "output": 1763,
+    "cacheRead": 112934,
+    "cacheWrite": 29964,
+    "cost": 0.00575754,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Hawaii OR Seattle OR Honolulu OR Maui OR Oahu OR Kauai OR \"Big Island\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, substr(e.content,1,300) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Hawaii OR Seattle OR Honolulu OR Maui OR Oahu OR Kauai OR \"Big Island\"' AND e.role = 'assistant' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,200) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Seattle OR Washington OR Hawaiian OR Hawaii OR \"trip\" OR travel* OR vacation OR days' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE (content LIKE '%Seattle%' OR content LIKE '%Hawaii%' OR content LIKE '%Hawai%' OR content LIKE '%Honolulu%' OR content LIKE '%Maui%') ORDER BY session_id, seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq IN (102,104) ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,200) FROM events WHERE content LIKE '%Seatt%' OR content LIKE '%Sea-Tac%' OR content LIKE '%Pacific Northwest%' OR content LIKE '%Emerald City%' OR content LIKE '%Hawaii%' OR content LIKE '%Kona%' OR content LIKE '%Waikiki%' OR content LIKE '%Kauai%' OR content LIKE '%Oahu%' ORDER BY session_id, seq;"
+      }
+    }
+  ]
+}

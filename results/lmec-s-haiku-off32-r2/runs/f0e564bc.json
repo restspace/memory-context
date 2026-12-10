@@ -1,0 +1,50 @@
+{
+  "question_id": "f0e564bc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:07",
+  "question": "What is the total amount I spent on the designer handbag and high-end skincare products?",
+  "answer": "$1,300",
+  "hypothesis": "You spent **$1,300** in total: $800 on the Coach handbag (mentioned May 23) and $500 on high-end skincare products during the Nordstrom anniversary sale (mentioned May 28).",
+  "history_messages": 508,
+  "history_chars": 487809,
+  "evidence_seqs": [
+    119,
+    335
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 474,
+    "keptFrom": 446
+  },
+  "build_ms": 163,
+  "query_ms": 6804,
+  "totals": {
+    "input": 8,
+    "output": 912,
+    "cacheRead": 57483,
+    "cacheWrite": 29178,
+    "cost": 0.00467888,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'handbag OR purse OR skincare OR \"skin care\" OR serum OR moisturizer OR designer OR cream' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'spent OR paid OR cost OR bought OR price OR dollars OR \"$\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Coach OR Nordstrom OR \"La Mer\" OR \"Sunday Riley\" OR \"Gross\" OR Gucci OR Prada OR Michael* OR Kate* OR Chanel OR Dior OR Fendi OR Tory' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

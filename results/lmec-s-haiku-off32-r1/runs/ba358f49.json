@@ -1,0 +1,50 @@
+{
+  "question_id": "ba358f49",
+  "question_type": "multi-session",
+  "question_date": "2022/09/01 (Thu) 23:52",
+  "question": "How many years will I be when my friend Rachel gets married?",
+  "answer": "33",
+  "hypothesis": "Probably **33**. You told me you're 32 (on 2022/09/01), and Rachel's wedding is next year, in 2023. You'll turn 33 sometime before September 2023, so you'll be 33 at the wedding if it's after your birthday. If it's early in 2023, before your birthday, you'd still be 32. Memory doesn't include the wedding date or your birthday.",
+  "history_messages": 409,
+  "history_chars": 491373,
+  "evidence_seqs": [
+    59,
+    269
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 385,
+    "keptFrom": 355
+  },
+  "build_ms": 134,
+  "query_ms": 9467,
+  "totals": {
+    "input": 8,
+    "output": 1497,
+    "cacheRead": 56225,
+    "cacheWrite": 28025,
+    "cost": 0.004814674999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 300) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Rachel' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 300) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'years OR old OR birthday OR born OR age OR wedding OR married OR engaged' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%years old%' OR e.content LIKE '%my age%' OR e.content LIKE '%I am 2%' OR e.content LIKE '%I''m 2%' OR e.content LIKE '%I''m 3%' OR e.content LIKE '%I am 3%' OR e.content LIKE '%born in%' OR e.content LIKE '%birthday%' OR e.content LIKE '%turn %' OR e.content LIKE '%Rachel%' OR e.content LIKE '%wedding%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

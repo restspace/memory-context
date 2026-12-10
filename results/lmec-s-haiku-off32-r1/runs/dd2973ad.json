@@ -1,0 +1,62 @@
+{
+  "question_id": "dd2973ad",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:28",
+  "question": "What time did I go to bed on the day before I had a doctor's appointment?",
+  "answer": "2 AM",
+  "hypothesis": "Memory doesn't record when you went to bed on the day before your doctor's appointment.\n\nThe appointment was at 10 AM on Thursday, May 18, so the day before was Wednesday, May 17. Nothing you said covers that night.\n\nThe only bedtime you mentioned was 2 AM on the Wednesday of May 24 (from your May 29 message), which is a different night.",
+  "history_messages": 515,
+  "history_chars": 499332,
+  "evidence_seqs": [
+    248,
+    477
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 467
+  },
+  "build_ms": 164,
+  "query_ms": 11705,
+  "totals": {
+    "input": 10,
+    "output": 2006,
+    "cacheRead": 81846,
+    "cacheWrite": 29588,
+    "cost": 0.005520960000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(doctor OR doctor* OR physician OR clinic OR checkup OR \"check-up\" OR appointment*) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(bed OR \"went to bed\" OR sleep* OR midnight OR \"2 AM\" OR \"2am\") AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'doctor* OR physician* OR clinic* OR checkup* OR appointment*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bed OR midnight OR sleep* OR \"2 AM\" OR bedtime' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'night* OR late OR tired OR exhausted OR slept OR \"went to\" OR wednesday* OR thursday*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

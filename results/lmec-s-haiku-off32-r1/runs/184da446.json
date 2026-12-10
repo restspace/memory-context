@@ -1,0 +1,50 @@
+{
+  "question_id": "184da446",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/17 (Sat) 04:02",
+  "question": "How many pages of 'A Short History of Nearly Everything' have I read so far?",
+  "answer": "220",
+  "hypothesis": "You'd last told me you were on **page 220** of *A Short History of Nearly Everything* (May 29, 2023). That was your most recent update, so I can't confirm how far you've read since then. You mentioned page 200 on May 20, so you were reading about 20 pages over the following nine days.",
+  "history_messages": 473,
+  "history_chars": 487037,
+  "evidence_seqs": [
+    12,
+    451
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 453,
+    "keptFrom": 431
+  },
+  "build_ms": 140,
+  "query_ms": 7329,
+  "totals": {
+    "input": 8,
+    "output": 978,
+    "cacheRead": 55468,
+    "cacheWrite": 26185,
+    "cost": 0.0043176049999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Short History\" OR \"Nearly Everything\" OR \"page\" OR pages' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%Short History%' OR e.content LIKE '%page %' OR e.content LIKE '%Bryson%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, substr(e.content,1,400) FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%reading%' OR e.content LIKE '%book%') AND s.started_at >= '2023-05-20' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "question_id": "gpt4_31ff4165",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:38",
+  "question": "How many health-related devices do I use in a day?",
+  "answer": "4",
+  "hypothesis": "You use **four health-related devices**:\n\n1. **Accu-Chek Aviva Nano** blood glucose meter: tested three times a day.\n2. **Nebulizer machine**: inhalation treatments twice a day, which you planned to raise to three times a day on May 30.\n3. **Fitbit Versa 3**: tracks activity and sleep, and you do at least one guided breathing session a day on it.\n4. **Phonak behind-the-ear hearing aids**: you rely on them daily, though memory doesn't state how many hours a day you wear them.",
+  "history_messages": 457,
+  "history_chars": 477695,
+  "evidence_seqs": [
+    140,
+    152,
+    154,
+    294,
+    318,
+    433
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 437,
+    "keptFrom": 409
+  },
+  "build_ms": 167,
+  "query_ms": 9933,
+  "totals": {
+    "input": 8,
+    "output": 1647,
+    "cacheRead": 58536,
+    "cacheWrite": 29880,
+    "cost": 0.00514466,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role = 'user' AND (content LIKE '%device%' OR content LIKE '%monitor%' OR content LIKE '%meter%' OR content LIKE '%Fitbit%' OR content LIKE '%nebuliz%' OR content LIKE '%Accu%' OR content LIKE '%CPAP%' OR content LIKE '%oximeter%' OR content LIKE '%pressure cuff%' OR content LIKE '%insulin%' OR content LIKE '%inhaler%' OR content LIKE '%tracker%' OR content LIKE '%machine%' OR content LIKE '%pump%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'nebulizer OR glucometer OR \"blood glucose\" OR fitbit OR \"blood pressure\" OR CPAP OR oximeter OR insulin OR inhaler OR \"heart rate\" OR thermometer OR \"step counter\"') AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,400) FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"blood pressure\" OR cpap OR insulin OR \"hearing aid*\" OR phonak OR tens OR \"pulse ox*\" OR \"glucose meter\" OR \"blood sugar\" OR \"pill organizer\" OR \"compression\" OR \"heating pad\" OR \"air purifier\" OR \"white noise\" OR \"sleep apnea\" OR \"wearable\" OR \"scale\"') AND role = 'user' ORDER BY seq;"
+      }
+    }
+  ]
+}

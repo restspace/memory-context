@@ -1,0 +1,58 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:59",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "You raised about **$8,750** for charity in total, based on five events you mentioned:\n\n- **$5,000+**: Music benefit concert at the Independent (for the local music education program), which you helped organize\n- **$2,000**: Local animal shelter, January 20th\n- **$1,000**: Charity bake sale (local children's hospital)\n- **$500**: Charity fitness challenge in February (American Cancer Society)\n- **$250**: \"Run for Hunger\" 5K on March 12th (local food bank)\n\nThe concert figure was \"over $5,000,\" so the total is at least $8,750.",
+  "history_messages": 533,
+  "history_chars": 500281,
+  "evidence_seqs": [
+    88,
+    138,
+    341,
+    399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 503,
+    "keptFrom": 485
+  },
+  "build_ms": 312,
+  "query_ms": 11332,
+  "totals": {
+    "input": 10,
+    "output": 1632,
+    "cacheRead": 100749,
+    "cacheWrite": 38425,
+    "cost": 0.006627615,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(raised OR raise OR raising OR donated OR donate OR fundrais* OR benefit OR charity) AND (\\$* OR dollar* OR money OR fund*)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%$2,000%' OR content LIKE '%$5,000%' OR content LIKE '%raised%' OR content LIKE '%donat%' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'raised OR raise OR donated OR donation* OR fundraiser OR \"raised\" OR \"$*\"' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'charity OR benefit OR donat* OR gala OR auction OR walkathon OR marathon OR telethon' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

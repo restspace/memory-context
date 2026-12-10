@@ -1,0 +1,50 @@
+{
+  "question_id": "d905b33f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:08",
+  "question": "What percentage discount did I get on the book from my favorite author?",
+  "answer": "20%",
+  "hypothesis": "You got **20% off**. The new release from your favorite author was originally $30, and you paid $24 at your favorite bookstore during the sale (mentioned on 2023-05-23 and 2023-05-27). Memory doesn't state the percentage directly, so this is calculated from those two prices.",
+  "history_messages": 504,
+  "history_chars": 497930,
+  "evidence_seqs": [
+    197,
+    356
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 474,
+    "keptFrom": 448
+  },
+  "build_ms": 197,
+  "query_ms": 6654,
+  "totals": {
+    "input": 8,
+    "output": 870,
+    "cacheRead": 53801,
+    "cacheWrite": 30610,
+    "cost": 0.00480006,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'discount OR coupon OR off OR sale' AND e.role = 'user' AND (e.content LIKE '%book%' OR e.content LIKE '%author%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'favorite* AND author*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'book* AND (percent* OR \"%\" OR off OR discount* OR sale*)' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

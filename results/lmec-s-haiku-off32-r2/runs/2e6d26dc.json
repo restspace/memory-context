@@ -1,0 +1,52 @@
+{
+  "question_id": "2e6d26dc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/13 (Sat) 23:55",
+  "question": "How many babies were born to friends and family members in the last few months?",
+  "answer": 5,
+  "hypothesis": "**Five babies** were born to friends and family in the last few months, based on what you told me in this conversation:\n\n1. **Jasper**: a baby boy born to your college friend David a few weeks before 13 May.\n2. **Max**: your cousin Rachel's son, born in March.\n3. **Charlotte**: the daughter of your friends Mike and Emma, born around the same time as Max.\n4. **Ava**: one of your aunt's twins, born in April.\n5. **Lily**: your aunt's other twin, born in April.\n\nI left out Sarah's daughter Aaliyah, whom she adopted from Ethiopia, because she wasn't born to the family. I also left out your friend's upcoming baby, since that baby hasn't arrived yet.",
+  "history_messages": 494,
+  "history_chars": 487496,
+  "evidence_seqs": [
+    31,
+    137,
+    209,
+    307
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 465,
+    "keptFrom": 464
+  },
+  "build_ms": 489,
+  "query_ms": 10195,
+  "totals": {
+    "input": 8,
+    "output": 1506,
+    "cacheRead": 30328,
+    "cacheWrite": 21778,
+    "cost": 0.00377933,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content,1,300) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'baby OR babies OR born OR birth OR newborn OR pregnant OR pregnancy OR twins OR nephew OR niece OR gave birth' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT COUNT(*) AS total, MIN(started_at), MAX(started_at) FROM sessions"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM events WHERE session_id='01a261b9-7720-73d6-9120-08723b0c4cd1' AND role='user' AND (content LIKE '%baby%' OR content LIKE '%born%' OR content LIKE '%welcom%' OR content LIKE '%twin%' OR content LIKE '%son %' OR content LIKE '%daughter%' OR content LIKE '%kid%' OR content LIKE '%child%' OR content LIKE '%newborn%' OR content LIKE '%pregnan%' OR content LIKE '%shower%') ORDER BY seq"
+      }
+    }
+  ]
+}

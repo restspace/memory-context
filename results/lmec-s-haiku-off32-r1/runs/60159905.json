@@ -1,0 +1,50 @@
+{
+  "question_id": "60159905",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:40",
+  "question": "How many dinner parties have I attended in the past month?",
+  "answer": "three",
+  "hypothesis": "You attended **3 dinner parties** in the past month (roughly May 1 to May 30, 2023), based on dates I inferred from relative references in your messages:\n\n1. **Mike's place, about May 7**: a BBQ where you watched a football game (\"two weeks ago\" from May 21).\n2. **Sarah's place, mid-May**: an Italian feast, followed by board games until late (\"last week\" from May 22).\n3. **Alex's place, May 20**: a potluck with cuisines from around the world (\"yesterday\" from May 21).\n\nMike's BBQ is the least certain, since you didn't give an exact date. Sarah's board game night looks like part of the same visit as her Italian feast, so I counted it once.",
+  "history_messages": 448,
+  "history_chars": 498831,
+  "evidence_seqs": [
+    32,
+    54
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 420,
+    "keptFrom": 398
+  },
+  "build_ms": 211,
+  "query_ms": 11264,
+  "totals": {
+    "input": 8,
+    "output": 1947,
+    "cacheRead": 55604,
+    "cacheWrite": 30203,
+    "cost": 0.005305714999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"dinner party\" OR \"dinner parties\" OR dinner* OR potluck* OR supper*) AND (attend* OR went OR host* OR invit* OR party OR parties)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'dinner* OR potluck* OR supper* OR \"dinner party\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Mike OR Alex OR Sarah OR BBQ OR feast OR \"game night\" OR \"board games\" OR hosted OR \"came over\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

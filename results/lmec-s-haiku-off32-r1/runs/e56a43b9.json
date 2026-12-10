@@ -1,0 +1,44 @@
+{
+  "question_id": "e56a43b9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:15",
+  "question": "How much discount will I get on my next purchase at FreshMart?",
+  "answer": "$5",
+  "hypothesis": "You'd get a **$5 discount** on your next FreshMart purchase. On May 24 you told me you had reached 500 points, and on May 27 you said 500 points gets you a $5 discount (100 points = $1). Memory has no later update to your point balance, so check the balance before you shop.",
+  "history_messages": 448,
+  "history_chars": 486453,
+  "evidence_seqs": [
+    126,
+    321
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 423,
+    "keptFrom": 389
+  },
+  "build_ms": 128,
+  "query_ms": 6986,
+  "totals": {
+    "input": 6,
+    "output": 887,
+    "cacheRead": 26571,
+    "cacheWrite": 37290,
+    "cost": 0.00537106,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 600) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'FreshMart OR \"Fresh Mart\" OR freshmart* OR discount* OR coupon* OR voucher* OR rewards' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%FreshMart%' OR content LIKE '%Fresh Mart%' OR content LIKE '%discount%' ORDER BY seq LIMIT 100"
+      }
+    }
+  ]
+}

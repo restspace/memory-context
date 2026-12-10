@@ -1,0 +1,50 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:15",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You spent **3 days** on workshops and lectures in April, based on what you've told me:\n\n- **April 10:** a lecture on sustainable development at the public library (1 day).\n- **April 17–18:** a 2-day workshop covering supervised learning, deep learning, and feature scaling (2 days).\n\nMemory has no conferences in April. The gaming event at your local game store, where you pre-ordered a game, isn't a workshop, lecture, or conference, so I didn't count it.",
+  "history_messages": 466,
+  "history_chars": 496985,
+  "evidence_seqs": [
+    318,
+    424
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 419
+  },
+  "build_ms": 138,
+  "query_ms": 7113,
+  "totals": {
+    "input": 8,
+    "output": 1090,
+    "cacheRead": 53624,
+    "cacheWrite": 29111,
+    "cost": 0.004720915,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium* OR summit* OR bootcamp* OR course* OR webinar* OR class*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'April' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'attended OR attend* OR event* OR talk* OR meetup* OR training OR retreat OR expo OR fair OR keynote OR panel OR tutorial*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

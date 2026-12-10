@@ -1,0 +1,50 @@
+{
+  "question_id": "67e0d0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "What is the total number of online courses I've completed?",
+  "answer": "20",
+  "hypothesis": "You've completed **20 online courses** by your own count: **12 on Coursera** (stated May 27, 2023) and **8 on edX** (stated May 21, 2023). Those are the only completion counts in memory, and you didn't mention any other platforms.",
+  "history_messages": 510,
+  "history_chars": 502918,
+  "evidence_seqs": [
+    65,
+    394
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 484,
+    "keptFrom": 461
+  },
+  "build_ms": 171,
+  "query_ms": 8036,
+  "totals": {
+    "input": 8,
+    "output": 1071,
+    "cacheRead": 58760,
+    "cacheWrite": 30675,
+    "cost": 0.004958275,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(course OR courses OR coursera OR udemy OR edx OR certificate OR certification OR MOOC OR bootcamp) AND (complet* OR finish* OR finished OR done OR earned OR graduat*)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,400) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'coursera OR udemy OR edx OR MOOC OR bootcamp OR certificate* OR certified OR linkedin OR datacamp OR pluralsight OR codecademy OR kaggle OR skillshare OR masterclass' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'edx OR coursera OR (completed AND courses) OR (taken AND courses) OR (finished AND courses)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

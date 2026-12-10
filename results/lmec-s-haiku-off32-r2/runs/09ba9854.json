@@ -1,0 +1,44 @@
+{
+  "question_id": "09ba9854",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 11:49",
+  "question": "How much will I save by taking the train from the airport to my hotel instead of a taxi?",
+  "answer": "$50",
+  "hypothesis": "Taking the train instead of a taxi would save you roughly **$150–240**, based on my earlier estimates for a Narita-to-Shinjuku trip.\n\n- **Taxi:** about ¥20,000–30,000 (roughly $180–270). I estimated this earlier, and it is far above the $60 your friend quoted.\n- **Narita Express (N'EX):** about ¥3,020 (roughly $28). Saving: about $150–240.\n- **Keisei Skyliner + subway:** about ¥2,520 plus ¥200–400 (roughly $23–27). Saving: about $155–245.\n- **Keisei commuter train:** about ¥1,000–1,200 (roughly $9–11), but it's slower and involves transfers. Saving: about $170–260.\n\nThe $10 figure from your friend doesn't match any direct train to a Shinjuku hotel. If the $60 taxi quote is accurate, the N'EX saves only about $30. Taxi fares change with traffic and time of day, so check current prices before you travel.",
+  "history_messages": 479,
+  "history_chars": 491163,
+  "evidence_seqs": [
+    137,
+    295
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 443,
+    "keptFrom": 412
+  },
+  "build_ms": 137,
+  "query_ms": 10268,
+  "totals": {
+    "input": 6,
+    "output": 1830,
+    "cacheRead": 26968,
+    "cacheWrite": 34187,
+    "cost": 0.005458655,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(airport OR hotel OR taxi OR train OR trip OR flight OR uber OR lyft OR shuttle OR railway OR metro) AND (fare OR cost OR price OR ride OR take OR take* OR stay* OR booked OR book*)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'airport OR taxi OR \"train fare\" OR hotel' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

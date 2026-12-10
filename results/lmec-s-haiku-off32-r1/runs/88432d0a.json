@@ -1,0 +1,52 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "You baked about **5 times** in the past two weeks (May 16–30), based on what you mentioned:\n\n1. **Sourdough bread**, Tuesday, May 16 (came out dense)\n2. **Apple pie** in your cast iron skillet, reported May 20 (the baking date isn't stated)\n3. **Cookies** with the convection setting, \"last Thursday\" (about May 18)\n4. **Whole wheat baguette**, \"last Saturday\" (about May 20)\n5. **Chocolate cake** for your sister's birthday, \"last weekend\" (about May 27–28)\n\nTwo of these dates are fuzzy. Your May 24 and May 28 messages both say \"last Thursday\" for the cookies, and the baguette is described as \"last Saturday\" on May 24 and again on May 30. If they're the same bakes, the count drops, but I don't see evidence that any of them were separate. The chicken wings you planned for dinner on May 28 aren't confirmed as baked, so I left them out.",
+  "history_messages": 479,
+  "history_chars": 507960,
+  "evidence_seqs": [
+    98,
+    239,
+    395,
+    417
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 452,
+    "keptFrom": 425
+  },
+  "build_ms": 154,
+  "query_ms": 17785,
+  "totals": {
+    "input": 8,
+    "output": 3587,
+    "cacheRead": 60539,
+    "cacheWrite": 34463,
+    "cost": 0.006707565,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bake* OR baked OR baking OR cookie* OR cake* OR bread* OR baguette* OR focaccia OR muffin* OR brownie* OR pie OR tart' AND e.role = 'user' AND s.started_at >= '2023-05-01' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,300) FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bake* OR baked OR baking' AND s.started_at >= '2023-05-01' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, substr(e.content,1,400) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'loaf OR sourdough OR scone* OR biscuit* OR pizza OR quiche OR brownie* OR oven OR dough OR cupcake* OR pastr* OR banana' AND e.role = 'user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

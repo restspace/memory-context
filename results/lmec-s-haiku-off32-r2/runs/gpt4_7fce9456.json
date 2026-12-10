@@ -1,0 +1,60 @@
+{
+  "question_id": "gpt4_7fce9456",
+  "question_type": "multi-session",
+  "question_date": "2023/03/08 (Wed) 23:58",
+  "question": "How many properties did I view before making an offer on the townhouse in the Brookside neighborhood?",
+  "answer": "I viewed four properties before making an offer on the townhouse in the Brookside neighborhood. The reasons I didn't make an offer on them were: the kitchen of the bungalow needed serious renovation, the property in Cedar Creek was out of my budget, the noise from the highway was a deal-breaker for the 1-bedroom condo, and my offer on the 2-bedroom condo was rejected due to a higher bid.",
+  "hypothesis": "You viewed **4 other properties** before the Brookside townhouse, which you saw on February 22nd, and made your offer on February 25th:\n\n1. A 3-bedroom bungalow in Oakwood (January 22nd), which needed kitchen renovation.\n2. A property in Cedar Creek (February 1st), which was out of your budget.\n3. A 1-bedroom downtown condo (February 10th), ruled out by highway noise.\n4. A 2-bedroom condo (February 15th), where your offer was rejected on the 17th.\n\nThat makes 5 including the Brookside townhouse. Memory doesn't contain a single summary of this, so the count is pieced together from separate messages.",
+  "history_messages": 493,
+  "history_chars": 503984,
+  "evidence_seqs": [
+    246,
+    317,
+    329,
+    401,
+    403,
+    439
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 471,
+    "keptFrom": 447
+  },
+  "build_ms": 372,
+  "query_ms": 13402,
+  "totals": {
+    "input": 10,
+    "output": 1951,
+    "cacheRead": 96303,
+    "cacheWrite": 37066,
+    "cost": 0.006572779999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Brookside OR townhouse OR town* OR viewed OR viewing OR offer' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%Brookside%' OR content LIKE '%townhouse%' OR content LIKE '%properties%' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'saw OR viewed OR view* OR tour* OR showing OR \"open house\" OR condo* OR bungalow* OR house* OR Cedar* OR Oakwood OR February OR January' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content, 1, 400) AS c FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'apartment* OR listing* OR visited OR visit* OR property OR properties OR realtor OR \"open house\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

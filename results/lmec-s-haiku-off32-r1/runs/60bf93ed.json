@@ -1,0 +1,50 @@
+{
+  "question_id": "60bf93ed",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:56",
+  "question": "How many days did it take for my laptop backpack to arrive after I bought it?",
+  "answer": "5 days. 6 days (including the last day) is also acceptable.",
+  "hypothesis": "It took **5 days**. You bought the laptop backpack from Amazon on 1/15, and it arrived on 1/20.",
+  "history_messages": 494,
+  "history_chars": 499887,
+  "evidence_seqs": [
+    108,
+    171
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 476,
+    "keptFrom": 458
+  },
+  "build_ms": 185,
+  "query_ms": 6533,
+  "totals": {
+    "input": 8,
+    "output": 777,
+    "cacheRead": 65183,
+    "cacheWrite": 40232,
+    "cost": 0.00607013,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'backpack* OR laptop*' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'backpack* OR arrive* OR arrived OR delivery OR delivered') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'amazon OR \"1/15\" OR \"1/20\" OR bought OR ordered OR shipping' AND e.role = 'user' ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

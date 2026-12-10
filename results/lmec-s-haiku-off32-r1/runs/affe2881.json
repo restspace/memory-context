@@ -1,0 +1,56 @@
+{
+  "question_id": "affe2881",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/07 (Wed) 02:42",
+  "question": "How many different species of birds have I seen in my local park?",
+  "answer": "32",
+  "hypothesis": "You've seen **32 different bird species** in your local park, based on your message of May 29, 2023, when you said that a recent Northern Flicker sighting brought your total to 32.\n\nEarlier, on May 24, you had counted 27 species. The jump to 32 isn't explained by the Northern Flicker alone, and memory doesn't show the other sightings. You haven't mentioned a newer count since May 29.",
+  "history_messages": 481,
+  "history_chars": 489691,
+  "evidence_seqs": [
+    174,
+    270
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 425
+  },
+  "build_ms": 157,
+  "query_ms": 9380,
+  "totals": {
+    "input": 8,
+    "output": 1441,
+    "cacheRead": 65060,
+    "cacheWrite": 40708,
+    "cost": 0.0064604,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bird* OR species OR birding OR birdwatch* OR warbler OR sparrow OR robin OR pigeon OR hawk OR owl OR finch OR woodpecker OR heron OR duck OR geese OR goose' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(park OR parks) AND (saw OR spotted OR seen OR spot* OR observ*)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(species OR count OR tally OR ebird OR \"life list\" OR \"park list\") AND e.role = ''user''' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%bird%' OR e.content LIKE '%park%' OR e.content LIKE '%species%' OR e.content LIKE '%saw %' OR e.content LIKE '%spotted%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

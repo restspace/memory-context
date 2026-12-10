@@ -1,0 +1,50 @@
+{
+  "question_id": "8e91e7d9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 09:50",
+  "question": "What is the total number of siblings I have?",
+  "answer": "4",
+  "hypothesis": "You have **4 siblings**: **3 sisters** and **1 brother**.\n\n- The 3 sisters come from your message of 2023/05/24 (seq 197: \"I come from a family with 3 sisters\").\n- The brother comes from your messages of 2023/05/24 (seq 213: \"a Manchester United match with my brother\") and 2023/05/25 (seq 225: \"I have a brother\").",
+  "history_messages": 498,
+  "history_chars": 499575,
+  "evidence_seqs": [
+    197,
+    225
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 472,
+    "keptFrom": 449
+  },
+  "build_ms": 146,
+  "query_ms": 7625,
+  "totals": {
+    "input": 8,
+    "output": 1127,
+    "cacheRead": 60109,
+    "cacheWrite": 32175,
+    "cost": 0.005187265,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sibling* OR brother* OR sister* OR siblings' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,400) FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sibling* OR brother* OR sister* OR bro OR sis OR older OR younger' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,300) FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'twin* OR half OR step* OR \"only child\" OR family* OR \"my family\"' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

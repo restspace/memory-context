@@ -1,0 +1,62 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You've played **two** sports competitively in the past:\n\n1. **Swimming**: you swam competitively in college (mentioned in your messages on 2023/05/26).\n2. **Tennis**: you played competitively in high school (mentioned on 2023/05/26).\n\nYou also said you've been playing soccer and tennis lately, but you didn't describe soccer as competitive, so I haven't counted it.",
+  "history_messages": 445,
+  "history_chars": 483723,
+  "evidence_seqs": [
+    239,
+    259
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 423,
+    "keptFrom": 403
+  },
+  "build_ms": 162,
+  "query_ms": 10575,
+  "totals": {
+    "input": 10,
+    "output": 1825,
+    "cacheRead": 83539,
+    "cacheWrite": 30121,
+    "cost": 0.005514015000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(compet* OR played OR play* OR sport* OR team OR league OR varsity OR tournament OR match*) AND e.role = ''user''' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,300) FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.content LIKE '%competitive%' OR e.content LIKE '%varsity%' OR e.content LIKE '%I played%' OR e.content LIKE '%I used to play%' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%compet%' OR e.content LIKE '%used to play%' OR e.content LIKE '%played%' OR e.content LIKE '%varsity%' OR e.content LIKE '%team%' OR e.content LIKE '%league%' OR e.content LIKE '%tournament%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, substr(e.content,1,200) FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%soccer%' OR e.content LIKE '%basketball%' OR e.content LIKE '%volleyball%' OR e.content LIKE '%hockey%' OR e.content LIKE '%softball%' OR e.content LIKE '%baseball%' OR e.content LIKE '%football%' OR e.content LIKE '%golf%' OR e.content LIKE '%wrestl%' OR e.content LIKE '%rowing%' OR e.content LIKE '%track%' OR e.content LIKE '%running%' OR e.content LIKE '%marathon%' OR e.content LIKE '%lacrosse%' OR e.content LIKE '%cross country%' OR e.content LIKE '%gymnast%' OR e.content LIKE '%martial%' OR e.content LIKE '%karate%' OR e.content LIKE '%badminton%' OR e.content LIKE '%cycling%' OR e.content LIKE '%triathlon%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%competitiv%' OR e.content LIKE '%high school%' OR e.content LIKE '%college%' OR e.content LIKE '%soccer%' OR e.content LIKE '%tennis%' OR e.content LIKE '%swim%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

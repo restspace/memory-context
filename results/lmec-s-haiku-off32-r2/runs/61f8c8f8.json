@@ -1,0 +1,56 @@
+{
+  "question_id": "61f8c8f8",
+  "question_type": "multi-session",
+  "question_date": "2023/10/01 (Sun) 23:53",
+  "question": "How much faster did I finish the 5K run compared to my previous year's time?",
+  "answer": "10 minutes",
+  "hypothesis": "You finished the 5K **10 minutes faster**. Last year it took you 45 minutes, and your recent 5K took 35 minutes (you mentioned this on 2023/10/01 at 11:48, and again when you asked about training at 16:16).",
+  "history_messages": 459,
+  "history_chars": 511109,
+  "evidence_seqs": [
+    221,
+    297
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 435,
+    "keptFrom": 411
+  },
+  "build_ms": 182,
+  "query_ms": 7696,
+  "totals": {
+    "input": 8,
+    "output": 1111,
+    "cacheRead": 52386,
+    "cacheWrite": 29738,
+    "cost": 0.00479741,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '5K OR \"5 K\" OR \"5k run\" OR 5-K OR \"five K\" OR \"5 kilometer\" OR \"5km\"' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(run OR running OR race OR marathon OR minutes OR finished) AND (previous OR last OR year OR time OR personal)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"5k\" OR \"5 k\" OR \"5km\" OR \"5 km\" OR \"5 kilometer\" OR \"five k\" OR \"5-k\"' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(run OR running OR ran OR race) AND (minute* OR finish* OR time OR pace OR faster OR improve*)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    }
+  ]
+}

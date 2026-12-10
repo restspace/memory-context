@@ -1,0 +1,69 @@
+{
+  "question_id": "46a3abf7",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:36",
+  "question": "How many tanks do I currently have, including the one I set up for my friend's kid?",
+  "answer": 3,
+  "hypothesis": "You currently have **two tanks**:\n\n1. **20-gallon freshwater community tank \"Amazonia\"** (your own, set up around May 27, 2023)\n2. **1-gallon tank** you set up and look after for a friend's kid, with guppies and some plants (mentioned May 21, 2023)\n\nYour **5-gallon betta tank** (Finley) appears to be gone. You called it your \"old tank\" on May 23, and the reply referred to Finley in the past tense. If you still have it, that would make three.",
+  "history_messages": 503,
+  "history_chars": 507792,
+  "evidence_seqs": [
+    77,
+    166,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 484,
+    "keptFrom": 453
+  },
+  "build_ms": 175,
+  "query_ms": 12149,
+  "totals": {
+    "input": 12,
+    "output": 1626,
+    "cacheRead": 115636,
+    "cacheWrite": 29531,
+    "cost": 0.005661935,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE (content LIKE '%tank%' OR content LIKE '%aquarium%') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'tank* OR aquarium* OR gallon* OR betta OR \"fish tank\" OR nano' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE (e.content LIKE '%Finley%' OR e.content LIKE '%5-gallon%' OR e.content LIKE '%1-gallon%' OR e.content LIKE '%old tank%' OR e.content LIKE '%friend%kid%' OR e.content LIKE '%guppies%') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE role='user' AND (content LIKE '%sold%' OR content LIKE '%gave%' OR content LIKE '%give away%' OR content LIKE '%rehome%' OR content LIKE '%passed%' OR content LIKE '%another tank%' OR content LIKE '%second tank%' OR content LIKE '%third tank%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,300) FROM events WHERE seq BETWEEN 165 & 180 OR (content LIKE '%old tank%' OR content LIKE '%Finley%' OR content LIKE '%1-gallon%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,400) AS c FROM events WHERE (seq BETWEEN 165 AND 180 OR content LIKE '%old tank%' OR content LIKE '%Finley%' OR content LIKE '%1-gallon%') AND role='assistant' ORDER BY seq"
+      }
+    }
+  ]
+}

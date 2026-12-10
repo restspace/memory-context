@@ -1,0 +1,51 @@
+{
+  "question_id": "aae3761f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:37",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "answer": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+  "hypothesis": "You spent about **15 hours** driving to your three road trip destinations combined, based on the times you gave:\n\n- **Outer Banks, NC:** 4 hours\n- **Mountains in Tennessee:** 5 hours\n- **Washington, D.C.:** 6 hours\n\nThis assumes those three are the trips you meant. Memory has no other completed drives with a stated duration.",
+  "history_messages": 485,
+  "history_chars": 478399,
+  "evidence_seqs": [
+    58,
+    70,
+    300
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 461,
+    "keptFrom": 428
+  },
+  "build_ms": 167,
+  "query_ms": 8307,
+  "totals": {
+    "input": 8,
+    "output": 1201,
+    "cacheRead": 63601,
+    "cacheWrite": 34700,
+    "cost": 0.00557481,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e WHERE e.session_id = '01a261bf-bf86-7488-b327-400f461b6323' AND e.role='user' AND (e.content LIKE '%road trip%' OR e.content LIKE '%drove%' OR e.content LIKE '%driving%' OR e.content LIKE '%hours%' OR e.content LIKE '%drive%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"road trip\" OR roadtrip* OR drove OR driving OR \"hours of driving\" OR \"hours driving\"' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%hour%' AND (e.content LIKE '%drove%' OR e.content LIKE '%drive%' OR e.content LIKE '%trip%')) ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

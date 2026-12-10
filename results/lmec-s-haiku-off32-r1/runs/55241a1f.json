@@ -1,0 +1,50 @@
+{
+  "question_id": "55241a1f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:57",
+  "question": "What is the total number of comments on my recent Facebook Live session and my most popular YouTube video?",
+  "answer": "33",
+  "hypothesis": "**Total: 33 comments** (12 + 21), based on your figures in memory:\n\n- **Facebook Live session (vegan recipes):** 12 comments, per your message on 2023/05/23.\n- **Most popular YouTube video (social media analytics tutorial):** 21 comments, per your message on 2023/05/24.\n\nThese counts are from when you mentioned them, so they may have changed since.",
+  "history_messages": 514,
+  "history_chars": 497321,
+  "evidence_seqs": [
+    171,
+    220
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 479,
+    "keptFrom": 457
+  },
+  "build_ms": 153,
+  "query_ms": 6762,
+  "totals": {
+    "input": 8,
+    "output": 924,
+    "cacheRead": 60726,
+    "cacheWrite": 33649,
+    "cost": 0.005276185,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE substr(e.content, 1, 400) END AS text FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'facebook OR youtube OR \"live session\" OR comments' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT COUNT(*) FROM events WHERE content LIKE '%comment%' OR content LIKE '%Facebook%' OR content LIKE '%YouTube%'"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%comment%' OR e.content LIKE '%Live%' OR e.content LIKE '%YouTube%' OR e.content LIKE '%most popular%') ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

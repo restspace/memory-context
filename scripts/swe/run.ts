@@ -1,0 +1,231 @@
+// SWE-bench Verified with pi: does a near-zero context window (offload to the event log) hurt coding?
+//
+// For each task: start the task's official SWE-bench image as a container, run pi on the host with its
+// read / write / edit / bash tools routed into the container (docker-tools.ts), collect the repo diff as
+// the patch, remove the container. Grade the predictions afterwards with the official harness (grade.ts).
+//
+// Arms (context policy; all have the same coding tools):
+//   full      no limit (pi compaction off)
+//   off8      offload: conversation cut to ~4k tokens whenever it passes 8k; the task message stays pinned,
+//             old exchanges go to the event log, searchable with sessions_query
+//   compact8  pi's own compaction at an 8k threshold, keeping ~4k recent tokens
+//   mask10    observation masking: all but the last 10 tool outputs replaced by a placeholder
+//
+// Disk guard: a watchdog checks every 10 s and stops the run (removing its containers) if C: has under
+// SWE_MIN_FREE_GB (default 4) free or Docker's disk file has grown more than SWE_MAX_VHDX_GROWTH_GB (default 2).
+//
+// Usage: node scripts/swe/run.ts --arm off8 --ids-file data/swe/pilot.txt --out results/swe-pilot-off8
+
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { parseArgs } from "node:util";
+import { ModelRuntime } from "@earendil-works/pi-coding-agent";
+import { ROOT, pool, runPi } from "../lib/pi.ts";
+
+const exec = promisify(execFile);
+
+interface Arm {
+	tools: string[];
+	env: Record<string, string>;
+	compaction?: { threshold: number; keepRecent: number };
+	memoryPrompt?: boolean;
+}
+const CODE_TOOLS = ["read", "bash", "edit", "write"];
+const ARMS: Record<string, Arm> = {
+	full: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" } },
+	off8: {
+		tools: [...CODE_TOOLS, "sessions_query"],
+		env: {
+			PI_MEMORY_OFFLOAD: "1",
+			PI_MEMORY_OFFLOAD_HIGH: "8000",
+			PI_MEMORY_OFFLOAD_LOW: "4000",
+			PI_MEMORY_OFFLOAD_RECENT: "2500",
+			PI_MEMORY_OFFLOAD_HINT: "0",
+		},
+		memoryPrompt: true,
+	},
+	compact8: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 8000, keepRecent: 4000 } },
+	mask10: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0", SWE_MASK_KEEP: "10" } },
+};
+
+const { values: args } = parseArgs({
+	options: {
+		model: { type: "string", default: "openrouter/openai/gpt-6-luna" },
+		thinking: { type: "string", default: "high" },
+		arm: { type: "string", default: "full" },
+		"ids-file": { type: "string" },
+		ids: { type: "string" },
+		dataset: { type: "string", default: "data/swe/verified5.jsonl" },
+		out: { type: "string" },
+		concurrency: { type: "string", default: "2" },
+		timeout: { type: "string", default: "1800" },
+	},
+});
+
+const arm = ARMS[args.arm!];
+if (!arm) throw new Error(`unknown arm ${args.arm}; one of ${Object.keys(ARMS).join(", ")}`);
+const all = readFileSync(resolve(ROOT, args.dataset!), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+const wanted = args.ids
+	? args.ids.split(",")
+	: args["ids-file"]
+		? readFileSync(resolve(ROOT, args["ids-file"]), "utf8").split(/\s+/).filter(Boolean)
+		: [];
+const tasks = wanted.map((id) => {
+	const t = all.find((x: any) => x.instance_id === id);
+	if (!t) throw new Error(`no task ${id}`);
+	return t;
+});
+const outDir = resolve(ROOT, args.out ?? `results/swe-${args.arm}`);
+mkdirSync(join(outDir, "runs"), { recursive: true });
+
+let compactionSettings: Record<string, unknown> = { enabled: false };
+if (arm.compaction) {
+	const [provider, ...rest] = args.model!.split("/");
+	const rt = await ModelRuntime.create({ refreshOnCreate: false });
+	const window = (rt.getModel(provider, rest.join("/")) as { contextWindow?: number } | undefined)?.contextWindow;
+	if (!window) throw new Error(`no context window known for ${args.model}`);
+	compactionSettings = { enabled: true, reserveTokens: window - arm.compaction.threshold, keepRecentTokens: arm.compaction.keepRecent };
+}
+
+const TASK_PROMPT = (t: any) =>
+	[
+		"You are working in a Python repository at /testbed (a Linux container; your tools act there).",
+		"Resolve the GitHub issue below by editing the repository's source code. Do not modify or add test files; hidden tests will check your change.",
+		"Explore the code, reproduce the problem if useful (python is set up for this repo), make a minimal, correct fix, and check it.",
+		"When you are done, reply with a one-paragraph summary of the change.",
+		"",
+		"<issue>",
+		t.problem_statement.trim(),
+		"</issue>",
+	].join("\n");
+
+const MEMORY_PROMPT = [
+	"Your context is kept small: once the conversation grows past a few thousand tokens, older exchanges are moved out of context into memory (see the [Memory: ...] note).",
+	"Nothing is lost: every earlier tool call and result is stored in full. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events to look up file contents, command output or findings you no longer see, instead of re-running long commands.",
+].join("\n");
+
+const minFreeGb = Number(process.env.SWE_MIN_FREE_GB ?? 4);
+const freeGb = () => {
+	const s = statfsSync("C:\\");
+	return (s.bavail * s.bsize) / 1024 ** 3;
+};
+
+const VHDX = join(process.env.LOCALAPPDATA ?? "", "Docker", "wsl", "data", "ext4.vhdx");
+const vhdxGb = () => (existsSync(VHDX) ? statSync(VHDX).size / 1024 **3 : 0);
+const vhdxStart = vhdxGb();
+const maxGrowth = Number(process.env.SWE_MAX_VHDX_GROWTH_GB ?? 2);
+const active = new Set<string>();
+let stopped = false;
+const watchdog = setInterval(() => {
+	const free = freeGb();
+	const grown = vhdxGb() - vhdxStart;
+	if (!stopped && (free < minFreeGb || grown > maxGrowth)) {
+		stopped = true;
+		console.log(`STOP (watchdog): C: free ${free.toFixed(1)} GB, Docker disk grew ${grown.toFixed(2)} GB; removing ${active.size} container(s)`);
+		for (const c of active) execFile("docker", ["rm", "-f", c], () => {});
+	}
+}, 10_000);
+
+let pulling: Promise<unknown> = Promise.resolve();
+async function ensureImage(image: string) {
+	const p = pulling.then(async () => {
+		try {
+			await exec("docker", ["image", "inspect", image]);
+		} catch {
+			await exec("docker", ["pull", image], { maxBuffer: 1 << 26 });
+		}
+	});
+	pulling = p.catch(() => {});
+	return p;
+}
+
+console.log(`SWE-bench: ${tasks.length} tasks, arm ${args.arm}, model ${args.model} -> ${outDir} (C: ${freeGb().toFixed(1)} GB free, Docker disk ${vhdxStart.toFixed(1)} GB)`);
+let done = 0;
+const records = await pool(tasks, Number(args.concurrency), async (t: any) => {
+	const recordPath = join(outDir, "runs", `${t.instance_id}.json`);
+	if (existsSync(recordPath)) {
+		const prev = JSON.parse(readFileSync(recordPath, "utf8"));
+		if (!prev.error) return prev;
+	}
+	if (stopped || freeGb() < minFreeGb) {
+		stopped = true;
+		console.log(`STOP: C: has ${freeGb().toFixed(1)} GB free (< ${minFreeGb}); skipping ${t.instance_id}`);
+		return null;
+	}
+	const dir = join(outDir, "work", t.instance_id);
+	rmSync(dir, { recursive: true, force: true });
+	const cwd = join(dir, "workspace");
+	mkdirSync(join(cwd, ".pi"), { recursive: true });
+	writeFileSync(join(cwd, ".pi", "settings.json"), JSON.stringify({ compaction: compactionSettings }, null, 2));
+	const container = `swe-${args.arm}-${t.instance_id.replace(/[^A-Za-z0-9_.-]/g, "_")}-${process.pid}`;
+	let error: string | undefined;
+	let patch = "";
+	const t0 = Date.now();
+	await ensureImage(t.image);
+	if (stopped) return null;
+	await exec("docker", ["run", "-d", "--name", container, "-w", "/testbed", t.image, "sleep", "infinity"]);
+	active.add(container);
+	try {
+		const run = await runPi({
+			prompts: [TASK_PROMPT(t)],
+			model: args.model!,
+			tools: arm.tools,
+			thinking: args.thinking,
+			appendSystemPrompt: arm.memoryPrompt ? MEMORY_PROMPT : undefined,
+			approve: true,
+			cwd,
+			extensions: [join(ROOT, "scripts", "swe", "docker-tools.ts"), join(ROOT, "scripts", "swe", "mask.ts")],
+			env: { ...process.env, ...arm.env, SWE_CONTAINER: container, PI_MEMORY_DB: join(dir, "memory.db"), PI_CODING_AGENT_SESSION_DIR: join(dir, "sessions") },
+			logFile: join(dir, "trajectory.jsonl"),
+			timeoutMs: Number(args.timeout) * 1000,
+		});
+		const diff = await exec("docker", ["exec", container, "bash", "-c", `cd /testbed && git add -A && git -c core.fileMode=false diff --cached ${t.base_commit}`], { maxBuffer: 1 << 26 });
+		patch = diff.stdout;
+		if (stopped) error = "stopped by disk watchdog";
+		else if (run.runaway) error = "runaway";
+		else if (run.timedOut) error = "timeout";
+		else if (run.exitCode !== 0) error = `pi exit ${run.exitCode}: ${run.stderr.slice(-300)}`;
+		const record = {
+			instance_id: t.instance_id,
+			arm: args.arm,
+			model: args.model,
+			patch,
+			patch_lines: patch ? patch.split("\n").length : 0,
+			summary: run.answer,
+			totals: run.usage,
+			tool_calls: run.toolCalls.length,
+			memory_calls: run.toolCalls.filter((c) => c.name.startsWith("sessions_")).length,
+			compactions: run.compactions?.length ?? 0,
+			ms: Date.now() - t0,
+			error,
+		};
+		writeFileSync(recordPath, JSON.stringify(record, null, 2));
+		console.log(
+			`[${++done}/${tasks.length}] ${t.instance_id} ${error ? `ERROR ${error}` : "ok"} ${record.tool_calls} tools` +
+				`${record.memory_calls ? ` (${record.memory_calls} memory)` : ""}${record.compactions ? ` ${record.compactions} compactions` : ""}` +
+				` patch ${record.patch_lines} lines $${run.usage.cost.toFixed(4)} ${(record.ms / 60000).toFixed(1)} min`,
+		);
+		return record;
+	} catch (e) {
+		console.log(`[${++done}/${tasks.length}] ${t.instance_id} ERROR ${(e as Error).message}`);
+		return null;
+	} finally {
+		active.delete(container);
+		await exec("docker", ["rm", "-f", container]).catch(() => {});
+	}
+});
+clearInterval(watchdog);
+
+const ok = records.filter(Boolean) as any[];
+writeFileSync(
+	join(outDir, "predictions.jsonl"),
+	ok.map((r) => JSON.stringify({ instance_id: r.instance_id, model_name_or_path: `pi-${args.arm}`, model_patch: r.patch })).join("\n") + "\n",
+);
+const cost = ok.reduce((s, r) => s + r.totals.cost, 0);
+writeFileSync(
+	join(outDir, "summary.json"),
+	JSON.stringify({ benchmark: "swe-bench-verified", arm: args.arm, armSpec: arm, model: args.model, thinking: args.thinking, compactionSettings, tasks: tasks.length, completed: ok.length, errors: ok.filter((r) => r.error).length, cost }, null, 2),
+);
+console.log(`done: ${ok.length}/${tasks.length} completed, $${cost.toFixed(2)}`);

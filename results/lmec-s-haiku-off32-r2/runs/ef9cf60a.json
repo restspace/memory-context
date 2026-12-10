@@ -1,0 +1,50 @@
+{
+  "question_id": "ef9cf60a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:48",
+  "question": "How much did I spend on gifts for my sister?",
+  "answer": "$300",
+  "hypothesis": "You spent about **$300** on gifts for your sister, based on two purchases in memory:\n\n- **Spa gift card: $100.** This was for her birthday last time, and she loved it.\n- **Silver necklace with a small pendant from Tiffany's: about $200.** You mentioned this on May 22, 2023, and said she loved it.\n\nMemory doesn't include a total for the spa day and essential oil diffuser gift set you're planning for next year, so those aren't counted.",
+  "history_messages": 522,
+  "history_chars": 502436,
+  "evidence_seqs": [
+    115,
+    496
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 494,
+    "keptFrom": 464
+  },
+  "build_ms": 161,
+  "query_ms": 8929,
+  "totals": {
+    "input": 8,
+    "output": 1351,
+    "cacheRead": 51472,
+    "cacheWrite": 24339,
+    "cost": 0.004233394999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(sister OR sister''s OR sis) AND (gift* OR spent OR spend* OR paid OR bought OR $* OR cost*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%sister%' AND (e.content LIKE '%gift%' OR e.content LIKE '%$%' OR e.content LIKE '%spent%' OR e.content LIKE '%paid%' OR e.content LIKE '%bought%')) ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role='user' AND (e.content LIKE '%sister%' OR e.content LIKE '%Tiffany%' OR e.content LIKE '%gift card%') ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

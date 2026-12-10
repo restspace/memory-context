@@ -1,0 +1,50 @@
+{
+  "question_id": "51c32626",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:23",
+  "question": "When did I submit my research paper on sentiment analysis?",
+  "answer": "February 1st",
+  "hypothesis": "Memory doesn't record the exact date you submitted your sentiment analysis paper. On 2023/05/22 you said you had worked on a sentiment analysis paper before your master's thesis and \"submitted [it] to ACL.\" That message gives no date. (I had called it EACL in my reply, but you said ACL.)\n\nThe only February 1st date in memory is the ACL submission deadline you mentioned on 2023/05/30, when you said you were reviewing for ACL. That was the conference's deadline for other submissions, not the date you submitted your own paper.",
+  "history_messages": 490,
+  "history_chars": 501407,
+  "evidence_seqs": [
+    80,
+    460
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 447
+  },
+  "build_ms": 183,
+  "query_ms": 8214,
+  "totals": {
+    "input": 8,
+    "output": 1179,
+    "cacheRead": 56302,
+    "cacheWrite": 27830,
+    "cost": 0.00463207,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(submit* OR paper OR manuscript OR published OR publication) AND (sentiment OR thesis OR research OR my)' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sentiment* AND (I OR my OR I''ve OR submitted OR submission)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%submit%' OR e.content LIKE '%ACL%' OR e.content LIKE '%EACL%' OR e.content LIKE '%acceptance%' OR e.content LIKE '%accepted%' OR e.content LIKE '%rejected%' OR e.content LIKE '%camera-ready%') ORDER BY s.started_at, e.seq"
+      }
+    }
+  ]
+}

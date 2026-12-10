@@ -1,0 +1,51 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:49",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "You currently have **two** magazine subscriptions, based on what you've told me:\n\n1. **The New Yorker**: subscribed in early February.\n2. **Architectural Digest**: you mentioned on April 1 that you're getting it.\n\nYou canceled **Forbes** in early March, and **National Geographic** was a single issue you bought, not a subscription.",
+  "history_messages": 501,
+  "history_chars": 505838,
+  "evidence_seqs": [
+    12,
+    89,
+    387
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 471,
+    "keptFrom": 449
+  },
+  "build_ms": 193,
+  "query_ms": 7585,
+  "totals": {
+    "input": 8,
+    "output": 1092,
+    "cacheRead": 59722,
+    "cacheWrite": 34533,
+    "cost": 0.005460644999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'subscri* OR magazine* OR magazines OR issue*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'subscri* OR magazine*' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '\"Architectural Digest\" OR forbes OR \"National Geographic\" OR subscribed OR subscription* OR \"New Yorker\" OR Wired OR Vogue OR \"Bon Appetit\" OR Time OR Economist OR \"Sports Illustrated\" OR \"Entertainment Weekly\" OR Kinfolk OR \"Real Simple\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

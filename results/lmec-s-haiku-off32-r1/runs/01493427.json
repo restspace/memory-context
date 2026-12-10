@@ -1,0 +1,44 @@
+{
+  "question_id": "01493427",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/21 (Thu) 21:31",
+  "question": "How many new postcards have I added to my collection since I started collecting again?",
+  "answer": "25",
+  "hypothesis": "You've added **25 new postcards** since you started collecting again. You stated this on 2023/11/30. It fits with your earlier numbers: 17 new postcards on 2023/08/11, plus 8 more from the antique shop trip on 2023/11/30.",
+  "history_messages": 487,
+  "history_chars": 494364,
+  "evidence_seqs": [
+    6,
+    284
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 463,
+    "keptFrom": 434
+  },
+  "build_ms": 154,
+  "query_ms": 6109,
+  "totals": {
+    "input": 6,
+    "output": 867,
+    "cacheRead": 27686,
+    "cacheWrite": 32724,
+    "cost": 0.0048014600000000004,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,300) END AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'postcard* OR \"post card*\"' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%postcard%' OR content LIKE '%collect%' ORDER BY seq LIMIT 200;"
+      }
+    }
+  ]
+}

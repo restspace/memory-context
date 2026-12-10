@@ -1,0 +1,44 @@
+{
+  "question_id": "eeda8a6d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many fish are there in total in both of my aquariums?",
+  "answer": 17,
+  "hypothesis": "You have **17 fish** in total, based on what you've told me:\n\n- **20-gallon tank:** 10 neon tetras, 5 golden honey gouramis, and 1 small pleco (16 fish)\n- **10-gallon tank:** 1 betta, Bubbles\n\nThis is from your May 22 description of the 20-gallon tank. You also said you were planning to add lemon tetras or zebra danios, but I have no record of you adding them, so the count assumes they aren't in yet.",
+  "history_messages": 513,
+  "history_chars": 504483,
+  "evidence_seqs": [
+    90,
+    377
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 455
+  },
+  "build_ms": 277,
+  "query_ms": 7004,
+  "totals": {
+    "input": 6,
+    "output": 1001,
+    "cacheRead": 25929,
+    "cacheWrite": 25686,
+    "cost": 0.00397114,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'aquarium OR tank OR betta OR gourami* OR gouramis OR fish OR guppy OR guppies OR tetra* OR danio* OR goldfish OR shrimp OR snail*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%fish%' OR e.content LIKE '%tank%' OR e.content LIKE '%aquari%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

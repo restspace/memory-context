@@ -1,0 +1,46 @@
+{
+  "question_id": "2e6d26dc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/13 (Sat) 23:55",
+  "question": "How many babies were born to friends and family members in the last few months?",
+  "answer": 5,
+  "hypothesis": "**Five babies**, from four births:\n\n1. **Jasper**, son of your college friend David (a few weeks before May 13)\n2. **Max**, son of your cousin Rachel (born in March)\n3. **Charlotte**, daughter of your friends Mike and Emma (born around March)\n4. **Ava and Lily**, twin daughters of your aunt (born in April)\n\nMemory doesn't give exact birth dates, so \"last few months\" is based on the approximate timing you gave.",
+  "history_messages": 494,
+  "history_chars": 487496,
+  "evidence_seqs": [
+    31,
+    137,
+    209,
+    307
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 465,
+    "keptFrom": 464
+  },
+  "build_ms": 184,
+  "query_ms": 7345,
+  "totals": {
+    "input": 6,
+    "output": 1230,
+    "cacheRead": 13207,
+    "cacheWrite": 21936,
+    "cost": 0.00348967,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'baby OR babies OR born OR birth OR newborn OR pregnant* OR \"gave birth\" OR nephew OR niece OR twins' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%baby%' OR e.content LIKE '%born%' OR e.content LIKE '%birth%' OR e.content LIKE '%pregnan%' OR e.content LIKE '%newborn%') ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

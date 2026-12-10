@@ -1,0 +1,44 @@
+{
+  "question_id": "3fe836c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:41",
+  "question": "How much more was the pre-approval amount than the final sale price of the house?",
+  "answer": "$25,000",
+  "hypothesis": "The pre-approval was **$25,000 more** than the final sale price.\n\n- Pre-approval: $350,000 (you mentioned this on 2023/05/29)\n- Final sale price: $325,000 (you mentioned this on 2023/05/23)",
+  "history_messages": 449,
+  "history_chars": 499844,
+  "evidence_seqs": [
+    159,
+    399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 431,
+    "keptFrom": 405
+  },
+  "build_ms": 156,
+  "query_ms": 4904,
+  "totals": {
+    "input": 6,
+    "output": 612,
+    "cacheRead": 27482,
+    "cacheWrite": 27429,
+    "cost": 0.004010045,
+    "modelCalls": 2
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(\"sale price\" OR \"sold for\" OR \"purchase price\" OR \"final price\" OR \"closed at\" OR \"closing price\" OR \"bought the house\" OR \"house for\" OR \"offer\" OR \"pre-approved\" OR \"pre-approval\")' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%$%' AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

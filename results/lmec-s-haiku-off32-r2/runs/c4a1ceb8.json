@@ -1,0 +1,52 @@
+{
+  "question_id": "c4a1ceb8",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:22",
+  "question": "How many different types of citrus fruits have I used in my cocktail recipes?",
+  "answer": 3,
+  "hypothesis": "You've used **three** types of citrus in your cocktail recipes, based on what you've told me:\n\n1. **Lime**: fresh lime juice in your Daiquiri (learned in a mixology class), the Cucumber Lime Refresher, and your Cucumber Gimlet.\n2. **Orange**: orange bitters you made from orange peels and vodka, the orange and cinnamon honey syrup for a Whiskey Sour, and orange slices in your Sangria.\n3. **Lemon**: lemon slices in the Sangria you served at a dinner party.\n\nGrapefruit and yuzu came up only in my suggestions, not in anything you made.",
+  "history_messages": 488,
+  "history_chars": 500323,
+  "evidence_seqs": [
+    31,
+    208,
+    312,
+    476
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 436
+  },
+  "build_ms": 365,
+  "query_ms": 10946,
+  "totals": {
+    "input": 8,
+    "output": 1559,
+    "cacheRead": 56694,
+    "cacheWrite": 28890,
+    "cost": 0.004958489999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(lemon OR lime OR orange OR grapefruit OR citrus OR yuzu OR tangerine OR mandarin OR clementine OR kumquat OR bergamot OR pomelo OR limes OR lemons OR oranges) AND (cocktail* OR gimlet OR mixer* OR margarita* OR spritz OR martini OR drink* OR juice* OR gin OR vodka OR rum OR tequila OR bourbon)' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1500) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cocktail* OR gimlet OR margarita* OR mojito* OR daiquiri* OR spritz' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, substr(e.content,1,700) AS content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'lemon* OR lime* OR orange* OR grapefruit* OR citrus* OR yuzu OR tangerine* OR clementine* OR kumquat* OR pomelo* OR bergamot' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

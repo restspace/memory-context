@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_194be4b3",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:29",
+  "question": "How many musical instruments do I currently own?",
+  "answer": "I currently own 4 musical instruments. I've had the Fender Stratocaster electric guitar for 5 years, the Yamaha FG800 acoustic guitar for 8 years, the 5-piece Pearl Export drum set for an unspecified amount of time, and the Korg B1 piano for 3 years.",
+  "hypothesis": "You currently own **four** musical instruments, based on what you've told me:\n\n1. **Fender Stratocaster** (black electric guitar), owned about 5 years\n2. **Yamaha FG800** (acoustic guitar), owned about 8 years\n3. **Korg B1** (digital piano), owned about 3 years\n4. **Pearl Export** 5-piece drum set. You were thinking of selling it, and I have no record that it sold, so I'm counting it.\n\nYou were planning to buy a ukulele (a Cordoba or a Kala KA-15S/Fender CP-60S), but I have no record that you bought one. Your niece's violin isn't yours. If the drum set has sold, the count drops to three.",
+  "history_messages": 474,
+  "history_chars": 483687,
+  "evidence_seqs": [
+    6,
+    60,
+    101,
+    355
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 452,
+    "keptFrom": 428
+  },
+  "build_ms": 197,
+  "query_ms": 8427,
+  "totals": {
+    "input": 8,
+    "output": 1296,
+    "cacheRead": 54487,
+    "cacheWrite": 28037,
+    "cost": 0.004698295,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'instrument* OR guitar* OR piano* OR ukulele* OR keyboard* OR violin* OR drum* OR bass OR korg OR cello OR flute OR saxophone OR harmonica OR banjo OR mandolin OR synth*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE content LIKE '%own%' AND role='user' AND (content LIKE '%guitar%' OR content LIKE '%piano%' OR content LIKE '%ukulele%' OR content LIKE '%instrument%' OR content LIKE '%keyboard%' OR content LIKE '%drum%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,400) AS c FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'sold OR sell* OR \"drum set\" OR pearl OR bought OR \"my ukulele\" OR \"new ukulele\" OR \"bought a\" OR \"got a new\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

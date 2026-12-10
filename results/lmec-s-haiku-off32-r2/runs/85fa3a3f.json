@@ -1,0 +1,51 @@
+{
+  "question_id": "85fa3a3f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:55",
+  "question": "What is the total cost of the new food bowl, measuring cup, dental chews, and flea and tick collar I got for Max?",
+  "answer": "$50",
+  "hypothesis": "The total is **$50**:\n\n- Stainless steel food bowl (Amazon): $15\n- Measuring cup (pet store): $5\n- Dental chews (one pack): $10\n- Flea and tick collar: $20\n\nThe dental chews are a monthly purchase, so this $50 counts one pack only.",
+  "history_messages": 493,
+  "history_chars": 493568,
+  "evidence_seqs": [
+    76,
+    78,
+    294
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 475,
+    "keptFrom": 449
+  },
+  "build_ms": 181,
+  "query_ms": 7158,
+  "totals": {
+    "input": 8,
+    "output": 934,
+    "cacheRead": 54753,
+    "cacheWrite": 26236,
+    "cost": 0.0042948299999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Max AND (bowl OR measuring OR dental OR collar OR flea OR tick OR chews OR cost OR paid OR price OR $)' ORDER BY s.started_at, e.seq LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%Max%' AND (e.content LIKE '%bowl%' OR e.content LIKE '%measuring%' OR e.content LIKE '%dental%' OR e.content LIKE '%collar%' OR e.content LIKE '%flea%')) ORDER BY s.started_at, e.seq LIMIT 60;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%dental%' OR e.content LIKE '%collar%' OR e.content LIKE '%food bowl%' OR e.content LIKE '%measuring cup%' OR e.content LIKE '%chews%') ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

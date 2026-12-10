@@ -1,0 +1,56 @@
+{
+  "question_id": "bc149d6b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:02",
+  "question": "What is the total weight of the new feed I purchased in the past two months?",
+  "answer": "70 pounds",
+  "hypothesis": "The total is **70 pounds**: a 50-pound batch of layer feed (mentioned May 22) plus 20 pounds of organic scratch grains for your chickens (also mentioned May 22).\n\nMemory doesn't record a weight for the grain-free kibble you bought for Max, so I left it out.",
+  "history_messages": 467,
+  "history_chars": 488745,
+  "evidence_seqs": [
+    91,
+    103
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 443,
+    "keptFrom": 424
+  },
+  "build_ms": 145,
+  "query_ms": 9226,
+  "totals": {
+    "input": 10,
+    "output": 1277,
+    "cacheRead": 91183,
+    "cacheWrite": 31748,
+    "cost": 0.005519830000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'feed* OR kg OR kilo* OR pound* OR lb* OR bag*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,300) FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'feed*' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'scratch OR grain* OR pellet* OR mash OR corn OR purchased OR bought OR chicken* OR layer' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, substr(e.content,1,500) FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'kibble OR bag OR lbs OR pounds OR ounces OR \"50-pound\" OR \"20 pounds\"' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "a3332713",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:10",
+  "question": "What is the total amount I spent on gifts for my coworker and brother?",
+  "answer": "$200",
+  "hypothesis": "You spent **$200** in total: $100 on your brother and $100 on your coworker.\n\n- **Brother:** a $100 gift card to his favorite electronics store for his May graduation gift (you mentioned this on 2023/05/28).\n- **Coworker:** a set of baby clothes and toys from Buy Buy Baby for her baby shower, totaling $100 (2023/05/28 and 2023/05/29).",
+  "history_messages": 467,
+  "history_chars": 492803,
+  "evidence_seqs": [
+    314,
+    381
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 451,
+    "keptFrom": 431
+  },
+  "build_ms": 146,
+  "query_ms": 7553,
+  "totals": {
+    "input": 8,
+    "output": 869,
+    "cacheRead": 57320,
+    "cacheWrite": 29584,
+    "cost": 0.004706500000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role = 'user' AND (content LIKE '%brother%' OR content LIKE '%coworker%' OR content LIKE '%co-worker%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'brother OR coworker* OR bought OR spent OR gift*') AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"gift card\" OR \"buy buy\" OR graduation OR baby*') AND role = 'user' ORDER BY seq;"
+      }
+    }
+  ]
+}

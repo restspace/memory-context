@@ -1,0 +1,50 @@
+{
+  "question_id": "bb7c3b45",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:31",
+  "question": "How much did I save on the Jimmy Choo heels?",
+  "answer": "$300",
+  "hypothesis": "You saved **$300** on the Jimmy Choo heels. You bought them at the outlet mall for $200 (seq 154, May 23), and you said they originally retailed for $500 (seq 441, May 29).",
+  "history_messages": 495,
+  "history_chars": 489076,
+  "evidence_seqs": [
+    154,
+    441
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 473,
+    "keptFrom": 447
+  },
+  "build_ms": 144,
+  "query_ms": 6109,
+  "totals": {
+    "input": 8,
+    "output": 725,
+    "cacheRead": 64733,
+    "cacheWrite": 38511,
+    "cost": 0.005824505000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE events_fts MATCH 'Jimmy OR Choo OR heels' AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'Jimmy* OR Choo* OR heel*' ORDER BY e.session_id, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%Jimmy%' OR e.content LIKE '%Choo%' OR (e.content LIKE '%outlet%' AND e.content LIKE '%heel%')) ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}
