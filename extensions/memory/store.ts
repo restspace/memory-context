@@ -484,7 +484,11 @@ export class MemoryStore {
 				this.ro.exec(
 					`CREATE TEMP VIEW events AS SELECT * FROM main.events WHERE session_id <> '${id}' OR seq < ${below};` +
 						`CREATE TEMP VIEW sessions AS SELECT * FROM main.sessions WHERE id <> '${id}'${below > 0 ? " OR 1" : ""};` +
-						`CREATE TEMP VIEW current_events AS SELECT * FROM main.events WHERE session_id = '${id}' AND seq < ${below};`,
+						// PI_MEMORY_CURRENT_SHARED=1 (experiments only): current_events also shows every other session's
+						// events, as one shared log with no per-stream scoping would.
+						(process.env.PI_MEMORY_CURRENT_SHARED === "1"
+							? `CREATE TEMP VIEW current_events AS SELECT * FROM main.events WHERE (session_id = '${id}' AND seq < ${below}) OR session_id <> '${id}';`
+							: `CREATE TEMP VIEW current_events AS SELECT * FROM main.events WHERE session_id = '${id}' AND seq < ${below};`),
 				);
 			}
 			this.roExcluded = key;

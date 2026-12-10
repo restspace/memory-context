@@ -74,7 +74,16 @@ export interface PresetCompaction {
 }
 
 /** Write the session file (in sessionDir) and a fresh memory DB holding the same history as events. */
-export function buildContinuous(item: Item, cwd: string, sessionDir: string, dbPath: string, compaction?: PresetCompaction): ContinuousBuild {
+/**
+ * Another workstream's history, written to the same memory DB under its own session id (never into the
+ * pi session, so it is not in context): the shared-store, several-workstreams setting.
+ */
+export interface OtherStream {
+	item: Item;
+	sessionId: string;
+}
+
+export function buildContinuous(item: Item, cwd: string, sessionDir: string, dbPath: string, compaction?: PresetCompaction, other?: OtherStream): ContinuousBuild {
 	const { messages, evidence } = continuousMessages(item);
 	mkdirSync(sessionDir, { recursive: true });
 	const sm = SessionManager.create(cwd, sessionDir);
@@ -101,6 +110,11 @@ export function buildContinuous(item: Item, cwd: string, sessionDir: string, dbP
 				events.push(...ev);
 			}
 			store.append(events);
+		}
+		if (other) {
+			const om = continuousMessages(other.item).messages;
+			store.upsertSession({ id: other.sessionId, cwd, startedAt: new Date(om[0]?.timestamp ?? 0).toISOString(), sessionFile: "" });
+			for (let i = 0; i < om.length; i += 500) store.append(om.slice(i, i + 500).flatMap((m) => messageToEvents(other.sessionId, m)));
 		}
 	} finally {
 		store.close();

@@ -22,6 +22,21 @@ function load(dir: string): Run | null {
 	}
 	const sp = join(R, dir, "summary.json");
 	const summary = existsSync(sp) ? JSON.parse(readFileSync(sp, "utf8")) : {};
+	// Recompute cost, errors and tool calls from the per-question records: questions rerun after a failure
+	// (results/*-fill) are copied into runs/ but not into summary.json.
+	const rd = join(R, dir, "runs");
+	if (existsSync(rd)) {
+		const recs = readdirSync(rd).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(rd, f), "utf8")));
+		if (recs.length && recs[0].totals) {
+			summary.totals = { ...summary.totals, cost: recs.reduce((a, r) => a + (r.totals?.cost ?? 0), 0) };
+			summary.errors = recs.filter((r) => r.error).length;
+			const calls = recs.reduce((a, r) => a + (r.tool_calls?.length ?? 0), 0) / recs.length;
+			if (summary.meanToolCalls != null) summary.meanToolCalls = calls;
+			else if (summary.meanMemoryCalls != null) summary.meanMemoryCalls = calls;
+			const lat = recs.map((r) => r.query_ms).filter((x) => typeof x === "number").sort((a, b) => a - b);
+			if (lat.length) summary.medianQueryMs = lat[Math.floor(lat.length / 2)];
+		}
+	}
 	return { dir, passed, types, summary };
 }
 
@@ -52,11 +67,12 @@ const calls = (r: Run) => (r.summary?.meanToolCalls ?? r.summary?.meanMemoryCall
 /** Arms: label → run dirs (repeats). */
 function table(title: string, arms: [string, string[]][]) {
 	console.log(`\n### ${title}\n`);
-	console.log("| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Errors |");
-	console.log("|---|---|---|---|---|---|---|");
+	console.log("| Arm | Runs | Score per run | Mean acc. (95% CI) | Cost/run (USD) | Tool calls/q | Median answer time (s) | Errors |");
+	console.log("|---|---|---|---|---|---|---|---|");
 	for (const [label, dirs] of arms) {
 		const runs = dirs.map(load).filter((r): r is Run => !!r);
-		if (!runs.length) { console.log(`| ${label} | 0 | missing | | | | |`); continue; }
+		if (!runs.length) { console.log(`| ${label} | 0 | missing | | | | | |`); continue; }
+		const ms = runs.map((r) => r.summary?.medianQueryMs).filter((x): x is number => x != null);
 		const n = runs[0].passed.size;
 		const scores = runs.map(score);
 		const k = scores.reduce((a, b) => a + b, 0);
@@ -65,7 +81,7 @@ function table(title: string, arms: [string, string[]][]) {
 		const cs = runs.map(cost).filter((c): c is number => c != null);
 		const tc = runs.map(calls).filter((c): c is number => c != null);
 		const err = runs.map((r) => r.summary?.errors).filter((e) => e != null);
-		console.log(`| ${label} | ${runs.length} | ${scores.join(", ")} / ${n} | ${pct(k / N)} (${pct(lo)}–${pct(hi)}) | ${cs.length ? (cs.reduce((a, b) => a + b, 0) / cs.length).toFixed(2) : ""} | ${tc.length ? (tc.reduce((a, b) => a + b, 0) / tc.length).toFixed(2) : ""} | ${err.join(", ")} |`);
+		console.log(`| ${label} | ${runs.length} | ${scores.join(", ")} / ${n} | ${pct(k / N)} (${pct(lo)}–${pct(hi)}) | ${cs.length ? (cs.reduce((a, b) => a + b, 0) / cs.length).toFixed(2) : ""} | ${tc.length ? (tc.reduce((a, b) => a + b, 0) / tc.length).toFixed(2) : ""} | ${ms.length ? (ms.reduce((a, b) => a + b, 0) / ms.length / 1000).toFixed(1) : ""} | ${err.join(", ")} |`);
 	}
 }
 
@@ -113,6 +129,10 @@ const S = {
 	off32: ["lmec-s-off32-r1", "lmec-s-off32-r2"],
 	off64: ["lmec-s-off64-r1", "lmec-s-off64-r2"],
 	off32nouser: ["lmec-s-off32-nouser-r1", "lmec-s-off32-nouser-r2"],
+	off0: ["lmec-s-off0-r1", "lmec-s-off0-r2"],
+	mix: ["lmec-s-off32-mix-r1"],
+	mixall: ["lmec-s-off32-mixall-r1", "lmec-s-off32-mixall-r2"],
+	maponly: ["lmec-s-off32-maponly-r1", "lmec-s-off32-maponly-r2"],
 	sql2: ["msku-sql2-r1", "msku-sql2-r2", "msku-sql2-r3"],
 };
 const M = {
@@ -140,6 +160,14 @@ table("Continuous LongMemEval-S, multi-session + knowledge-update (211 questions
 	["Offload 32k, marker without user messages", S.off32nouser],
 	["Stage 1: retrieval-only agent (sql2, sessions)", S.sql2],
 ]);
+table("Context as a per-call view: continuous LongMemEval-S dev (211)", [
+	["Offload 32k (reference)", S.off32],
+	["Near-zero window: cut to 1k at question time", S.off0],
+	["Two workstreams in one store, search scoped to own stream", S.mix],
+	["Two workstreams in one store, unscoped", S.mixall],
+	["Parallel readers only (memory_map as the only recall tool)", S.maponly],
+]);
+byType("Per-call view arms", [["off32", S.off32], ["off0", S.off0], ["mix", S.mix], ["mixall", S.mixall], ["maponly", S.maponly]]);
 byType("Continuous LongMemEval-S dev", [["full", S.full], ["compact32", S.compact32], ["roll32", S.roll32], ["off32", S.off32], ["sql2", S.sql2]]);
 table("Continuous LongMemEval-S, single-session-preference (30 questions, development of the recall hint)", [
 	["Offload 32k, no hint", P.off32],
@@ -157,6 +185,11 @@ tests("Significance tests", [
 	["off32", S.off32, "full", S.full],
 	["off32", S.off32, "roll32", S.roll32],
 	["off32", S.off32, "compact32", S.compact32],
+	["off0", S.off0, "off32", S.off32],
+	["off0", S.off0, "full", S.full],
+	["mixall", S.mixall, "off32", S.off32],
+	["mix", S.mix, "off32", S.off32],
+	["maponly", S.maponly, "off32", S.off32],
 	["off32+hint (M)", M.off32hint, "sql3 (M)", M.sql3],
 	["off32 (M)", M.off32, "sql3 (M)", M.sql3],
 ]);

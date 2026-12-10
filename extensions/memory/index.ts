@@ -29,6 +29,9 @@ import { day, eventLabel as label, formatFlat, formatGrouped, searchFormatFromEn
 import { OverflowStats, SQL_ERROR_HINT, formatSqlResult, formatSqlResultV3, matchTerms, sqlGuideText } from "./sql-guide.ts";
 import { applyOffload, emptyState, offloadConfigFromEnv, type OffloadState } from "./offload.ts";
 import { estimateTokens } from "@earendil-works/pi-coding-agent";
+import { completeSimple } from "@earendil-works/pi-ai/compat";
+import { appendFileSync } from "node:fs";
+import { MAP_SYSTEM, episodes, formatEpisode, mapPrompt, pickEpisodes } from "./map.ts";
 import { MemoryStore, RECENCY_POOL, SCHEMA_DESCRIPTION, type EventRow } from "./store.ts";
 
 const agentDir = () => process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
@@ -347,6 +350,60 @@ export default function memoryExtension(pi: ExtensionAPI) {
 				offloadState = { ...offloadState, pins: offloadState.pins.filter((p) => p.id !== params.id) };
 				saveOffload();
 				return text(offloadState.pins.length < before ? `Unpinned ${params.id}.` : `No pin ${params.id}.`);
+			},
+		});
+	}
+
+	if (toolsEnabled && offload && process.env.PI_MEMORY_MAP === "1") {
+		const MAX_EPISODES = Number(process.env.PI_MEMORY_MAP_MAX) || 12;
+		pi.registerTool({
+			name: "memory_map",
+			label: "Memory: read conversations in parallel",
+			description:
+				`Read every past conversation that matches a full-text query, each one in full by a separate model call running in parallel, and get back what each conversation says about your task (with seqs and dates). Use it when the answer has to be collected across many conversations: counts, lists, totals, everything about a topic. At most ${MAX_EPISODES} conversations, those with the most matches; the result says how many matched. Conversations are runs of messages without a 30-minute gap.`,
+			promptSnippet: "Read matching past conversations in parallel",
+			parameters: Type.Object({
+				match: Type.String({ description: "An FTS5 MATCH expression, e.g. 'bike* OR cycling'" }),
+				task: Type.String({ description: "What to extract from each conversation, e.g. 'every bike the user owns or bought, with dates'" }),
+			}),
+			async execute(_id, params, signal, _onUpdate, ctx) {
+				if (!ctx.model) throw new Error("no model");
+				const scope = sessionId ? { sessionId, visibleBelow: offloadState.horizon } : undefined;
+				const st = getStore();
+				const m = params.match.replace(/'/g, "''");
+				let hits: number[];
+				try {
+					hits = st.query(`SELECT seq FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '${m}')`, 100_000, scope).rows.map((r) => Number(r.seq));
+				} catch (err) {
+					throw new Error(`${(err as Error).message}\n${SQL_ERROR_HINT}`);
+				}
+				const all = st.query("SELECT seq, ts FROM current_events ORDER BY seq", 1_000_000, scope).rows.map((r) => ({ seq: Number(r.seq), ts: String(r.ts) }));
+				const { picked, matched } = pickEpisodes(episodes(all), hits, MAX_EPISODES);
+				if (!picked.length) return text(`No conversation matches ${params.match}.`, { matched: 0 });
+				const auth = await ctx.modelRegistry.getApiKeyAndHeaders(ctx.model);
+				if (!auth.ok) throw new Error("no credentials for the model");
+				const results = await Promise.all(
+					picked.map(async (ep) => {
+						const rows = st.query(`SELECT seq, role, content FROM current_events WHERE seq BETWEEN ${ep.from} AND ${ep.to} ORDER BY seq`, 10_000, scope).rows as any[];
+						try {
+							const res = await completeSimple(
+								ctx.model!,
+								{ systemPrompt: MAP_SYSTEM, messages: [{ role: "user", content: [{ type: "text", text: mapPrompt(params.task, ep, formatEpisode(rows)) }], timestamp: Date.now() }] },
+								{ apiKey: auth.apiKey, headers: auth.headers, env: auth.env, signal, reasoning: "low", cacheRetention: "none" } as any,
+							);
+							if (process.env.PI_MEMORY_MAP_LOG) appendFileSync(process.env.PI_MEMORY_MAP_LOG, `${JSON.stringify({ ep, usage: res.usage, stop: res.stopReason })}
+`);
+							const out = res.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("").trim();
+							return { ep, out: res.stopReason === "error" ? `(read failed: ${res.errorMessage ?? "error"})` : out };
+						} catch (err) {
+							return { ep, out: `(read failed: ${(err as Error).message})` };
+						}
+					}),
+				);
+				const relevant = results.filter((r) => r.out && r.out !== "NONE");
+				const head = `${matched} conversation(s) matched; read ${picked.length}${matched > picked.length ? ` (the ${picked.length} with most matches)` : ""}; ${relevant.length} had something relevant.`;
+				const body = relevant.map((r) => `### conversation seq ${r.ep.from}–${r.ep.to}\n${r.out}`).join("\n\n");
+				return text(`${head}\n\n${body}`, { matched, read: picked.length, relevant: relevant.length });
 			},
 		});
 	}

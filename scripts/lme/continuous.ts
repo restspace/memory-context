@@ -12,12 +12,22 @@
 //               repeated compaction at a 32k threshold would), then summary + 12k recent tokens, no tools.
 //               See rolling-summary.ts. S only.
 //
+//   off0        near-zero window (cut down to 1k tokens when the 32k limit is crossed, no user messages in the marker): context is the marker,
+//               the last turn and the question; everything else must be assembled by search
+//   off32-mix   off32 plus a second, unrelated workstream (another question's haystack, same type) in the
+//               same memory DB under its own session id; search scoped to this stream (current_events)
+//   off32-map   off32 plus memory_map: matching past conversations are read in full by parallel model
+//               calls (contexts assembled from the store), and only their extracts return to the agent
+//   off32-maponly  memory_map as the only recall tool (the agent never reads search results itself)
+//   off32-mixall  the same store with no scoping: current_events shows both streams (PI_MEMORY_CURRENT_SHARED)
+//
 //   node scripts/lme/continuous.ts --arm off32 --types multi-session,knowledge-update --out results/lmec-s-off32-r1
 //   node scripts/lme/grade.ts --run-dir results/lmec-s-off32-r1
 //
 // Output layout matches run.ts (runs/<question_id>.json, summary.json), so grade.ts and compare.ts apply.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { estimateTokens, ModelRuntime } from "@earendil-works/pi-coding-agent";
@@ -33,7 +43,9 @@ interface Arm {
 	compaction?: { threshold: number; keepRecent: number };
 	/** Rolling summary written by the harness before pi resumes (fair compaction baseline). */
 	rolling?: { chunk: number; keepRecent: number; thinking: string };
-	prompt: "plain" | "offload";
+	prompt: "plain" | "offload" | "offloadAll" | "offloadMap" | "offloadMapOnly";
+	/** Add another workstream's history to the memory DB (see OtherStream). */
+	mix?: boolean;
 }
 
 const offload = (high: number, extra: Record<string, string> = {}): Arm => ({
@@ -49,10 +61,15 @@ export const ARMS: Record<string, Arm> = {
 	off32: offload(32_000),
 	off16: offload(16_000),
 	"off32-nouser": offload(32_000, { PI_MEMORY_OFFLOAD_USER: "none" }),
+	off0: offload(32_000, { PI_MEMORY_OFFLOAD_LOW: "1000", PI_MEMORY_OFFLOAD_USER: "none" }),
+	"off32-mix": { ...offload(32_000), mix: true },
+	"off32-map": { ...offload(32_000, { PI_MEMORY_MAP: "1" }), tools: ["sessions_query", "memory_map"], prompt: "offloadMap" },
+	"off32-maponly": { ...offload(32_000, { PI_MEMORY_MAP: "1" }), tools: ["memory_map"], prompt: "offloadMapOnly" },
+	"off32-mixall": { ...offload(32_000, { PI_MEMORY_CURRENT_SHARED: "1" }), mix: true, prompt: "offloadAll" },
 	roll32: { tools: [], env: { PI_MEMORY_TOOLS: "0" }, rolling: { chunk: 20_000, keepRecent: 12_000, thinking: "low" }, prompt: "plain" },
 };
 
-const PROMPTS = {
+const PROMPTS: Record<string, string[]> = {
 	plain: [
 		"This conversation is the user's history with you: many separate conversations over time. Each user message starts with the date and time it was sent, in [brackets].",
 		"For multi-session, temporal or knowledge-update questions, check the dates and whether later conversations updated earlier facts.",
@@ -65,6 +82,26 @@ const PROMPTS = {
 		"Answer the question at the end concisely and directly. If memory does not contain enough information to answer, say so clearly.",
 	],
 };
+
+PROMPTS.offloadAll = [
+	PROMPTS.offload[0],
+	"Most of it no longer fits in your context: the older part was moved into memory (see the [Memory: ...] note). Memory is shared with your other workstreams, so current_events also holds their history. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events to find the exact evidence there before answering.",
+	...PROMPTS.offload.slice(2),
+];
+
+PROMPTS.offloadMap = [
+	PROMPTS.offload[0],
+	"Most of it no longer fits in your context: the older part was moved into memory (see the [Memory: ...] note). Find the exact evidence there before answering, with two tools:",
+	"- memory_map reads every matching conversation in full, in parallel, and returns what each says. Start with it whenever the question asks how many, which ones, how much in total, or how something changed over time; give it a broad match covering every way the topic could have come up.",
+	"- sessions_query (read-only SQL with FTS5 full-text search on current_events) finds single facts and checks details.",
+	...PROMPTS.offload.slice(2),
+];
+
+PROMPTS.offloadMapOnly = [
+	PROMPTS.offload[0],
+	"Most of it no longer fits in your context: the older part was moved into memory (see the [Memory: ...] note). Use memory_map to find the evidence there before answering: it reads every matching conversation in full, in parallel, and returns what each says about your task. Give it a broad match covering every way the topic could have come up, and call it again with other terms if something is missing.",
+	...PROMPTS.offload.slice(2),
+];
 
 const { values: args } = parseArgs({
 	options: {
@@ -184,8 +221,16 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 		if (summary && !error) preset = { summary, firstKept: plan.firstKept, tokensBefore: plan.tokensBefore };
 	}
 	const t0 = Date.now();
-	const built = buildContinuous(item, cwd, join(dir, "sessions"), dbPath, preset);
+	// The other workstream: the next question of the same type (cyclic), under an opaque session id.
+	let other: { item: Item; sessionId: string } | undefined;
+	if (arm.mix) {
+		const same = all.filter((x) => x.question_type === item.question_type);
+		const partner = same[(same.findIndex((x) => x.question_id === item.question_id) + 1) % same.length];
+		other = { item: loadItem(partner), sessionId: createHash("sha256").update(`stream:${partner.question_id}`).digest("hex").slice(0, 16) };
+	}
+	const built = buildContinuous(item, cwd, join(dir, "sessions"), dbPath, preset, other);
 	const buildMs = Date.now() - t0;
+	const mapLog = join(dir, "map-usage.jsonl");
 	const skipped: PiRun = { answer: "", toolCalls: [], usage: emptyUsage(), exitCode: 0, ms: 0, stderr: "", timedOut: false };
 	const run: PiRun = rolling?.error ? skipped : await runPi({
 		prompts: [`Current date: ${item.question_date}\n\nQuestion: ${item.question}`],
@@ -196,10 +241,20 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 		session: built.sessionFile,
 		approve: true, // apply the workspace's .pi/settings.json (compaction on/off for this arm)
 		cwd,
-		env: { ...process.env, PI_MEMORY_DB: dbPath, PI_CODING_AGENT_SESSION_DIR: join(dir, "sessions"), ...arm.env },
+		env: { ...process.env, PI_MEMORY_DB: dbPath, PI_CODING_AGENT_SESSION_DIR: join(dir, "sessions"), PI_MEMORY_MAP_LOG: mapLog, ...arm.env },
 		logFile: join(dir, "trajectory.jsonl"),
 		timeoutMs: Number(args.timeout) * 1000,
 	});
+	// memory_map's worker calls (outside pi's own usage accounting).
+	let mapUsage = emptyUsage();
+	let mapCalls = 0;
+	if (existsSync(mapLog)) {
+		for (const line of readFileSync(mapLog, "utf8").split("\n").filter(Boolean)) {
+			const u = JSON.parse(line).usage ?? {};
+			mapCalls++;
+			mapUsage = addUsage(mapUsage, { input: u.input ?? 0, output: u.output ?? 0, cacheRead: u.cacheRead ?? 0, cacheWrite: u.cacheWrite ?? 0, cost: u.cost?.total ?? 0, modelCalls: 1 });
+		}
+	}
 	// The offload state pi saved: how many cuts, and the horizon (first event seq still in context).
 	let offload: { cuts: number; horizon: number; keptFrom: number } | undefined;
 	try {
@@ -223,10 +278,12 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 		evidence_in_context: offload ? built.evidenceSeqs.filter((s) => s >= offload!.keptFrom).length : rolling ? rollEvidence.length : undefined,
 		offload,
 		rolling,
+		other_stream: other?.item.question_id,
 		compactions: run.compactions,
 		build_ms: buildMs,
 		query_ms: run.ms,
-		totals: addUsage(run.usage, rollUsage),
+		totals: addUsage(addUsage(run.usage, rollUsage), mapUsage),
+		map_calls: mapCalls || undefined,
 		tool_calls: run.toolCalls,
 		error: rolling?.error
 			? rolling.error
