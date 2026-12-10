@@ -1,0 +1,44 @@
+{
+  "question_id": "a89d7624",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 21:17",
+  "question": "I'm planning a trip to Denver soon. Any suggestions on what to do there?",
+  "answer": "The user would prefer responses that take into account their previous experience in Denver, specifically their interest in live music and memorable encounter with Brandon Flowers. They might appreciate suggestions that revisit or build upon this experience, such as revisiting the same bar or exploring similar music venues in the area. The user may not prefer general tourist recommendations or activities unrelated to their interest in live music.",
+  "hypothesis": "Since you’ve enjoyed Denver’s music scene and a concert at Red Rocks, I’d make live music the centerpiece of the trip:\n\n- **Red Rocks Park & Amphitheatre:** Go for a concert if one lines up, or visit during the day to see the venue and take a short walk on the park trails. It’s outside Denver, so plan for the drive and check the park’s event schedule.\n- **Catch another show in town:** Check calendars for the **Ogden Theatre**, **Bluebird Theater**, **Larimer Lounge**, or **hi-dive**.\n- **Browse records:** **Twist & Shout** is a well-known Denver record store—worth a stop given your vinyl hunting.\n- **Explore RiNo:** Wander the murals and browse the neighborhood’s restaurants, cafés, and breweries.\n- **Pick a cultural stop:** The **Denver Art Museum** or **Meow Wolf Denver** are good options, depending on whether you’re in the mood for traditional art or an immersive experience.\n- **Take it easy outdoors:** The **Denver Botanic Gardens** or **City Park** make for a relaxed break between activities.\n\nDenver sits at high altitude, so drink water and give yourself a little time to adjust—especially before a hike or a long evening at Red Rocks.",
+  "history_messages": 496,
+  "history_chars": 499284,
+  "evidence_seqs": [
+    343,
+    345
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 465,
+    "keptFrom": 447
+  },
+  "build_ms": 160,
+  "query_ms": 11304,
+  "totals": {
+    "input": 9,
+    "output": 998,
+    "cacheRead": 32757,
+    "cacheWrite": 20897,
+    "cost": 0.003439595,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Denver OR Colorado OR travel OR trip OR museum OR hiking OR restaurant* OR vacation' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2500) AS content FROM current_events WHERE seq BETWEEN 335 AND 350 ORDER BY seq;"
+      }
+    }
+  ]
+}

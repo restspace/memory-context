@@ -27,7 +27,17 @@ export interface OffloadConfig {
 	markerBudget: number;
 	/** Keep the conversation's first user message (normally the task) in context. */
 	pinFirst: boolean;
+	/**
+	 * The marker tells the model that offloaded messages can matter even when a request doesn't refer to
+	 * the past (the user's situation, preferences, past choices), so it searches before personalizing.
+	 * Without it, the agent answered open requests ("suggest a hotel") from what it could see: on
+	 * LongMemEval preference questions it skipped the search ~72% of the time.
+	 */
+	recallHint: boolean;
 }
+
+export const RECALL_HINT =
+	"These earlier messages can matter even when a request doesn't mention them: what the user said about themselves (their situation, preferences, possessions, plans, past choices) and what was decided. Before answering a request that could depend on such details, including recommendations and advice, search memory for them and use what you find.";
 
 export const DEFAULT_OFFLOAD: OffloadConfig = {
 	high: 64_000,
@@ -37,6 +47,7 @@ export const DEFAULT_OFFLOAD: OffloadConfig = {
 	markerUser: "full",
 	markerBudget: 6_000,
 	pinFirst: true,
+	recallHint: true,
 };
 
 export interface Pin {
@@ -221,6 +232,7 @@ export function buildMarker(
 			"in the view current_events (same columns as events). Search or read them with sessions_query before saying you don't know something from earlier, e.g.\n" +
 			"  SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'term') ORDER BY seq;",
 	);
+	if (cfg.recallHint) lines.push(RECALL_HINT);
 	if (tools.length) lines.push(`Tools used: ${count(tools).map(([t, n]) => (n > 1 ? `${t} x${n}` : t)).join(", ")}.`);
 	if (files.length) {
 		const f = count(files).map(([x]) => x);
@@ -393,5 +405,6 @@ export function offloadConfigFromEnv(env: Record<string, string | undefined> = p
 		markerUser: env.PI_MEMORY_OFFLOAD_USER === "none" ? "none" : "full",
 		markerBudget: num("PI_MEMORY_OFFLOAD_MARKER", Math.min(DEFAULT_OFFLOAD.markerBudget, Math.floor(low * 0.2))),
 		pinFirst: env.PI_MEMORY_OFFLOAD_PIN_FIRST !== "0",
+		recallHint: env.PI_MEMORY_OFFLOAD_HINT !== "0",
 	};
 }

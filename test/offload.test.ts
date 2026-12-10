@@ -7,7 +7,7 @@ import { applyOffload, emptyState, messageKeys, offloadConfigFromEnv, type Offlo
 import { MemoryStore } from "../extensions/memory/store.ts";
 
 const T0 = Date.UTC(2026, 11, 1, 9, 0, 0);
-const cfg: OffloadConfig = { high: 20_000, low: 10_000, recent: 4_000, stubChars: 2_000, markerUser: "full", markerBudget: 1_500, pinFirst: true };
+const cfg: OffloadConfig = { high: 20_000, low: 10_000, recent: 4_000, stubChars: 2_000, markerUser: "full", markerBudget: 1_500, pinFirst: true, recallHint: true };
 
 /** A coding session: the task, then n rounds of read-file / result / remark. Big file contents. */
 function session(n: number, resultChars = 8_000) {
