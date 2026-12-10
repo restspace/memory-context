@@ -1,0 +1,49 @@
+{
+  "question_id": "gpt4_b5700ca9",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/10 (Mon) 20:37",
+  "question": "How many days ago did I attend the Maundy Thursday service at the Episcopal Church?",
+  "answer": "4 days.",
+  "hypothesis": "You attended the Maundy Thursday service **4 days ago**, on April 6, 2023.",
+  "history_messages": 4775,
+  "history_chars": 4688289,
+  "evidence_seqs": [
+    550
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4743,
+    "keptFrom": 4725
+  },
+  "build_ms": 3315,
+  "query_ms": 13298,
+  "totals": {
+    "input": 12,
+    "output": 333,
+    "cacheRead": 47646,
+    "cacheWrite": 16376,
+    "cost": 0.049058599999999994,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'maundy OR episcopal* OR \"holy thursday\" OR \"last supper\" OR tenebrae' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'maundy OR episcopal* OR \"holy thursday\" OR \"last supper\" OR tenebrae' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq=550 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'maundy OR episcopal* OR \"holy thursday\" OR \"last supper\" OR tenebrae OR \"holy week\" OR \"church service\" OR \"good friday\" OR \"foot washing\"')) ORDER BY substr(content,2,21),seq"
+      }
+    }
+  ]
+}

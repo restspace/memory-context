@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_e414231e",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/10 (Mon) 13:01",
+  "question": "How many days passed between the day I fixed my mountain bike and the day I decided to upgrade my road bike's pedals?",
+  "answer": "4 days. 5 days (including the last day) is also acceptable.",
+  "hypothesis": "Four days passed. You fixed your mountain bike on March 15 and decided to upgrade your road bike’s pedals on March 19.",
+  "history_messages": 4940,
+  "history_chars": 5049606,
+  "evidence_seqs": [
+    2866,
+    4833
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4915,
+    "keptFrom": 4890
+  },
+  "build_ms": 3195,
+  "query_ms": 12155,
+  "totals": {
+    "input": 9,
+    "output": 233,
+    "cacheRead": 33491,
+    "cacheWrite": 17511,
+    "cost": 0.0494746,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"mountain bike\" OR \"clipless pedals\" OR \"Shimano Ultegra\" OR \"fixed my bike\" OR \"road bike pedals\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE e.role='user' AND events_fts MATCH '\"inner tube\" OR \"flat tire\" OR ((pedal* OR \"Shimano\") AND (decid* OR upgrad* OR install*))' ORDER BY e.seq"
+      }
+    }
+  ]
+}

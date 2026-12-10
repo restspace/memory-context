@@ -1,0 +1,34 @@
+{
+  "question_id": "b9cfe692",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/26 (Fri) 04:08",
+  "question": "How long did I take to finish 'The Seven Husbands of Evelyn Hugo' and 'The Nightingale' combined?",
+  "answer": "5.5 weeks",
+  "hypothesis": "About **5½ weeks** combined: 2½ weeks for *The Seven Husbands of Evelyn Hugo* and 3 weeks for *The Nightingale*.",
+  "session_count": 473,
+  "turns": 4679,
+  "ingest_ms": 1284,
+  "query_ms": 8027,
+  "totals": {
+    "input": 9,
+    "output": 283,
+    "cacheRead": 6841,
+    "cacheWrite": 6894,
+    "cost": 0.0207671,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'evelyn OR hugo OR nightingale OR \"seven husbands\"' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'evelyn OR hugo OR \"the nightingale\" OR \"kristin hannah\" OR \"taylor jenkins reid\" OR \"seven husbands\" OR \"two and a half weeks\" OR \"three weeks to finish\"' AND e.content NOT LIKE '%Earl Nightingale%' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

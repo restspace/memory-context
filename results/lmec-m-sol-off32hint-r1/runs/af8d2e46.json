@@ -1,0 +1,49 @@
+{
+  "question_id": "af8d2e46",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "How many shirts did I pack for my 5-day trip to Costa Rica?",
+  "answer": "7",
+  "hypothesis": "You packed **7 shirts** for your Costa Rica trip and ended up wearing only 3.",
+  "history_messages": 5059,
+  "history_chars": 5233061,
+  "evidence_seqs": [
+    1629
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5029,
+    "keptFrom": 5009
+  },
+  "build_ms": 4415,
+  "query_ms": 16514,
+  "totals": {
+    "input": 12,
+    "output": 268,
+    "cacheRead": 51884,
+    "cacheWrite": 19062,
+    "cost": 0.0555474,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Costa Rica\" OR \"5-day trip\" OR \"five-day trip\" OR (shirt* AND (pack* OR trip OR travel*))') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='assistant' THEN substr(content,1,500) ELSE content END AS content FROM current_events WHERE seq BETWEEN 1621 AND 1633 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"7 shirts\" OR \"seven shirts\" OR \"Manuel Antonio\" OR \"San Jose\" OR \"5 pairs of shorts\" OR \"five days\" OR \"5 days\" OR \"t-shirt\" OR \"tee shirts\"') ORDER BY e.seq"
+      }
+    }
+  ]
+}

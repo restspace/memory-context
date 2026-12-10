@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_2487a7cb",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/26 (Fri) 12:43",
+  "question": "Which event did I attend first, the 'Effective Time Management' workshop or the 'Data Analysis using Python' webinar?",
+  "answer": "'Data Analysis using Python' webinar",
+  "hypothesis": "You attended the **“Data Analysis using Python” webinar** first, about two months earlier. The **“Effective Time Management” workshop** was last Saturday, May 20.",
+  "history_messages": 5073,
+  "history_chars": 5104251,
+  "evidence_seqs": [
+    2113,
+    4040
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5056,
+    "keptFrom": 5038
+  },
+  "build_ms": 2816,
+  "query_ms": 9663,
+  "totals": {
+    "input": 9,
+    "output": 254,
+    "cacheRead": 34145,
+    "cacheWrite": 17963,
+    "cost": 0.05088,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"Effective Time Management\" OR \"Data Analysis using Python\" OR (\"time management\" AND workshop*) OR (python AND webinar*)' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Effective Time Management\" OR \"Data Analysis using Python\" OR (python AND (webinar* OR \"online learning platform\")) OR (\"time management\" AND (workshop* OR \"community center\"))')) AND seq != 541 ORDER BY substr(content,1,22),seq"
+      }
+    }
+  ]
+}

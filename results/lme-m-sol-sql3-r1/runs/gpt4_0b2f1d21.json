@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_0b2f1d21",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 17:12",
+  "question": "Which event happened first, the purchase of the coffee maker or the malfunction of the stand mixer?",
+  "answer": "The malfunction of the stand mixer",
+  "hypothesis": "The stand mixer malfunctioned first. You took it to the repair shop in April, then bought the coffee maker in early May.",
+  "session_count": 486,
+  "turns": 5006,
+  "ingest_ms": 1526,
+  "query_ms": 8799,
+  "totals": {
+    "input": 9,
+    "output": 292,
+    "cacheRead": 4519,
+    "cacheWrite": 6520,
+    "cost": 0.0196899,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'coffeemaker OR \"coffee maker\" OR \"coffee machine\" OR \"stand mixer\" OR \"kitchen aid\" OR kitchenaid OR malfunction*' ORDER BY bm25(events_fts) LIMIT 45"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('b27ab09c20a7b242','a564e8bb2dd66747') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'coffee OR coffeemaker OR espresso OR mixer OR kitchenaid OR breville OR cuisinart OR keurig OR delonghi')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

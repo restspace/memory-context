@@ -1,0 +1,50 @@
+{
+  "question_id": "3fe836c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:41",
+  "question": "How much more was the pre-approval amount than the final sale price of the house?",
+  "answer": "$25,000",
+  "hypothesis": "Your $350,000 mortgage pre-approval was **$25,000 more** than the house’s $325,000 final sale price.",
+  "history_messages": 449,
+  "history_chars": 499844,
+  "evidence_seqs": [
+    159,
+    399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 431,
+    "keptFrom": 405
+  },
+  "build_ms": 163,
+  "query_ms": 10223,
+  "totals": {
+    "input": 12,
+    "output": 363,
+    "cacheRead": 50852,
+    "cacheWrite": 18442,
+    "cost": 0.054844199999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON id=rowid WHERE events_fts MATCH 'mortgag* OR preapprov* OR \"pre-approved\" OR \"sale price\" OR \"purchase price\" OR \"bought a house\" OR closing OR \"350,000\"' ORDER BY seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'mortgag* OR preapprov* OR \"pre-approved\" OR \"sale price\" OR \"purchase price\" OR \"bought a house\" OR closing OR \"350,000\"' ORDER BY e.seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'house OR homeown* OR \"community pool\" OR subdivision OR \"325,000\" OR \"350,000\" OR preapprov* OR \"pre-approved\" OR mortgag*' ORDER BY e.seq"
+      }
+    }
+  ]
+}

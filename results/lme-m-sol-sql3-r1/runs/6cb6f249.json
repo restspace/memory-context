@@ -1,0 +1,40 @@
+{
+  "question_id": "6cb6f249",
+  "question_type": "multi-session",
+  "question_date": "2023/03/14 (Tue) 23:58",
+  "question": "How many days did I take social media breaks in total?",
+  "answer": "17 days",
+  "hypothesis": "You took **17 days** off social media in total: 7 days in mid-January and 10 days in mid-February.",
+  "session_count": 483,
+  "turns": 5067,
+  "ingest_ms": 1384,
+  "query_ms": 14523,
+  "totals": {
+    "input": 12,
+    "output": 396,
+    "cacheRead": 18627,
+    "cacheWrite": 11715,
+    "cost": 0.0351342,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"social media\" OR detox* OR unplug* OR hiatus OR \"digital break\" OR \"screen time\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '(break* OR pause* OR quit* OR avoid* OR deactivat* OR delet* OR abstain* OR \"stay off\" OR \"stayed off\" OR \"went off\" OR \"logged off\" OR \"cut down\" OR \"week-long\" OR \"10-day\") AND (instagram OR facebook OR tiktok OR snapchat OR twitter OR reddit OR youtube OR linkedin OR discord OR online OR social* OR phone OR app* OR \"mid-January\" OR \"mid-February\")' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('3b8a2eac5dfa5dbb','05418112e9bf4703','63e364c945d4c11d') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

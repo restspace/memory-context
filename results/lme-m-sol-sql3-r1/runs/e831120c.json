@@ -1,0 +1,34 @@
+{
+  "question_id": "e831120c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many weeks did it take me to watch all the Marvel Cinematic Universe movies and the main Star Wars films?",
+  "answer": "3.5 weeks",
+  "hypothesis": "About **3½ weeks total**: 2 weeks for all 22 Marvel Cinematic Universe movies and 1½ weeks for the main Star Wars films.",
+  "session_count": 467,
+  "turns": 4860,
+  "ingest_ms": 1579,
+  "query_ms": 9374,
+  "totals": {
+    "input": 9,
+    "output": 335,
+    "cacheRead": 6206,
+    "cacheWrite": 6630,
+    "cost": 0.0205636,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'marvel OR MCU OR \"star wars\" OR skywalker OR \"movie marathon\" OR \"film marathon\"' ORDER BY CASE WHEN e.role='user' THEN 0 ELSE 1 END,bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('ac63de2f26829f63','7b27cee76d907c18') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'marvel OR MCU OR \"star wars\" OR skywalker OR marathon* OR binge* OR endgame OR avengers OR \"iron man\" OR \"rogue one\" OR \"the last jedi\" OR \"a new hope\" OR \"the force awakens\" OR \"week and a half\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "question_id": "gpt4_f49edff3",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/22 (Wed) 17:52",
+  "question": "Which three events happened in the order from first to last: the day I helped my friend prepare the nursery, the day I helped my cousin pick out stuff for her baby shower, and the day I ordered a customized phone case for my friend's birthday?",
+  "answer": "First, I helped my friend prepare the nursery, then I helped my cousin pick out stuff for her baby shower, and lastly, I ordered a customized phone case for my friend's birthday.",
+  "hypothesis": "From first to last:\n\n1. **February 5, 2023:** You helped your friend prepare the nursery and shopped for supplies and decorations at Buy Buy Baby.\n2. **February 10, 2023:** You helped your cousin pick out diapers, wipes, and a baby monitor for her baby shower at Target.\n3. **February 20, 2023:** You ordered a customized phone case for your friend’s birthday.",
+  "history_messages": 4826,
+  "history_chars": 4809088,
+  "evidence_seqs": [
+    4261,
+    4379,
+    4419
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4808,
+    "keptFrom": 4780
+  },
+  "build_ms": 3145,
+  "query_ms": 11895,
+  "totals": {
+    "input": 9,
+    "output": 307,
+    "cacheRead": 32562,
+    "cacheWrite": 17413,
+    "cost": 0.0498767,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'nurser* OR \"baby shower\" OR \"phone case\" OR \"phone cover\" OR customiz* OR personaliz*' AND e.role='user' ORDER BY e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '\"buy buy baby\" OR \"baby monitor\" OR \"case for my friend\" OR casetify OR zazzle OR \"friend''s birthday\"' ORDER BY substr(e.content,2,22), e.seq LIMIT 100"
+      }
+    }
+  ]
+}

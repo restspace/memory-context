@@ -1,0 +1,70 @@
+{
+  "question_id": "35a27287",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:24",
+  "question": "Can you recommend some interesting cultural events happening around me this weekend?",
+  "answer": "The user would prefer responses that suggest cultural events where they can practice their language skills, particularly Spanish and French. They would also appreciate if the event has a focus on language learning resources. They would not prefer events that do not provide opportunities for language practice or cultural exchange.",
+  "hypothesis": "For **June 3–4 in San Francisco**, I’d put these three on your list:\n\n- **Beyond Bollywood: 2000 Years of Dance in Art — Asian Art Museum.** My top pick for you given your interest in contemporary dance. The exhibition explores how dance has been depicted across South and Southeast Asia through sculpture, painting, and other artworks.\n- **Union Street Festival — Cow Hollow, Saturday and Sunday.** A free outdoor street fair with live music, local makers, and food. This is the best pick if you want to drop in with friends without committing to a showtime.\n- **SF DocFest — Roxie Theater, Mission District.** A good choice for an evening out if you’re in the mood for an independent documentary. Check the festival program for screenings and filmmaker Q&As.\n\nI’d double-check venue hours, screening times, and ticket availability before heading out.",
+  "session_count": 478,
+  "turns": 4903,
+  "ingest_ms": 1357,
+  "query_ms": 48831,
+  "totals": {
+    "input": 15,
+    "output": 1951,
+    "cacheRead": 60498,
+    "cacheWrite": 27898,
+    "cost": 0.0953348,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'weekend* OR cultur* OR festival* OR concert* OR exhibit* OR museum* OR \"live in\" OR \"based in\" OR \"my city\" OR event* OR theater OR theatre OR downtown OR \"near me\"' ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"cultural events\" OR \"cultural festival\" OR \"art fair\" OR \"this weekend\" OR \"june 2\" OR \"june 2nd\" OR \"june 3\" OR \"june 3rd\" OR \"june 4\" OR \"june 4th\"' AND s.started_at >= '2023-05-23' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"I live\" OR \"I am in\" OR \"I''m in\" OR \"I moved\" OR \"my hometown\" OR \"my neighborhood\" OR \"our neighborhood\" OR \"my area\" OR \"I am based\" OR \"I''m based\" OR \"around me\" OR \"where I live\" OR \"New York\" OR Philadelphia OR Philly OR \"Los Angeles\" OR \"downtown LA\" OR Boston OR London OR Sligo' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT substr(started_at,1,10) AS day,count(*) AS sessions FROM sessions GROUP BY day ORDER BY day;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"San Francisco\" OR \"Bay Area\" OR \"Clayton street\" OR Haight OR \"Union Street\" OR \"First Friday\" OR \"Asian Art Museum\" OR SFMOMA OR \"de Young\" OR \"Yerba Buena\" OR \"Fort Mason\" OR \"Club Fugazi\" OR \"SF Jazz\" OR SFJAZZ OR \"Oakland\" OR \"Golden Gate\" OR \"Mission District\" OR Presidio OR \"Stern Grove\" OR \"Cultural Exchange\" OR Salsa' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('97e2be409cf9ac1f','b0353e2a5bd4e1b5','1a88dcaf734f05e7','d9d008a4becc28ae','096b4a3ccc68d9c2','b652010bf156b0be') AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1100) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Union Street Festival\" OR \"Beyond Bollywood\" OR \"SF DocFest\" OR \"Documentary Festival\" OR \"Kehinde Wiley\" OR \"Archaeology of Silence\" OR \"San Francisco International Arts Festival\" OR \"Roxie Theater\" OR \"Alliance Française\" OR \"ODC Dance Commons\" OR \"June 3-4\" OR \"June 2-4\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-05-28' AND (lower(e.content) LIKE '%i’m in%' OR lower(e.content) LIKE '%city of%' OR lower(e.content) LIKE '%i am in%' OR lower(e.content) LIKE '%i live%' OR lower(e.content) LIKE '%based in%' OR lower(e.content) LIKE '%i moved%' OR lower(e.content) LIKE '%my hometown%' OR lower(e.content) LIKE '%festival%') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

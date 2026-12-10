@@ -1,0 +1,50 @@
+{
+  "question_id": "0ea62687",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "How much more miles per gallon was my car getting a few months ago compared to now?",
+  "answer": "2",
+  "hypothesis": "Your car was getting about **2 more miles per gallon** in the city a few months ago: 30 mpg then versus about 28 mpg now.",
+  "history_messages": 460,
+  "history_chars": 493708,
+  "evidence_seqs": [
+    0,
+    244
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 440,
+    "keptFrom": 416
+  },
+  "build_ms": 197,
+  "query_ms": 9646,
+  "totals": {
+    "input": 12,
+    "output": 351,
+    "cacheRead": 49854,
+    "cacheWrite": 17583,
+    "cost": 0.05247690000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'mpg OR gallon* OR mileage OR \"fuel economy\" OR \"fuel efficiency\" OR \"gas mileage\" OR odometer' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'mpg OR gallon* OR mileage OR \"fuel economy\" OR \"fuel efficiency\" OR \"gas mileage\" OR odometer' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'mpg OR gallon* OR mileage OR \"fuel economy\" OR \"fuel efficiency\" OR \"gas mileage\" OR \"air filter\" OR \"tire pressure\" OR \"tune-up\"') OR lower(content) LIKE '%28 mile%' OR lower(content) LIKE '%30 mile%') ORDER BY seq"
+      }
+    }
+  ]
+}

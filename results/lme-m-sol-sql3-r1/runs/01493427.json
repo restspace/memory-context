@@ -1,0 +1,34 @@
+{
+  "question_id": "01493427",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/09 (Sat) 19:55",
+  "question": "How many new postcards have I added to my collection since I started collecting again?",
+  "answer": "25",
+  "hypothesis": "You’ve added **25 new postcards** since you started collecting again: 17 you’d already counted, plus 8 from your November antique shop trip.",
+  "session_count": 476,
+  "turns": 4979,
+  "ingest_ms": 574,
+  "query_ms": 8146,
+  "totals": {
+    "input": 9,
+    "output": 280,
+    "cacheRead": 4838,
+    "cacheWrite": 4517,
+    "cost": 0.0145943,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'postcard* OR \"post card\" OR \"collecting again\"' ORDER BY s.started_at,e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'postcard* OR \"post card\" OR \"Eiffel Tower\" OR \"Vintage Beach Scene\" OR \"Colourpicture Publishers\" OR PC001 OR PC002 OR PC003 OR \"antique shop\" OR \"collector''s gathering\" OR \"more cards\" OR \"new cards\"' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

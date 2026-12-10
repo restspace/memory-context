@@ -1,0 +1,40 @@
+{
+  "question_id": "d6062bb9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "What is the total number of views on my most popular videos on YouTube and TikTok?",
+  "answer": "1,998",
+  "hypothesis": "**1,998 views total**: 542 on your YouTube tutorial about social media analytics and 1,456 on your TikTok video of Luna chasing a laser pointer.",
+  "session_count": 475,
+  "turns": 4929,
+  "ingest_ms": 1278,
+  "query_ms": 9949,
+  "totals": {
+    "input": 12,
+    "output": 356,
+    "cacheRead": 16360,
+    "cacheWrite": 9397,
+    "cost": 0.028712500000000002,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'youtube OR tiktok OR \"tik tok\" OR viral OR \"most popular\" OR views' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"social media analytics\" OR \"laser pointer\" OR luna OR \"542\" OR \"1,456\" OR \"1456\" OR \"most viewed\" OR \"top performing\" OR \"view count\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('f7f2ffb46b261d39','cdfcabefbacb86f7') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "60036106",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:00",
+  "question": "What was the total number of people reached by my Facebook ad campaign and Instagram influencer collaboration?",
+  "answer": "12,000",
+  "hypothesis": "About **12,000** combined: your Facebook ad reached roughly **2,000 people**, and the Instagram influencer promoted your product to her **10,000 followers**. That’s not a verified unique reach total, since follower count doesn’t tell us how many people actually saw the promotion or whether the two audiences overlapped.",
+  "history_messages": 4906,
+  "history_chars": 4906760,
+  "evidence_seqs": [
+    885,
+    1183
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4882,
+    "keptFrom": 4864
+  },
+  "build_ms": 1554,
+  "query_ms": 13485,
+  "totals": {
+    "input": 12,
+    "output": 390,
+    "cacheRead": 61182,
+    "cacheWrite": 24425,
+    "cost": 0.0711047,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'facebook OR influencer* OR \"people reached\" OR \"ad campaign\" OR impressions' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND (events_fts MATCH 'instagram OR \"10,000\" OR \"2,000\" OR \"accounts reached\" OR \"promoted my product\" OR \"fifty clicks\" OR \"10000\"' OR e.seq BETWEEN 885 AND 896 OR e.seq BETWEEN 1183 AND 1194) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'instagram OR \"10,000\" OR \"2,000\" OR \"accounts reached\" OR \"promoted my product\" OR \"fifty clicks\" OR \"10000\" OR \"reached around\"') OR seq BETWEEN 885 AND 896 OR seq BETWEEN 1183 AND 1194) ORDER BY seq"
+      }
+    }
+  ]
+}

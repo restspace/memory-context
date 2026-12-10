@@ -1,0 +1,50 @@
+{
+  "question_id": "370a8ff4",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/10/15 (Sun) 10:30",
+  "question": "How many weeks had passed since I recovered from the flu when I went on my 10th jog outdoors?",
+  "answer": 15,
+  "hypothesis": "**11 weeks and 4 days** had passed. You recovered from the flu on January 19, 2023, and went on your 10th outdoor jog on April 10, 2023.",
+  "history_messages": 4834,
+  "history_chars": 4831621,
+  "evidence_seqs": [
+    1522,
+    3363
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4812,
+    "keptFrom": 4767
+  },
+  "build_ms": 3069,
+  "query_ms": 14025,
+  "totals": {
+    "input": 12,
+    "output": 309,
+    "cacheRead": 51598,
+    "cacheWrite": 18107,
+    "cost": 0.05354129999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'jog* OR flu OR influenza OR \"10th run\" OR \"tenth run\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'tamiflu OR \"brooks ghost\" OR \"harsh winter\" OR \"tenth jog\" OR \"10th jog\" OR influenza OR \"got over\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content, CAST(julianday('2023-04-10')-julianday('2023-01-19') AS INTEGER) AS days FROM current_events WHERE seq IN (1522,3363) ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "You presented your poster at Harvard University, where you attended your first research conference.",
+  "session_count": 482,
+  "turns": 4960,
+  "ingest_ms": 714,
+  "query_ms": 10897,
+  "totals": {
+    "input": 12,
+    "output": 389,
+    "cacheRead": 12464,
+    "cacheWrite": 9115,
+    "cost": 0.0279479,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster* OR undergrad* OR symposium OR \"course research\"' AND e.role IN ('user','assistant') ORDER BY bm25(events_fts) LIMIT 55"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('2ad2a6c203406e95','15e01c4c20ac51ea') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'universit* OR college* OR thesis OR conference* OR present* OR \"research project\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='2b78b891874b6daf' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'harvard OR \"first research\" OR \"education technology\" OR \"AI in education\" OR undergrad* OR poster OR stanford OR MIT OR \"new york university\" OR columbia')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "6c49646a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "What is the total distance I covered in my four road trips?",
+  "answer": "3,000 miles",
+  "hypothesis": "You covered **3,000 miles** across the four road trips: 1,200 miles to Yellowstone and 1,800 miles combined for Durango, Breckenridge, and Santa Fe.",
+  "session_count": 476,
+  "turns": 4922,
+  "ingest_ms": 1137,
+  "query_ms": 12457,
+  "totals": {
+    "input": 12,
+    "output": 461,
+    "cacheRead": 16472,
+    "cacheWrite": 10857,
+    "cost": 0.0334237,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"road trip\" OR roadtrip* OR mileage OR odometer OR \"miles\" OR kilometer* OR \"km\" OR \"drove\" OR \"driving\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('9d73ff0b3c6bb9a8','bebc467038a12487','c56e43ae5b124f84') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Yellowstone OR Jackson OR Durango OR Breckenridge OR \"Santa Fe\" OR \"Big Sur\" OR Yosemite OR \"Pacific Coast Highway\" OR Aspen OR Rushmore OR \"1,200\" OR \"1,800\" OR \"3,000\" OR \"covered a total\" OR \"four trips\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(trip* OR getaway* OR vacation*) AND (distance OR cover* OR \"mile\" OR \"km\" OR \"round trip\" OR \"road\" OR drove OR drive OR \"1,200\" OR \"1,800\")' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

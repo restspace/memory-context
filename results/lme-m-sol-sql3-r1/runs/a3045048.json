@@ -1,0 +1,40 @@
+{
+  "question_id": "a3045048",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/05/15 (Sun) 19:51",
+  "question": "How many days before my best friend's birthday party did I order her gift?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "You ordered her personalized photo album **7 days before** the party: you ordered it on April 15, and the party was on April 22.",
+  "session_count": 478,
+  "turns": 4934,
+  "ingest_ms": 795,
+  "query_ms": 11455,
+  "totals": {
+    "input": 12,
+    "output": 411,
+    "cacheRead": 19380,
+    "cacheWrite": 10044,
+    "cost": 0.031182,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'birthday OR bday OR \"best friend\" OR gift* OR present* OR party OR order*' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'Shutterfly OR \"photo album\" OR (\"best friend\" AND (birth* OR gift* OR party)) OR (april AND (\"15th\" OR \"22nd\") AND (party OR birth* OR album))' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'Shutterfly OR (\"photo album\" AND (birth* OR order* OR party)) OR (Emily AND (\"30th\" OR \"April 22\" OR \"April 15\")) OR (April AND (\"22nd\" OR \"15th\") AND (\"birthday party\" OR album))' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

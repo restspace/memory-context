@@ -1,0 +1,44 @@
+{
+  "question_id": "4bc144e2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:46",
+  "question": "How much did I spend on car wash and parking ticket?",
+  "answer": "$65",
+  "hypothesis": "You spent **$65 total**: $15 on the car wash on February 3 and $50 on the parking ticket on January 5.",
+  "history_messages": 530,
+  "history_chars": 497459,
+  "evidence_seqs": [
+    40,
+    450
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 507,
+    "keptFrom": 478
+  },
+  "build_ms": 303,
+  "query_ms": 8577,
+  "totals": {
+    "input": 9,
+    "output": 205,
+    "cacheRead": 34445,
+    "cacheWrite": 19729,
+    "cost": 0.054835,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role = 'user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'car OR wash* OR park* OR ticket* OR fine* OR civic OR detail* OR service*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role = 'user' AND (seq BETWEEN 40 AND 52 OR seq BETWEEN 448 AND 458 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"February 3rd\" OR \"January 5th\" OR \"15\" OR \"50\" OR honda OR citation OR \"carwash\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

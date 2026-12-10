@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_e414231f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/21 (Tue) 04:29",
+  "question": "Which bike did I fixed or serviced the past weekend?",
+  "answer": "road bike",
+  "hypothesis": "The bike you said you actually fixed was your **mountain bike**: you replaced the flat tire’s inner tube and cleaned the chain. You mentioned that on March 15, before the weekend. On Sunday, March 19, you discussed upgrading the pedals on your **road bike**, but didn’t confirm that the upgrade or a service was completed.",
+  "history_messages": 4962,
+  "history_chars": 5086971,
+  "evidence_seqs": [
+    3003
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4936,
+    "keptFrom": 4922
+  },
+  "build_ms": 2046,
+  "query_ms": 13963,
+  "totals": {
+    "input": 15,
+    "output": 556,
+    "cacheRead": 88443,
+    "cacheWrite": 26318,
+    "cost": 0.0802293,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike* OR bicycl* OR cycl* OR tuneup OR \"tune up\" OR drivetrain OR derailleur') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq BETWEEN 3003 AND 3015 OR seq BETWEEN 3411 AND 3421) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'emonda OR trek OR ultegra OR clipless OR \"flat tire\" OR \"inner tube\" OR spongy OR \"tuned up\" OR (fix* OR servic* OR replac* OR repair* OR adjust* OR upgrade*) AND (pedal* OR brake* OR tire* OR wheel* OR chain* OR gear* OR shimano)') AND length(content) < 4000 ORDER BY content COLLATE NOCASE, seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND substr(content,1,11) BETWEEN '[2023/03/15' AND '[2023/03/21' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'mountain AND tube OR shimano OR ultegra OR emonda OR \"road bike\" OR \"mountain bike\" OR \"bike shop\" OR \"bike repair\" OR \"maintenance check\" OR \"tune-up\" OR \"flat tire\" OR \"cleaned the chain\"') ORDER BY substr(content,2,10), seq"
+      }
+    }
+  ]
+}

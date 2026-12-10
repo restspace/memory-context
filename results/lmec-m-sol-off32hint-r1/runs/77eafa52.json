@@ -1,0 +1,50 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "You had to pay **$300 more** for your Japan trip. Sakura Travel Agency initially quoted $2,500, and the corrected total was $2,800.",
+  "history_messages": 4815,
+  "history_chars": 4847444,
+  "evidence_seqs": [
+    2513,
+    2963
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4795,
+    "keptFrom": 4773
+  },
+  "build_ms": 1424,
+  "query_ms": 12421,
+  "totals": {
+    "input": 12,
+    "output": 346,
+    "cacheRead": 50207,
+    "cacheWrite": 20724,
+    "cost": 0.0603147,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"initial quote\" OR \"original quote\" OR \"quoted price\" OR \"more than quoted\" OR overcharg* OR surcharge* OR \"had to pay\" OR \"extra fee\" OR \"additional fee\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Sakura OR \"travel agency\" OR \"flight tickets\" OR \"2,500\" OR \"2500\" OR \"entire trip\" OR \"ended up paying\" OR \"cost more\" OR \"additional cost\" OR \"paid extra\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 2509 AND 2524 OR seq BETWEEN 2960 AND 2978 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"2,800\" OR 2800 OR \"outstanding balance\" OR \"corrected price\" OR \"Japan trip\" OR \"trip to Japan\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

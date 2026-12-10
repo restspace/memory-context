@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_ec93e27f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/02 (Tue) 01:01",
+  "question": "Which mode of transport did I use most recently, a bus or a train?",
+  "answer": "train",
+  "hypothesis": "A train. The most recent ride you mentioned was a two-hour train trip on March 3 to visit your family in the countryside.",
+  "history_messages": 5068,
+  "history_chars": 5101641,
+  "evidence_seqs": [
+    626,
+    4342
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5042,
+    "keptFrom": 5008
+  },
+  "build_ms": 2476,
+  "query_ms": 10747,
+  "totals": {
+    "input": 9,
+    "output": 286,
+    "cacheRead": 37388,
+    "cacheWrite": 22618,
+    "cost": 0.0631618,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bus OR buses OR train OR trains OR subway OR metro OR coach OR railway OR rail OR amtrak OR transit' AND e.role='user' ORDER BY e.seq DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 4340 AND 4356 OR seq IN (626,628,630,632,634,2625) OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'greyhound OR megabus OR flixbus OR eurostar OR eurail OR shinkansen OR tram OR \"light rail\" OR \"commuter rail\" OR \"public transport\" OR \"public transportation\" OR \"bus ride\" OR \"train ride\"') AND length(content)<2200)) ORDER BY substr(content,2,10), seq"
+      }
+    }
+  ]
+}

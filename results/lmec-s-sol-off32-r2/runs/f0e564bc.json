@@ -1,0 +1,50 @@
+{
+  "question_id": "f0e564bc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:07",
+  "question": "What is the total amount I spent on the designer handbag and high-end skincare products?",
+  "answer": "$1,300",
+  "hypothesis": "You spent **$1,300 total**: $800 on the Coach handbag and $500 on high-end skincare products during the Nordstrom Anniversary Sale.",
+  "history_messages": 508,
+  "history_chars": 487809,
+  "evidence_seqs": [
+    119,
+    335
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 474,
+    "keptFrom": 446
+  },
+  "build_ms": 267,
+  "query_ms": 11344,
+  "totals": {
+    "input": 12,
+    "output": 383,
+    "cacheRead": 53784,
+    "cacheWrite": 21288,
+    "cost": 0.062452400000000005,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'handbag* OR purse* OR skincare OR \"skin care\" OR designer* OR splurg* OR cosmetic* OR moisturiz* OR serum* OR luxury OR \"high end\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'handbag* OR purse* OR skincare OR \"skin care\" OR designer* OR splurg* OR cosmetic* OR moisturiz* OR serum* OR luxury OR \"high end\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 119 AND 129 OR e.seq BETWEEN 335 AND 345 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'coach OR nordstrom OR \"la mer\" OR \"sunday riley\" OR \"dennis gross\" OR \"power couple\" OR \"alpha beta peel\" OR \"800\" OR \"500\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

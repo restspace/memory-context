@@ -1,0 +1,53 @@
+{
+  "question_id": "ba358f49_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:29",
+  "question": "How old will Rachel be when I get married?",
+  "answer": "The information provided is not enough. You did not mention how old Rachel is right now, nor when will you get married.",
+  "hypothesis": "I can’t tell from what you’ve shared. You mentioned that Rachel is getting married in 2024, but I don’t know her birth date or when you plan to get married.",
+  "history_messages": 477,
+  "history_chars": 505380,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 435
+  },
+  "build_ms": 184,
+  "query_ms": 17286,
+  "totals": {
+    "input": 15,
+    "output": 491,
+    "cacheRead": 66622,
+    "cacheWrite": 19912,
+    "cost": 0.061382200000000005,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Rachel OR wedd* OR marr* OR fianc* OR engag* OR birthday*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Rachel OR wedd* OR marr* OR fianc* OR engag* OR birthday*' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, e.content FROM current_events e WHERE role='user' AND (seq BETWEEN 80 AND 105 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"years old\" OR turn* OR \"my age\" OR husband OR wife OR propos* OR \"tie the knot\" OR \"settle down\" OR \"life goals\" OR \"next year\" OR bridal OR fiancé OR fiancee OR Rachael OR Rachel')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.seq BETWEEN 81 AND 85 OR (e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rach* OR ceremony OR nuptial* OR spouse OR bride OR groom OR \"big day\" OR \"save the date\" OR \"born in\" OR \"date of birth\" OR \"same age\" OR \"2024\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

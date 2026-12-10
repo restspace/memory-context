@@ -1,0 +1,50 @@
+{
+  "question_id": "4d6b87c8",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/02 (Fri) 17:55",
+  "question": "How many titles are currently on my to-watch list?",
+  "answer": "25",
+  "hypothesis": "You last reported **25 titles** on your to-watch list.",
+  "history_messages": 4803,
+  "history_chars": 4675763,
+  "evidence_seqs": [
+    1002,
+    4778
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4780,
+    "keptFrom": 4766
+  },
+  "build_ms": 1281,
+  "query_ms": 9859,
+  "totals": {
+    "input": 12,
+    "output": 378,
+    "cacheRead": 52941,
+    "cacheWrite": 19358,
+    "cost": 0.057493100000000005,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'watchlist* OR \"to-watch\" OR \"watch list\" OR \"25 titles\" OR \"25 movies\" OR \"Hotel Rwanda\" OR Amistad OR \"The Crown\" OR Victoria' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE role='user' AND (seq BETWEEN 4776 AND 4790 OR (seq >= 1000 AND (lower(content) LIKE '%to-watch list%' OR lower(content) LIKE '%watch list%' OR lower(content) LIKE '%watchlist%' OR lower(content) LIKE '%titles on%' OR lower(content) LIKE '%checked off%' OR lower(content) LIKE '%amistad%' OR lower(content) LIKE '%hotel rwanda%'))) ORDER BY substr(content,2,10),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"25 titles\" OR \"twenty five titles\" OR \"Schindler''s List\" OR \"12 Years a Slave\" OR Amistad OR \"Hotel Rwanda\" OR \"The Last Kingdom\" OR \"Haunting of Hill House\"') ORDER BY substr(content,2,10),seq"
+      }
+    }
+  ]
+}

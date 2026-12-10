@@ -1,0 +1,62 @@
+{
+  "question_id": "a1cc6108",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:15",
+  "question": "How old was I when Alex was born?",
+  "answer": "11",
+  "hypothesis": "You were about **11 years old** when Alex, the intern you’re mentoring, was born. You’d just turned 32 when you mentioned he was 21.",
+  "history_messages": 4887,
+  "history_chars": 4771270,
+  "evidence_seqs": [
+    2091,
+    2628
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4869,
+    "keptFrom": 4847
+  },
+  "build_ms": 1467,
+  "query_ms": 18086,
+  "totals": {
+    "input": 18,
+    "output": 614,
+    "cacheRead": 103972,
+    "cacheWrite": 29404,
+    "cost": 0.0900832,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Alex OR birthday* OR \"date of birth\" OR \"I was born\"' AND e.role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Alex OR birthday* OR \"date of birth\" OR \"I was born\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'intern* OR \"21 years old\" OR \"I am 30\" OR \"I m 30\" OR \"turned 30\" OR \"30 years old\" OR \"my age\" OR \"born in\" OR \"February\" OR \"1993\" OR \"2002\"' AND e.role='user' AND length(e.content)<4000 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='assistant' THEN substr(e.content,1,800) ELSE e.content END AS text FROM current_events e WHERE (e.seq BETWEEN 2087 AND 2104) OR (e.seq BETWEEN 2626 AND 2639) OR (e.seq BETWEEN 1419 AND 1429) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"just 21\" OR \"twenty one\" OR \"turned 21\" OR \"turned 32\" OR \"32 years old\" OR \"i m 32\" OR \"our new intern\" OR \"mentoring\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

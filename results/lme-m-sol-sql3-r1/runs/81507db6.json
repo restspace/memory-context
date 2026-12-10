@@ -1,0 +1,40 @@
+{
+  "question_id": "81507db6",
+  "question_type": "multi-session",
+  "question_date": "2023/07/21 (Fri) 23:56",
+  "question": "How many graduation ceremonies have I attended in the past three months?",
+  "answer": 3,
+  "hypothesis": "You mentioned attending **3 graduation ceremonies** in the past three months: your cousin Emma’s preschool graduation, your friend Rachel’s master’s graduation, and your colleague Alex’s leadership development program graduation.",
+  "session_count": 489,
+  "turns": 4911,
+  "ingest_ms": 1512,
+  "query_ms": 13661,
+  "totals": {
+    "input": 12,
+    "output": 517,
+    "cacheRead": 24972,
+    "cacheWrite": 15756,
+    "cost": 0.0470812,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'graduat* OR commenc* OR ceremon* OR diploma* OR convocat* OR \"cap and gown\"' AND substr(s.started_at,1,10) >= '2023-04-15' AND substr(s.started_at,1,10) <= '2023-07-21' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(Rachel OR Emma OR Alex OR Jack OR nephew* OR \"college roommate\" OR \"law school\" OR \"leadership development\" OR preschool* OR kindergarten* OR \"eighth grade\" OR \"Shutterfly\" OR \"moving up\" OR \"promotion ceremony\" OR \"pinning ceremony\" OR \"hooded\") AND (graduat* OR commenc* OR convocat* OR attend* OR \"went to\" OR ceremon* OR celebrat* OR \"last month\" OR \"weeks ago\" OR \"months ago\")' AND e.role='user' AND length(e.content)<=4000 ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('1899afced55fbe97','25ba3960a61f0b05','86df10faa81b5f89','f251f63788e26a4d','b185503af94c17ba','1a0cf2c94d69f361') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

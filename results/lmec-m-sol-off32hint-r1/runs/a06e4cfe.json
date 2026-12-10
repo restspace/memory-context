@@ -1,0 +1,43 @@
+{
+  "question_id": "a06e4cfe",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:48",
+  "question": "What is my preferred gin-to-vermouth ratio for a classic gin martini?",
+  "answer": "3:1",
+  "hypothesis": "You prefer **3 parts gin to 1 part vermouth**, with a dash of citrus bitters.",
+  "history_messages": 4876,
+  "history_chars": 4997436,
+  "evidence_seqs": [
+    3031
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4834,
+    "keptFrom": 4812
+  },
+  "build_ms": 5175,
+  "query_ms": 11836,
+  "totals": {
+    "input": 9,
+    "output": 200,
+    "cacheRead": 32561,
+    "cacheWrite": 17491,
+    "cost": 0.04900159999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'martini* OR vermouth OR \"gin\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 3024 AND 3039 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"3:1\" OR \"three to one\" OR martini* OR vermouth OR \"citrus bitters\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

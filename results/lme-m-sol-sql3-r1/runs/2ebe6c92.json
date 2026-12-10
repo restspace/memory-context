@@ -1,0 +1,40 @@
+{
+  "question_id": "2ebe6c92",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/07 (Tue) 21:07",
+  "question": "Which book did I finish a week ago?",
+  "answer": "'The Nightingale' by Kristin Hannah",
+  "hypothesis": "You finished *The Nightingale* by Kristin Hannah on January 31.",
+  "session_count": 475,
+  "turns": 4751,
+  "ingest_ms": 1466,
+  "query_ms": 11000,
+  "totals": {
+    "input": 12,
+    "output": 322,
+    "cacheRead": 30011,
+    "cacheWrite": 19768,
+    "cost": 0.0556651,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'book* OR novel* OR finish* OR \"just read\" OR \"week ago\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'book* OR novel* OR finish* OR read OR audiobook* OR author* OR chapter* OR literar*' AND e.role='user' AND s.started_at >= '2023-01-30' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'nightingale OR \"Kristin Hannah\" OR \"song of achilles\" OR \"the power\" OR \"silent patient\" OR \"alice network\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

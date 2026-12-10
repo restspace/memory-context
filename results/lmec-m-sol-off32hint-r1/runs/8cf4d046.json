@@ -1,0 +1,50 @@
+{
+  "question_id": "8cf4d046",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "What is the average GPA of my undergraduate and graduate studies?",
+  "answer": "3.83",
+  "hypothesis": "Your average GPA was **3.83 out of 4.0**, weighting both degrees equally: 3.86 for your undergraduate studies at the University of Mumbai and 3.80 for your master’s at the University of Illinois Urbana-Champaign.",
+  "history_messages": 4865,
+  "history_chars": 4999431,
+  "evidence_seqs": [
+    851,
+    4562
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4855,
+    "keptFrom": 4831
+  },
+  "build_ms": 1543,
+  "query_ms": 14177,
+  "totals": {
+    "input": 12,
+    "output": 433,
+    "cacheRead": 48637,
+    "cacheWrite": 17200,
+    "cost": 0.052217700000000006,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'gpa OR \"grade point\" OR undergrad* OR transcript* OR \"cumulative average\"' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'gpa OR \"grade point\" OR undergrad* OR transcript* OR \"cumulative average\"' AND (e.role='user' AND (length(e.content)<3500 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gpa OR \"grade point\"'))) ORDER BY e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND (events_fts MATCH 'gpa OR \"grade point\" OR \"3.86\" OR \"3.8\" OR \"university of mumbai\" OR \"urbana champaign\" OR \"first class distinction\" OR \"83%\" OR undergrad*') AND (length(e.content)<4500 OR lower(e.content) LIKE '%my gpa%') ORDER BY e.seq LIMIT 100"
+      }
+    }
+  ]
+}

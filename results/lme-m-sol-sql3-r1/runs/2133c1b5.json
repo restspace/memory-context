@@ -1,0 +1,40 @@
+{
+  "question_id": "2133c1b5",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/15 (Sun) 09:37",
+  "question": "How long have I been living in my current apartment in Harajuku?",
+  "answer": "3 months",
+  "hypothesis": "About **3 months**, based on your most recent update about living in Harajuku.",
+  "session_count": 477,
+  "turns": 4934,
+  "ingest_ms": 702,
+  "query_ms": 14912,
+  "totals": {
+    "input": 12,
+    "output": 553,
+    "cacheRead": 16104,
+    "cacheWrite": 9920,
+    "cost": 0.031964400000000004,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'harajuku OR apartment* OR \"moved in\" OR \"move in\" OR \"new place\"' ORDER BY bm25(events_fts) LIMIT 85"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.ts,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('db3c9dd69332cdf3','3815ce3dca3c4f9e','9dad76600da89418','26eb8f7e8ef94862','bc4ecb7f36f7126a') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'harajuku OR shibuya OR jingumae OR \"moved to Tokyo\" OR \"living in Tokyo\" OR \"moved into\" OR \"relocated to Tokyo\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'harajuku OR \"studio apartment\" OR \"moved in\" OR \"moved into\" OR \"new apartment\" OR omotesando OR takeshita OR jingumae OR \"living in Japan\" OR \"moved to Japan\" OR (tokyo AND (liv* OR mov* OR rent* OR relocat* OR month*))' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

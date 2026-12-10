@@ -1,0 +1,50 @@
+{
+  "question_id": "e25c3b8d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:02",
+  "question": "How much did I save on the designer handbag at TK Maxx?",
+  "answer": "$300",
+  "hypothesis": "You saved **$300 (60% off)**. The handbag was originally $500, and you paid $200 at TK Maxx.",
+  "history_messages": 530,
+  "history_chars": 501269,
+  "evidence_seqs": [
+    114,
+    215
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 504,
+    "keptFrom": 478
+  },
+  "build_ms": 479,
+  "query_ms": 10738,
+  "totals": {
+    "input": 12,
+    "output": 318,
+    "cacheRead": 52491,
+    "cacheWrite": 20234,
+    "cost": 0.0590381,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM current_events JOIN events_fts ON rowid=current_events.id WHERE events_fts MATCH 'handbag* OR \"TK Maxx\" OR \"TJ Maxx\" OR purse* OR designer*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM current_events e JOIN events_fts ON events_fts.rowid=e.id WHERE events_fts MATCH 'handbag* OR \"TK Maxx\" OR \"TJ Maxx\" OR purse* OR designer*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 114 AND 124 OR e.seq BETWEEN 209 AND 219 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'maxx OR tote OR clutch OR \"500\" OR \"200\" OR handbag* OR purse')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

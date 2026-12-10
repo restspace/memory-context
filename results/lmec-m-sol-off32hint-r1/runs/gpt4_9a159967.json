@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_9a159967",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/27 (Thu) 15:51",
+  "question": "Which airline did I fly with the most in March and April?",
+  "answer": "United Airlines",
+  "hypothesis": "**United Airlines**. Of the flights you mentioned for March and April, United had the most confirmed flight segments: four on your March 10–12 Chicago business trip, two each way.",
+  "history_messages": 4809,
+  "history_chars": 4674282,
+  "evidence_seqs": [
+    1153,
+    1367,
+    1634
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4793,
+    "keptFrom": 4777
+  },
+  "build_ms": 3737,
+  "query_ms": 20957,
+  "totals": {
+    "input": 15,
+    "output": 648,
+    "cacheRead": 87778,
+    "cacheWrite": 28737,
+    "cost": 0.08713030000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airline* OR flight* OR flew OR flown OR fly OR airfare OR \"boarding pass\" OR layover*') ORDER BY substr(e.content,2,22), e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'United OR \"American Airlines\" OR Southwest OR Spirit OR JetBlue OR \"Jet Blue\" OR Delta OR Alaska OR Hawaiian OR Frontier OR Emirates OR AirCanada OR \"Air Canada\" OR Lufthansa OR \"British Airways\" OR Allegiant OR \"Sun Country\" OR LaGuardia OR Chicago OR Honolulu OR Maui OR \"San Francisco\" OR Boston OR Atlanta OR \"Las Vegas\" OR \"Fort Lauderdale\" OR Miami OR SkyMiles OR AAdvantage OR \"Rapid Rewards\" OR MileagePlus OR JFK OR LAX') OR seq BETWEEN 2157 AND 2175) ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND length(content) < 1800 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(March OR April OR \"last month\" OR \"this month\") AND (trip* OR travel* OR airport* OR vacation* OR journey* OR return* OR visit* OR connect* OR flew OR book* OR conferenc* OR roundtrip OR \"round trip\" OR nonstop OR \"red eye\")') ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND length(content)<1800 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"United Express\" OR \"American Eagle\" OR SkyWest OR Envoy OR Republic OR \"Porter Airlines\" OR WestJet OR Aeromexico OR Qantas OR \"Air France\" OR KLM OR Virgin OR \"Singapore Airlines\" OR Qatar OR Etihad OR \"April 20th\" OR \"March 10th\" OR \"March 15th\" OR \"April 27th\" OR \"two flights\" OR \"round-trip\" OR \"connecting flight\" OR \"spring break\" OR \"red-eye\"') ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

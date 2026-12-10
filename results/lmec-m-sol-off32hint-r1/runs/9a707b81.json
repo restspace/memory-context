@@ -1,0 +1,50 @@
+{
+  "question_id": "9a707b81",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/04/15 (Fri) 17:36",
+  "question": "How many days ago did I attend a baking class at a local culinary school when I made my friend's birthday cake?",
+  "answer": "21 days. 22 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the baking class **26 days ago**, on March 20, 2022. You mentioned baking your friend’s birthday cake separately, on April 10, 2022.",
+  "history_messages": 4772,
+  "history_chars": 4880225,
+  "evidence_seqs": [
+    1702,
+    4427
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4742,
+    "keptFrom": 4718
+  },
+  "build_ms": 3207,
+  "query_ms": 19475,
+  "totals": {
+    "input": 12,
+    "output": 379,
+    "cacheRead": 57029,
+    "cacheWrite": 23646,
+    "cost": 0.0686319,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(baking OR culinary OR \"birthday cake\" OR \"cake decorating\" OR patisserie OR pastry) AND (class* OR school* OR birthday OR friend* OR workshop*)' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq BETWEEN 1690 AND 1716 OR seq BETWEEN 4413 AND 4429 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cake* OR culinary OR \"baking class\" OR \"cooking class\" OR shortcake OR espresso OR frosting OR pastry OR croissant*')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '(\"baking class\" OR \"culinary school\" OR \"cooking class\" OR birthday OR \"baked a chocolate cake\" OR \"cake decorating\" OR \"strawberry shortcake\")' ORDER BY seq"
+      }
+    }
+  ]
+}

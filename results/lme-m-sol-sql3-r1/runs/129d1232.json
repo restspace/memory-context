@@ -1,0 +1,52 @@
+{
+  "question_id": "129d1232",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:59",
+  "question": "How much money did I raise in total through all the charity events I participated in?",
+  "answer": "$5,850",
+  "hypothesis": "The charity events you participated in raised **$55,850 in reported cash**:\n\n- April 22 children’s hospital gala and auction: **$50,000**\n- Bike-a-Thon for Cancer Research: **$5,000** raised by your team\n- Charity yoga event for a local animal shelter: **$600**\n- Sponsored charity walk: **$250** you raised personally\n\nYour workplace toy drive also collected **$100 worth of toys**, bringing the known total to **$55,950 including in-kind donations**. You didn’t mention amounts for some other events, so the full total may be higher.",
+  "session_count": 482,
+  "turns": 5111,
+  "ingest_ms": 662,
+  "query_ms": 25377,
+  "totals": {
+    "input": 15,
+    "output": 899,
+    "cacheRead": 49813,
+    "cacheWrite": 28400,
+    "cost": 0.0850013,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR donat* OR pledg* OR rais* OR benefit* OR nonprofi* OR marathon* OR sponsorship*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"run for hunger\" OR \"music for a cause\" OR \"bike for a cause\" OR \"bike a thon\" OR \"cancer research\" OR \"animal shelter\" OR \"children s hospital\" OR \"toy drive\" OR gala OR auction* OR \"5k\" OR walkathon* OR telethon* OR \"bake sale\" OR \"food drive\" OR \"charity walk\" OR \"yoga event\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content GLOB '*$[0-9]*' OR lower(e.content) GLOB '*[0-9] dollar*' OR lower(e.content) LIKE '%dollars%' OR lower(e.content) LIKE '%proceeds%') AND (lower(e.content) LIKE '%i %' OR lower(e.content) LIKE '%we %' OR lower(e.content) LIKE '%my %') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(volunteer* OR sponsor* OR proceeds OR collection OR drive OR thon OR relief OR foundation OR fundraiser* OR \"red cross\" OR \"food bank\" OR \"relay for life\" OR \"race for the cure\" OR \"for a cause\")' AND e.role='user' AND NOT (e.content LIKE 'Web search results:%') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('d673dc065c02865d','ac96dcafd4c66a24','f463586428484495','a32a1b26fe326016','9f02dc796af15ddc','27ffa1c1abd76b04','4320f6f447030eff','45e0dbf96faaaf56','cb534d30388d5bc9') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "gpt4_e072b769",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/06 (Sat) 23:31",
+  "question": "How many weeks ago did I start using the cashback app 'Ibotta'?",
+  "answer": "3 weeks ago",
+  "hypothesis": "About 3 weeks ago. You said you’d just downloaded Ibotta on April 16, which was 20 days before May 6.",
+  "history_messages": 4871,
+  "history_chars": 4865356,
+  "evidence_seqs": [
+    3204
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4837,
+    "keptFrom": 4819
+  },
+  "build_ms": 2786,
+  "query_ms": 11895,
+  "totals": {
+    "input": 12,
+    "output": 315,
+    "cacheRead": 48425,
+    "cacheWrite": 17332,
+    "cost": 0.0513465,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'ibotta OR cashback OR \"cash back\" OR rebate*' AND (e.role='user' OR events_fts MATCH 'ibotta') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'ibotta OR cashback OR \"cash back\" OR rebate*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%ibotta%' OR seq BETWEEN 3202 AND 3216 OR seq BETWEEN 4279 AND 4287) ORDER BY substr(content,2,10),substr(content,19,5), seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "a3332713",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:28",
+  "question": "What is the total amount I spent on gifts for my coworker and brother?",
+  "answer": "$200",
+  "hypothesis": "You spent **$200 total**: $100 on baby clothes and toys for your coworker’s baby shower, and $100 on an electronics-store gift card for your brother’s graduation.",
+  "history_messages": 5029,
+  "history_chars": 5050071,
+  "evidence_seqs": [
+    715,
+    3778
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5004,
+    "keptFrom": 4978
+  },
+  "build_ms": 1471,
+  "query_ms": 10696,
+  "totals": {
+    "input": 12,
+    "output": 379,
+    "cacheRead": 54601,
+    "cacheWrite": 22759,
+    "cost": 0.0661716,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,370) END AS text FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(cowork* OR \"co worker\" OR colleague* OR brother* OR sibling*) AND (gift* OR present* OR bought OR purchas* OR spent OR birthday OR ordered OR cost OR paid)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND ((seq BETWEEN 704 AND 720) OR (seq BETWEEN 3774 AND 3798) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'brother* OR \"baby shower\" OR \"buy buy baby\" OR \"electronics store\" OR \"co-worker\" OR cowork* OR colleague* OR onesie* OR \"gift card\"')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq<>1281 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(gift* OR \"baby clothes\" OR \"buy buy baby\" OR \"electronics store\" OR graduat* OR Rachel OR \"secret santa\" OR \"white elephant\") AND (cost OR paid OR bought OR spent OR charg* OR purchas* OR \"100\" OR \"brother\" OR \"coworker\")') ORDER BY seq"
+      }
+    }
+  ]
+}

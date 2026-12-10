@@ -1,0 +1,50 @@
+{
+  "question_id": "d905b33f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "What percentage discount did I get on the book from my favorite author?",
+  "answer": "20%",
+  "hypothesis": "You got **20% off**. The book was originally $30, and you paid $24, saving $6.",
+  "history_messages": 4888,
+  "history_chars": 4939244,
+  "evidence_seqs": [
+    257,
+    4718
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4864,
+    "keptFrom": 4844
+  },
+  "build_ms": 1409,
+  "query_ms": 11990,
+  "totals": {
+    "input": 12,
+    "output": 283,
+    "cacheRead": 51950,
+    "cacheWrite": 22706,
+    "cost": 0.064814,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"favorite author\" OR \"favourite author\" OR bookstore* OR bookshop* OR \"book sale\" OR \"book discount\" OR (discount* AND (book* OR author*))' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,500) END AS content FROM current_events WHERE seq BETWEEN 253 AND 262 OR seq BETWEEN 4716 AND 4720 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(\"24\" OR \"30\" OR \"20 percent\" OR \"new release\" OR \"the lincoln lawyer\") AND (book* OR author* OR connelly OR \"new release\")' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

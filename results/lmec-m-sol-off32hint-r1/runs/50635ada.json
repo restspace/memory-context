@@ -1,0 +1,50 @@
+{
+  "question_id": "50635ada",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/17 (Sat) 14:19",
+  "question": "What was my previous frequent flyer status on United Airlines before I got the current status?",
+  "answer": "Premier Silver",
+  "hypothesis": "Your previous United MileagePlus status was **Premier Silver**, before you reached **Premier Gold**.",
+  "history_messages": 4838,
+  "history_chars": 4697125,
+  "evidence_seqs": [
+    778,
+    899
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4808,
+    "keptFrom": 4782
+  },
+  "build_ms": 3804,
+  "query_ms": 15218,
+  "totals": {
+    "input": 12,
+    "output": 369,
+    "cacheRead": 53837,
+    "cacheWrite": 20159,
+    "cost": 0.0594952,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"united airlines\" OR \"frequent flyer\" OR mileageplus OR premier OR \"united status\" OR \"1k\" OR \"million miler\"' AND e.role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"united airlines\" OR \"frequent flyer\" OR \"frequent flier\" OR mileageplus OR premier OR \"united status\" OR \"1k\" OR \"million miler\"' AND e.role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'mileageplus OR \"premier silver\" OR \"premier gold\" OR \"premier platinum\" OR \"premier 1k\" OR \"global services\" OR \"united miles\" OR \"elite status\" OR \"star alliance\" OR (united AND (silver OR gold OR platinum OR airline* OR flight* OR mile* OR status))' AND e.seq < 4782 ORDER BY e.seq"
+      }
+    }
+  ]
+}

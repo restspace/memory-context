@@ -1,0 +1,62 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:15",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You mentioned **3 days** in April: one day at a sustainable development lecture on April 10, and two days at a machine learning workshop on April 17–18. You didn’t mention attending any conferences that month.",
+  "history_messages": 466,
+  "history_chars": 496985,
+  "evidence_seqs": [
+    318,
+    424
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 419
+  },
+  "build_ms": 157,
+  "query_ms": 20156,
+  "totals": {
+    "input": 18,
+    "output": 596,
+    "cacheRead": 90778,
+    "cacheWrite": 22147,
+    "cost": 0.0704413,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR lectur* OR conferen* OR seminar* OR symposium* OR webinar* OR convention* OR summit* OR april OR attend*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%april%' OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'event* OR talk* OR course* OR training OR panel* OR expo* OR \"last month\" OR \"last week\" OR \"last weekend\" OR \"Dr. Kim\" OR \"sustainable development\" OR \"supervised learning\" OR \"deep learning\" OR \"feature engineering\" OR \"public library\" OR \"machine learning\" OR participat* OR signed OR session*')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT count(*) AS n, min(started_at), max(started_at) FROM sessions"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'congress* OR colloquium OR meetup* OR masterclass* OR bootcamp* OR keynote* OR presentation* OR trade-show OR \"talk on\" OR \"spoke at\" OR \"went to\" OR \"took part\" OR \"days\" OR apr OR \"04/\" OR \"Dr. Kim\" OR \"public library\" OR \"feature scaling\" OR \"urban planning\"') OR content GLOB '*2023-04-*') AND length(content)<3800 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'congress* OR colloquium OR meetup* OR masterclass* OR bootcamp* OR keynote* OR presentation* OR \"trade show\" OR \"talk on\" OR \"spoke at\" OR \"went to\" OR \"took part\" OR days OR apr OR \"04/\" OR \"Dr. Kim\" OR \"public library\" OR \"feature scaling\" OR \"urban planning\"') OR content GLOB '*2023-04-*') ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_0a05b494",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/25 (Thu) 02:36",
+  "question": "Who did I meet first, the woman selling jam at the farmer's market or the tourist from Australia?",
+  "answer": "the woman selling jam at the farmer's market",
+  "hypothesis": "You met the jam maker at the farmer’s market first, on a Saturday morning about two weeks earlier. You met the Australian tourist on the subway last Thursday.",
+  "session_count": 473,
+  "turns": 4889,
+  "ingest_ms": 1434,
+  "query_ms": 12530,
+  "totals": {
+    "input": 12,
+    "output": 336,
+    "cacheRead": 12489,
+    "cacheWrite": 7564,
+    "cost": 0.0235429,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jam OR jell* OR \"farmers market\" OR \"farmer''s market\" OR tourist* OR australi*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(market* AND (met OR woman OR sell* OR stall OR vendor OR jam OR homemade)) OR \"jam maker\" OR \"last thursday\" OR (subway AND (met OR lost)) OR \"two weeks ago\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('943a372ef74c17c4','0bb7e1441f2d57a0') AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

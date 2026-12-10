@@ -1,0 +1,50 @@
+{
+  "question_id": "00ca467f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/27 (Mon) 23:56",
+  "question": "How many doctor's appointments did I go to in March?",
+  "answer": 2,
+  "hypothesis": "You mentioned going to **two doctor’s appointments** in March: March 3 with Dr. Smith for bronchitis, and March 20 with Dr. Thompson for a knee follow-up.",
+  "history_messages": 4980,
+  "history_chars": 5093236,
+  "evidence_seqs": [
+    832,
+    2370
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4958,
+    "keptFrom": 4925
+  },
+  "build_ms": 3585,
+  "query_ms": 20870,
+  "totals": {
+    "input": 12,
+    "output": 372,
+    "cacheRead": 60580,
+    "cacheWrite": 26675,
+    "cost": 0.0764895,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE e.role='user' AND events_fts MATCH 'doctor* OR appointment* OR checkup* OR \"check up\" OR physician* OR clinic* OR specialist* OR physical*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE e.role='user' AND events_fts MATCH '\"Dr Smith\" OR \"Dr Thompson\" OR \"Dr Johnson\" OR \"Dr Patel\" OR bronchitis OR guaifenesin OR EMG OR ACL OR neurolog* OR gastroenterolog* OR orthoped* OR \"acid reflux\" OR dentist* OR optometr* OR dermatolog* OR cardiolog* OR therapist* OR \"urgent care\" OR \"follow up\" OR \"blood test\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE e.role='user' AND length(e.content)<4000 AND events_fts MATCH 'march OR dr OR surgeon* OR hospital* OR \"went to see\" OR \"got checked\" OR \"got diagnosed\" OR prescrib* OR checkups OR \"check-up\" OR \"eye exam\" OR \"medical visit\" OR \"annual exam\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

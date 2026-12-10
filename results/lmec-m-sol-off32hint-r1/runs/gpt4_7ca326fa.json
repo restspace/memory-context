@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_7ca326fa",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/08/20 (Sat) 16:37",
+  "question": "Who graduated first, second and third among Emma, Rachel and Alex?",
+  "answer": "Emma graduated first, followed by Rachel and then Alex.",
+  "hypothesis": "1. **Emma** — graduated from high school in late May 2022.\n2. **Rachel** — had her master’s graduation ceremony on June 21, 2022.\n3. **Alex** — graduated from college with an engineering degree around July 1, 2022.",
+  "history_messages": 5058,
+  "history_chars": 5012034,
+  "evidence_seqs": [
+    942,
+    2827,
+    4785
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5032,
+    "keptFrom": 5012
+  },
+  "build_ms": 3298,
+  "query_ms": 11381,
+  "totals": {
+    "input": 12,
+    "output": 295,
+    "cacheRead": 52169,
+    "cacheWrite": 22448,
+    "cost": 0.0643109,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'graduat* OR commencem* OR diploma*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'graduat* OR commencem* OR diploma*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Emma OR Rachel OR Alex' AND role='user' ORDER BY seq"
+      }
+    }
+  ]
+}

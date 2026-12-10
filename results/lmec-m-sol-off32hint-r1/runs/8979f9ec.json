@@ -1,0 +1,50 @@
+{
+  "question_id": "8979f9ec",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:14",
+  "question": "What is the total number of lunch meals I got from the chicken fajitas and lentil soup?",
+  "answer": "8 meals",
+  "hypothesis": "You got **8 meals total**: 3 from the chicken fajitas and 5 from the lentil soup.",
+  "history_messages": 5000,
+  "history_chars": 5041878,
+  "evidence_seqs": [
+    3901,
+    4399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4976,
+    "keptFrom": 4950
+  },
+  "build_ms": 1554,
+  "query_ms": 11553,
+  "totals": {
+    "input": 12,
+    "output": 313,
+    "cacheRead": 52455,
+    "cacheWrite": 20192,
+    "cost": 0.0588795,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'fajita* OR lentil* OR \"meal prep\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'fajita* OR lentil* OR \"meal prep\"' AND role IN ('user','assistant') AND e.kind='text' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'fajita* OR lentil* OR (\"bell pepper\" AND (lunch* OR leftover*)) OR (\"third meal\" OR \"5 lunches\" OR \"five lunches\")' ORDER BY seq"
+      }
+    }
+  ]
+}

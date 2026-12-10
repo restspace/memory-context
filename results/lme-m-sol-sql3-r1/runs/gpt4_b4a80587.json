@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_b4a80587",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/30 (Tue) 10:46",
+  "question": "Which event happened first, the road trip to the coast or the arrival of the new prime lens?",
+  "answer": "The arrival of the new prime lens",
+  "hypothesis": "Your new 50mm f/1.8 prime lens arrived first. You took it on the road trip to the coast and used it to photograph your friends.",
+  "session_count": 473,
+  "turns": 4855,
+  "ingest_ms": 1369,
+  "query_ms": 9934,
+  "totals": {
+    "input": 9,
+    "output": 275,
+    "cacheRead": 9647,
+    "cacheWrite": 9383,
+    "cost": 0.0271902,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"road trip\" OR coast* OR lens* OR \"prime lens\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('9e9ba475db03e0f3','3eb8df2de137d095') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"50mm\" OR \"scenic overlooks\" OR \"coastal highway\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

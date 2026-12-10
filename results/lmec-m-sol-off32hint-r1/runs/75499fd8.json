@@ -1,0 +1,49 @@
+{
+  "question_id": "75499fd8",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "What breed is my dog?",
+  "answer": "Golden Retriever",
+  "hypothesis": "Max is a Golden Retriever.",
+  "history_messages": 4761,
+  "history_chars": 4934210,
+  "evidence_seqs": [
+    4630
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4735,
+    "keptFrom": 4710
+  },
+  "build_ms": 4650,
+  "query_ms": 18068,
+  "totals": {
+    "input": 12,
+    "output": 397,
+    "cacheRead": 55292,
+    "cacheWrite": 22147,
+    "cost": 0.0648907,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dog OR dogs OR puppy OR pup OR canine OR breed* OR rescue*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,3800) END AS content FROM current_events WHERE (role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Max\" OR retriever* OR labrador* OR shepherd* OR terrier* OR poodle* OR doodle* OR beagle* OR bulldog* OR corgi* OR collie* OR husky OR chihuahua* OR dachshund* OR \"mixed breed\" OR \"golden retriever\" OR spaniel* OR boxer* OR \"shih tzu\" OR pomeranian* OR maltese OR rottweiler* OR schnauzer* OR dalmatian* OR \"pit bull\" OR pitbull* OR greyhound* OR samoyed* OR pug OR doberman* OR \"great dane\" OR \"bichon\" OR \"border collie\" OR \"bernese\" OR \"pet\"')) OR seq BETWEEN 4622 AND 4635 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq=4630 OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"golden retriever\" OR \"max s\" OR \"my dog\" OR \"his breed\"') AND length(content)<1000)) ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "1c549ce4",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "What is the total cost of the car cover and detailing spray I purchased?",
+  "answer": "$140",
+  "hypothesis": "You spent **$140 total**: $120 for the waterproof car cover and $20 for the detailing spray.",
+  "history_messages": 4764,
+  "history_chars": 4950408,
+  "evidence_seqs": [
+    2474,
+    2937
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4742,
+    "keptFrom": 4716
+  },
+  "build_ms": 1365,
+  "query_ms": 11988,
+  "totals": {
+    "input": 12,
+    "output": 389,
+    "cacheRead": 59345,
+    "cacheWrite": 26600,
+    "cost": 0.0763485,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"car cover\" OR \"detailing spray\" OR detailer OR \"detail spray\" OR \"vehicle cover\" OR \"quick detail\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"car cover\" OR \"detailing spray\" OR detailer OR \"detail spray\" OR \"vehicle cover\" OR \"quick detail\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"car cover\" OR \"detailing spray\" OR \"detail spray\" OR \"vehicle cover\" OR \"quick detailer\" OR \"waterproof cover\" OR \"tar and bug\" OR \"Meguiar\" OR \"Chemical Guys\" OR \"Turtle Wax\" OR \"Covercraft\" OR \"Coverking\" OR \"car wax\"') OR e.seq BETWEEN 2460 AND 2475 OR e.seq BETWEEN 2929 AND 2939) ORDER BY e.seq"
+      }
+    }
+  ]
+}

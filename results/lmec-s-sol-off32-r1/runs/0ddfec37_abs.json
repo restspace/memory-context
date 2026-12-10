@@ -1,0 +1,47 @@
+{
+  "question_id": "0ddfec37_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/07 (Wed) 08:31",
+  "question": "How many autographed football have I added to my collection in the first three months of collection?",
+  "answer": "The information provided is not enough. You mentioned collecting autographed baseball but not football.",
+  "hypothesis": "You said you added 15 autographed baseballs in your first three months of collecting. You didn’t mention a count for autographed footballs.",
+  "history_messages": 447,
+  "history_chars": 496250,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 417,
+    "keptFrom": 393
+  },
+  "build_ms": 406,
+  "query_ms": 11582,
+  "totals": {
+    "input": 12,
+    "output": 388,
+    "cacheRead": 50273,
+    "cacheWrite": 18295,
+    "cost": 0.05466879999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'autograph* OR football* OR memorabilia OR collectible* OR \"first three months\" OR signed' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'autograph* OR football* OR memorabilia OR collectible* OR \"first three months\" OR signed' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq IN (168,377,385) OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'football* OR \"foot ball\" OR NFL OR \"Super Bowl\" OR baseball* OR \"Mike Trout\" OR \"Tom Brady\" OR \"Patrick Mahomes\" OR pigskin OR jersey* OR \"three months\"')) ORDER BY substr(e.content,2,10),e.seq"
+      }
+    }
+  ]
+}

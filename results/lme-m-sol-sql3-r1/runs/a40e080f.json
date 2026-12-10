@@ -1,0 +1,40 @@
+{
+  "question_id": "a40e080f",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "I was going through our previous conversation and I was wondering if you could remind me of the two companies you mentioned that prioritize employee safety and well-being like Triumvirate?",
+  "answer": "Patagonia and Southwest Airlines.",
+  "hypothesis": "I mentioned **Patagonia** and **Southwest Airlines**. I highlighted Patagonia’s flexible work arrangements and parental leave, and Southwest’s employee training, benefits, and emphasis on safety.",
+  "session_count": 482,
+  "turns": 4730,
+  "ingest_ms": 747,
+  "query_ms": 9490,
+  "totals": {
+    "input": 12,
+    "output": 341,
+    "cacheRead": 14321,
+    "cacheWrite": 7421,
+    "cost": 0.0234186,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Triumvirate OR \"employee safety\" OR \"well-being\" OR wellbeing' ORDER BY bm25(events_fts) LIMIT 55"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='2d41df30661635a8' AND (e.role='user' OR e.seq=7) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Triumvirate OR Patagonia OR \"Southwest Airlines\"' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

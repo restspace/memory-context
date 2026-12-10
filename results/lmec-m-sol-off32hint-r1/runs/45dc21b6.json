@@ -1,0 +1,45 @@
+{
+  "question_id": "45dc21b6",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/12 (Mon) 07:00",
+  "question": "How many of Emma's recipes have I tried out?",
+  "answer": "3",
+  "hypothesis": "You’ve tried **three** of Emma’s recipes so far, and you said they were all amazing.",
+  "history_messages": 4897,
+  "history_chars": 4991930,
+  "evidence_seqs": [
+    378,
+    4309
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4869,
+    "keptFrom": 4847
+  },
+  "build_ms": 3915,
+  "query_ms": 13229,
+  "totals": {
+    "input": 9,
+    "output": 229,
+    "cacheRead": 32836,
+    "cacheWrite": 20046,
+    "cost": 0.05570660000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Emma OR Emmas OR \"Emma’s\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND (events_fts MATCH '(\"her recipes\" OR \"her channel\" OR \"of them\" OR \"vegan dessert\" OR \"tried another\" OR \"tried four\" OR \"tried out\" OR \"recipe so far\" OR \"recipes so far\")') ORDER BY e.seq",
+        "_": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "945e3d21",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/20 (Wed) 16:42",
+  "question": "How often do I attend yoga classes to help with my anxiety?",
+  "answer": "Three times a week.",
+  "hypothesis": "You last said you attend yoga classes **three times a week**. You’ve also mentioned that yoga helps you feel more grounded when you’re anxious.",
+  "history_messages": 4920,
+  "history_chars": 5063252,
+  "evidence_seqs": [
+    359,
+    3907
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4887,
+    "keptFrom": 4859
+  },
+  "build_ms": 1411,
+  "query_ms": 13312,
+  "totals": {
+    "input": 12,
+    "output": 439,
+    "cacheRead": 56897,
+    "cacheWrite": 21649,
+    "cost": 0.06422620000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'yoga OR yogi OR asana* OR vinyasa OR hatha OR pilates OR \"downward dog\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq IN (359,365,3461,3907,3909) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'anxiet* OR anxious* OR \"clear my head\" OR \"grounded and centered\"')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq>=359 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Love Story Yoga\" OR \"Monday yoga\" OR \"three times a week\" OR \"twice a week\" OR \"grounded and centered\" OR \"clear my head\" OR \"flow class\" OR \"flow classes\"') AND (lower(content) LIKE '%yoga%' OR lower(content) LIKE '%studio%' OR lower(content) LIKE '%clear my head%') ORDER BY seq"
+      }
+    }
+  ]
+}

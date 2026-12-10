@@ -1,0 +1,43 @@
+{
+  "question_id": "66f24dbb",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:31",
+  "question": "What did I buy for my sister's birthday gift?",
+  "answer": "a yellow dress",
+  "hypothesis": "You bought your sister a yellow dress and a pair of matching earrings.",
+  "history_messages": 4960,
+  "history_chars": 4938775,
+  "evidence_seqs": [
+    4543
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4940,
+    "keptFrom": 4920
+  },
+  "build_ms": 4424,
+  "query_ms": 14616,
+  "totals": {
+    "input": 9,
+    "output": 233,
+    "cacheRead": 39464,
+    "cacheWrite": 27820,
+    "cost": 0.0758444,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'birthday OR sister* OR \"gift for\" OR \"got her\"' ORDER BY bm25(events_fts) LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 4538 AND 4556 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"yellow dress\" OR earring* OR \"baking mat\" OR \"pastry brush\" OR Godiva OR (sister* AND (birthday OR quilt OR glove* OR bought OR purchas* OR present*))')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

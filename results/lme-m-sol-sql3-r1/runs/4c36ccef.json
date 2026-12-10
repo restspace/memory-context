@@ -1,0 +1,34 @@
+{
+  "question_id": "4c36ccef",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "Can you remind me of the name of the romantic Italian restaurant in Rome you recommended for dinner?",
+  "answer": "Roscioli",
+  "hypothesis": "I recommended **Roscioli**, near Campo de’ Fiori, for its cozy atmosphere and great wine list.",
+  "session_count": 484,
+  "turns": 5164,
+  "ingest_ms": 1210,
+  "query_ms": 7159,
+  "totals": {
+    "input": 9,
+    "output": 234,
+    "cacheRead": 7853,
+    "cacheWrite": 7134,
+    "cost": 0.020978300000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rome OR Roma OR romantic* OR trattoria* OR ristorante*' ORDER BY bm25(events_fts) LIMIT 55;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='8d5fde16d922f7ff' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Roscioli OR (Rome AND restaurant*)') ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "982b5123",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/23 (Tue) 01:05",
+  "question": "How many months ago did I book the Airbnb in San Francisco?",
+  "answer": "Five months ago",
+  "hypothesis": "You booked the Haight-Ashbury Airbnb **five months ago**: three months before your best friend’s wedding trip, which was two months ago.",
+  "history_messages": 5050,
+  "history_chars": 5087647,
+  "evidence_seqs": [
+    811,
+    4835
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5032,
+    "keptFrom": 5005
+  },
+  "build_ms": 3426,
+  "query_ms": 9154,
+  "totals": {
+    "input": 9,
+    "output": 199,
+    "cacheRead": 33802,
+    "cacheWrite": 18293,
+    "cost": 0.0511207,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airbnb OR \"san francisco\" OR (book* AND (lodg* OR accommodat* OR rental*))') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'haight OR ashbury OR \"three months in advance\" OR \"best friend''s wedding\" OR (\"two months ago\" AND (trip OR wedding))') ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

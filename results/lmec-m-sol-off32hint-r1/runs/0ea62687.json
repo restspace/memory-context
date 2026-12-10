@@ -1,0 +1,50 @@
+{
+  "question_id": "0ea62687",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "How much more miles per gallon was my car getting a few months ago compared to now?",
+  "answer": "2",
+  "hypothesis": "About **2 miles per gallon more** in the city: your car was getting 30 mpg a few months ago, compared with about 28 mpg when you last checked.",
+  "history_messages": 4984,
+  "history_chars": 4915484,
+  "evidence_seqs": [
+    494,
+    530
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4961,
+    "keptFrom": 4941
+  },
+  "build_ms": 1406,
+  "query_ms": 9949,
+  "totals": {
+    "input": 12,
+    "output": 362,
+    "cacheRead": 48932,
+    "cacheWrite": 17545,
+    "cost": 0.0523997,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS content FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'mpg OR \"miles per gallon\" OR \"fuel economy\" OR \"gas mileage\" OR \"fuel efficiency\" OR \"gas consumption\" OR \"fuel consumption\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'mpg OR \"miles per gallon\" OR \"fuel economy\" OR \"gas mileage\" OR \"fuel efficiency\" OR \"gas consumption\" OR \"fuel consumption\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq IN (494,502,530,532) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"city driving\" OR gallon* OR \"gas tank\" OR \"fill up\" OR \"2015 honda\" OR \"2015 toyota\" OR \"28 miles\" OR \"30 miles\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

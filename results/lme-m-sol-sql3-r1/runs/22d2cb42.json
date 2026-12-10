@@ -1,0 +1,40 @@
+{
+  "question_id": "22d2cb42",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/25 (Sun) 16:13",
+  "question": "Where did I get my guitar serviced?",
+  "answer": "The music shop on Main St.",
+  "hypothesis": "You got your guitar serviced at Rhythm Central, the music shop on Main Street.",
+  "session_count": 476,
+  "turns": 4942,
+  "ingest_ms": 633,
+  "query_ms": 10979,
+  "totals": {
+    "input": 12,
+    "output": 392,
+    "cacheRead": 22744,
+    "cacheWrite": 12034,
+    "cost": 0.0363034,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'guitar* OR luthier* OR restring* OR \"music shop\" OR \"music store\"' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"Rhythm Central\" OR \"Main St\" OR \"Guitar Center\" OR \"Taylor GS Mini\" OR \"guitar serviced\" OR \"guitar servicing\" OR \"guitar repair\" OR luthier OR \"music shop\" OR \"music store\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-05-30T17:17' AND events_fts MATCH '(guitar OR acoustic OR \"Main Street\" OR rhythm) AND (servic* OR repair* OR maintenance OR shop* OR string* OR \"tune up\")' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

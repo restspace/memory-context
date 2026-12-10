@@ -1,0 +1,44 @@
+{
+  "question_id": "e56a43b9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:43",
+  "question": "How much discount will I get on my next purchase at FreshMart?",
+  "answer": "$5",
+  "hypothesis": "You’ll get **$5 off** your next FreshMart purchase when you redeem your 500 points.",
+  "history_messages": 4952,
+  "history_chars": 5024245,
+  "evidence_seqs": [
+    1349,
+    2883
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4930,
+    "keptFrom": 4914
+  },
+  "build_ms": 1467,
+  "query_ms": 8522,
+  "totals": {
+    "input": 9,
+    "output": 245,
+    "cacheRead": 32733,
+    "cacheWrite": 19282,
+    "cost": 0.0539463,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'freshmart OR \"fresh mart\" OR coupon* OR \"next purchase\" OR \"loyalty reward\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 1345 AND 1362 OR seq BETWEEN 2793 AND 2806 OR seq BETWEEN 2880 AND 2896 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'freshmart OR \"fresh mart\" OR freshmarket OR \"fresh market\" OR \"100 points\" OR \"500 points\" OR \"points balance\" OR \"redeemed my points\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

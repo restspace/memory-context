@@ -1,0 +1,43 @@
+{
+  "question_id": "1e043500",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:47",
+  "question": "What is the name of the playlist I created on Spotify?",
+  "answer": "Summer Vibes",
+  "hypothesis": "Your Spotify playlist is called **Summer Vibes**.",
+  "history_messages": 4913,
+  "history_chars": 4995856,
+  "evidence_seqs": [
+    966
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4879,
+    "keptFrom": 4859
+  },
+  "build_ms": 4705,
+  "query_ms": 11029,
+  "totals": {
+    "input": 9,
+    "output": 176,
+    "cacheRead": 34647,
+    "cacheWrite": 19162,
+    "cost": 0.053147700000000006,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'spotify OR playlist* OR mixtape*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"summer vibes\" OR \"discover weekly\" OR \"spring break\" OR spotify OR playlist* OR mixtape*') ORDER BY seq"
+      }
+    }
+  ]
+}

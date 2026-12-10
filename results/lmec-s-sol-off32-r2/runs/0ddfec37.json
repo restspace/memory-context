@@ -1,0 +1,50 @@
+{
+  "question_id": "0ddfec37",
+  "question_type": "knowledge-update",
+  "question_date": "2024/01/08 (Mon) 09:27",
+  "question": "How many autographed baseballs have I added to my collection in the first three months of collection?",
+  "answer": "15",
+  "hypothesis": "You added **15 autographed baseballs** in your first three months of collecting, including one signed by Mike Trout.",
+  "history_messages": 483,
+  "history_chars": 482472,
+  "evidence_seqs": [
+    197,
+    316
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 430
+  },
+  "build_ms": 279,
+  "query_ms": 11401,
+  "totals": {
+    "input": 12,
+    "output": 322,
+    "cacheRead": 53037,
+    "cacheWrite": 19898,
+    "cost": 0.0582927,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'baseball* OR autograph* OR memorabilia OR collect* OR signed' ORDER BY seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'baseball* OR autograph* OR memorabilia OR collect* OR signed' ORDER BY e.seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 195 AND 208 OR e.seq BETWEEN 315 AND 326 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'trout OR angels OR yankee* OR dodger* OR ohtani OR jeter OR \"babe ruth\" OR mlb OR \"three months\" OR \"15 autographed\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "3fe836c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:36",
+  "question": "How much more was the pre-approval amount than the final sale price of the house?",
+  "answer": "$25,000",
+  "hypothesis": "Your $350,000 mortgage pre-approval was **$25,000 more** than the house’s final sale price of $325,000.",
+  "session_count": 478,
+  "turns": 4984,
+  "ingest_ms": 677,
+  "query_ms": 8824,
+  "totals": {
+    "input": 9,
+    "output": 322,
+    "cacheRead": 5061,
+    "cacheWrite": 5115,
+    "cost": 0.0165316,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"pre approval\" OR preapprov* OR \"sale price\" OR mortgage* OR escrow OR realtor* OR \"house price\"' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('23ff71edbe835f0e','20a4119f221e743b') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"350,000\" OR \"325,000\" OR \"final price\" OR \"purchase price\" OR subdivision OR \"community pool\" OR \"bought a house\" OR \"home purchase\" OR \"pre approval\" OR preapprov* OR \"lender said\" OR \"closed on\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

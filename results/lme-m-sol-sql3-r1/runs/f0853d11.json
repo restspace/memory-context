@@ -1,0 +1,34 @@
+{
+  "question_id": "f0853d11",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/14 (Tue) 05:55",
+  "question": "How many days had passed between the 'Walk for Hunger' event and the 'Coastal Cleanup' event?",
+  "answer": "14 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "**14 days** passed between Walk for Hunger on February 21 and Coastal Cleanup on March 7, 2023.",
+  "session_count": 469,
+  "turns": 4860,
+  "ingest_ms": 1298,
+  "query_ms": 9657,
+  "totals": {
+    "input": 9,
+    "output": 276,
+    "cacheRead": 7839,
+    "cacheWrite": 7277,
+    "cost": 0.0217544,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'hunger OR coastal OR cleanup OR \"clean up\" OR walk*' ORDER BY bm25(events_fts) LIMIT 60"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('f5e43989b08396a6','ee452a5bace18978') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"walk for hunger\" OR \"coastal cleanup\" OR \"coastal clean up\" OR \"february 21st\" OR \"march 7th\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

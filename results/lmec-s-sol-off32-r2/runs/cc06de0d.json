@@ -1,0 +1,50 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:25",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi ride cost **$6 more** than your daily train fare: $12 versus $6, so it was twice as expensive.",
+  "history_messages": 462,
+  "history_chars": 495726,
+  "evidence_seqs": [
+    206,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 418
+  },
+  "build_ms": 339,
+  "query_ms": 10317,
+  "totals": {
+    "input": 12,
+    "output": 279,
+    "cacheRead": 49741,
+    "cacheWrite": 19053,
+    "cost": 0.05542060000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM current_events WHERE 0"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'taxi* OR cab OR fare* OR commut* OR uber OR lyft OR rideshar* OR carpool*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND ((seq BETWEEN 206 AND 216) OR (seq BETWEEN 362 AND 372) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'train* OR taxi* OR taxicab* OR \"missed my train\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

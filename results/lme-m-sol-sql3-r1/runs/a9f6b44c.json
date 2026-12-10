@@ -1,0 +1,40 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:58",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "**Three bikes**: you had your road bike serviced at Pedal Power on March 10, fixed your mountain bike’s flat and cleaned and lubed its chain on March 20, and planned to replace your hybrid commuter bike’s front tire before April.",
+  "session_count": 476,
+  "turns": 4904,
+  "ingest_ms": 1441,
+  "query_ms": 15570,
+  "totals": {
+    "input": 12,
+    "output": 480,
+    "cacheRead": 17305,
+    "cacheWrite": 13692,
+    "cost": 0.0407845,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike* OR bicycle* OR cycl* OR tuneup OR \"tune-up\" OR derailleur OR drivetrain OR puncture OR \"brake pads\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'trek OR shimano OR ultegra OR enve OR \"pedal power\" OR continental OR gatorskin OR kryptonite OR mtb OR bmx OR ebike* OR \"e-bike\" OR motorcycle* OR yamaha OR schwinn OR cannondale OR specialized OR \"inner tube\" OR \"flat tire\" OR \"lubricated the chain\" OR \"front tire\" OR \"brake cables\" OR \"maintenance check\"' AND e.role='user' AND s.started_at >= '2023-03-01' AND s.started_at < '2023-04-01' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('3b296b518e7128b2','e46d7636906184ff','0be2a26940d33501','f27f11bc4ebfc491','24ffe45b7cd9d91d','9950625fb9651cf9','7a67f26270c615c3') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:22",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "I count **5 baking occasions** from the dates you mentioned: cookies on May 18, whole-wheat baguettes on May 20 and 27, sourdough on May 23, and your sister’s chocolate birthday cake. If the two baguette mentions were about the same loaf, the count is **4**. You also mentioned selling homemade baked goods at the farmers’ market, but didn’t say when you baked them.",
+  "session_count": 473,
+  "turns": 4850,
+  "ingest_ms": 1657,
+  "query_ms": 50700,
+  "totals": {
+    "input": 18,
+    "output": 1943,
+    "cacheRead": 108975,
+    "cacheWrite": 37842,
+    "cost": 0.1249685,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bak* OR oven OR cook* OR roast* OR cake* OR cookie* OR bread* OR muffin* OR pie* OR brownie* OR pastry OR sourdough OR pizza OR dessert* OR recipe*' AND s.started_at >= '2023-05-15' AND s.started_at < '2023-06-08' ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bak* OR oven OR cook* OR roast* OR cake* OR cookie* OR bread* OR muffin* OR \"pie\" OR \"pies\" OR brownie* OR pastry OR sourdough OR pizza OR dessert* OR recipe*' AND e.role='user' AND s.started_at >= '2023-05-15' AND s.started_at < '2023-05-25' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bak* OR oven OR cook* OR roast* OR cake* OR cookie* OR bread* OR muffin* OR \"pie\" OR \"pies\" OR brownie* OR pastry OR sourdough OR pizza OR dessert* OR recipe*' AND e.role='user' AND s.started_at >= '2023-05-25' AND s.started_at <= '2023-05-30T23:22:00' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'baguette* OR saffron OR scone* OR quiche* OR focaccia OR \"lemon bar\" OR \"lemon bars\" OR \"farmers market\" OR \"farmers'' market\" OR \"sister''s birthday\" OR \"sunday afternoon\" OR \"sunday afternoons\" OR brioche OR cheesecake* OR croissant* OR biscuit* OR granola OR lasagna OR lasagne OR cornbread OR loaf OR loaves OR casserole* OR pretzel* OR tart* OR macaron* OR \"cinnamon roll\" OR \"cinnamon rolls\" OR \"banana bread\" OR \"parmesan\" OR \"batch of\"' AND e.role='user' AND s.started_at >= '2023-05-16' AND s.started_at <= '2023-05-30T23:22:00' AND length(e.content)<2500 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'flour OR dough OR doughnut* OR donut* OR batter OR frosting OR icing OR \"stand mixer\" OR yeast OR homemade OR \"sheet pan\" OR \"from scratch\" OR \"turned out\" OR \"made a batch\"' AND e.role='user' AND s.started_at >= '2023-05-16' AND s.started_at <= '2023-05-30T23:22:00' AND length(e.content)<1600 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('e8317a942d82b7b0','0ecec6fb3ff3b1db','b1f95b33405c4881','0aaf5bd3f66008ab','4adb191baba13e18','b7105c3d983d0dfb','03f6efbe7c60539a','2a4f70990363e089') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT date(started_at) AS day, count(*) as sessions FROM sessions GROUP BY date(started_at) ORDER BY day DESC LIMIT 30"
+      }
+    }
+  ]
+}

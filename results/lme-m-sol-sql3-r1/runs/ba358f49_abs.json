@@ -1,0 +1,40 @@
+{
+  "question_id": "ba358f49_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:29",
+  "question": "How old will Rachel be when I get married?",
+  "answer": "The information provided is not enough. You did not mention how old Rachel is right now, nor when will you get married.",
+  "hypothesis": "You said you’re getting married in 2024, but I don’t have Rachel’s age or birth date, so I can’t tell how old she’ll be at your wedding.",
+  "session_count": 480,
+  "turns": 4947,
+  "ingest_ms": 792,
+  "query_ms": 11400,
+  "totals": {
+    "input": 12,
+    "output": 474,
+    "cacheRead": 19676,
+    "cacheWrite": 20882,
+    "cost": 0.0589366,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel OR marri* OR wedd* OR birthday OR fianc*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 190;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('1bca131e03cf6e34','5516f2289e505617','97f58c6512282dca','7c098744ef419341','1b0ef2c338208761') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rachael OR Rachelle OR \"best friend\" OR \"turned\" OR \"born\" OR \"years old\" OR \"save the date\" OR \"next year\"')) ORDER BY s.started_at,e.seq LIMIT 190;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1200) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel OR Rachael OR Rachelle OR \"LoveIsInTheVine\" OR (\"getting married\" AND \"next year\")' ORDER BY s.started_at,e.seq LIMIT 95;"
+      }
+    }
+  ]
+}

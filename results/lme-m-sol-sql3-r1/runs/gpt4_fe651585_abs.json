@@ -1,0 +1,58 @@
+{
+  "question_id": "gpt4_fe651585_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/17 (Fri) 18:11",
+  "question": "Who became a parent first, Tom or Alex?",
+  "answer": "The information provided is not enough. You mentioned Alex becoming a parent in January, but you didn't mention anything about Tom.",
+  "hypothesis": "I can’t tell who became a parent first. You mentioned that Alex adopted a baby girl in January, but I couldn’t find when or whether Tom became a parent.",
+  "session_count": 470,
+  "turns": 4793,
+  "ingest_ms": 1260,
+  "query_ms": 25309,
+  "totals": {
+    "input": 21,
+    "output": 864,
+    "cacheRead": 69228,
+    "cacheWrite": 21404,
+    "cost": 0.06911479999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tom OR alex OR parent* OR newborn* OR birth*' AND e.kind='text' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tom OR alex OR thomas OR alexander OR alexandra OR tommy OR \"gave birth\" OR \"first child\" OR \"baby boy\" OR \"baby girl\" OR \"became a dad\" OR \"new dad\" OR twins' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role, CASE WHEN length(e.content)<=4000 THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',45) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(tom OR tommy OR thomas) AND (baby OR kid* OR child* OR daughter* OR son OR adopt* OR father* OR dad* OR parent* OR born)' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'baby OR babies OR newborn* OR adopt* OR \"his wife\" OR \"my brother\" OR \"my cousin\" OR fatherhood OR dad OR dad* OR \"had a son\" OR \"had a daughter\" OR \"welcomed\"' AND e.role='user' AND s.started_at<='2023-03-17T18:11:00.000Z' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,substr(e.content, max(1,instr(lower(e.content),'tom')-100),250) AS text FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%tom%' AND (' '||replace(replace(replace(replace(replace(replace(replace(replace(lower(e.content),'.',' '),',',' '),':',' '),char(10),' '),'''',' '),'’',' '),'\"',' '),'(',' ')||' ') LIKE '% tom %' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE (e.session_id='9dcdc680bedc100b' OR (e.role='user' AND (instr(lower(e.content),' tom ')>0 OR instr(lower(e.content),' tom,')>0 OR instr(lower(e.content),'tom''s')>0 OR instr(lower(e.content),'tom’s')>0))) AND length(e.content)<=4000 ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

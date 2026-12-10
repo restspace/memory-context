@@ -1,0 +1,55 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:24",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I couldn’t find a count for chili pepper plants; the **3 plants** you mentioned were cucumbers.",
+  "history_messages": 494,
+  "history_chars": 484560,
+  "evidence_seqs": [
+    134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 427
+  },
+  "build_ms": 339,
+  "query_ms": 14115,
+  "totals": {
+    "input": 15,
+    "output": 555,
+    "cacheRead": 61905,
+    "cacheWrite": 19235,
+    "cost": 0.059858,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'tomato* OR chili* OR chilli* OR chile* OR pepper* OR garden* OR seedling*' ORDER BY seq LIMIT 170"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'tomato* OR chili* OR chilli* OR chile* OR pepper* OR garden* OR seedling*' ORDER BY e.seq LIMIT 170"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'plant* OR grow* OR grew OR harvest* OR potted OR seed* OR capsicum* OR jalap* OR serrano* OR habaner* OR cayenne* OR poblano* OR shishito* OR garden* OR tomato* OR chili* OR chilli* OR chile* OR pepper*') OR lower(e.content) LIKE '%pepper%' OR lower(e.content) LIKE '%chili%' OR lower(e.content) LIKE '%chilli%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"chili pepper\" OR \"chilli pepper\" OR \"chile pepper\" OR \"hot pepper\" OR \"pepper plant\" OR capsicum* OR jalap* OR habaner* OR serrano* OR cayenne* OR \"ghost pepper\" OR \"bird eye\" OR \"scotch bonnet\" OR \"planted\"' AND e.role='user' AND e.ts<'2023-05-30T14:24:00' ORDER BY e.ts,e.seq LIMIT 100"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "2318644b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How much more did I spend on accommodations per night in Hawaii compared to Tokyo?",
+  "answer": "$270",
+  "hypothesis": "Roughly **$270 more per night**. Your Maui resort was over $300 a night, while your Tokyo hostel was about $30 a night.",
+  "history_messages": 523,
+  "history_chars": 476463,
+  "evidence_seqs": [
+    173,
+    213
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 503,
+    "keptFrom": 396
+  },
+  "build_ms": 320,
+  "query_ms": 13241,
+  "totals": {
+    "input": 12,
+    "output": 360,
+    "cacheRead": 54529,
+    "cacheWrite": 20016,
+    "cost": 0.0591169,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Hawaii OR Tokyo OR accommodat* OR lodging OR hotel* OR airbnb OR resort* OR hostel*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Hawaii OR Tokyo OR accommodat* OR lodging OR hotel* OR airbnb OR resort* OR hostel*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Maui OR Hawaii* OR Tokyo OR Japan* OR Shibuya OR Tsukiji OR Haleakala OR Wailea OR Kaanapali OR Oahu OR Honolulu OR \"per night\" OR nightly OR hostel* OR resort* OR accommodat* OR lodging OR hotel* OR airbnb') OR seq BETWEEN 173 AND 183 OR seq BETWEEN 211 AND 221) ORDER BY seq"
+      }
+    }
+  ]
+}

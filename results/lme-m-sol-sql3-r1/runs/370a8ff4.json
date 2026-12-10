@@ -1,0 +1,40 @@
+{
+  "question_id": "370a8ff4",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/10/15 (Sun) 10:30",
+  "question": "How many weeks had passed since I recovered from the flu when I went on my 10th jog outdoors?",
+  "answer": 15,
+  "hypothesis": "11 weeks and 4 days had passed. You recovered from the flu on January 19, 2023, and went on your 10th outdoor jog on April 10, 2023.",
+  "session_count": 472,
+  "turns": 4834,
+  "ingest_ms": 1345,
+  "query_ms": 9665,
+  "totals": {
+    "input": 12,
+    "output": 364,
+    "cacheRead": 17430,
+    "cacheWrite": 8504,
+    "cost": 0.026667,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'flu OR influenz* OR recover* OR jog* OR \"10th\" OR \"tenth\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('6d089f9d2d144173','023474824e0edc9a') OR (length(e.content)<4000 AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tamiflu OR influenz* OR \"the flu\" OR (\"harsh winter\" OR ((\"10th\" OR tenth OR \"10 jogs\") AND (jog* OR run* OR outdoor*)))'))) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT julianday('2023-04-10')-julianday('2023-01-19') AS days"
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "Your Hawaii trip lasted **10 days**. I don’t have a record of how many days you spent in Seattle, so I can’t calculate the total.",
+  "history_messages": 544,
+  "history_chars": 489959,
+  "evidence_seqs": [
+    218
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 522,
+    "keptFrom": 490
+  },
+  "build_ms": 220,
+  "query_ms": 14856,
+  "totals": {
+    "input": 15,
+    "output": 508,
+    "cacheRead": 72076,
+    "cacheWrite": 21707,
+    "cost": 0.0665851,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Hawaii* OR Seattle OR Oahu OR Maui OR Kauai OR Honolulu OR Waikiki OR \"Big Island\" OR \"Pacific Northwest\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'travel* OR trip* OR vacation* OR getaway* OR visit* OR \"days\" OR \"spent\" OR \"island\" OR \"Washington\" OR \"Pike Place\" OR \"Space Needle\" OR \"Puget Sound\" OR \"weekend\" OR \"flight\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'seattl* OR seatac OR \"Sea-Tac\" OR \"Emerald City\" OR \"Pike Place\" OR \"Space Needle\" OR \"Puget Sound\" OR \"Capitol Hill\" OR \"Pacific Northwest\" OR Bellevue OR Ballard OR Fremont OR \"Mount Rainier\" OR Tacoma' ORDER BY e.session_id,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='assistant' THEN substr(content,1,850) ELSE content END AS content FROM current_events WHERE seq BETWEEN 100 AND 111 OR (role='user' AND (lower(content) LIKE '%seat%le%' OR lower(content) LIKE '% days in %' OR lower(content) LIKE '%-day trip%' OR lower(content) LIKE '%nights in%')) ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "09ba9854_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:56",
+  "question": "How much will I save by taking the bus from the airport to my hotel instead of a taxi?",
+  "answer": "The information provided is not enough. You did not mention how much will the bus take.",
+  "hypothesis": "You’d save **about $31 one way** if your $60 taxi quote holds: we estimated the Narita–Shinjuku Airport Limousine Bus at about $29 per person.\n\nIf you find a $10–$20 bus that stops near your hotel, you’d save **$40–$50** instead. Since you’ll have a lot of luggage, check how close the stop is to your hotel—a short taxi ride from the stop would reduce your savings.",
+  "history_messages": 513,
+  "history_chars": 497302,
+  "evidence_seqs": [
+    52
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 493,
+    "keptFrom": 460
+  },
+  "build_ms": 262,
+  "query_ms": 14218,
+  "totals": {
+    "input": 12,
+    "output": 524,
+    "cacheRead": 65853,
+    "cacheWrite": 30933,
+    "cost": 0.0891818,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,850) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airport* OR taxi* OR shuttle* OR limousine OR hotel* OR cab OR fare*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 46 AND 55 OR seq BETWEEN 326 AND 337 OR seq BETWEEN 406 AND 416 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Narita OR Shinjuku OR Haneda OR Tokyo OR luggage OR \"airport limousine\" OR \"60\" OR \"3200\" OR \"29\" OR \"airport bus\" OR \"hotel shuttle\"') OR content LIKE '%$60%') ORDER BY seq"
+      }
+    }
+  ]
+}

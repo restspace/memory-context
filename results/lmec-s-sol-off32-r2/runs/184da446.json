@@ -1,0 +1,44 @@
+{
+  "question_id": "184da446",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/17 (Sat) 04:02",
+  "question": "How many pages of 'A Short History of Nearly Everything' have I read so far?",
+  "answer": "220",
+  "hypothesis": "You’d reached page 220 of *A Short History of Nearly Everything* as of May 29, your latest reading update.",
+  "history_messages": 473,
+  "history_chars": 487037,
+  "evidence_seqs": [
+    12,
+    451
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 453,
+    "keptFrom": 431
+  },
+  "build_ms": 293,
+  "query_ms": 9155,
+  "totals": {
+    "input": 9,
+    "output": 248,
+    "cacheRead": 33999,
+    "cacheWrite": 18057,
+    "cost": 0.05104040000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"short history\" OR \"nearly everything\" OR bryson OR \"page 220\" OR (page* AND (read* OR book*))' ORDER BY e.seq LIMIT 130"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"short history\" OR \"nearly everything\" OR bryson OR page* OR \"dna structure\" OR (finish* AND (read* OR book*))') OR lower(e.content) LIKE '%short history of nearly everything%') ORDER BY e.seq LIMIT 150"
+      }
+    }
+  ]
+}

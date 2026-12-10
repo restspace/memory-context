@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_af6db32f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/01 (Wed) 09:53",
+  "question": "How many days ago did I watch the Super Bowl?",
+  "answer": "17 days ago. 18 days (including the last day) is also acceptable.",
+  "hypothesis": "You watched the Super Bowl 17 days ago, on February 12, 2023.",
+  "session_count": 473,
+  "turns": 4760,
+  "ingest_ms": 1460,
+  "query_ms": 9285,
+  "totals": {
+    "input": 9,
+    "output": 307,
+    "cacheRead": 5718,
+    "cacheWrite": 4820,
+    "cost": 0.0157098,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"super bowl\" OR superbowl OR football OR \"big game\" OR chiefs OR eagles OR rihanna' ORDER BY bm25(events_fts) LIMIT 60"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content, CAST(julianday('2023-03-01')-julianday(date(s.started_at)) AS INT) AS days FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='ed1c56b0ccbb6d9c' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"super bowl\" OR superbowl OR \"superbowl lvii\" OR \"patrick mahomes\" OR \"kansas city chiefs\" OR \"philadelphia eagles\" OR \"pizza and wings\" OR halftime')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

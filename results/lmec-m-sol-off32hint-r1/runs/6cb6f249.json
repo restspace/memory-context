@@ -1,0 +1,50 @@
+{
+  "question_id": "6cb6f249",
+  "question_type": "multi-session",
+  "question_date": "2023/03/14 (Tue) 23:58",
+  "question": "How many days did I take social media breaks in total?",
+  "answer": "17 days",
+  "hypothesis": "You took **17 days** of social media breaks in total: 7 days in mid-January and 10 days in mid-February.",
+  "history_messages": 5066,
+  "history_chars": 4897022,
+  "evidence_seqs": [
+    1360,
+    4889
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5032,
+    "keptFrom": 5019
+  },
+  "build_ms": 2945,
+  "query_ms": 13783,
+  "totals": {
+    "input": 12,
+    "output": 409,
+    "cacheRead": 52558,
+    "cacheWrite": 25366,
+    "cost": 0.0727848,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"social media\" OR detox* OR unplug* OR \"screen time\" OR \"digital break\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(facebook OR instagram OR twitter OR tiktok OR snapchat OR reddit OR youtube OR linkedin OR \"online\" OR \"digital\" OR phone OR scroll*) AND (break* OR hiatus OR \"stay away\" OR \"stayed away\" OR abstain* OR \"gave up\" OR \"logged off\" OR deactivate* OR \"10-day\" OR \"week-long\") OR \"socials\" OR \"mid january\" OR \"mid february\"') OR lower(e.content) LIKE '%social-media%') AND e.seq<>5018 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"took a break\" OR \"day break\" OR \"week break\" OR \"week long break\" OR \"break from\" OR \"break in\" OR \"days off\" OR \"week off\" OR \"digital detox\" OR \"went offline\" OR \"logged off\" OR \"off social\" OR \"without instagram\" OR \"without facebook\" OR \"off instagram\" OR \"off facebook\" OR deactivat*') ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_2f56ae70",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 17:33",
+  "question": "Which streaming service did I start using most recently?",
+  "answer": "Disney+",
+  "hypothesis": "Disney+ — you started a free trial in April 2023.",
+  "history_messages": 4811,
+  "history_chars": 4952090,
+  "evidence_seqs": [
+    415,
+    3518,
+    3769
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4789,
+    "keptFrom": 4769
+  },
+  "build_ms": 4123,
+  "query_ms": 17853,
+  "totals": {
+    "input": 15,
+    "output": 519,
+    "cacheRead": 76313,
+    "cacheWrite": 25665,
+    "cost": 0.07701380000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'stream* OR netflix OR hulu OR disney OR \"prime video\" OR hbo OR peacock OR paramount OR apple-tv OR spotify OR crunchyroll OR max') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'stream* OR netflix OR hulu OR disney OR \"prime video\" OR hbo OR peacock OR paramount OR \"apple tv\" OR spotify OR crunchyroll OR \"hbo max\"') ORDER BY substr(content,1,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 3516 AND 3533 OR seq BETWEEN 3767 AND 3782 OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'youtube OR twitch OR \"apple music\" OR \"amazon prime\" OR mubi OR britbox OR acorn OR showtime OR tubi OR sling OR vudu OR roku OR discovery OR \"free trial\" OR subscrib* OR \"signed up\" OR \"started using\"') AND length(content)<2100)) ORDER BY substr(content,1,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND substr(content,1,22)<='[2023/05/28 (Sun) 17:33' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"started watching\" OR \"started listening\" OR \"started a trial\" OR \"subscription service\" OR \"binge watching\" OR \"video on demand\" OR \"discovery plus\" OR \"google play\" OR iheartradio OR pandora OR audible OR plex OR fubo OR starz OR criterion OR viaplay OR hotstar OR shit*') AND length(content)<4000 ORDER BY substr(content,1,22),seq"
+      }
+    }
+  ]
+}

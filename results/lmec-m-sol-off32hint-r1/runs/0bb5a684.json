@@ -1,0 +1,50 @@
+{
+  "question_id": "0bb5a684",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/01/13 (Fri) 13:41",
+  "question": "How many days before the team meeting I was preparing for did I attend the workshop on 'Effective Communication in the Workplace'?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the workshop **7 days before** your team meeting. The workshop was on January 10, and the meeting was scheduled for January 17.",
+  "history_messages": 4933,
+  "history_chars": 4967808,
+  "evidence_seqs": [
+    893,
+    3627
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4909,
+    "keptFrom": 4884
+  },
+  "build_ms": 2742,
+  "query_ms": 70090,
+  "totals": {
+    "input": 12,
+    "output": 291,
+    "cacheRead": 53773,
+    "cacheWrite": 22353,
+    "cost": 0.06419380000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"effective communication\" OR \"team meeting\" OR workshop*' AND e.role='user' ORDER BY seq LIMIT 145"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"effective communication\" OR \"team meeting\" OR workshop*' AND e.role='user' ORDER BY e.seq LIMIT 145"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq BETWEEN 891 AND 905 OR seq BETWEEN 3625 AND 3641 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"January 17th\" OR \"January 10th\" OR \"project updates\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "dccbc061",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "What was my previous stance on spirituality?",
+  "answer": "A staunch atheist",
+  "hypothesis": "You described yourself as having been a **staunch atheist** before you started reading about Buddhism and exploring other spiritual possibilities.",
+  "session_count": 461,
+  "turns": 4612,
+  "ingest_ms": 674,
+  "query_ms": 8559,
+  "totals": {
+    "input": 9,
+    "output": 309,
+    "cacheRead": 10643,
+    "cacheWrite": 10820,
+    "cost": 0.0312223,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'spiritual* OR religio* OR atheis* OR agnosti* OR faith OR god OR secular OR skeptic* OR belief*' ORDER BY bm25(events_fts) LIMIT 95"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('c23bb424a6760c3e','31ef6adebcea9d40') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'atheis* OR agnosti* OR buddhis* OR synchronici* OR \"higher power\" OR \"my spirituality\" OR \"my faith\" OR \"my religion\" OR \"my beliefs\" OR \"nonreligious\" OR \"non-religious\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

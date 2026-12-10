@@ -1,0 +1,34 @@
+{
+  "question_id": "71a3fd6b",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:44",
+  "question": "I'm planning my trip to Speyer again and I wanted to confirm, what's the phone number of the Speyer tourism board that you provided me earlier?",
+  "answer": "+49 (0) 62 32 / 14 23 - 0",
+  "hypothesis": "The number I gave you for the Speyer tourism board was **+49 6232 1423-0** from abroad, or **06232 1423-0** within Germany.",
+  "session_count": 475,
+  "turns": 4918,
+  "ingest_ms": 1048,
+  "query_ms": 8777,
+  "totals": {
+    "input": 9,
+    "output": 292,
+    "cacheRead": 7059,
+    "cacheWrite": 6116,
+    "cost": 0.0189339,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Speyer OR \"tourism board\" OR \"tourist information\" OR tourist* OR tourism OR \"06232\"' ORDER BY bm25(events_fts) LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE (e.session_id='14d96b402f19c9ea' AND (e.role='user' OR e.seq=3)) OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Speyer OR \"tourismus marketing\" OR \"maximilianstraße 13\" OR \"14 23\" OR \"06232\"') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

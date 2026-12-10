@@ -1,0 +1,56 @@
+{
+  "question_id": "41698283",
+  "question_type": "knowledge-update",
+  "question_date": "2023/09/21 (Thu) 08:41",
+  "question": "What type of camera lens did I purchase most recently?",
+  "answer": "a 70-200mm zoom lens",
+  "hypothesis": "The most recent lens you mentioned buying was a **70–200mm telephoto zoom**. You identified it as the **Canon EF 70–200mm f/2.8L IS III USM**.",
+  "history_messages": 476,
+  "history_chars": 481051,
+  "evidence_seqs": [
+    32,
+    464
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 417
+  },
+  "build_ms": 444,
+  "query_ms": 13498,
+  "totals": {
+    "input": 15,
+    "output": 382,
+    "cacheRead": 73854,
+    "cacheWrite": 22239,
+    "cost": 0.0668329,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'lens OR lenses OR photograph* OR Nikon OR Canon OR \"70-200mm\" OR \"14-24mm\" OR \"16-35mm\" OR telephoto' AND e.role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'lens OR lenses OR photograph* OR Nikon OR Canon OR \"70-200mm\" OR \"14-24mm\" OR \"16-35mm\" OR telephoto OR sigma OR tamron OR sony OR tokina OR fuji' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (lower(e.content) LIKE '%mm%' OR lower(e.content) LIKE '%camera%' OR lower(e.content) LIKE '%zoom%' OR lower(e.content) LIKE '%prime%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq BETWEEN 204 AND 222 ORDER BY seq"
+      }
+    }
+  ]
+}

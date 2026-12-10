@@ -1,0 +1,44 @@
+{
+  "question_id": "f35224e0",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:58",
+  "question": "What is the total number of episodes I've listened to from 'How I Built This' and 'My Favorite Murder'?",
+  "answer": "27",
+  "hypothesis": "About **27 episodes** total: around 15 of *How I Built This*, and you’d finished episode 12 of *My Favorite Murder*.",
+  "history_messages": 515,
+  "history_chars": 497716,
+  "evidence_seqs": [
+    318,
+    455
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 489,
+    "keptFrom": 463
+  },
+  "build_ms": 357,
+  "query_ms": 10081,
+  "totals": {
+    "input": 9,
+    "output": 305,
+    "cacheRead": 34783,
+    "cacheWrite": 19328,
+    "cost": 0.0548663,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'podcast* OR episode* OR murder* OR \"how i built this\" OR \"guy raz\" OR murderino* OR \"karen kilgariff\" OR \"georgia hardstark\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"my favorite murder\" OR \"how i built this\" OR hibt OR mfm OR \"true crime\" OR \"guy raz\" OR kilgariff OR hardstark OR minisode* OR \"episode 12\" OR \"15 episodes\" OR \"exactly right\" OR \"finished listening\" OR \"listened to\" OR \"caught up\" OR \"listening to\"') OR lower(e.content) LIKE '%favourite murder%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

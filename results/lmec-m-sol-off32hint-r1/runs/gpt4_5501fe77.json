@@ -1,0 +1,63 @@
+{
+  "question_id": "gpt4_5501fe77",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:57",
+  "question": "Which social media platform did I gain the most followers on over the past month?",
+  "answer": "TikTok",
+  "hypothesis": "**TikTok** had your biggest reported gain: about **200 new followers in three weeks**, compared with **120 on Twitter** over a month (from 420 to 540).",
+  "history_messages": 4786,
+  "history_chars": 4985613,
+  "evidence_seqs": [
+    2082,
+    2390,
+    2693
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4760,
+    "keptFrom": 4737
+  },
+  "build_ms": 3479,
+  "query_ms": 21131,
+  "totals": {
+    "input": 15,
+    "output": 725,
+    "cacheRead": 75315,
+    "cacheWrite": 23802,
+    "cost": 0.07431650000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'follower* OR subscrib* OR \"social media\" OR unfollow*' AND e.role='user' ORDER BY e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(Instagram OR Facebook OR Twitter OR TikTok OR \"tik tok\" OR YouTube OR Twitch OR LinkedIn OR Snapchat OR Pinterest OR Reddit OR Tumblr OR Mastodon OR Discord) AND (\"follower count\" OR followers OR subscrib* OR \"past month\" OR \"gained\" OR \"grew\")' AND e.role='user' AND length(e.content)<4000 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (lower(e.content) LIKE '%followers%' OR lower(e.content) LIKE '%follower count%' OR lower(e.content) LIKE '%subscriber count%') AND length(e.content)<4000 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(Instagram OR Facebook OR Twitter OR TikTok OR YouTube OR Twitch OR LinkedIn OR Snapchat OR Pinterest OR Reddit OR Tumblr OR Mastodon OR Discord) AND (\"growth\" OR \"audience\" OR \"analytics\" OR \"went from\" OR \"increased\" OR \"new fans\" OR \"new followers\" OR \"follower\" OR \"follower count\")' AND e.role='user' AND e.seq NOT IN (2082,2084,2092,2390,2394,2396,2398,2400,2693,2695,2699,2701) AND (length(e.content)<2000 OR lower(e.content) LIKE '%my follower%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,length(e.content) AS chars,snippet(events_fts,0,'[',']',' … ',26) AS excerpt FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(TikTok OR Instagram OR Twitter OR Facebook OR YouTube OR Twitch OR LinkedIn OR Snapchat OR Pinterest OR Reddit OR Tumblr OR Mastodon OR Discord) AND (followers OR \"follower count\" OR \"subscriber count\" OR \"gained\" OR \"grew\" OR \"past month\")' AND e.role='user' AND length(e.content)>=4000 ORDER BY e.seq"
+      }
+    }
+  ]
+}

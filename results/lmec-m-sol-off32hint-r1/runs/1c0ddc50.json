@@ -1,0 +1,56 @@
+{
+  "question_id": "1c0ddc50",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "Can you suggest some activities I can do during my commute to work?",
+  "answer": "The user would prefer suggestions related to listening to new podcasts or audiobooks, especially the genre beyond true crime or self-improvement, such as history. They may not be interested in activities that require visual attention, such as reading or watching videos, as they are commuting. The user would not prefer general podcast topics such as true crime or self-improvement, as the user wants to explore other topics.",
+  "hypothesis": "Since your new commute is shorter, I’d pick something you can enjoy in 10–20 minutes without feeling like you have to finish it. If you’re still taking the bus, here are a few ways to mix it up:\n\n- **Listen to a short podcast.** Queue up an episode of *Song Exploder* for a behind-the-scenes look at how a track was made, or split a longer *How I Built This* episode across two rides.\n- **Chip away at an audiobook.** Try 10–15 minutes of *Something from the Nightside*, the book you were planning to start. No need to stop at a chapter break.\n- **Make a morning playlist.** A few upbeat indie rock and electronic tracks can ease you into the workday without giving you anything else to do.\n- **Try a five-minute reset.** Spend a couple of minutes noticing your surroundings, then jot down one thing you’d like to get done before lunch. Or just look out the window and give yourself a quiet ride.\n\nAn easy default: download one episode the night before, but keep the playlist handy for mornings when you’d rather switch off.",
+  "history_messages": 5038,
+  "history_chars": 4976621,
+  "evidence_seqs": [
+    3185,
+    3189
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5015,
+    "keptFrom": 4981
+  },
+  "build_ms": 4214,
+  "query_ms": 26848,
+  "totals": {
+    "input": 15,
+    "output": 790,
+    "cacheRead": 71284,
+    "cacheWrite": 21296,
+    "cost": 0.06829840000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'commut* OR podcast* OR audiobook* OR carpool* OR \"on the train\" OR \"on the bus\" OR \"drive to work\" OR \"bike to work\" OR \"walk to work\"' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'commut* OR podcast* OR audiobook* OR carpool* OR \"on the train\" OR \"on the bus\" OR \"drive to work\" OR \"bike to work\" OR \"walk to work\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"How I Built This\" OR \"Song Exploder\" OR \"Something from the Nightside\" OR \"The Happiness Lab\" OR \"The Mindful Kind\" OR \"Already Gone\" OR \"bus ride\" OR \"Trek Emonda\" OR flashcard* OR journal* OR \"morning routine\"' AND e.role='user' AND (e.seq>=4600 OR events_fts MATCH '\"How I Built This\" OR \"Something from the Nightside\" OR \"Already Gone\" OR \"bus ride\" OR \"Trek Emonda\"') ORDER BY e.seq LIMIT 75"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"How I Built This\" OR \"Song Exploder\" OR \"Something from the Nightside\" OR \"The Happiness Lab\" OR \"The Mindful Kind\" OR \"Already Gone\" OR \"bus ride\" OR \"Trek Emonda\" OR \"morning routine\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

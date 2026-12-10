@@ -1,0 +1,58 @@
+{
+  "question_id": "3a704032",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:59",
+  "question": "How many plants did I acquire in the last month?",
+  "answer": 3,
+  "hypothesis": "You mentioned acquiring **three plants**: a snake plant from your sister in April, and a peace lily and a succulent from the nursery around May 12. Only the two nursery plants are confirmed to fall within the past 30 days.",
+  "session_count": 477,
+  "turns": 4988,
+  "ingest_ms": 1770,
+  "query_ms": 26138,
+  "totals": {
+    "input": 15,
+    "output": 937,
+    "cacheRead": 48301,
+    "cacheWrite": 19259,
+    "cost": 0.062377600000000005,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'plant* OR garden* OR houseplant* OR succulent* OR seedling* OR acquir* OR nursery OR cutting* OR pott*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'basil OR parsley OR fern* OR \"peace lily\" OR \"snake plant\" OR \"prayer plant\" OR \"spider plant\" OR \"fiddle leaf\" OR succulent* OR pothos OR monstera OR orchid* OR cactus OR cacti OR aloe OR ficus OR lavender OR philodendron OR ivy OR bonsai OR bamboo OR dracaena' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('fb2c2a454c9d2f7a','3936d825835e6327','a90200e9859ce47b','d303fd7aa2ad8e6e','d8437e2968ae88fb','0fb381b668682fb6') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT min(started_at),max(started_at),count(*) FROM sessions"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'violet* OR marigold* OR zinnia* OR nasturtium* OR petunia* OR hydrangea* OR \"rose bush\" OR begonia* OR \"air plant\" OR anubias OR java OR calathea OR maranta OR hosta* OR echeveria OR jade OR bromeliad* OR \"rubber tree\" OR repot* OR greenhouse OR \"garden center\" OR \"brought it home\"' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '(bought OR \"picked up\" OR \"got from\" OR \"gave me\" OR receiv* OR \"brought home\" OR purchas* OR acquir*) AND (lily OR fern OR violet* OR succulent* OR snake OR basil OR orchid* OR fig OR plant* OR flower* OR herb* OR nurser* OR garden*)' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

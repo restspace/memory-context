@@ -1,0 +1,40 @@
+{
+  "question_id": "e66b632c",
+  "question_type": "knowledge-update",
+  "question_date": "2023/08/22 (Tue) 22:29",
+  "question": "What was my previous personal best time for the charity 5K run?",
+  "answer": "27 minutes and 45 seconds",
+  "hypothesis": "In April, you reported a charity 5K personal best of **27 minutes and 45 seconds**. In July, you reported a new best of **26 minutes and 30 seconds**.",
+  "session_count": 472,
+  "turns": 4812,
+  "ingest_ms": 1043,
+  "query_ms": 11881,
+  "totals": {
+    "input": 12,
+    "output": 616,
+    "cacheRead": 20899,
+    "cacheWrite": 12412,
+    "cost": 0.039303899999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"5k\" OR charit* OR \"personal best\" OR \"personal record\" OR marathon* OR jogg*' ORDER BY bm25(events_fts) LIMIT 90"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"5k\" OR \"5 k\" OR \"5 kilometer\" OR \"five kilometer\" OR \"personal best\" OR \"previous record\" OR \"26 minutes\" OR \"27 minutes\" OR \"28 minutes\" OR (oakdale AND run*) OR \"26:30\" OR \"27:45\" OR \"27:12\" OR \"walk for hunger\" OR \"feed the future\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('00a1c60cb59f7df2','70d72233340facb1','7c8606d6df83c032') AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

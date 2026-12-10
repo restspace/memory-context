@@ -1,0 +1,56 @@
+{
+  "question_id": "bc149d6b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:02",
+  "question": "What is the total weight of the new feed I purchased in the past two months?",
+  "answer": "70 pounds",
+  "hypothesis": "You purchased **70 pounds** of chicken feed in total: 50 pounds of layer feed and 20 pounds of organic scratch grains.",
+  "history_messages": 467,
+  "history_chars": 488745,
+  "evidence_seqs": [
+    91,
+    103
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 443,
+    "keptFrom": 424
+  },
+  "build_ms": 289,
+  "query_ms": 13902,
+  "totals": {
+    "input": 15,
+    "output": 478,
+    "cacheRead": 70655,
+    "cacheWrite": 21244,
+    "cost": 0.0649855,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'feed* OR pound* OR pellet* OR kibble OR seed* OR livestock OR sack* OR grain* OR chicken* OR \"lbs\"' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'feed* OR pound* OR pellet* OR kibble OR seed* OR livestock OR sack* OR grain* OR chicken* OR \"lbs\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT DISTINCT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 87 AND 109 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'layer OR scratch OR hen OR hens OR flock OR poultry OR mash OR crumble* OR corn OR alfalfa OR oats OR wheat OR barley OR dog OR Max OR ration* OR hay OR \"50\" OR \"20\" OR \"lb\" OR kilo* OR farm*')) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 169 AND 185 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Luna OR pig* OR goat* OR sheep OR rabbit* OR cow* OR horse* OR fodder OR \"farm supply\" OR \"bulk bag\" OR silage OR starter OR grower OR purina OR nutrena OR dumor OR \"oyster shell\" OR \"mealworm\" OR \"black oil sunflower\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

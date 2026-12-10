@@ -1,0 +1,40 @@
+{
+  "question_id": "a08a253f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:41",
+  "question": "How many days a week do I attend fitness classes?",
+  "answer": "4 days.",
+  "hypothesis": "You attend fitness classes **4 days a week**: Zumba on Tuesdays and Thursdays, yoga on Wednesdays, and weightlifting on Saturdays.",
+  "session_count": 466,
+  "turns": 4687,
+  "ingest_ms": 996,
+  "query_ms": 11875,
+  "totals": {
+    "input": 12,
+    "output": 426,
+    "cacheRead": 27666,
+    "cacheWrite": 15875,
+    "cost": 0.0467381,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'fitness OR workout* OR gym OR aerobic* OR class* OR exercise OR train*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 190"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='b4c5648eb0c7c792' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'zumba OR weightlift* OR \"weight lifting\" OR pilates OR crossfit OR \"fitness class\" OR \"fitness classes\" OR \"spin class\" OR \"yoga class\" OR \"yoga classes\" OR kickbox* OR barre')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('f18a8730f44d5833','297cbc58af1c9cb1') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(class* OR fitness OR zumba OR yoga OR pilates OR spin OR weightlift* OR hiit) AND (monday* OR tuesday* OR wednesday* OR thursday* OR friday* OR saturday* OR sunday* OR \"per week\" OR \"a week\" OR weekly)')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

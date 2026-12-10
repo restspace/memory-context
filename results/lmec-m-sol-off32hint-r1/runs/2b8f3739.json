@@ -1,0 +1,63 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:58",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 in total sales** across the three markets:\n\n- **Farmers’ market:** $120 for 12 bunches of fresh herbs\n- **Homemade and Handmade Market:** $225 for 15 jars of jam\n- **Summer Solstice Market:** $150 for 20 potted herb plants at $7.50 each",
+  "history_messages": 4848,
+  "history_chars": 4871341,
+  "evidence_seqs": [
+    1122,
+    1976,
+    2580
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4831,
+    "keptFrom": 4813
+  },
+  "build_ms": 3219,
+  "query_ms": 17954,
+  "totals": {
+    "input": 18,
+    "output": 642,
+    "cacheRead": 90233,
+    "cacheWrite": 21173,
+    "cost": 0.0684118,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(market* OR fair* OR bazaar* OR stall* OR booth* OR pop-up) AND (sold OR sell* OR earn* OR revenue OR profit* OR made OR vendor*)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(market* OR fair* OR bazaar* OR stall* OR booth* OR \"pop-up\") AND (sold OR sell* OR earn* OR revenue OR profit* OR made OR vendor*)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"harvest festival\" OR \"homemade and handmade\" OR \"summer solstice\" OR \"farmers market\" OR \"farmer market\" OR \"potted herb\" OR \"homemade jam\" OR \"organic herbs\" OR \"craft fair\" OR \"holiday market\" OR \"flea market\" OR \"local market\" OR \"artisan market\" OR sold OR earned') AND (length(content)<3900 OR content LIKE '%$%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"spice blend\" OR \"herbal tea\" OR jam OR \"backyard garden\" OR \"summer solstice\" OR \"harvest festival\" OR \"market day\" OR \"my booth\" OR \"my stall\" OR \"my products\" OR \"sold out\"') AND (length(content)<3900 OR content LIKE '%$%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND length(content)<3900 AND (lower(content) LIKE '%market%' OR lower(content) LIKE '%fair%' OR lower(content) LIKE '%festival%' OR lower(content) LIKE '%bazaar%' OR lower(content) LIKE '%pop-up%') AND (content LIKE '%$%' OR lower(content) LIKE '%dollars%' OR lower(content) LIKE '%revenue%' OR lower(content) LIKE '%took in%' OR lower(content) LIKE '%sales%') ORDER BY seq"
+      }
+    }
+  ]
+}

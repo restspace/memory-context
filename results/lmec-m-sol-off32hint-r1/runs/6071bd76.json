@@ -1,0 +1,44 @@
+{
+  "question_id": "6071bd76",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/20 (Thu) 03:00",
+  "question": "For the coffee-to-water ratio in my French press, did I switch to more water per tablespoon of coffee, or less?",
+  "answer": "You switched to less water (5 ounces) per tablespoon of coffee.",
+  "hypothesis": "Less. You went from **6 ounces of water per tablespoon of coffee** in February to **5 ounces per tablespoon** in June.",
+  "history_messages": 4898,
+  "history_chars": 4915760,
+  "evidence_seqs": [
+    211,
+    4874
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4874,
+    "keptFrom": 4853
+  },
+  "build_ms": 3977,
+  "query_ms": 10436,
+  "totals": {
+    "input": 9,
+    "output": 216,
+    "cacheRead": 34405,
+    "cacheWrite": 18682,
+    "cost": 0.0523235,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"french press\" OR tablespoon* OR (coffee AND (ratio* OR ounce* OR scoop* OR brew*))' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%french press%' OR lower(content) LIKE '%tablespoon%' OR (lower(content) LIKE '%coffee%' AND (lower(content) LIKE '%ratio%' OR lower(content) LIKE '%ounce%' OR lower(content) LIKE '%scoop%' OR lower(content) LIKE '%tbsp%'))) ORDER BY substr(content,2,10), seq"
+      }
+    }
+  ]
+}

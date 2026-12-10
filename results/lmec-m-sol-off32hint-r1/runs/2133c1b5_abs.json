@@ -1,0 +1,53 @@
+{
+  "question_id": "2133c1b5_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/15 (Sun) 14:59",
+  "question": "How long have I been living in my current apartment in Shinjuku?",
+  "answer": "The information provided is not enough. You mentioned living in Harajuku but not Shinjuku.",
+  "hypothesis": "I don’t have a move-in date for your Shinjuku apartment. You mentioned on October 15 that you’d been living in Harajuku for about three months, but I don’t know when you moved to Shinjuku.",
+  "history_messages": 5036,
+  "history_chars": 4962822,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4982,
+    "keptFrom": 4966
+  },
+  "build_ms": 2405,
+  "query_ms": 20774,
+  "totals": {
+    "input": 15,
+    "output": 578,
+    "cacheRead": 73370,
+    "cacheWrite": 21214,
+    "cost": 0.06618199999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,400) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Shinjuku OR \"current apartment\" OR \"moved in\" OR \"living here\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'apartment* OR shinjuku OR tokyo OR relocation OR lease OR \"my flat\" OR \"my place\" OR \"moved to\" OR \"moved into\" OR \"been living\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%shinjuku%' OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Harajuku OR Shibuya OR \"studio apartment\" OR \"move in\" OR \"move into\" OR \"since moving\" OR \"since i moved\" OR \"new home\" OR \"my neighborhood\" OR \"been here\" OR \"my building\" OR \"moved here\" OR \"my rent\" OR \"signed a lease\"')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (instr(content,'新宿')>0 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"moved recently\" OR \"recently moved\" OR \"i moved\" OR \"living in japan\" OR \"my studio\" OR \"new flat\" OR \"my condo\" OR \"new address\" OR \"move date\" OR Yoyogi OR Okubo OR Takadanobaba OR Kagurazaka OR Nishishinjuku OR \"Shin Juku\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

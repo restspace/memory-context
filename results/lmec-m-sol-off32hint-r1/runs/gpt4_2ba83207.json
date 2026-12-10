@@ -1,0 +1,88 @@
+{
+  "question_id": "gpt4_2ba83207",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:47",
+  "question": "Which grocery store did I spend the most money at in the past month?",
+  "answer": "Thrive Market",
+  "hypothesis": "**Thrive Market** was the highest amount you mentioned: about **$150** for an online order of organic and sustainable products.",
+  "history_messages": 4840,
+  "history_chars": 4732991,
+  "evidence_seqs": [
+    470,
+    2240,
+    2283,
+    3902
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4851,
+    "keptFrom": 4804
+  },
+  "build_ms": 3200,
+  "query_ms": 41386,
+  "totals": {
+    "input": 30,
+    "output": 1510,
+    "cacheRead": 150378,
+    "cacheWrite": 47045,
+    "cost": 0.1478103,
+    "modelCalls": 10
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'grocer* OR supermarket* OR \"food shopping\"' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=rowid WHERE events_fts MATCH 'grocer* OR supermarket* OR \"food shopping\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=rowid WHERE e.role='user' AND events_fts MATCH 'Walmart OR \"wal mart\" OR \"Trader Joe\" OR Publix OR Instacart OR \"Thrive Market\" OR Costco OR \"whole foods\" OR Aldi OR Kroger OR Safeway OR Target OR Wegmans OR \"Sam s club\" OR \"Stop Shop\" OR \"Food Lion\" OR Sprouts OR Lidl OR Albertsons OR Ralphs OR \"H E B\" OR \"H-E-B\" OR Meijer OR \"Giant Eagle\" OR \"Harris Teeter\" OR Winco OR \"Fresh Market\" OR Vons OR \"Piggly Wiggly\" OR Shoprite OR \"Amazon Fresh\" OR \"farmers market\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%spent%' OR lower(content) LIKE '%paid%' OR lower(content) LIKE '%cost me%' OR lower(content) LIKE '%haul%') AND (lower(content) LIKE '%shop%' OR lower(content) LIKE '%order%' OR lower(content) LIKE '%store%' OR lower(content) LIKE '%market%' OR lower(content) LIKE '%food%' OR lower(content) LIKE '%produce%' OR lower(content) LIKE '%snack%') AND length(content)<4000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 464 AND 490 OR seq BETWEEN 2059 AND 2073 OR seq BETWEEN 2128 AND 2138 OR seq BETWEEN 2234 AND 2244 OR seq BETWEEN 2281 AND 2293 OR seq BETWEEN 2315 AND 2329 OR seq BETWEEN 3902 AND 3916) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=rowid WHERE e.role='user' AND events_fts MATCH '(spend* OR spent OR purchas* OR bought OR paid OR order* OR checkout OR receipt* OR cost) AND (pantry OR \"meal prep\" OR fruit* OR vegetable* OR \"bulk shopping\" OR \"organic store\" OR \"Asian market\" OR \"non perishables\" OR \"non-perishables\" OR \"dairy products\" OR \"delivery fee\")' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.seq<4804 AND e.role='user' AND length(e.content)<2000 AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'grocer* OR supermarket* OR \"food shopping\"') OR (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Walmart OR \"wal mart\" OR \"Trader Joe\" OR Publix OR Instacart OR \"Thrive Market\" OR Costco OR \"whole foods\" OR Aldi OR Kroger OR Safeway OR Wegmans OR \"Sam s club\" OR \"Stop Shop\" OR \"Food Lion\" OR Sprouts OR Lidl OR Albertsons OR Ralphs OR \"H-E-B\" OR Meijer OR \"Giant Eagle\" OR \"Harris Teeter\" OR Winco OR \"Fresh Market\" OR Vons OR \"Piggly Wiggly\" OR Shoprite OR \"Amazon Fresh\" OR \"farmers market\"') AND (e.content LIKE '%$%' OR e.content LIKE '%spent%' OR e.content LIKE '%bought%' OR e.content LIKE '%ordered%'))) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.seq<4804 AND (e.seq IN (480,2063,2069,3906) OR (length(e.content)<2000 AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(spend* OR spent OR paid OR checkout OR receipt* OR cost OR price OR \"last month\" OR \"past month\") AND (\"Thrive Market\" OR Walmart OR \"Trader Joe s\" OR Publix OR Aldi OR Costco OR \"Whole Foods\" OR Kroger OR Safeway OR \"organic store\" OR \"Asian market\" OR market* OR supermarket*)') AND (e.content LIKE '%$%' OR e.content LIKE '%Thrive Market%'))) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.seq<4804 AND length(e.content)<2200 AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(spend* OR spent OR paid OR bought OR receipt* OR transact* OR bill OR haul) AND (\"corner store\" OR \"local market\" OR \"food co-op\" OR \"grocery bill\" OR \"produce stand\" OR \"farm stand\" OR \"fresh produce\" OR \"grocery haul\" OR \"grocery budget\" OR \"grocery delivery\" OR \"stop and shop\" OR Fairway OR \"FreshDirect\" OR \"Misfits Market\" OR \"Imperfect Foods\" OR \"HelloFresh\" OR \"Blue Apron\" OR \"PCC Community Markets\" OR FredMeyer OR \"Fred Meyer\")') ORDER BY e.seq"
+      }
+    }
+  ]
+}

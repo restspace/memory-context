@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_68e94287",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/12 (Wed) 13:53",
+  "question": "Which event happened first, my participation in the #PlankChallenge or my post about vegan chili recipe?",
+  "answer": "You posted a recipe for vegan chili on Instagram using the hashtag #FoodieAdventures first.",
+  "hypothesis": "Your vegan chili recipe post came first. You shared it on March 9, 2023, and participated in the #PlankChallenge on March 15, six days later.",
+  "history_messages": 4796,
+  "history_chars": 4678032,
+  "evidence_seqs": [
+    425,
+    1261
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4771,
+    "keptFrom": 4741
+  },
+  "build_ms": 2912,
+  "query_ms": 12485,
+  "totals": {
+    "input": 12,
+    "output": 310,
+    "cacheRead": 48450,
+    "cacheWrite": 18207,
+    "cost": 0.0534865,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM current_events JOIN events_fts ON current_events.id=events_fts.rowid WHERE events_fts MATCH 'plank* OR chili OR chilli OR \"vegan recipe\"' ORDER BY seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'plank* OR chili OR chilli OR \"vegan recipe\"' ORDER BY e.seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'plank* OR foodieadventure* OR myfitnessjourney OR chili OR chilli OR \"fitness challenge\"') ORDER BY substr(content,2,22), seq"
+      }
+    }
+  ]
+}

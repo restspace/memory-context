@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_93f6379c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/26 (Fri) 07:50",
+  "question": "Which group did I join first, 'Page Turners' or 'Marketing Professionals'?",
+  "answer": "Page Turners",
+  "hypothesis": "You joined **Page Turners** first. You said you joined it last week, while you joined **Marketing Professionals** on LinkedIn yesterday, May 25.",
+  "session_count": 484,
+  "turns": 5029,
+  "ingest_ms": 1453,
+  "query_ms": 8272,
+  "totals": {
+    "input": 9,
+    "output": 282,
+    "cacheRead": 7609,
+    "cacheWrite": 7335,
+    "cost": 0.0219364,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Page Turners\" OR \"Marketing Professionals\" OR (join* AND (book* OR market* OR group*))' ORDER BY s.started_at,e.seq LIMIT 110"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('2958446eaeac4c10','0b879119c67b7129') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Page Turners\" OR \"Marketing Professionals\" OR \"book club\" OR (LinkedIn AND join*)')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

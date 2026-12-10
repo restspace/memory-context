@@ -1,0 +1,59 @@
+{
+  "question_id": "80ec1f4f_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:44",
+  "question": "How many different museums or galleries did I visit in December?",
+  "answer": "0. You did not mention visitng any museum in December",
+  "hypothesis": "None that you mentioned. Your Modern Art Museum visit was in January, and your visits to the Natural History Museum and The Art Cube were in February.",
+  "history_messages": 479,
+  "history_chars": 494221,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 427
+  },
+  "build_ms": 227,
+  "query_ms": 22342,
+  "totals": {
+    "input": 18,
+    "output": 775,
+    "cacheRead": 99070,
+    "cacheWrite": 24517,
+    "cost": 0.0789855,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'museum* OR galler* OR exhibit* OR december OR \"12/\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (lower(e.content) LIKE '%december%' OR lower(e.content) LIKE '% dec %' OR e.content LIKE '%12/%' OR e.content LIKE '%/12%' OR e.content LIKE '%-12-%' OR lower(e.content) LIKE '%art cube%' OR lower(e.content) LIKE '%natural history%' OR lower(e.content) LIKE '%modern art%' OR lower(e.content) LIKE '%louvre%' OR lower(e.content) LIKE '%tate%' OR lower(e.content) LIKE '%metropolitan%' OR lower(e.content) LIKE '%moma%' OR lower(e.content) LIKE '%guggenheim%' OR lower(e.content) LIKE '%smithsonian%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (lower(substr(e.content,25)) GLOB '*[0-9]/[0-9]*' OR lower(e.content) LIKE '%last year%' OR lower(e.content) LIKE '%winter%' OR lower(e.content) LIKE '%christmas%' OR lower(e.content) LIKE '%holiday%' OR lower(e.content) LIKE '%disrupting reality%' OR lower(e.content) LIKE '%james parker%' OR lower(e.content) LIKE '%rachel lee%' OR lower(e.content) LIKE '%dinosaur%' OR lower(e.content) LIKE '%art institute%' OR lower(e.content) LIKE '%art centre%' OR lower(e.content) LIKE '%art center%' OR lower(e.content) LIKE '%visit%' OR lower(e.content) LIKE '%went to%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.seq IN (0,2,99,103,105,273,275,307,309,311,313,315,417) OR (e.role='user' AND (lower(e.content) LIKE '%december%' OR lower(e.content) LIKE '%xmas%' OR lower(e.content) LIKE '%12th month%' OR lower(e.content) LIKE '%2022%' OR lower(e.content) LIKE '%end of the year%')) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'decemb* OR christma* OR xmas OR \"holiday season\" OR \"new year\" OR \"art cube\" OR \"natural history\" OR \"modern art museum\" OR \"toyota museum\" OR \"sunset dreams\" OR \"opening night\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

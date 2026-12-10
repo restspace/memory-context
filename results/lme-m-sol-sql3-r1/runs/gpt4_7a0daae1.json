@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_7a0daae1",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/15 (Sat) 22:06",
+  "question": "How many weeks passed between the day I bought my new tennis racket and the day I received it?",
+  "answer": "1 week",
+  "hypothesis": "Exactly **one week** passed. You bought your tennis racket on March 10, 2023, and received it on March 17.",
+  "session_count": 484,
+  "turns": 4963,
+  "ingest_ms": 1383,
+  "query_ms": 9266,
+  "totals": {
+    "input": 9,
+    "output": 246,
+    "cacheRead": 6366,
+    "cacheWrite": 5210,
+    "cost": 0.0161396,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tennis OR racket* OR racquet*' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'racket* OR racquet* OR wilson OR babolat OR yonex OR \"pure drive\" OR \"pro staff\" OR \"new gear\"' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

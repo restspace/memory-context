@@ -1,0 +1,43 @@
+{
+  "question_id": "001be529",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:53",
+  "question": "How long did I wait for the decision on my asylum application?",
+  "answer": "over a year",
+  "hypothesis": "You waited over a year for your asylum application to be approved.",
+  "history_messages": 4921,
+  "history_chars": 5091712,
+  "evidence_seqs": [
+    3254
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4901,
+    "keptFrom": 4879
+  },
+  "build_ms": 1445,
+  "query_ms": 8714,
+  "totals": {
+    "input": 9,
+    "output": 219,
+    "cacheRead": 32073,
+    "cacheWrite": 17384,
+    "cost": 0.048875299999999997,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'asylum OR refugee* OR \"immigration court\" OR \"immigration status\" OR \"protection claim\" OR \"asylee\"' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 3246 AND 3266 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"over a year\" OR \"year of uncertainty\" OR \"application got approved\" OR \"application was approved\" OR \"asylum application\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

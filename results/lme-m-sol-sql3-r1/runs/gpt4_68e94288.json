@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_68e94288",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/20 (Mon) 01:12",
+  "question": "What was the social media activity I participated 5 days ago?",
+  "answer": "You participated in a social media challenge called #PlankChallenge.",
+  "hypothesis": "You took part in the **#PlankChallenge** on March 15 and said it helped you stay motivated with your fitness goals.",
+  "session_count": 479,
+  "turns": 4852,
+  "ingest_ms": 1350,
+  "query_ms": 9783,
+  "totals": {
+    "input": 9,
+    "output": 266,
+    "cacheRead": 11159,
+    "cacheWrite": 9997,
+    "cost": 0.0287864,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'social OR media OR participat* OR challeng* OR instagram OR facebook OR twitter OR tiktok OR reddit OR hashtag OR viral OR posted OR tweet*' AND e.role='user' AND s.started_at >= '2023-03-13' AND s.started_at < '2023-03-18' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='8f8c27cfabe1c8e2' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'plankchallenge OR \"plank challenge\" OR \"social media challenge\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

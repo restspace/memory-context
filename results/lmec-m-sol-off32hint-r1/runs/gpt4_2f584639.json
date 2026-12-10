@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_2f584639",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 12:11",
+  "question": "Which gift did I buy first, the necklace for my sister or the photo album for my mom?",
+  "answer": "the photo album for my mom",
+  "hypothesis": "You bought the photo album for your mom first. You ordered it from Shutterfly two weeks ago, then bought your sister’s Tiffany necklace last weekend.",
+  "history_messages": 5010,
+  "history_chars": 5107232,
+  "evidence_seqs": [
+    552,
+    3811
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4978,
+    "keptFrom": 4958
+  },
+  "build_ms": 3746,
+  "query_ms": 10788,
+  "totals": {
+    "input": 9,
+    "output": 280,
+    "cacheRead": 35758,
+    "cacheWrite": 21190,
+    "cost": 0.0593688,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'necklac* OR \"photo album\" OR \"picture album\" OR scrapbook* OR ((gift* OR bought OR purchas*) AND (sister OR mom OR mother))' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tiffany* OR shutterfly OR ((album* OR photobook* OR \"photo book\" OR necklace* OR pendant*) AND (sister OR mom OR mother OR anniversary OR birthday))') OR e.seq BETWEEN 3809 AND 3818 OR e.seq BETWEEN 552 AND 562) ORDER BY substr(e.content,2,22),e.seq"
+      }
+    }
+  ]
+}

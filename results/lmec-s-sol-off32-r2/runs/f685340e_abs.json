@@ -1,0 +1,53 @@
+{
+  "question_id": "f685340e_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/19 (Mon) 04:29",
+  "question": "How often do I play table tennis with my friends at the local park?",
+  "answer": "The information provided is not enough. You mentioned playing tennis but not table tennis.",
+  "hypothesis": "You said you play tennis with your friends at the local park every other Sunday. You didn’t mention a separate table tennis schedule.",
+  "history_messages": 456,
+  "history_chars": 502372,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 435,
+    "keptFrom": 409
+  },
+  "build_ms": 239,
+  "query_ms": 14683,
+  "totals": {
+    "input": 15,
+    "output": 565,
+    "cacheRead": 68738,
+    "cacheWrite": 18294,
+    "cost": 0.0582888,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'tennis OR \"ping pong\" OR pingpong OR \"local park\" OR biweek* OR \"every other week\" OR \"every two weeks\" OR fortnight* OR paddle* OR racquet* OR racket*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'tennis OR \"ping pong\" OR pingpong OR \"local park\" OR biweek* OR \"every other week\" OR \"every two weeks\" OR fortnight* OR paddle* OR racquet* OR racket*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE e.session_id='01a260e9-d967-708b-98f9-ccbf81ccf3ca' AND e.role='user' AND events_fts MATCH 'tennis OR \"ping pong\" OR pingpong OR \"local park\" OR biweek* OR \"every other week\" OR \"every two weeks\" OR fortnight* OR paddle* OR racquet* OR racket* OR Federer OR Almaden OR CorePower OR \"Air Zoom\" OR Sunday' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%tennis%' OR lower(content) LIKE '%ping-pong%' OR lower(content) LIKE '%ping pong%' OR lower(content) LIKE '%local park%' OR lower(content) LIKE '%other week%' OR lower(content) LIKE '%paddles%') ORDER BY seq"
+      }
+    }
+  ]
+}

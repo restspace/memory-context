@@ -1,0 +1,34 @@
+{
+  "question_id": "d6233ab6",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:57",
+  "question": "I've been feeling nostalgic lately. Do you think it would be a good idea to attend my high school reunion?",
+  "answer": "The user would prefer responses that draw upon their personal experiences and memories, specifically their positive high school experiences such as being part of the debate team and taking advanced placement courses. They would prefer suggestions that highlight the potential benefits of attending the reunion, such as reconnecting with old friends and revisiting favorite subjects like history and economics. The user might not prefer generic or vague responses that do not take into account their individual experiences and interests.",
+  "hypothesis": "I’d lean toward going. You’ve talked fondly about being on the debate team and taking AP economics, and the reunion could be a fun chance to swap stories with people who remember those days too.\n\nI’d text an old friend or debate teammate first to see if they’re going. Having one person you’re looking forward to seeing can make the night feel less daunting. Give yourself permission to stay for an hour and leave if you’ve had your fill. And if what you really miss is one or two people rather than the whole class, catching up over coffee might be even better.",
+  "session_count": 468,
+  "turns": 4791,
+  "ingest_ms": 1549,
+  "query_ms": 12527,
+  "totals": {
+    "input": 9,
+    "output": 413,
+    "cacheRead": 5083,
+    "cacheWrite": 5991,
+    "cost": 0.0196338,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'reunion* OR \"high school\" OR nostalg* OR classmate* OR \"old friends\" OR \"school friends\"' ORDER BY bm25(events_fts) LIMIT 45"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('2e8db9961f23109d','1e7417cd59d4e9df','fe0e4ce393500a76') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"debate team\" OR \"advanced placement\" OR \"ap economics\" OR \"school days\" OR \"former classmates\" OR \"catch up\" OR reconnect* OR \"old school\" OR \"highschool\" OR \"school reunion\" OR \"school memories\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

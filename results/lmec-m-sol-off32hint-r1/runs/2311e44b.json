@@ -1,0 +1,44 @@
+{
+  "question_id": "2311e44b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:03",
+  "question": "How many pages do I have left to read in 'The Nightingale'?",
+  "answer": "190",
+  "hypothesis": "You had **190 pages left** in *The Nightingale* at your last reported spot: page 250 of 440.",
+  "history_messages": 5035,
+  "history_chars": 5009045,
+  "evidence_seqs": [
+    3397,
+    4578
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5001,
+    "keptFrom": 4977
+  },
+  "build_ms": 1551,
+  "query_ms": 9939,
+  "totals": {
+    "input": 9,
+    "output": 239,
+    "cacheRead": 33639,
+    "cacheWrite": 17875,
+    "cost": 0.0504594,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'nightingal* OR \"kristin hannah\" OR \"pages left\" OR \"pages remaining\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'nightingal* OR \"kristin hannah\" OR \"page 250\" OR \"440 pages\" OR \"historical fiction\" OR \"reading progress\" OR \"currently on page\" OR \"halfway through\" OR \"pages left\" OR \"pages remaining\"') ORDER BY seq"
+      }
+    }
+  ]
+}

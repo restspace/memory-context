@@ -1,0 +1,50 @@
+{
+  "question_id": "d01c6aa8",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/20 (Sat) 14:45",
+  "question": "How old was I when I moved to the United States?",
+  "answer": "27",
+  "hypothesis": "You were about 27 when you moved to the United States. You said you were 32 and had been living there for five years.",
+  "history_messages": 4934,
+  "history_chars": 5060714,
+  "evidence_seqs": [
+    1928,
+    2341
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4897,
+    "keptFrom": 4881
+  },
+  "build_ms": 4301,
+  "query_ms": 16487,
+  "totals": {
+    "input": 12,
+    "output": 370,
+    "cacheRead": 53115,
+    "cacheWrite": 20660,
+    "cost": 0.060685499999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"united states\" OR \"moved to america\" OR immigrat* OR emigrat* OR \"moved to the us\" OR \"came to the us\" OR \"came to america\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"years old\" OR \"at the age\" OR \"when i was\" OR \"i moved\" OR \"we moved\" OR \"work visa\" OR \"originally from\" OR \"grew up\" OR \"my age\"' AND e.role='user' AND length(e.content)<4001 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq BETWEEN 1916 AND 1934 OR seq BETWEEN 2338 AND 2355 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"new york university\" OR \"from india\" OR \"five years ago\" OR \"5 years ago\" OR \"32 year old\" OR \"27 year old\" OR \"moved here\" OR \"arrived in\" OR \"relocated to\"')) ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

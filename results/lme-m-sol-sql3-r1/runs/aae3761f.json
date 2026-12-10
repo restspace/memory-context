@@ -1,0 +1,46 @@
+{
+  "question_id": "aae3761f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:34",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "answer": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+  "hypothesis": "You spent about **15 hours** driving to the three destinations: 4 hours to the Outer Banks, 5 hours to the Tennessee mountains, and 6 hours to Washington, D.C.",
+  "session_count": 478,
+  "turns": 4911,
+  "ingest_ms": 1472,
+  "query_ms": 16705,
+  "totals": {
+    "input": 15,
+    "output": 578,
+    "cacheRead": 26274,
+    "cacheWrite": 11389,
+    "cost": 0.036909899999999995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"road trip\" OR roadtrip* OR driv* OR destination* OR \"on the road\" OR \"car ride\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '(hour* OR \"took me\" OR \"took us\" OR \"car trip\" OR drove OR GPS OR \"outer banks\" OR \"washington d.c.\" OR california OR yellowstone OR \"tybee island\")' AND length(e.content)<3500 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (events_fts MATCH 'tennessee OR \"outer banks\" OR \"washington dc\" OR \"washington d c\" OR \"smoky mountains\" OR \"six hours\" OR \"five hours\" OR \"four hours\"' OR e.session_id IN ('45dc39d9392a157b','dd346279779525c6','19358343ab5c92c4')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "WITH hits AS (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tennessee OR \"outer banks\" OR \"washington dc\" OR \"washington d c\" OR \"smoky mountains\" OR \"six hours\" OR \"five hours\" OR \"four hours\"') SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.id IN (SELECT rowid FROM hits) OR e.session_id IN ('45dc39d9392a157b','dd346279779525c6','19358343ab5c92c4')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

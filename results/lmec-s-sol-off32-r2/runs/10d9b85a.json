@@ -1,0 +1,62 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:15",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You mentioned **3 days** in April: April 10 for a sustainable development lecture at the public library, and April 17–18 for a machine learning workshop. You didn’t mention attending a conference that month.",
+  "history_messages": 466,
+  "history_chars": 496985,
+  "evidence_seqs": [
+    318,
+    424
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 419
+  },
+  "build_ms": 233,
+  "query_ms": 19023,
+  "totals": {
+    "input": 15,
+    "output": 661,
+    "cacheRead": 80386,
+    "cacheWrite": 26987,
+    "cost": 0.08214609999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR lecture* OR conferenc* OR seminar* OR symposium* OR convention* OR webinar* OR class* OR attend* OR april OR summit* OR training OR event* OR course* OR meetup* OR talk*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'april OR apr OR \"04\" OR \"last month\" OR \"last week\" OR \"days\" OR \"day-long\" OR session* OR keynote* OR panel* OR \"Dr Kim\" OR \"public library\" OR \"sustainable development\" OR \"machine learning\" OR \"deep learning\" OR \"feature engineering\" OR bootcamp* OR expo* OR symposium* OR speaker* OR \"networking\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON e.session_id=s.id WHERE e.role='user' AND events_fts MATCH 'conferenc* OR workshop* OR lecture* OR symposium* OR webinar* OR seminar* OR congress* OR summit* OR bootcamp*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%conference%' OR lower(content) LIKE '%went to%' OR lower(content) LIKE '%took part%' OR lower(content) LIKE '%participat%' OR lower(content) LIKE '%attend%' OR lower(content) LIKE '%day workshop%' OR lower(content) LIKE '%-day%' OR lower(content) LIKE '%april%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "WITH u AS (SELECT seq,content,substr(content,1,24) AS stamp FROM current_events WHERE role='user') SELECT seq,content FROM u WHERE seq IN (SELECT min(seq) FROM u GROUP BY stamp) ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "eeda8a6d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:14",
+  "question": "How many fish are there in total in both of my aquariums?",
+  "answer": 17,
+  "hypothesis": "You have **17 fish total**: 16 in your 20-gallon aquarium (10 neon tetras, 5 golden honey gouramis, and 1 pleco) and 1 in your 10-gallon aquarium (Bubbles, your betta).",
+  "session_count": 484,
+  "turns": 4937,
+  "ingest_ms": 1709,
+  "query_ms": 10734,
+  "totals": {
+    "input": 9,
+    "output": 368,
+    "cacheRead": 10575,
+    "cacheWrite": 10624,
+    "cost": 0.0313155,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'aquarium* OR fish OR fishtank* OR tank* OR aquariu*' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('04e693999776578c','652478be4bd6e7a7','78f75c9f73f681c9') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bubbles OR betta* OR tetra* OR gourami* OR pleco* OR corydora* OR rasbora* OR danio* OR catfish* OR gupp* OR goldfish* OR mollie* OR \"10 gallon\" OR \"20 gallon\" OR bloodworm* OR freshwater OR aquascap*')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

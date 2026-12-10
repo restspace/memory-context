@@ -1,0 +1,44 @@
+{
+  "question_id": "bb7c3b45",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:31",
+  "question": "How much did I save on the Jimmy Choo heels?",
+  "answer": "$300",
+  "hypothesis": "You saved **$300 (60% off)** on your Jimmy Choo heels. They originally retailed for $500, and you paid $200 at the outlet.",
+  "history_messages": 495,
+  "history_chars": 489076,
+  "evidence_seqs": [
+    154,
+    441
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 473,
+    "keptFrom": 447
+  },
+  "build_ms": 188,
+  "query_ms": 7649,
+  "totals": {
+    "input": 9,
+    "output": 194,
+    "cacheRead": 32924,
+    "cacheWrite": 17895,
+    "cost": 0.0499879,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,500) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Jimmy OR Choo OR heel* OR stilett*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Jimmy OR Choo OR heel* OR stilett* OR \"outlet mall\" OR \"retailed\" OR \"$200\" OR \"$500\"') ORDER BY seq"
+      }
+    }
+  ]
+}

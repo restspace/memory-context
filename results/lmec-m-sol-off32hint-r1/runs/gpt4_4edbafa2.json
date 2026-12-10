@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_4edbafa2",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/07/01 (Sat) 10:19",
+  "question": "What was the date on which I attended the first BBQ event in June?",
+  "answer": "June 3rd",
+  "hypothesis": "You attended a backyard BBQ at your colleague’s house on **June 3, 2023**.",
+  "history_messages": 4842,
+  "history_chars": 4789453,
+  "evidence_seqs": [
+    2358,
+    2662
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4822,
+    "keptFrom": 4790
+  },
+  "build_ms": 3376,
+  "query_ms": 10690,
+  "totals": {
+    "input": 9,
+    "output": 267,
+    "cacheRead": 36358,
+    "cacheWrite": 20812,
+    "cost": 0.058353800000000004,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bbq* OR barbequ* OR barbecu* OR cookout* OR \"grill party\" OR \"grilling party\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"3rd of June\" OR \"June 3\" OR \"1st of June\" OR \"2nd of June\" OR \"June 1\" OR \"June 2\" OR \"Sweet Baby Ray\" OR \"Alex\" OR \"backyard\" OR \"slow-cooked ribs\" OR \"outdoor gathering\" OR potluck* OR \"grilled meats\"') ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

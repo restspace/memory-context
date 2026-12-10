@@ -1,0 +1,67 @@
+{
+  "question_id": "982b5123_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/24 (Wed) 17:37",
+  "question": "When did I book the Airbnb in Sacramento?",
+  "answer": "The information provided is not enough. You only mentioned booking Airbnb in San Francisco.",
+  "hypothesis": "I couldn’t find a booking date for the Sacramento Airbnb in our conversation history. Your Airbnb confirmation email should show when you booked it.",
+  "history_messages": 4616,
+  "history_chars": 4656923,
+  "evidence_seqs": [
+    3145
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4589,
+    "keptFrom": 4562
+  },
+  "build_ms": 4126,
+  "query_ms": 20177,
+  "totals": {
+    "input": 21,
+    "output": 581,
+    "cacheRead": 113550,
+    "cacheWrite": 27867,
+    "cost": 0.0868745,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Sacramento OR airbnb OR \"air bnb\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sacram* OR airbn* OR reserv* OR \"vacation rental\" OR \"capital of california\"' AND (e.role='user' OR events_fts MATCH 'sacram* OR airbn*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sacram* OR airbn* OR reserv* OR \"vacation rental\" OR \"capital of california\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,s.id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON e.session_id=s.id WHERE events_fts MATCH 'sacram* OR \"air b and b\" OR \"air bnb\" OR airbn*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'booked OR \"made a booking\" OR \"rented a\" OR \"northern california\" OR \"central valley\" OR \"sac town\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 4330 AND 4350 OR lower(content) LIKE '%sacramento%' OR lower(content) LIKE '%i booked%' OR lower(content) LIKE '%i reserved%') ORDER BY seq"
+      }
+    }
+  ]
+}

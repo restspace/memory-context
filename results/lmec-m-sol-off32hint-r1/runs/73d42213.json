@@ -1,0 +1,50 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:48",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "Around **9:00 a.m.**, assuming the drive took two hours. You said you left home at 7:00 a.m.",
+  "history_messages": 4941,
+  "history_chars": 4839532,
+  "evidence_seqs": [
+    512,
+    2330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4910,
+    "keptFrom": 4880
+  },
+  "build_ms": 1406,
+  "query_ms": 11793,
+  "totals": {
+    "input": 12,
+    "output": 281,
+    "cacheRead": 65114,
+    "cacheWrite": 28686,
+    "cost": 0.0810604,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'clinic* OR hospital* OR appointment* OR \"doctor office\" OR \"doctor s office\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE (seq BETWEEN 506 AND 520 OR seq BETWEEN 2324 AND 2342) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"two hours\" OR \"2 hours\" OR \"7 AM\" OR \"9 AM\" OR \"nine in the morning\" OR \"family care medical center\" OR ((arriv* OR reach* OR \"got to\") AND (monday OR doctor* OR medical OR \"primary care\"))' AND e.role='user' AND length(e.content)<4000 ORDER BY e.seq"
+      }
+    }
+  ]
+}

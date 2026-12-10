@@ -1,0 +1,51 @@
+{
+  "question_id": "edced276",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:11",
+  "question": "How many days did I spend in total traveling in Hawaii and in New York City?",
+  "answer": "15 days",
+  "hypothesis": "You spent **15 days** traveling in total: **10 days** island-hopping in Hawaii with your family and **5 days** on your solo trip to New York City.",
+  "history_messages": 4956,
+  "history_chars": 4964669,
+  "evidence_seqs": [
+    1440,
+    1721,
+    1723
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4924,
+    "keptFrom": 4902
+  },
+  "build_ms": 4275,
+  "query_ms": 13792,
+  "totals": {
+    "input": 12,
+    "output": 337,
+    "cacheRead": 58681,
+    "cacheWrite": 24137,
+    "cost": 0.0696046,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'hawai* OR \"new york\" OR nyc OR manhattan OR oahu OR maui OR kauai OR honolulu OR waikiki OR brooklyn OR \"big island\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='assistant' THEN substr(content,1,1300) ELSE content END AS content FROM current_events WHERE seq BETWEEN 1717 AND 1741 OR seq BETWEEN 1438 AND 1451 OR seq BETWEEN 779 AND 797 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"island hopping\" OR lanai OR molokai OR hilo OR kona OR haleakala OR \"little italy\" OR queens OR bronx OR \"staten island\" OR \"central park\" OR \"times square\" OR (\"solo trip\" AND (hostel OR brooklyn OR \"five days\"))') AND length(e.content) < 2000 ORDER BY e.seq"
+      }
+    }
+  ]
+}

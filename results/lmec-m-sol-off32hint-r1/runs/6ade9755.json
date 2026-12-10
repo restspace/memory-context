@@ -1,0 +1,43 @@
+{
+  "question_id": "6ade9755",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:20",
+  "question": "Where do I take yoga classes?",
+  "answer": "Serenity Yoga",
+  "hypothesis": "You take vinyasa flow classes at **Serenity Yoga**. When you can’t make it to the studio, you use **Down Dog** to practice at home.",
+  "history_messages": 4789,
+  "history_chars": 4772923,
+  "evidence_seqs": [
+    3178
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4749,
+    "keptFrom": 4725
+  },
+  "build_ms": 4579,
+  "query_ms": 11977,
+  "totals": {
+    "input": 9,
+    "output": 250,
+    "cacheRead": 35133,
+    "cacheWrite": 19911,
+    "cost": 0.055808800000000006,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'yoga OR pilates OR ashtanga OR vinyasa OR bikram OR hatha' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 3173 AND 3185 OR e.seq BETWEEN 3623 AND 3630 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'serenity OR \"down dog\" OR \"corepower\" OR yogaworks OR \"yoga six\" OR \"sunday morning\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

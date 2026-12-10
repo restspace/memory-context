@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_6ed717ea",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 11:22",
+  "question": "Which item did I purchase first, the dog bed for Max or the training pads for Luna?",
+  "answer": "Training pads for Luna",
+  "hypothesis": "You bought Luna’s training pads first, about a month ago. You bought Max’s dog bed about three weeks ago.",
+  "history_messages": 4811,
+  "history_chars": 4580296,
+  "evidence_seqs": [
+    390,
+    1340
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4792,
+    "keptFrom": 4764
+  },
+  "build_ms": 2033,
+  "query_ms": 9856,
+  "totals": {
+    "input": 9,
+    "output": 246,
+    "cacheRead": 35596,
+    "cacheWrite": 19105,
+    "cost": 0.053800100000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"dog bed\" OR \"training pad\" OR \"training pads\" OR Luna OR (Max AND (dog OR puppy OR bed))' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"memory foam\" OR Petco OR Chewy OR \"potty pad\" OR \"puppy pad\" OR \"training pad\" OR \"training pads\" OR \"dog bed\"') ORDER BY substr(e.content,2,10),substr(e.content,19,5),e.seq"
+      }
+    }
+  ]
+}

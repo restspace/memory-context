@@ -1,0 +1,64 @@
+{
+  "question_id": "2788b940",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:26",
+  "question": "How many fitness classes do I attend in a typical week?",
+  "answer": 5,
+  "hypothesis": "You’ve mentioned **five regular fitness classes per week**: BodyPump on Monday, Zumba on Tuesday and Thursday, Hip Hop Abs on Saturday, and yoga on Sunday. You also mentioned spin classes, but didn’t say how often you attend them in a typical week.",
+  "session_count": 477,
+  "turns": 4781,
+  "ingest_ms": 1507,
+  "query_ms": 24828,
+  "totals": {
+    "input": 15,
+    "output": 1031,
+    "cacheRead": 50553,
+    "cacheWrite": 27515,
+    "cost": 0.0841828,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON e.session_id=s.id WHERE events_fts MATCH 'fitness OR workout* OR gym OR exercis* OR yoga OR pilates OR zumba OR spin OR barre OR class* OR HIIT OR CrossFit' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON e.session_id=s.id WHERE events_fts MATCH 'zumba OR yoga OR bodypump OR \"body pump\" OR \"hip hop abs\" OR spin OR pilates OR barre OR CrossFit OR \"boot camp\" OR bootcamp OR kickboxing OR \"aqua aerobics\" OR step OR \"les mills\" OR bodycombat OR \"orange theory\" OR orangetheory OR soulcycle OR jazzercise' AND e.role='user' AND length(e.content)<4000 AND (length(e.content)<1000 OR events_fts MATCH 'zumba OR yoga OR bodypump OR \"hip hop abs\" OR pilates OR barre OR CrossFit OR kickboxing') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON e.session_id=s.id WHERE events_fts MATCH '(class OR classes OR fitness OR workout*) AND (attend* OR schedule* OR \"per week\" OR \"a week\" OR weekly OR monday* OR tuesday* OR wednesday* OR thursday* OR friday* OR saturday* OR sunday*)' AND e.role='user' AND length(e.content)<1000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON e.session_id=s.id WHERE events_fts MATCH 'zumba OR yoga OR bodypump OR \"body pump\" OR \"hip hop abs\" OR pilates OR barre OR CrossFit OR \"boot camp\" OR bootcamp OR kickboxing OR \"aqua aerobics\" OR aerobics OR \"les mills\" OR bodycombat OR \"orange theory\" OR orangetheory OR soulcycle OR jazzercise OR spinning OR \"spin class\" OR \"spin classes\" OR boxing OR \"dance class\" OR \"dance classes\" OR \"circuit training\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='d8174920f3343ccf' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON e.session_id=s.id WHERE events_fts MATCH '\"fitness class\" OR \"fitness classes\" OR \"group class\" OR \"group classes\" OR \"spin class\" OR \"spin classes\" OR \"typical week\" OR (class AND cardio)' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON e.session_id=s.id WHERE events_fts MATCH '(class OR fitness OR workout* OR gym OR spinning) NOT (\"class diagram\" OR \"classic\" OR code OR \"cooking class\" OR \"floor mats\")' AND e.role='user' AND s.started_at >= '2023-05-25' AND length(e.content)<=1000 ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

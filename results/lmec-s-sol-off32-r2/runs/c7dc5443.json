@@ -1,0 +1,50 @@
+{
+  "question_id": "c7dc5443",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/21 (Fri) 20:30",
+  "question": "What is my current record in the recreational volleyball league?",
+  "answer": "5-2",
+  "hypothesis": "As of your June 30 update, the Net Ninjas were **5–2** in your recreational volleyball league: 5 wins and 2 losses.",
+  "history_messages": 478,
+  "history_chars": 499614,
+  "evidence_seqs": [
+    80,
+    442
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 448,
+    "keptFrom": 423
+  },
+  "build_ms": 230,
+  "query_ms": 13763,
+  "totals": {
+    "input": 12,
+    "output": 438,
+    "cacheRead": 51548,
+    "cacheWrite": 19040,
+    "cost": 0.057158799999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'volleyball OR ninja* OR undefeated OR \"win loss\" OR \"5-2\" OR standing* OR \"winning streak\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq IN (80,82,84,442,444) OR (seq>442 AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'volley* OR ninja* OR tournament* OR match* OR league* OR teammate* OR win* OR won OR lost OR loss* OR score* OR record OR triathlon OR \"5-2\" OR \"6-2\" OR \"5-3\" OR \"7-2\" OR \"6-3\"') OR lower(content) LIKE '%volleyball%'))) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.seq,e.content FROM events e WHERE e.role='user' AND (lower(e.content) LIKE '%net ninja%' OR lower(e.content) LIKE '%volleyball league%' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'volleyball OR \"5-2\"')) ORDER BY e.ts,e.seq"
+      }
+    }
+  ]
+}

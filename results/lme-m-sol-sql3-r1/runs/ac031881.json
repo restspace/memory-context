@@ -1,0 +1,34 @@
+{
+  "question_id": "ac031881",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:57",
+  "question": "I'm trying to recall what the designation on my jumpsuit was that helped me find the file number in the records room?",
+  "answer": "The designation on your jumpsuit was 'LIV'.",
+  "hypothesis": "Your jumpsuit was marked **LIV** inside a square. LIV is the Roman numeral for **54**, which led you to file 54 in the records room.",
+  "session_count": 481,
+  "turns": 4981,
+  "ingest_ms": 1449,
+  "query_ms": 7399,
+  "totals": {
+    "input": 9,
+    "output": 232,
+    "cacheRead": 8023,
+    "cacheWrite": 8000,
+    "cost": 0.023140300000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',36) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jumpsuit* OR \"records room\" OR \"file number\" OR designation*' ORDER BY bm25(events_fts) LIMIT 60"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='92759c87677803dc' AND (e.role='user' OR e.seq BETWEEN 5 AND 13) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

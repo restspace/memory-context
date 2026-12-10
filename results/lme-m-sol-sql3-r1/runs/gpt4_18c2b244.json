@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_18c2b244",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/10 (Wed) 19:51",
+  "question": "What is the order of the three events: 'I signed up for the rewards program at ShopRite', 'I used a Buy One Get One Free coupon on Luvs diapers at Walmart', and 'I redeemed $12 cashback for a $10 Amazon gift card from Ibotta'?",
+  "answer": "First, I used a Buy One Get One Free coupon on Luvs diapers at Walmart. Then, I redeemed $12 cashback for a $10 Amazon gift card from Ibotta. Finally, I signed up for the rewards program at ShopRite.",
+  "hypothesis": "From earliest to latest:\n\n1. **April 1, 2023:** You used a Buy One Get One Free coupon on Luvs diapers at Walmart.\n2. **April 10, 2023:** You redeemed $12 in cashback from Ibotta for a $10 Amazon gift card.\n3. **April 15, 2023:** You signed up for ShopRite’s rewards program.",
+  "session_count": 478,
+  "turns": 4958,
+  "ingest_ms": 1399,
+  "query_ms": 8164,
+  "totals": {
+    "input": 9,
+    "output": 298,
+    "cacheRead": 4700,
+    "cacheWrite": 3681,
+    "cost": 0.012670499999999998,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'ShopRite OR \"Shop Rite\" OR Luvs OR Ibotta OR cashback OR \"cash back\" OR \"gift card\" OR diaper*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'ShopRite OR \"Shop Rite\" OR Luvs OR Ibotta OR \"Buy One Get One\" OR (Walmart AND coupon*) OR (Amazon AND redeem*)' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

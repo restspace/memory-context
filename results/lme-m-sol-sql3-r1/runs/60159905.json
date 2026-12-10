@@ -1,0 +1,46 @@
+{
+  "question_id": "60159905",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "How many dinner parties have I attended in the past month?",
+  "answer": "three",
+  "hypothesis": "You mentioned attending **three dinner parties** in the past month: an Italian feast at Sarah’s, a BBQ at Mike’s, and a potluck at Alex’s.",
+  "session_count": 474,
+  "turns": 4988,
+  "ingest_ms": 824,
+  "query_ms": 14739,
+  "totals": {
+    "input": 15,
+    "output": 494,
+    "cacheRead": 57883,
+    "cacheWrite": 28209,
+    "cost": 0.08128080000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'dinner* OR part* OR potluck* OR gather* OR banquet* OR supper* OR meal* OR host* OR invit* OR bbq OR barbecue* OR celebrat*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'dinner* OR party OR parties OR potluck* OR supper* OR bbq OR barbecue*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "WITH hits AS (SELECT e.session_id,e.seq FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '\"Sarah\" OR \"Mike\" OR \"Alex\" OR feast* OR cookout* OR \"get together\" OR \"came over\" OR \"friends over\" OR \"went over\" OR \"birthday\" OR \"engagement\" OR \"board games\" OR \"global street food\" OR \"dined\" OR \"ate at\"') SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN hits h ON h.session_id=e.session_id AND h.seq=e.seq JOIN sessions s ON s.id=e.session_id ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('5698e098f88ebea6','db756b17d6d5dc73','63118614719bcca0') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

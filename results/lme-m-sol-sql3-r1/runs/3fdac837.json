@@ -1,0 +1,46 @@
+{
+  "question_id": "3fdac837",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:38",
+  "question": "What is the total number of days I spent in Japan and Chicago?",
+  "answer": "11 days (or 12 days, if April 15th to 22nd is considered as 8 days)",
+  "hypothesis": "**12 days total** for those two trips: 8 days in Japan (April 15–22, counting both dates) and 4 days in Chicago in March.",
+  "session_count": 477,
+  "turns": 4945,
+  "ingest_ms": 800,
+  "query_ms": 15471,
+  "totals": {
+    "input": 15,
+    "output": 730,
+    "cacheRead": 32618,
+    "cacheWrite": 18151,
+    "cost": 0.0559693,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Japan OR Chicago OR Tokyo OR Kyoto OR Osaka OR Illinois OR \"Windy City\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'Shibuya OR Shinjuku OR Nikko OR Yokohama OR Narita OR Haneda OR \"Tsukiji\" OR Nagoya OR Hokkaido OR Okinawa OR \"O Hare\" OR \"O’Hare\" OR Midway OR \"March 10th\" OR \"April 15th\" OR \"work conference\" OR \"4-day trip\" OR \"travel history\"' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1600) END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('14f860d164d35c3b','65c96740df39de8b','692670b130d424af','bf7239c4071baf19') AND e.kind='text' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (events_fts MATCH '\"Lake Michigan\" OR \"city center\" OR Carmine* OR \"The Wit\" OR Riverwalk OR \"Millennium Park\" OR \"Golden Week\" OR \"October trip\" OR \"last October\" OR \"April 22nd\" OR \"March 12th\" OR \"ORD\" OR \"Kansai\" OR Hiroshima OR Fukuoka OR Akihabara OR Asakusa OR Ueno OR Harajuku OR Kamakura OR \"week in Asia\"' ) AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

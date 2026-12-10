@@ -1,0 +1,47 @@
+{
+  "question_id": "2311e44b_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:25",
+  "question": "How many pages do I have left to read in 'Sapiens'?",
+  "answer": "The information provided is not enough. You did not mention how many paged do you have left to read in 'Sapiens'.",
+  "hypothesis": "I don’t have enough information to tell. You said you’re reading *Sapiens* at 10–20 pages a week, but the page 250 update was for *The Nightingale*. What page are you on in *Sapiens*, and how many pages are in your copy?",
+  "history_messages": 494,
+  "history_chars": 502431,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 436
+  },
+  "build_ms": 236,
+  "query_ms": 11012,
+  "totals": {
+    "input": 12,
+    "output": 375,
+    "cacheRead": 52018,
+    "cacheWrite": 19581,
+    "cost": 0.0579283,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,1200) END AS text FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sapiens OR harari OR (page* AND (read* OR book*)) OR humankind') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE (role='user' AND (seq BETWEEN 126 AND 152 OR lower(content) LIKE '%sapiens%' OR lower(content) LIKE '%pages left%' OR lower(content) LIKE '%halfway%' OR lower(content) LIKE '%page of%' OR lower(content) LIKE '%page 2%' OR lower(content) LIKE '%harari%')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'read* OR nonfiction OR \"non fiction\" OR chapter* OR progress OR graphic OR manga OR nightingale OR sapiens OR harari OR humankind OR \"atomic habits\" OR \"deep work\"') OR lower(content) LIKE '% page%') ORDER BY seq"
+      }
+    }
+  ]
+}

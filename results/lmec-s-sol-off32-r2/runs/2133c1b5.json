@@ -1,0 +1,56 @@
+{
+  "question_id": "2133c1b5",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/15 (Sun) 08:39",
+  "question": "How long have I been living in my current apartment in Harajuku?",
+  "answer": "3 months",
+  "hypothesis": "Your latest update says you’ve been living in Harajuku for **about three months**. You didn’t say whether that’s the same studio you mentioned in April; if you’ve been in that studio continuously, it would be about seven months.",
+  "history_messages": 523,
+  "history_chars": 497245,
+  "evidence_seqs": [
+    230,
+    345
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 487,
+    "keptFrom": 465
+  },
+  "build_ms": 190,
+  "query_ms": 27448,
+  "totals": {
+    "input": 15,
+    "output": 1050,
+    "cacheRead": 68355,
+    "cacheWrite": 20088,
+    "cost": 0.0675855,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Harajuku OR apartment* OR \"moved in\" OR \"move in\" OR \"living in\" OR Tokyo' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Harajuku OR apartment* OR \"moved in\" OR \"move in\" OR \"living in\" OR Tokyo' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Harajuku OR \"new studio\" OR \"my place\" OR \"moved to\" OR \"moved into\" OR \"my new home\" OR \"commute to work\" OR \"months now\" OR \"month now\" OR Daikanyama OR Shibuya') ORDER BY substr(content,2,10),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'moved OR moving OR relocated OR relocation OR rent OR lease OR studio OR Harajuku OR Tokyo OR \"3 months\" OR \"three months\" OR \"six months\" OR \"seven months\" OR \"July\"' ORDER BY substr(e.content,2,19),e.seq"
+      }
+    }
+  ]
+}

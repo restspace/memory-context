@@ -1,0 +1,56 @@
+{
+  "question_id": "3fe836c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:36",
+  "question": "How much more was the pre-approval amount than the final sale price of the house?",
+  "answer": "$25,000",
+  "hypothesis": "The $350,000 mortgage pre-approval was **$25,000 more** than the house’s final sale price of $325,000.",
+  "history_messages": 4984,
+  "history_chars": 5024998,
+  "evidence_seqs": [
+    1765,
+    2758
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4954,
+    "keptFrom": 4909
+  },
+  "build_ms": 1574,
+  "query_ms": 12855,
+  "totals": {
+    "input": 15,
+    "output": 492,
+    "cacheRead": 67514,
+    "cacheWrite": 20118,
+    "cost": 0.06199639999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS text FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH '\"pre approval\" OR preapprov* OR \"pre approved\" OR \"sale price\" OR \"purchase price\" OR mortgage* OR \"closing price\"' ORDER BY seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS text FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH '\"pre approval\" OR preapprov* OR \"pre approved\" OR \"sale price\" OR \"purchase price\" OR mortgage* OR \"closing price\"' ORDER BY e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND (e.seq BETWEEN 1765 AND 1777 OR e.seq BETWEEN 2758 AND 2770 OR events_fts MATCH '\"350,000\" OR \"325,000\" OR \"community pool\" OR subdivision* OR \"bought a house\" OR \"loan approval\" OR \"closed on\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 1765 AND 1777 OR e.seq BETWEEN 2758 AND 2770 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"350,000\" OR \"325,000\" OR \"community pool\" OR subdivision* OR \"bought a house\" OR \"loan approval\" OR \"closed on\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

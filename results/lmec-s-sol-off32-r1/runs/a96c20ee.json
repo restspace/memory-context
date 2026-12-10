@@ -1,0 +1,50 @@
+{
+  "question_id": "a96c20ee",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:47",
+  "question": "At which university did I present a poster on my thesis research?",
+  "answer": "Harvard University",
+  "hypothesis": "You presented your thesis poster at your first research conference, at Harvard University.",
+  "history_messages": 489,
+  "history_chars": 491749,
+  "evidence_seqs": [
+    66,
+    100
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 438
+  },
+  "build_ms": 521,
+  "query_ms": 12923,
+  "totals": {
+    "input": 12,
+    "output": 299,
+    "cacheRead": 50862,
+    "cacheWrite": 18870,
+    "cost": 0.0552752,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'poster* OR thesi* OR dissertation* OR symposium* OR conference* OR universit*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'poster* OR thesi* OR dissertation* OR symposium* OR conference* OR universit*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'harvard OR cambridge OR stanford OR mit OR \"first research\" OR \"adaptive learning\" OR \"education technology\" OR attend* OR present*' ORDER BY e.seq"
+      }
+    }
+  ]
+}

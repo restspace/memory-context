@@ -1,0 +1,106 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:59",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You reported **$720 in workshop fees**, but only **$220** is clearly within the four months ending February 26, 2023: $200 for the November writing workshop and $20 for the December mindfulness workshop. The February photography workshop was free.\n\nThe other $500 was for a digital marketing workshop you described as recent but dated March 15–16. If that date was mistaken and the workshop fell within the four-month window, the reported total is **$720**.",
+  "history_messages": 4806,
+  "history_chars": 4746929,
+  "evidence_seqs": [
+    703,
+    713,
+    1152,
+    2467
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4813,
+    "keptFrom": 4788
+  },
+  "build_ms": 3399,
+  "query_ms": 56518,
+  "totals": {
+    "input": 39,
+    "output": 1760,
+    "cacheRead": 222860,
+    "cacheWrite": 50798,
+    "cost": 0.166959,
+    "modelCalls": 13
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'workshop* OR seminar* OR masterclass* OR \"four months\" OR \"4 months\" OR webinar*' AND e.role='user' ORDER BY e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '(\"literary festival\" OR \"convention center\" OR \"startup accelerator\" OR cowork* OR \"yoga studio\" OR \"community center\" OR soapstone OR playwriting OR improvis* OR \"art school\" OR \"local studio\" OR portrait* OR ceramic* OR \"active listening\" OR \"Jane Smith\" OR \"March 15\" OR \"December 12\" OR \"February 22\") AND (attend* OR participat* OR took OR paid OR spent OR cost OR free OR fee*)' ORDER BY e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '((attend* OR enroll* OR session* OR class OR bootcamp* OR training OR registration OR course*) AND (\"I paid\" OR \"I spent\" OR \"it cost\" OR \"fee was\" OR \"dollars to\")) OR ((\"digital marketing\" OR entrepreneurship OR mindfulness OR \"communication skills\" OR \"visiting playwright\" OR \"stone carving\" OR \"ceramic vase\" OR \"literary festival\" OR \"local art school\" OR soapstone) AND (fee* OR cost* OR paid OR spent OR free OR ticke*))' ORDER BY e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,850) END AS content FROM current_events e WHERE e.seq BETWEEN 2467 AND 2477 OR e.seq BETWEEN 3136 AND 3147 OR e.seq BETWEEN 703 AND 714 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'workshop*' AND (instr(e.content,char(36))>0 OR events_fts MATCH 'paid OR spent OR cost OR free OR fee* OR dollar* OR reimburs* OR subsid* OR total*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop*') AND (instr(e.content,char(36))>0 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'paid OR spent OR cost OR free OR fee* OR dollar* OR reimburs* OR subsid* OR total*')) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT COUNT(*) AS n FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND e.seq<4806 AND events_fts MATCH 'workshop*';"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,length(e.content) AS len,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND e.seq<2400 AND events_fts MATCH 'workshop*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND e.seq BETWEEN 2400 AND 4805 AND e.seq<>2966 AND events_fts MATCH 'workshop*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND e.seq<4806 AND e.seq<>2966 AND events_fts MATCH '(\"literary festival\" OR \"convention center\" OR \"startup accelerator\" OR \"coworking space\" OR \"yoga studio\" OR \"community center\" OR soapstone OR playwriting OR \"local art school\" OR \"local studio\" OR \"ceramic vase\" OR \"communication skills\" OR \"March 15\" OR \"December 12\" OR \"February 22\" OR \"digital marketing\" OR \"500\" OR \"720\") AND (attend* OR participat* OR fee OR spent OR paid OR free OR includ* OR \"last week\") NOT workshop*' AND length(e.content)<2200 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND e.seq<4806 AND events_fts MATCH '(\"last four months\" OR \"past four months\" OR \"last 4 months\" OR \"past 4 months\" OR \"march 15\" OR \"five workshops\" OR \"emma\" OR \"alex\" OR \"rachel\") AND (four OR \"4\" OR march OR attend* OR paid OR fee OR class OR seminar OR training OR workshop*)' AND length(e.content)<2300 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.seq<4806 AND length(e.content)<3500 AND e.id NOT IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop*') AND ((instr(e.content,char(36))>0 AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'attend* OR class* OR seminar* OR webinar* OR masterclass* OR lesson* OR register* OR \"admission fee\" OR \"registration fee\" OR tuition OR training OR bootcamp* OR festival* OR \"to participate\"')) OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(\"I paid\" OR \"I spent\" OR \"it cost me\" OR \"the fee was\") AND (dollar* OR fee* OR attend* OR class* OR seminar* OR course* OR train* OR lesson* OR registr* OR enroll*)')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

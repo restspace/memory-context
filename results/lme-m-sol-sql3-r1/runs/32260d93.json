@@ -1,0 +1,64 @@
+{
+  "question_id": "32260d93",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "Can you recommend a show or movie for me to watch tonight?",
+  "answer": "The user would prefer recommendations for stand-up comedy specials on Netflix, especially those that are known for their storytelling. They may not prefer recommendations for other genres or platforms.",
+  "hypothesis": "I’d start with **The X-Files** pilot tonight. You mentioned being curious about it after finishing *Stranger Things*, and the first episode delivers an eerie small-town mystery and great Mulder–Scully chemistry in about 45 minutes. No need to commit to a whole season.\n\nIf you’d rather watch a movie, try **Super 8** (2011, 112 min). It’s closer to the *Stranger Things* vibe: a group of kids filming a homemade movie witness a train crash and stumble into a sci-fi mystery.",
+  "session_count": 469,
+  "turns": 4837,
+  "ingest_ms": 1491,
+  "query_ms": 32170,
+  "totals": {
+    "input": 18,
+    "output": 1328,
+    "cacheRead": 109511,
+    "cacheWrite": 40763,
+    "cost": 0.1261746,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'movie* OR film* OR show* OR watch* OR netflix OR hulu OR hbo OR disney OR genre* OR cinema OR anime OR sitcom* OR thriller* OR comedy OR drama OR television OR \"tv\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'movie* OR film* OR show* OR watch* OR netflix OR hulu OR hbo OR disney OR genre* OR cinema OR anime OR sitcom* OR thriller* OR comedy OR drama OR television OR \"tv\" OR stream* OR episod* OR binge*' AND e.role='user' AND s.started_at>='2023-05-28T13' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('c41c10315766ca22','4c5d078e548dc363','799c7248b3856712','7e950d8dc2b27239') AND e.role IN ('user','assistant') AND e.kind='text' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'narcos OR \"back to the future\" OR \"my octopus teacher\" OR marvel OR \"spider man\" OR ozark OR mindhunter OR \"palm springs\" OR \"about time\" OR \"groundhog day\" OR \"in the heights\" OR \"death note\" OR \"ted lasso\" OR animated OR \"sci fi\" OR \"time travel\" OR \"better call saul\" OR \"breaking bad\" OR \"only murders\" OR \"derry girls\" OR \"russian doll\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='assistant' THEN substr(e.content,1,2900) ELSE e.content END AS text FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('7f96530510b96f5b','0406bf7534995da7') AND e.role IN ('user','assistant') AND e.kind='text' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"x files\" OR \"twin peaks\" OR \"stranger things\" OR \"super 8\" OR \"palm springs\" OR severance OR \"dark on netflix\" OR \"locke and key\" OR \"the vast of night\" OR \"the adam project\" OR \"paper girls\" OR \"gravity falls\"' AND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"x files\" OR \"twin peaks\" OR \"stranger things\" OR \"super 8\" OR \"palm springs\" OR \"the vast of night\" OR \"the adam project\" OR \"paper girls\" OR \"gravity falls\"' AND e.role IN ('user','assistant') AND (instr(lower(e.content),'stranger things')>0 OR instr(lower(e.content),'twin peaks')>0 OR instr(lower(e.content),'x-files')>0 OR instr(lower(e.content),'super 8')>0 OR instr(lower(e.content),'palm springs')>0 OR instr(lower(e.content),'the vast of night')>0 OR instr(lower(e.content),'the adam project')>0 OR instr(lower(e.content),'paper girls')>0 OR instr(lower(e.content),'gravity falls')>0) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

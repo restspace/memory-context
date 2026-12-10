@@ -1,0 +1,50 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:07",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "You had to pay **$300 more** for your Japan trip. Sakura Travel Agency’s initial quote was $2,500, and the corrected total was $2,800.",
+  "history_messages": 527,
+  "history_chars": 502195,
+  "evidence_seqs": [
+    12,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 496,
+    "keptFrom": 464
+  },
+  "build_ms": 631,
+  "query_ms": 10374,
+  "totals": {
+    "input": 12,
+    "output": 331,
+    "cacheRead": 49612,
+    "cacheWrite": 17570,
+    "cost": 0.0522202,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'quote* OR surcharge* OR \"had to pay\" OR \"extra charge\" OR \"additional cost\" OR overcharg*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'quote* OR surcharge* OR \"had to pay\" OR \"extra charge\" OR \"additional cost\" OR overcharg*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'sakura OR \"2,500\" OR \"2,800\" OR \"300\" OR \"travel agency\" OR \"flight tickets\" OR \"price increase\"' ORDER BY seq"
+      }
+    }
+  ]
+}

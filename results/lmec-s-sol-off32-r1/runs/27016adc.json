@@ -1,0 +1,56 @@
+{
+  "question_id": "27016adc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:29",
+  "question": "What percentage of the countryside property's price is the cost of the renovations I plan to do on my current house?",
+  "answer": "10%",
+  "hypothesis": "Your planned deck and patio renovations would cost about **10%** of the countryside property’s asking price: $20,000 ÷ $200,000 × 100 = 10%.",
+  "history_messages": 491,
+  "history_chars": 506281,
+  "evidence_seqs": [
+    125,
+    349
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 466,
+    "keptFrom": 437
+  },
+  "build_ms": 216,
+  "query_ms": 15764,
+  "totals": {
+    "input": 15,
+    "output": 458,
+    "cacheRead": 68670,
+    "cacheWrite": 19694,
+    "cost": 0.060712,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'countryside OR renovat* OR remodel* OR \"current house\" OR \"country house\" OR farmhouse OR \"purchase price\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'countryside OR renovat* OR remodel* OR \"current house\" OR \"country house\" OR farmhouse OR \"purchase price\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 115 AND 143 OR seq BETWEEN 335 AND 367 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'deck OR bathroom OR kitchen OR basement OR acreage OR acre* OR \"200,000\" OR \"200k\" OR \"property tax\" OR \"property taxes\" OR \"rural property\" OR \"home improvement\" OR \"home addition\"')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'patio OR \"20,000\" OR \"20k\" OR \"five acres\" OR \"5-acre\" OR \"listed at\" OR \"asking price\" OR landowner OR acreage OR \"land purchase\"') ORDER BY seq"
+      }
+    }
+  ]
+}

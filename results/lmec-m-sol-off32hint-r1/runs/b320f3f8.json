@@ -1,0 +1,43 @@
+{
+  "question_id": "b320f3f8",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:13",
+  "question": "What type of action figure did I buy from a thrift store?",
+  "answer": "a blue Snaggletooth",
+  "hypothesis": "You bought a rare blue Snaggletooth action figure from Star Wars.",
+  "history_messages": 4896,
+  "history_chars": 5030383,
+  "evidence_seqs": [
+    4178
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4874,
+    "keptFrom": 4850
+  },
+  "build_ms": 1437,
+  "query_ms": 9111,
+  "totals": {
+    "input": 9,
+    "output": 202,
+    "cacheRead": 33612,
+    "cacheWrite": 18002,
+    "cost": 0.050404199999999996,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"action figure\" OR \"thrift store\" OR thrift* OR figurine* OR \"second hand\"' ORDER BY e.seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'snaggletooth OR kenner OR \"star wars\" OR \"action figure\" OR thrift*' ORDER BY e.seq"
+      }
+    }
+  ]
+}

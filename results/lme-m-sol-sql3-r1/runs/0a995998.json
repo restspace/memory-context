@@ -1,0 +1,52 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:58",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "Two: the replacement pair of boots from Zara and your navy blue blazer from the dry cleaner. Both are pickups—the original boots were already exchanged.",
+  "session_count": 469,
+  "turns": 4832,
+  "ingest_ms": 1426,
+  "query_ms": 21765,
+  "totals": {
+    "input": 15,
+    "output": 772,
+    "cacheRead": 68682,
+    "cacheWrite": 29510,
+    "cost": 0.0883932,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cloth* OR return* OR pickup OR \"pick up\" OR \"pick it up\" OR store OR tailor* OR alterat* OR exchange*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'return* OR \"pick up\" OR \"pick them up\" OR \"pick it up\" OR \"take back\" OR \"bring back\" OR \"dry clean*\" OR \"dry cleaning\" OR refund* OR collect* OR resol* OR hemmed OR mend* OR repair* OR \"ready for\"' AND e.role='user' AND length(e.content)<=4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'boot* OR Zara OR blazer* OR jean* OR Levi* OR \"Old Navy\" OR Uniqlo OR ASOS OR Vans OR Converse OR \"Dr. Martens\" OR \"Banana Republic\" OR Athleta OR sweater* OR sundress* OR \"yoga pants\"' AND e.role='user' AND length(e.content)<=4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('5ac0db811c208d5a','2f985cba8b34a8c9','a8611da514a3c164','b5258639bd9cd57f','d3ad4c048c972660') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"pick them up\" OR \"picked them up\" OR \"picked it up\" OR \"pick my\" OR \"dry cleaner\" OR \"get it back\" OR \"get them back\" OR \"drop off\" OR ( (dress OR shirt OR coat OR jacket OR pants OR skirt OR suit OR \"H&M\" OR Nordstrom OR Gap OR loafers OR sneakers OR heels OR sandals OR scarf) AND (return* OR exchang* OR refund* OR collect* OR pick* OR alter* OR tailor* OR \"too small\" OR \"too big\"))' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

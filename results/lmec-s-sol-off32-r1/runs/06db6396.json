@@ -1,0 +1,50 @@
+{
+  "question_id": "06db6396",
+  "question_type": "knowledge-update",
+  "question_date": "2023/11/08 (Wed) 09:08",
+  "question": "How many projects have I completed since starting painting classes?",
+  "answer": "5",
+  "hypothesis": "You’ve completed **5 painting projects** since starting classes. You told me on October 9 that you’d just finished your fifth.",
+  "history_messages": 479,
+  "history_chars": 502645,
+  "evidence_seqs": [
+    38,
+    293
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 423
+  },
+  "build_ms": 224,
+  "query_ms": 10347,
+  "totals": {
+    "input": 12,
+    "output": 365,
+    "cacheRead": 51715,
+    "cacheWrite": 18880,
+    "cost": 0.056045500000000005,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'paint* OR watercolor* OR watercolour* OR acrylic* OR canvas* OR easel* OR landscape* OR portrait* OR \"still life\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'sunset OR \"galaxy effect\" OR artbylisa OR abstract OR \"art studio\" OR varnish* OR ((finish* OR complet* OR \"6th\" OR sixth OR seventh OR \"7th\") AND (project* OR piece* OR artwork* OR class*))' AND length(e.content)<=4000 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND e.seq>293 AND length(e.content)<=4000 AND events_fts MATCH 'project* OR artwork* OR sketch* OR \"bright yellow\" OR \"sister''s birthday\" OR palette* OR \"art class\" OR finish* OR complet*' ORDER BY e.seq"
+      }
+    }
+  ]
+}

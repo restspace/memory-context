@@ -1,0 +1,46 @@
+{
+  "question_id": "0a34ad58",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:38",
+  "question": "I’m a bit anxious about getting around Tokyo. Do you have any helpful tips?",
+  "answer": "The user would prefer responses that utilize their existing resources, such as their Suica card and TripIt app, to provide personalized tips for navigating Tokyo's public transportation. They might not prefer general tips or recommendations that do not take into account their prior preparations.",
+  "hypothesis": "You don’t need to learn the whole Tokyo rail map. For each ride, just check **the line, the direction, and the exit**. Shinjuku Station is huge, so give yourself an extra 10–15 minutes the first time through.\n\n- **Use the Suica you already have.** Tap in and out on most local trains and subways. For **Narita to Shinjuku**, look for a direct Narita Express (N’EX) that stops at Shinjuku. You’ll need a reserved-seat ticket; tapping your Suica alone isn’t enough.\n- **Save the last leg to your hotel.** Screenshot the route from the station to the Park Hyatt Tokyo, including the exit and the hotel name in Japanese. If you’re tired after the flight, a short taxi ride from Shinjuku Station is a reasonable fallback.\n- **Try a no-transfer ride first.** For your Tsukiji breakfast, take the Toei Ōedo Line from Tochōmae toward Roppongi and get off at Tsukijishijō for the Outer Market. That’s simpler than the route I gave you earlier.\n- **Keep TripIt for bookings and use a transit app for directions.** Google Maps can help with platforms and exits. For your Nikkō tour, save a screenshot of the operator’s exact meeting point and give yourself a little extra time to find it.\n\nIf you take a wrong turn, step out of the flow of foot traffic and check your map. You can also show your destination to station staff—you don’t need to know how to pronounce it.",
+  "session_count": 473,
+  "turns": 4750,
+  "ingest_ms": 1430,
+  "query_ms": 33370,
+  "totals": {
+    "input": 15,
+    "output": 1160,
+    "cacheRead": 24887,
+    "cacheWrite": 10864,
+    "cost": 0.0412787,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tokyo OR japan* OR shibuya OR shinjuku OR suica OR pasmo OR narita OR haneda OR \"getting around\" OR subway OR metro OR transit' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,700) END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('94f41627517b998b','077716126ea508e7','eb9cfc1a98355fef') AND (e.role='user' OR e.session_id='077716126ea508e7') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'tokyo OR \"park hyatt\" OR suica OR tripit OR nikko OR tsukiji OR narita OR shinjuku OR haneda OR \"narita express\" OR \"japan trip\" OR \"trip to japan\" OR ueno OR asakusa OR akihabara OR shibuya OR roppongi OR pasmo OR \"airport limousine\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM events WHERE session_id='94f41627517b998b' AND seq IN (3,7,9,11) ORDER BY seq"
+      }
+    }
+  ]
+}

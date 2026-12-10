@@ -1,0 +1,44 @@
+{
+  "question_id": "50635ada",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/29 (Thu) 04:09",
+  "question": "What was my previous frequent flyer status on United Airlines before I got the current status?",
+  "answer": "Premier Silver",
+  "hypothesis": "Your previous United MileagePlus status was **Premier Silver**, before you reached **Premier Gold**.",
+  "history_messages": 531,
+  "history_chars": 496155,
+  "evidence_seqs": [
+    204,
+    462
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 508,
+    "keptFrom": 486
+  },
+  "build_ms": 382,
+  "query_ms": 9387,
+  "totals": {
+    "input": 9,
+    "output": 220,
+    "cacheRead": 35312,
+    "cacheWrite": 19636,
+    "cost": 0.0548392,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"United Airlines\" OR MileagePlus OR \"frequent flyer\" OR premier OR silver OR platinum OR \"1K\" OR \"elite status\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'united OR mileageplus OR premier OR \"frequent flyer\" OR \"global services\" OR \"star alliance\" OR PQP OR PQF OR upgrade*' ORDER BY e.seq"
+      }
+    }
+  ]
+}

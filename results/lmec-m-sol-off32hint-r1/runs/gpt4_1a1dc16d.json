@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_1a1dc16d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/09 (Tue) 09:58",
+  "question": "Which event happened first, the meeting with Rachel or the pride parade?",
+  "answer": "The meeting with Rachel",
+  "hypothesis": "Your meeting with Rachel came first, on April 10. The Pride parade was on May 1.",
+  "history_messages": 4941,
+  "history_chars": 5012718,
+  "evidence_seqs": [
+    1223,
+    2182
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4903,
+    "keptFrom": 4883
+  },
+  "build_ms": 2801,
+  "query_ms": 12417,
+  "totals": {
+    "input": 12,
+    "output": 306,
+    "cacheRead": 51872,
+    "cacheWrite": 21438,
+    "cost": 0.061866199999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',38) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Rachel OR pride OR parade*' ORDER BY seq LIMIT 165"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',38) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Rachel OR pride OR parade*' ORDER BY e.seq LIMIT 165"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq BETWEEN 1223 AND 1233 OR seq BETWEEN 2176 AND 2186 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"April 10th\" OR \"May 1st\" OR \"pride march\" OR (mentor AND (met OR meet*))')) ORDER BY substr(content,2,22), seq"
+      }
+    }
+  ]
+}

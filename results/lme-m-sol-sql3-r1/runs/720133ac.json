@@ -1,0 +1,34 @@
+{
+  "question_id": "720133ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "What is the total cost of Lola's vet visit and flea medication?",
+  "answer": "$75",
+  "hypothesis": "Lola’s vet visit and flea medication cost **$75 total**: $50 for the discounted vet consultation and $25 for a three-month supply of flea and tick medication.",
+  "session_count": 476,
+  "turns": 4822,
+  "ingest_ms": 610,
+  "query_ms": 7719,
+  "totals": {
+    "input": 9,
+    "output": 275,
+    "cacheRead": 7645,
+    "cacheWrite": 11907,
+    "cost": 0.0333,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Lola OR flea* OR vet OR veterinarian*' ORDER BY bm25(events_fts) LIMIT 70"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('771f74f0ac7e7b83','d39f221ebcd02a21') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Lola OR Petco OR Frontline OR Advantage OR consultation OR \"tick prevention\" OR \"3-month supply\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:25",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi ride cost **$6 more** than your daily train fare: $12 versus $6.",
+  "history_messages": 462,
+  "history_chars": 495726,
+  "evidence_seqs": [
+    206,
+    364
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 418
+  },
+  "build_ms": 186,
+  "query_ms": 9991,
+  "totals": {
+    "input": 9,
+    "output": 231,
+    "cacheRead": 33631,
+    "cacheWrite": 18652,
+    "cost": 0.052321099999999995,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',27) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'taxi* OR cab OR fare* OR commut* OR rideshar* OR uber OR lyft' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 206 AND 216 OR seq BETWEEN 362 AND 372 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"12\" AND (train OR ride OR cost*) OR (train AND (ticket* OR \"6\" OR wednesday)) OR taxicab OR \"missed my train\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

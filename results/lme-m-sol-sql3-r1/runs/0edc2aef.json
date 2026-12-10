@@ -1,0 +1,46 @@
+{
+  "question_id": "0edc2aef",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 22:27",
+  "question": "Can you suggest a hotel for my upcoming trip to Miami?",
+  "answer": "The user would prefer suggestions of hotels in Miami that offer great views, possibly of the ocean or the city skyline, and have unique features such as a rooftop pool or a hot tub on the balcony. They may not prefer suggestions of basic or budget hotels without these features.",
+  "hypothesis": "For your December Miami trip, I’d start with **1 Hotel South Beach**. You mentioned liking hotels with great views and rooftop pools, and this one has an adults-only rooftop pool overlooking the Atlantic, plus direct beach access. It’s a splurge, so check the total with taxes and fees, especially if your dates overlap with Art Basel or the holidays.\n\nIf you’d rather have **skyline views and restaurants within walking distance**, I’d look at **EAST Miami** in Brickell. Its rooftop bar, Sugar, is the draw there; the pools are on a separate deck.\n\nWhat’s your nightly budget, and would you rather stay on the beach or in the city?",
+  "session_count": 476,
+  "turns": 4891,
+  "ingest_ms": 1268,
+  "query_ms": 23712,
+  "totals": {
+    "input": 15,
+    "output": 826,
+    "cacheRead": 32918,
+    "cacheWrite": 15693,
+    "cost": 0.05081430000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'miami OR hotel* OR resort* OR lodging OR \"south beach\" OR brickell OR vacation* OR trip*' ORDER BY bm25(events_fts) LIMIT 75"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'miami OR \"south beach\" OR brickell OR wynwood OR skymiles OR \"december\" OR \"rooftop pool\" OR \"hot tub\" OR marriott OR hilton OR hyatt OR \"ihg\" OR loews OR fontainebleau OR \"ocean drive\" OR \"resort fee\" OR \"beachfront\" OR \"boutique hotel\" OR \"hotel points\" OR \"loyalty program\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('969b1ab7598a85dd','252b5c9fb27309b6','72fb6480dae14d87','4b722432aa333d09','41eca6632f2e1abe') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1400) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"south beach\" OR brickell OR wynwood OR \"art basel\" OR \"1 hotel south beach\" OR \"east miami\" OR \"novotel miami\" OR \"citizenm miami\" OR \"the betsy\" OR \"miami beach\" OR \"biscayne bay\" OR \"sugar rooftop\" OR \"esmé\" OR \"key biscayne\" OR \"delta stays\" OR miami' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

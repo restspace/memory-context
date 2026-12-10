@@ -1,0 +1,58 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:58",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "You raised or helped raise **at least $4,050 for charity** across five efforts:\n\n| Fundraiser | Amount |\n|---|---:|\n| Local animal shelter fundraiser | $2,000+ |\n| February fitness challenge for the American Cancer Society | $500 |\n| Pedals for a Purpose, supporting a new children’s hospital wing | $300 |\n| Bake sale for the local children’s hospital | $1,000+ |\n| Run for Hunger, supporting a local food bank | $250 |\n\nOf that total, **$1,050** was money you reported raising personally. The shelter and bake sale amounts were group totals you helped raise.",
+  "history_messages": 4855,
+  "history_chars": 5124878,
+  "evidence_seqs": [
+    236,
+    878,
+    1861,
+    3725
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4836,
+    "keptFrom": 4819
+  },
+  "build_ms": 3481,
+  "query_ms": 20209,
+  "totals": {
+    "input": 15,
+    "output": 712,
+    "cacheRead": 86875,
+    "cacheWrite": 28389,
+    "cost": 0.08681,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charit* OR fundrais* OR \"raised money\" OR \"we raised\" OR \"I raised\" OR donation* OR proceeds OR pledge* OR benefit*' AND e.role='user' ORDER BY e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"American Cancer Society\" OR \"animal shelter\" OR \"Pedals for a Purpose\" OR \"children s hospital\" OR \"hospital wing\" OR \"bake sale\" OR \"Run for Hunger\" OR \"food bank\" OR \"Racing for a Cure\" OR \"5k\" OR \"good cause\" OR \"fitness challenge\" OR \"Red Cross\" OR \"GoFundMe\" OR \"United Way\" OR \"Habitat for Humanity\" OR \"Relay for Life\" OR \"walkathon\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'rais* OR collect* OR contribut* OR generat* OR donat* OR sponsor* OR fund* OR nonprofit* OR \"non profit\"' AND e.role='user' AND (e.content LIKE '%$%' OR e.content LIKE '%dollar%' OR e.content LIKE '%pound%' OR e.content LIKE '%€%' OR e.content LIKE '%£%' OR e.content LIKE '%hundred%' OR e.content LIKE '%thousand%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"raised\" OR \"walk for\" OR \"ride for\" OR \"benefit concert\" OR \"silent auction\" OR \"giving tuesday\" OR \"kickstarter\" OR \"crowdfund\" OR \"sponsored walk\" OR \"school fundraiser\"' AND e.role='user' AND length(e.content)<1000 ORDER BY e.seq"
+      }
+    }
+  ]
+}

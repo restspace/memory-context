@@ -1,0 +1,58 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:56",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "It looks like the January novel, *The Nightingale*, was **440 pages**, and the March novel was **416 pages**.",
+  "session_count": 472,
+  "turns": 4900,
+  "ingest_ms": 1023,
+  "query_ms": 29086,
+  "totals": {
+    "input": 21,
+    "output": 1110,
+    "cacheRead": 83933,
+    "cacheWrite": 26358,
+    "cost": 0.08543029999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'novel* OR \"page count\" OR \"finished reading\" OR paperback* OR hardcover*' ORDER BY bm25(events_fts) LIMIT 70"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'january OR march OR page* OR finish* OR \"evelyn hugo\" OR nightingale OR \"naomi alderman\" OR handmaid*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('4f140b054fb78b2f','76c79f30ad614f8d','146a18eabde74a99','c1b0e2f8310c248c','f93ff3a8b722021d') AND (e.role='user' OR e.seq=1) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '416 OR 440 OR (january OR march OR jan OR \"03/\" OR \"01/\") AND (novel* OR fiction OR finish* OR page* OR read* OR book*)' AND (e.role<>'user' OR length(e.content)<=1100) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"reading habits\" OR \"page length\" OR \"page counts\" OR \"historical fiction\" OR \"kristin hannah\" OR \"seven husbands\" OR \"the power\" OR \"night circus\" OR (complet* AND (book OR novel*))' AND e.role='user' AND length(e.content)<1200 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',45) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(page* AND (novel* OR reading OR paperback* OR hardcover*)) OR \"evelyn hugo\" OR \"first fifteen lives\" OR \"gone away world\" OR \"shadow of the wind\"' AND (e.role<>'user' OR length(e.content)<=1100) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

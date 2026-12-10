@@ -1,0 +1,50 @@
+{
+  "question_id": "2318644b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How much more did I spend on accommodations per night in Hawaii compared to Tokyo?",
+  "answer": "$270",
+  "hypothesis": "About $270 more per night. Your Maui resort was over $300 a night, while your Tokyo hostel was around $30 a night.",
+  "history_messages": 523,
+  "history_chars": 476463,
+  "evidence_seqs": [
+    173,
+    213
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 503,
+    "keptFrom": 396
+  },
+  "build_ms": 286,
+  "query_ms": 11619,
+  "totals": {
+    "input": 12,
+    "output": 327,
+    "cacheRead": 54601,
+    "cacheWrite": 19727,
+    "cost": 0.0580716,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS content FROM events_fts JOIN current_events ON rowid=current_events.id WHERE events_fts MATCH 'hawai* OR tokyo OR accommodat* OR lodging OR hotel* OR \"per night\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS content FROM events_fts JOIN current_events e ON events_fts.rowid=e.id WHERE events_fts MATCH 'hawai* OR tokyo OR accommodat* OR lodging OR hotel* OR \"per night\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON events_fts.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'maui OR tokyo OR hawai* OR japan OR honolulu OR oahu OR waikiki OR kauai OR \"big island\" OR hostel* OR resort* OR shibuya OR tsukiji OR \"300\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

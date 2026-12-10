@@ -1,0 +1,44 @@
+{
+  "question_id": "d905b33f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:08",
+  "question": "What percentage discount did I get on the book from my favorite author?",
+  "answer": "20%",
+  "hypothesis": "You got **20% off**. The book was originally $30, and you paid $24, saving $6.",
+  "history_messages": 504,
+  "history_chars": 497930,
+  "evidence_seqs": [
+    197,
+    356
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 474,
+    "keptFrom": 448
+  },
+  "build_ms": 422,
+  "query_ms": 8295,
+  "totals": {
+    "input": 9,
+    "output": 227,
+    "cacheRead": 33619,
+    "cacheWrite": 18831,
+    "cost": 0.052727399999999994,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'discount* OR author* OR bookshop* OR bookstore* OR \"off the book\" OR coupon*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 192 AND 201 OR seq BETWEEN 350 AND 360 OR instr(content,'$24')>0 OR instr(content,'$30')>0 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book* OR \"new release\" OR \"on sale\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

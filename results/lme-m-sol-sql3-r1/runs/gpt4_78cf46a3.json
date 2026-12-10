@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_78cf46a3",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 11:59",
+  "question": "Which event happened first, the narrator losing their phone charger or the narrator receiving their new phone case?",
+  "answer": "Receiving the new phone case",
+  "hypothesis": "The narrator received their new phone case first, about a month ago. They lost their phone charger at the gym about two weeks ago.",
+  "session_count": 476,
+  "turns": 5026,
+  "ingest_ms": 1494,
+  "query_ms": 7187,
+  "totals": {
+    "input": 9,
+    "output": 232,
+    "cacheRead": 4865,
+    "cacheWrite": 4063,
+    "cost": 0.012982,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charger* OR \"phone case\" OR \"phone cover\" OR \"charging cable\"' ORDER BY bm25(events_fts) LIMIT 90"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON e.session_id=s.id WHERE e.role='user' AND e.session_id IN ('dd6305f2f9a1bc76','9e4a45c12451d6df') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

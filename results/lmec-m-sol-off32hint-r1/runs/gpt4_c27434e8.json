@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_c27434e8",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/26 (Fri) 17:56",
+  "question": "Which project did I start first, the Ferrari model or the Japanese Zero fighter plane model?",
+  "answer": "Japanese Zero fighter plane model",
+  "hypothesis": "You started the **1/48-scale Japanese Zero fighter plane** first, about a month ago. You started the **Ferrari 288 GTO** about three weeks ago.",
+  "history_messages": 4805,
+  "history_chars": 4843683,
+  "evidence_seqs": [
+    1772,
+    1958
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4777,
+    "keptFrom": 4759
+  },
+  "build_ms": 3831,
+  "query_ms": 11785,
+  "totals": {
+    "input": 12,
+    "output": 327,
+    "cacheRead": 51135,
+    "cacheWrite": 19065,
+    "cost": 0.05607,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'Ferrari OR \"Japanese Zero\" OR \"fighter plane\" OR \"model kit\"' ORDER BY seq LIMIT 130"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Ferrari OR \"Japanese Zero\" OR \"fighter plane\" OR \"model kit\"' AND e.role='user' ORDER BY substr(e.content,2,22), e.seq LIMIT 130"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%ferrari%' OR lower(content) LIKE '%288 gto%' OR lower(content) LIKE '%japanese zero%' OR lower(content) LIKE '%1/48%' OR lower(content) LIKE '%fighter plane%' OR lower(content) LIKE '%mitsubishi%' OR lower(content) LIKE '%a6m%') ORDER BY substr(content,2,22), seq"
+      }
+    }
+  ]
+}

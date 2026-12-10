@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_8279ba02",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/25 (Sat) 06:36",
+  "question": "How many days ago did I buy a smoker?",
+  "answer": "10 days ago. 11 days (including the last day) is also acceptable.",
+  "hypothesis": "You bought your smoker 10 days ago, on March 15, 2023.",
+  "history_messages": 4995,
+  "history_chars": 4836717,
+  "evidence_seqs": [
+    130
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4969,
+    "keptFrom": 4951
+  },
+  "build_ms": 3212,
+  "query_ms": 15935,
+  "totals": {
+    "input": 15,
+    "output": 480,
+    "cacheRead": 68792,
+    "cacheWrite": 19462,
+    "cost": 0.0603642,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',16) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'smok* OR traeger OR masterbuilt OR weber OR pellet* OR grill* OR barbecue OR bbq OR brisket' AND (e.role='user' OR events_fts MATCH 'smoker OR traeger OR masterbuilt') ORDER BY e.seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',16) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'smok* OR traeger OR masterbuilt OR weber OR pellet* OR grill* OR barbecue OR bbq OR brisket' AND (e.role='user' OR events_fts MATCH 'smoker OR traeger OR masterbuilt') ORDER BY e.seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'smok* OR traeger OR masterbuilt OR weber OR pellet* OR grill* OR barbecue OR bbq OR brisket' AND e.role='user' ORDER BY e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 128 AND 140 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'hickory OR \"apple wood\" OR pitboss OR \"pit boss\" OR kamado OR campchef OR \"camp chef\" OR \"big green egg\" OR charbroil OR \"char broil\"')) ORDER BY substr(e.content,2,22),e.seq"
+      }
+    }
+  ]
+}

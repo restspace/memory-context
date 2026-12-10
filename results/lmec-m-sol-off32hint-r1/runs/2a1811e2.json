@@ -1,0 +1,50 @@
+{
+  "question_id": "2a1811e2",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/26 (Sun) 01:53",
+  "question": "How many days had passed between the Hindu festival of Holi and the Sunday mass at St. Mary's Church?",
+  "answer": "21 days. 22 days (including the last day) is also acceptable.",
+  "hypothesis": "**21 days** passed between the Holi celebration you attended on February 26 and Sunday Mass at St. Mary’s Church on March 19.",
+  "history_messages": 4787,
+  "history_chars": 4771987,
+  "evidence_seqs": [
+    100,
+    180
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4764,
+    "keptFrom": 4736
+  },
+  "build_ms": 2711,
+  "query_ms": 12710,
+  "totals": {
+    "input": 12,
+    "output": 388,
+    "cacheRead": 53011,
+    "cacheWrite": 20545,
+    "cost": 0.0605676,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'holi OR \"st mary\" OR \"mary s church\" OR \"sunday mass\" OR \"festival of colors\" OR gulal OR \"ash wednesday\"' ORDER BY seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'holi OR \"st mary\" OR \"mary s church\" OR \"sunday mass\" OR \"festival of colors\" OR gulal OR \"ash wednesday\"' ORDER BY seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role = 'user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'holi OR \"st mary\" OR \"sunday mass\" OR \"february 26th\" OR \"march 19th\" OR \"father john\" OR \"colleague rohan\" OR \"cousin emma\"') OR seq IN (100,180)) ORDER BY seq;"
+      }
+    }
+  ]
+}

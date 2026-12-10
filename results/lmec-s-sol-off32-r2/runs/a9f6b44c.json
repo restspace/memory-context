@@ -1,0 +1,52 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:57",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "**Two bikes.** You had your road bike serviced at Pedal Power on March 10, and you planned to replace the front tire on your commuter bike before April.",
+  "history_messages": 476,
+  "history_chars": 497837,
+  "evidence_seqs": [
+    137,
+    181,
+    375,
+    381
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 433
+  },
+  "build_ms": 219,
+  "query_ms": 12829,
+  "totals": {
+    "input": 12,
+    "output": 388,
+    "cacheRead": 54120,
+    "cacheWrite": 21579,
+    "cost": 0.0632635,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike* OR bicycl* OR cycl* OR pedal* OR tuneup* OR \"tune up\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'servic* OR maintenan* OR repair* OR tire* OR chain* OR brake* OR wheel* OR flat* OR commuter OR hybrid OR mountain OR \"pedal power\" OR \"road bike\" OR trek OR giant OR schwinn OR specialized OR cannondale OR bmx OR \"e-bike\" OR march') AND e.seq < 550 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 133 AND 147 OR e.seq BETWEEN 179 AND 191 OR e.seq BETWEEN 375 AND 385 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'kryptonite OR thule OR garmin OR mtb OR gravel OR fixie OR derailleur* OR punctur* OR lubricat* OR \"water bottle cage\" OR \"brake pads\" OR schwinn OR surly OR raleigh OR fuji OR \"rockhopper\" OR \"marin\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

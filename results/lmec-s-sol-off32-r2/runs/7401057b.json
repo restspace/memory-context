@@ -1,0 +1,50 @@
+{
+  "question_id": "7401057b",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/16 (Fri) 09:50",
+  "question": "How many free night's stays can I redeem at any Hilton property with my accumulated points?",
+  "answer": "Two",
+  "hypothesis": "You last mentioned having enough Hilton Honors points for **two free nights**. The actual number you can book depends on the property, your dates, and award availability.",
+  "history_messages": 446,
+  "history_chars": 473285,
+  "evidence_seqs": [
+    103,
+    280
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 428,
+    "keptFrom": 410
+  },
+  "build_ms": 317,
+  "query_ms": 12274,
+  "totals": {
+    "input": 12,
+    "output": 382,
+    "cacheRead": 50893,
+    "cacheWrite": 19930,
+    "cost": 0.0587583,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',38) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'hilton OR honor* OR redeem* OR point* OR \"free night\" OR reward* OR loyalt*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'hilton OR honor* OR redeem* OR \"free night\" OR reward* OR loyalt*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM current_events e WHERE role='user' AND (seq BETWEEN 99 AND 108 OR seq BETWEEN 280 AND 292 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'point* OR \"Las Vegas\" OR waldorf OR \"lake las vegas\" OR \"grand vacations\" OR \"free stay\" OR \"complimentary night\" OR \"award night\" OR \"two nights\" OR \"three nights\" OR \"one night\" OR doubletree OR hampton OR conrad OR \"embassy suites\" OR \"eiffel tower\" OR \"weekend getaway\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

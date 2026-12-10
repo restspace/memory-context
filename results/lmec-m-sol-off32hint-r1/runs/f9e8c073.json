@@ -1,0 +1,50 @@
+{
+  "question_id": "f9e8c073",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/31 (Tue) 18:51",
+  "question": "How many sessions of the bereavement support group did I attend?",
+  "answer": "five",
+  "hypothesis": "You most recently recalled attending **five sessions** of the bereavement support group.",
+  "history_messages": 5005,
+  "history_chars": 5088905,
+  "evidence_seqs": [
+    2634,
+    4160
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4981,
+    "keptFrom": 4959
+  },
+  "build_ms": 5564,
+  "query_ms": 14610,
+  "totals": {
+    "input": 12,
+    "output": 332,
+    "cacheRead": 48992,
+    "cacheWrite": 19136,
+    "cost": 0.05608320000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bereave* OR grief OR mourn* OR \"support group\" OR \"griefshare\"' ORDER BY seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bereave* OR grief OR mourn* OR \"support group\" OR griefshare' ORDER BY e.seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND (events_fts MATCH '\"three sessions\" OR \"five sessions\" OR \"3 sessions\" OR \"5 sessions\" OR griefshare OR \"the compassionate friends\" OR \"the dinner party\" OR \"group meeting\" OR \"group sessions\" OR (attend* AND (session* OR meeting*))') ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "3b6f954b",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "Where did I attend for my study abroad program?",
+  "answer": "University of Melbourne in Australia",
+  "hypothesis": "You attended the University of Melbourne in Australia for your study abroad program.",
+  "history_messages": 4811,
+  "history_chars": 4707927,
+  "evidence_seqs": [
+    2902
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4793,
+    "keptFrom": 4763
+  },
+  "build_ms": 4214,
+  "query_ms": 15573,
+  "totals": {
+    "input": 12,
+    "output": 325,
+    "cacheRead": 52426,
+    "cacheWrite": 18770,
+    "cost": 0.055441599999999994,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'abroad OR exchange OR semester* OR \"international student\" OR \"host family\" OR overseas' ORDER BY CASE WHEN role='user' THEN 0 ELSE 1 END, bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'abroad OR exchange OR semester* OR \"international student\" OR \"host family\" OR overseas' AND e.role='user' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Melbourne OR \"Great Ocean Road\" OR \"Kennett River\" OR \"study abroad\" OR \"studied abroad\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

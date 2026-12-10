@@ -1,0 +1,44 @@
+{
+  "question_id": "bb7c3b45",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:41",
+  "question": "How much did I save on the Jimmy Choo heels?",
+  "answer": "$300",
+  "hypothesis": "You saved **$300 (60% off)**. The Jimmy Choo heels originally retailed for $500, and you paid $200 at the outlet.",
+  "history_messages": 4781,
+  "history_chars": 4926611,
+  "evidence_seqs": [
+    163,
+    660
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4759,
+    "keptFrom": 4730
+  },
+  "build_ms": 1391,
+  "query_ms": 7782,
+  "totals": {
+    "input": 9,
+    "output": 214,
+    "cacheRead": 34269,
+    "cacheWrite": 20294,
+    "cost": 0.0563199,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'jimmy OR choo OR heel* OR stiletto*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 161 AND 175 OR seq BETWEEN 659 AND 671 OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'outlet* OR (500 AND (retail* OR designer* OR shoe*))'))) ORDER BY seq"
+      }
+    }
+  ]
+}

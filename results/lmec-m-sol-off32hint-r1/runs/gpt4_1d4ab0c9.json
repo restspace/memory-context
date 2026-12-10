@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_1d4ab0c9",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 05:49",
+  "question": "How many days passed between the day I started watering my herb garden and the day I harvested my first batch of fresh herbs?",
+  "answer": "24 days. 25 days (including the last day) is also acceptable.",
+  "hypothesis": "**24 days** passed. You started watering your herb garden every morning on March 22, 2023, and harvested your first batch of fresh herbs on April 15, 2023.",
+  "history_messages": 4775,
+  "history_chars": 4936954,
+  "evidence_seqs": [
+    1943,
+    3910
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4749,
+    "keptFrom": 4721
+  },
+  "build_ms": 3059,
+  "query_ms": 13072,
+  "totals": {
+    "input": 12,
+    "output": 298,
+    "cacheRead": 52552,
+    "cacheWrite": 18785,
+    "cost": 0.0552217,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE events_fts MATCH 'herb* OR harvest* OR \"started watering\" OR \"first batch\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE e.role='user' AND events_fts MATCH '\"garden kit\" OR basil OR cilantro OR parsley OR chive* OR thyme OR rosemary OR \"picked my\" OR \"started watering\" OR \"watered my\" OR \"watering every\" OR \"first harvest\"' ORDER BY substr(e.content,2,10),e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT date(substr(content,2,10),'start of day') AS harvest_day, CAST(julianday(replace(substr(content,2,10),'/','-')) - julianday('2023-03-22') AS INTEGER) AS elapsed_days FROM current_events WHERE seq=3910"
+      }
+    }
+  ]
+}

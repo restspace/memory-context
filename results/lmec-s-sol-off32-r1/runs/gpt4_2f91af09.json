@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_2f91af09",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:14",
+  "question": "How many total pieces of writing have I completed since I started writing again three weeks ago, including short stories, poems, and pieces for the writing challenge?",
+  "answer": "23",
+  "hypothesis": "You’ve completed **23 pieces** that you’ve mentioned: 5 short stories, 17 poems, and 1 writing challenge piece, *The Smell of Old Books*.",
+  "history_messages": 515,
+  "history_chars": 505739,
+  "evidence_seqs": [
+    58,
+    379,
+    498
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 500,
+    "keptFrom": 459
+  },
+  "build_ms": 477,
+  "query_ms": 16606,
+  "totals": {
+    "input": 15,
+    "output": 516,
+    "cacheRead": 75594,
+    "cacheWrite": 21903,
+    "cost": 0.0675069,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'writ* OR poem* OR poet* OR stor* OR challenge* OR prompt* OR draft* OR finish* OR complet*' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'writ* OR poem* OR poet* OR stor* OR challenge* OR prompt* OR draft* OR finish* OR complet*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"three weeks\" OR \"seventeen\" OR \"17\" OR \"five\" OR \"forgotten memories\" OR \"the smell of old books\" OR \"the mysterious neighbor\" OR \"written\" OR \"wrote\" OR manuscript* OR sonnet* OR haiku* OR flash OR publish* OR submission*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%poem%' OR lower(content) LIKE '%short stor%' OR lower(content) LIKE '%forgotten memor%' OR lower(content) LIKE '%old books%' OR lower(content) LIKE '%mysterious neighbor%' OR lower(content) LIKE '%started writing%' OR lower(content) LIKE '%writing challenge%') ORDER BY seq"
+      }
+    }
+  ]
+}

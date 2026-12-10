@@ -1,0 +1,44 @@
+{
+  "question_id": "01493427",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/21 (Thu) 21:31",
+  "question": "How many new postcards have I added to my collection since I started collecting again?",
+  "answer": "25",
+  "hypothesis": "You’ve added **25 new postcards** since you started collecting again: 17 you counted in August, plus 8 more from the antique shop in November.",
+  "history_messages": 487,
+  "history_chars": 494364,
+  "evidence_seqs": [
+    6,
+    284
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 463,
+    "keptFrom": 434
+  },
+  "build_ms": 206,
+  "query_ms": 8353,
+  "totals": {
+    "input": 9,
+    "output": 270,
+    "cacheRead": 36446,
+    "cacheWrite": 20751,
+    "cost": 0.0582401,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'postcard* OR \"post card\" OR collect* OR souvenir*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'postcard* OR \"post card\" OR \"1920s Paris\" OR \"vintage beach scene\" OR \"Eiffel Tower\" OR \"PC001\" OR \"PC002\" OR \"PC003\" OR \"antique shop\" OR \"antique store\" OR \"flea market\" OR \"started collecting\" OR \"post card\" OR \"penny cards\"') OR seq IN (6,8,278,284)) ORDER BY seq"
+      }
+    }
+  ]
+}

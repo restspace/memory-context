@@ -1,0 +1,80 @@
+{
+  "question_id": "gpt4_2c50253f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/20 (Sat) 03:59",
+  "question": "What time do I wake up on Tuesdays and Thursdays?",
+  "answer": "6:45 AM",
+  "hypothesis": "On Tuesdays and Thursdays, you wake up **15 minutes earlier than usual** to meditate and do yoga. You didn’t give an exact clock time for those days.",
+  "history_messages": 4993,
+  "history_chars": 5151246,
+  "evidence_seqs": [
+    38,
+    831
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5002,
+    "keptFrom": 4965
+  },
+  "build_ms": 4301,
+  "query_ms": 40066,
+  "totals": {
+    "input": 27,
+    "output": 1093,
+    "cacheRead": 140762,
+    "cacheWrite": 50991,
+    "cost": 0.15253770000000003,
+    "modelCalls": 9
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(tuesday* OR thursday*) AND (wake* OR \"get up\" OR morning* OR alarm* OR rise*)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(\"wake up\" OR \"waking up\" OR \"get up\" OR \"woke up\" OR \"wake-up\" OR alarm* OR \"15 minutes earlier\")' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(tuesday* AND thursday*) OR \"6:45\" OR \"7:15\" OR \"7:00\" OR \"6:30\" OR \"7 am\" OR \"6 am\" OR \"fifteen minutes earlier\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,1300) END AS content FROM current_events WHERE seq BETWEEN 36 AND 50 OR seq BETWEEN 829 AND 842 OR seq BETWEEN 3884 AND 3893 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(\"morning walk\" OR \"weekday mornings\" OR \"earlier than usual\" OR \"wake time\" OR \"morning routine\" OR \"6:45\" OR \"quarter to seven\")' AND e.role='user' AND length(e.content)<2500 ORDER BY substr(e.content,2,22),e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq BETWEEN 4769 AND 4782 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(wake* OR alarm* OR \"get up\" OR \"got up\" OR \"early riser\" OR \"out of bed\" OR \"sleep schedule\")' AND e.role='user' AND e.seq<4965 ORDER BY substr(e.content,2,22),e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(\"6:45\" OR \"7:00\" OR \"7:15\" OR (tuesday* AND thursday*) OR \"catch the bus\" OR \"new job\")' AND e.role='user' AND e.seq<4965 AND (e.content LIKE '%wak%' OR e.content LIKE '%yoga%' OR e.content LIKE '%meditat%' OR e.content LIKE '%Tuesday%') ORDER BY substr(e.content,2,22),e.seq"
+      }
+    }
+  ]
+}

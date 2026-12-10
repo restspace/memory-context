@@ -1,0 +1,50 @@
+{
+  "question_id": "41698283",
+  "question_type": "knowledge-update",
+  "question_date": "2023/09/18 (Mon) 05:17",
+  "question": "What type of camera lens did I purchase most recently?",
+  "answer": "a 70-200mm zoom lens",
+  "hypothesis": "The most recent lens you mentioned buying was a **70–200mm telephoto zoom lens**.",
+  "history_messages": 4776,
+  "history_chars": 4862795,
+  "evidence_seqs": [
+    166,
+    4280
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4758,
+    "keptFrom": 4728
+  },
+  "build_ms": 4078,
+  "query_ms": 13399,
+  "totals": {
+    "input": 12,
+    "output": 353,
+    "cacheRead": 47946,
+    "cacheWrite": 21970,
+    "cost": 0.0632736,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'lens OR lenses OR camera* OR telephoto OR \"wide angle\" OR DSLR OR mirrorless' ORDER BY bm25(events_fts) LIMIT 95"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'lens OR lenses OR camera* OR telephoto OR \"wide angle\" OR DSLR OR mirrorless' AND e.role='user' ORDER BY seq LIMIT 140"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'nikon OR canon OR sigma OR sony OR tamron OR fujifilm OR olympus OR lumix OR \"70-200mm\" OR \"24-70mm\" OR \"14-24mm\" OR \"16-35mm\" OR prime OR zoom OR focal OR photograph* OR nikkor OR tripod*' ORDER BY seq"
+      }
+    }
+  ]
+}

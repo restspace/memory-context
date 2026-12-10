@@ -1,0 +1,45 @@
+{
+  "question_id": "8c18457d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/29 (Wed) 22:24",
+  "question": "How many days had passed between the day I bought a gift for my brother's graduation ceremony and the day I bought a birthday gift for my best friend?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "**7 days** passed. You bought your brother’s graduation gift on March 8 and your best friend’s birthday gift on March 15.",
+  "history_messages": 4843,
+  "history_chars": 4775657,
+  "evidence_seqs": [
+    979,
+    985,
+    1797
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4810,
+    "keptFrom": 4779
+  },
+  "build_ms": 3767,
+  "query_ms": 10857,
+  "totals": {
+    "input": 9,
+    "output": 207,
+    "cacheRead": 35547,
+    "cacheWrite": 20383,
+    "cost": 0.0566002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'graduat* OR \"best friend\" OR (birthday AND gift*)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'headphone* OR \"tiny pendant\" OR \"silver necklace\" OR \"ceremony\" OR (brother AND (bought OR purchas* OR gift*))' AND e.role='user' AND length(e.content)<4000 ORDER BY substr(e.content,2,22),e.seq"
+      }
+    }
+  ]
+}

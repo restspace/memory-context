@@ -1,0 +1,40 @@
+{
+  "question_id": "8cf51dda",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "I'm going back to our previous conversation about the grant aim page on molecular subtypes and endometrial cancer. Can you remind me what were the three objectives we outlined for the project?",
+  "answer": "The three objectives were: 1) to identify molecular subtypes of endometrial cancer, 2) to investigate their clinical and biological significance, and 3) to develop biomarkers for early detection and prognosis.",
+  "hypothesis": "The May 28 grant aims page outlined three objectives:\n\n1. **Identify molecular subtypes** of endometrial cancer using a combination of genomic and transcriptomic approaches.\n2. **Investigate their clinical and biological significance**, including how the subtypes are associated with patient outcomes and response to therapy.\n3. **Develop subtype-based biomarkers** for early detection and prognosis of endometrial cancer.",
+  "session_count": 470,
+  "turns": 4769,
+  "ingest_ms": 788,
+  "query_ms": 10441,
+  "totals": {
+    "input": 12,
+    "output": 391,
+    "cacheRead": 6037,
+    "cacheWrite": 2639,
+    "cost": 0.0111352,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',50) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'endometri* OR \"molecular subtype\" OR \"specific aims\" OR \"grant aim\"' ORDER BY bm25(events_fts) LIMIT 40;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='3e6d3586e1b4a130' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'endometri* OR subtype* OR transcriptom* OR biomarker* OR \"patient outcomes\" OR \"early detection\" OR prognos* OR genomic* OR \"response to therapy\" OR \"uterine cancer\" OR \"grant aim\"' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "95bcc1c8",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "How many amateur comedians did I watch perform at the open mic night?",
+  "answer": "10",
+  "hypothesis": "You watched 10 amateur comedians perform at the open mic night.",
+  "history_messages": 4868,
+  "history_chars": 4854295,
+  "evidence_seqs": [
+    4646
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4840,
+    "keptFrom": 4822
+  },
+  "build_ms": 4944,
+  "query_ms": 14016,
+  "totals": {
+    "input": 12,
+    "output": 340,
+    "cacheRead": 53283,
+    "cacheWrite": 20813,
+    "cost": 0.0607848,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'comedian* OR \"open mic\" OR \"open mike\" OR \"stand up comedy\" OR \"stand-up\" OR comedy' ORDER BY seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'comedian* OR \"open mic\" OR \"open mike\" OR \"stand up comedy\" OR \"stand-up\" OR comedy' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 2768 AND 2779 OR e.seq BETWEEN 4646 AND 4657 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'headlin* OR amateur* OR \"open mic\" OR \"open mike\" OR \"ten comics\" OR \"10 comics\" OR heckler* OR \"comedy club\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

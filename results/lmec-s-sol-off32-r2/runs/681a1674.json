@@ -1,0 +1,50 @@
+{
+  "question_id": "681a1674",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:31",
+  "question": "How many Marvel movies did I re-watch?",
+  "answer": "2",
+  "hypothesis": "You mentioned re-watching two Marvel movies: *Avengers: Endgame* and *Spider-Man: No Way Home*.",
+  "history_messages": 476,
+  "history_chars": 498143,
+  "evidence_seqs": [
+    68,
+    333
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 451,
+    "keptFrom": 437
+  },
+  "build_ms": 163,
+  "query_ms": 11340,
+  "totals": {
+    "input": 12,
+    "output": 498,
+    "cacheRead": 49673,
+    "cacheWrite": 18957,
+    "cost": 0.0573638,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'marvel OR mcu OR rewatch* OR \"re-watch\" OR avenger* OR superhero* OR \"watched again\" OR marathon' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'marvel OR mcu OR rewatch* OR \"re-watch\" OR avenger* OR superhero* OR \"watched again\" OR marathon' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND ((seq BETWEEN 54 AND 78) OR (seq BETWEEN 329 AND 345) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Doctor Strange\" OR \"Endgame\" OR \"Spider-Man\" OR \"Spiderman\" OR \"No Way Home\" OR \"Iron Man\" OR \"Captain America\" OR \"Black Panther\" OR \"Black Widow\" OR \"Infinity War\" OR \"Age of Ultron\" OR \"Civil War\" OR \"Guardians of the Galaxy\" OR \"Thor\" OR \"Hulk\" OR \"Ant-Man\" OR \"Captain Marvel\" OR \"Shang-Chi\" OR \"Venom\" OR \"Deadpool\" OR \"X-Men\" OR \"Eternals\" OR \"Fantastic Four\" OR \"Far From Home\" OR \"Homecoming\" OR \"Wakanda Forever\" OR \"Quantumania\" OR \"Ragnarok\" OR \"Multiverse of Madness\" OR \"Winter Soldier\" OR rewatch* OR \"re watch\" OR \"watch again\" OR \"watched again\" OR \"four movies\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

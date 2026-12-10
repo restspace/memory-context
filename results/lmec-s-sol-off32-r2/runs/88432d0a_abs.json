@@ -1,0 +1,53 @@
+{
+  "question_id": "88432d0a_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "How many times did I bake egg tarts in the past two weeks?",
+  "answer": "The information provided is not enough. You did not mention baking egg tarts.",
+  "hypothesis": "You didn’t mention baking egg tarts in the past two weeks, so I can’t confirm a count. You did talk about making a strawberry tart, but that was a plan.",
+  "history_messages": 510,
+  "history_chars": 487585,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 492,
+    "keptFrom": 459
+  },
+  "build_ms": 264,
+  "query_ms": 17053,
+  "totals": {
+    "input": 15,
+    "output": 536,
+    "cacheRead": 75979,
+    "cacheWrite": 21170,
+    "cost": 0.0659129,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, CASE WHEN role='user' THEN content ELSE substr(content,1,450) END AS text FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tart* OR custard* OR pastel* OR portuguese OR \"hong kong\" OR pastry OR pastries OR nata') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bak* OR \"egg tart\" OR \"egg tarts\" OR custard* OR \"dan tat\" OR \"daan taat\" OR \"pasteis de nata\" OR \"puff pastry\" OR \"little pies\" OR \"egg pie\" OR \"egg custard\" OR egg* OR \"macau\" OR \"macanese\" OR dimsum OR \"dim sum\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tart* OR pastry OR pastries OR dessert* OR crust* OR confection* OR flan OR quiche* OR custard* OR pastel* OR portuguese OR \"hong kong\" OR \"daan tat\" OR \"dan ta\" OR \"dan tat\" OR \"dan taat\" OR \"cream pie\" OR \"egg pie\" OR \"egg custard\" OR batch* OR oven*') AND seq<459 AND seq<>72 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"egg tart\" OR \"egg tarts\" OR \"custard tart\" OR \"custard tarts\" OR \"pastel de nata\" OR \"pasteis de nata\" OR \"dan tat\" OR \"daan taat\" OR \"portuguese tart\" OR \"hong kong style\"') ORDER BY ts, seq"
+      }
+    }
+  ]
+}

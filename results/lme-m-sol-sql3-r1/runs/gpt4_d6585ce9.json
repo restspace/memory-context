@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_d6585ce9",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/22 (Sat) 08:29",
+  "question": "Who did I go with to the music event last Saturday?",
+  "answer": "my parents",
+  "hypothesis": "You went with your parents to see Queen and Adam Lambert at the Prudential Center.",
+  "session_count": 482,
+  "turns": 4977,
+  "ingest_ms": 1561,
+  "query_ms": 10931,
+  "totals": {
+    "input": 12,
+    "output": 345,
+    "cacheRead": 28674,
+    "cacheWrite": 16103,
+    "cost": 0.0465989,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'music OR concert* OR gig OR festival* OR saturday OR band OR live OR show' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'concert* OR festival* OR music OR gig OR saturday OR \"april 15\" OR \"last weekend\" OR recital OR \"went with\"' AND e.role='user' AND s.started_at >= '2023-04-13' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='2f273315c5c41634' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Adam Lambert\" OR \"Prudential Center\" OR \"Billie Eilish\" OR \"Glass Animals\" OR \"April 15\"' )) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

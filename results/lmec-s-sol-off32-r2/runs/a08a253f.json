@@ -1,0 +1,44 @@
+{
+  "question_id": "a08a253f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:16",
+  "question": "How many days a week do I attend fitness classes?",
+  "answer": "4 days.",
+  "hypothesis": "Four days a week: Zumba on Tuesdays and Thursdays, yoga on Wednesdays, and weightlifting on Saturdays.",
+  "history_messages": 560,
+  "history_chars": 485905,
+  "evidence_seqs": [
+    307,
+    376
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 541,
+    "keptFrom": 504
+  },
+  "build_ms": 415,
+  "query_ms": 12928,
+  "totals": {
+    "input": 9,
+    "output": 360,
+    "cacheRead": 35087,
+    "cacheWrite": 19918,
+    "cost": 0.056921700000000006,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'fitness OR workout* OR gym OR exercise* OR class* OR train*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'yoga OR zumba OR weightlift* OR pilates OR barre OR spin OR crossfit OR aerobics OR kickbox* OR swimming OR YMCA OR monday* OR tuesday* OR wednesday* OR thursday* OR friday* OR saturday* OR sunday* OR \"days a week\" OR \"times a week\" OR \"fitness classes\" OR \"group class\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

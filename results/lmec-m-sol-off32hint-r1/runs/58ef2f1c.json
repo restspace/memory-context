@@ -1,0 +1,49 @@
+{
+  "question_id": "58ef2f1c",
+  "question_type": "single-session-user",
+  "question_date": "2023/04/02 (Sun) 23:56",
+  "question": "When did I volunteer at the local animal shelter's fundraising dinner?",
+  "answer": "February 14th",
+  "hypothesis": "You volunteered at the “Love is in the Air” fundraising dinner on Valentine’s Day, February 14, 2023.",
+  "history_messages": 4954,
+  "history_chars": 5032865,
+  "evidence_seqs": [
+    1415
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4936,
+    "keptFrom": 4914
+  },
+  "build_ms": 4659,
+  "query_ms": 14288,
+  "totals": {
+    "input": 12,
+    "output": 362,
+    "cacheRead": 47926,
+    "cacheWrite": 17218,
+    "cost": 0.0514816,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(shelter* AND (dinner* OR fundrais* OR banquet* OR gala*)) OR \"fundraising dinner\" OR \"animal shelter\"' ORDER BY seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(shelter* AND (dinner* OR fundrais* OR banquet* OR gala*)) OR \"fundraising dinner\" OR \"animal shelter\"' AND e.role='user' ORDER BY e.seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 1403 AND 1421 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"love is in the air\" OR \"strut your mutt\" OR \"valentine\" OR (animal* AND (volunteer* OR gala OR benefit*))')) ORDER BY e.seq LIMIT 110"
+      }
+    }
+  ]
+}

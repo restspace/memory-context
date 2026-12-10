@@ -1,0 +1,68 @@
+{
+  "question_id": "c8090214_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/25 (Thu) 16:40",
+  "question": "How many days before I bought my iPad did I attend the Holiday Market?",
+  "answer": "The information provided is not enough. You mentioned getting the iPhone 13 Pro and attending the market, but you did not mention buying an iPad.",
+  "hypothesis": "You attended the Holiday Market 7 days before Black Friday. You mentioned buying your iPhone on Black Friday, but I don’t have a purchase date for your iPad, so I can’t determine the gap.",
+  "history_messages": 4847,
+  "history_chars": 4864353,
+  "evidence_seqs": [
+    1457,
+    1465
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4827,
+    "keptFrom": 4805
+  },
+  "build_ms": 3426,
+  "query_ms": 22618,
+  "totals": {
+    "input": 21,
+    "output": 688,
+    "cacheRead": 110303,
+    "cacheWrite": 23323,
+    "cost": 0.0762598,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'ipad* OR \"holiday market\" OR \"christmas market\" OR \"winter market\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'ipad* OR \"holiday market\" OR \"christmas market\" OR \"winter market\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '\"black friday\" OR \"cyber monday\" OR tablet* OR \"i pad\" OR \"apple pencil\" OR \"apple store\" OR \"ipad pro\" OR \"ipad air\" OR \"ipad mini\" OR \"boxing day\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.seq BETWEEN 1719 AND 1738 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%i-pad%' OR lower(e.content) LIKE '%tablet%' OR lower(e.content) LIKE '%best buy%' OR lower(e.content) LIKE '%thanksgiving%' OR lower(e.content) LIKE '%november%' OR lower(e.content) LIKE '%holiday sale%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'macbook* OR \"procreate\" OR \"magic keyboard\" OR \"apple\" OR \"blackfriday\" OR \"cybermonday\" OR \"local mall\" OR \"holiday shopping\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "question_id": "67e0d0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "What is the total number of online courses I've completed?",
+  "answer": "20",
+  "hypothesis": "You reported completing **20 online courses**: 8 on edX and 12 on Coursera.",
+  "session_count": 483,
+  "turns": 4944,
+  "ingest_ms": 992,
+  "query_ms": 23243,
+  "totals": {
+    "input": 18,
+    "output": 1008,
+    "cacheRead": 78448,
+    "cacheWrite": 24570,
+    "cost": 0.0793858,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'course* OR class* OR certif* OR coursera OR udemy OR edx OR mooc* OR skillshare OR codecademy OR udacity OR complet* OR finish*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'course* OR \"online class\" OR \"online classes\" OR \"online learning\" OR \"e learning\" OR coursework OR module* OR bootcamp OR \"boot camp\"' AND e.role='user' AND s.started_at < '2023-05-26' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'course* OR \"online class\" OR \"online classes\" OR \"online learning\" OR \"e learning\" OR coursework OR module* OR bootcamp OR \"boot camp\" OR (complet* AND online) OR (finish* AND online)' AND e.role='user' AND s.started_at >= '2023-05-26' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'edx OR coursera OR datacamp OR \"data camp\" OR \"andrew ng\" OR matplotlib OR seaborn OR udemy OR udacity OR pluralsight OR skillshare OR codecademy OR freecodecamp OR \"linkedin learning\" OR lynda OR \"khan academy\" OR masterclass OR futurelearn OR simplilearn OR \"google career\" OR \"data analysis\" OR \"coding boot\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('af28216dc35542e3','24decdf385290449','f7feafe30430804d','836143eab17c57e8','b9905d8ce3edd454','3821ef550d469100') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"r programming\" OR ggplot* OR micromaster* OR \"machine learning specialization\" OR \"harvardx\" OR \"mitx\" OR \"open university\" OR \"microsoft learn\" OR \"treehouse\" OR (online AND (train* OR lesson* OR workshop* OR complet* OR finish* OR graduat* OR certif* OR enroll* OR studied))' AND e.role='user' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(class* OR workshop* OR train* OR certif* OR program*) AND (complet* OR finish* OR graduat* OR passed OR enrolled OR \"i took\" OR \"i learned\")' AND e.role='user' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

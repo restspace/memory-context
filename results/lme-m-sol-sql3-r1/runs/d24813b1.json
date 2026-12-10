@@ -1,0 +1,46 @@
+{
+  "question_id": "d24813b1",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "I'm thinking of inviting my colleagues over for a small gathering. Any tips on what to bake?",
+  "answer": "The user would prefer baking suggestions that take into account their previous success with the lemon poppyseed cake, such as variations of that recipe or other desserts that share similar qualities. They might prefer suggestions that balance impressiveness with manageability, considering their previous experience. The user may not prefer overly complex or unfamiliar recipes, or suggestions that do not build upon their existing baking experience.",
+  "hypothesis": "I’d bring back your **lemon poppyseed cake**. It was a hit at your colleague’s going-away party, and you can bake it the day before, add a simple lemon glaze, and slice it into small pieces before everyone arrives.\n\nIf you want a second bake, I’d pick one of these:\n- **Rosemary focaccia**, cut into squares, if people will be snacking before dinner.\n- **Mini raspberry-lime tarts**, if you want to try the flavor combo you liked. Bake the shells ahead and fill them the day of.\n\nFor a small group, one sweet and one savory is plenty. Ask about allergies or dietary restrictions when you send the invite.",
+  "session_count": 472,
+  "turns": 4872,
+  "ingest_ms": 608,
+  "query_ms": 21562,
+  "totals": {
+    "input": 15,
+    "output": 814,
+    "cacheRead": 35481,
+    "cacheWrite": 15909,
+    "cost": 0.0514906,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bak* OR dessert* OR recipe* OR gathering OR potluck OR colleague* OR coworker* OR allerg* OR gluten OR vegan' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'frost* OR cupcake* OR muffin* OR cookie* OR brownie* OR focaccia OR lemon OR lavender OR tart* OR pastry OR shortbread OR blondie* OR cheesecake OR \"banana bread\" OR \"chocolate chip\" OR colleague* OR coworker* OR allerg* OR gluten OR gathering OR potluck' ORDER BY s.started_at,e.seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('cedda117ff34b817','44758d69f770fad6','dcc3bfed29249643','c44ee868cd246655') OR (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"lemon poppyseed\" OR \"lemon poppy seed\" OR \"raspberry lime\" OR \"citrus infused\" OR \"cream cheese\" OR \"caramel ganache\" OR \"spring vegetable tart\" OR \"food allergies\" OR \"dietary restrictions\" OR \"gluten free\" OR \"dairy free\" OR \"nut allergy\"'))) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('d10accb841ee159b','1ffb1580e7d86e18') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"lactose intolerant\" OR \"allergic to\" OR \"can’t eat\" OR \"can not eat\" OR \"celiac\" OR \"vegan baking\" OR \"dairy allergy\" OR \"poppy seeds\" OR \"lemon cake\" OR \"going away party\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

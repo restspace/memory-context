@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_0b2f1d21",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 17:12",
+  "question": "Which event happened first, the purchase of the coffee maker or the malfunction of the stand mixer?",
+  "answer": "The malfunction of the stand mixer",
+  "hypothesis": "The stand mixer malfunctioned first. You took it in for repair in April, and you bought the coffee maker about three weeks before May 28, in early May.",
+  "history_messages": 5006,
+  "history_chars": 4993310,
+  "evidence_seqs": [
+    882,
+    3355
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4979,
+    "keptFrom": 4955
+  },
+  "build_ms": 2567,
+  "query_ms": 11356,
+  "totals": {
+    "input": 12,
+    "output": 377,
+    "cacheRead": 52937,
+    "cacheWrite": 19843,
+    "cost": 0.058695199999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"coffee maker\" OR coffeemaker* OR \"stand mixer\" OR \"coffee machine\" OR kitchenaid OR \"stand-mixer\"' ORDER BY seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"coffee maker\" OR coffeemaker* OR \"stand mixer\" OR \"coffee machine\" OR kitchenaid OR \"stand-mixer\"' ORDER BY e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 876 AND 900 OR seq BETWEEN 3349 AND 3369 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'coffeemak* OR \"coffee-maker\" OR \"coffee brewer\" OR \"espresso machine\" OR mixer* OR \"stainless steel machine\"')) ORDER BY substr(content,2,10), substr(content,19,5),seq LIMIT 150"
+      }
+    }
+  ]
+}

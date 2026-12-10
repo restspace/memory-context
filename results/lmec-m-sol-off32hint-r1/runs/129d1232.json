@@ -1,0 +1,81 @@
+{
+  "question_id": "129d1232",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:59",
+  "question": "How much money did I raise in total through all the charity events I participated in?",
+  "answer": "$5,850",
+  "hypothesis": "The charity events you mentioned raised **$55,850 in reported cash totals**:\n\n- **April 22 charity gala:** $50,000 raised by the event for the local children’s hospital\n- **Bike-a-Thon for Cancer Research:** $5,000 raised by your team\n- **Charity yoga event:** $600 raised for a local animal shelter\n- **Charity walk:** $250 you personally raised through sponsors\n\nYour workplace toy drive also collected **$100 worth of toys**, bringing the reported total to **$55,950 including in-kind donations**. You didn’t mention amounts for the other events.",
+  "history_messages": 5110,
+  "history_chars": 5092054,
+  "evidence_seqs": [
+    2673,
+    3576,
+    5064
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5115,
+    "keptFrom": 5078
+  },
+  "build_ms": 3756,
+  "query_ms": 39794,
+  "totals": {
+    "input": 27,
+    "output": 1567,
+    "cacheRead": 151936,
+    "cacheWrite": 53028,
+    "cost": 0.16348760000000004,
+    "modelCalls": 9
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charit* OR fundrais* OR fundraiser* OR \"raised\" OR sponsor* OR benefit OR donation* OR donated OR pledg*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"bike for a cause\" OR \"bike a thon\" OR \"cancer research\" OR \"run for hunger\" OR \"music for a cause\" OR \"community center\" OR \"children s hospital\" OR \"animal shelter\" OR \"toy drive\" OR \"april 22nd\" OR \"october 15th\" OR \"5k\" OR gala OR walkathon OR telethon OR \"silent auction\" OR \"bake sale\" OR \"gofundme\" OR \"collected\" OR \"proceeds\" OR \"raised money\" OR \"chipped in\" OR \"matched\"') OR (instr(content,'$')>0 AND (lower(content) LIKE '%event%' OR lower(content) LIKE '%team%' OR lower(content) LIKE '%rais%' OR lower(content) LIKE '%helped%' OR lower(content) LIKE '%collect%' OR lower(content) LIKE '%contrib%'))) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"50 000\" OR \"5000\" OR \"5 000\" OR \"600\" OR \"250\" OR \"charity walk\" OR \"yoga event\" OR \"bikeathon\" OR \"run for\" OR \"walk for\" OR \"ride for\" OR \"fund raiser\" OR \"food bank\" OR \"food drive\" OR \"for a good cause\" OR \"for a local cause\"') OR (instr(content,'$')>0 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'volunt* OR fundrais* OR sponsor* OR rais* OR donat* OR gala OR auction OR organiz* OR run OR walk OR cancer OR shelter OR hospital OR match*'))) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'walkathon OR walkathon* OR bikeathon OR marathon* OR \"5 mile\" OR \"community fundraiser\" OR \"benefit concert\" OR \"toy drive\" OR \"bike for a cause\" OR \"bike a thon\" OR \"run for hunger\" OR \"charity gala\" OR \"charity auction\" OR \"charity yoga\" OR \"charity walk\" OR \"raised funds\" OR \"raised money\" OR \"collected funds\" OR \"money for\" OR \"dollars for\" OR \"in donations\" OR \"in pledges\" OR \"in sponsorships\" OR \"in proceeds\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charit* OR fundrais* OR \"raised\" OR donation* OR donated OR pledg*') AND length(content) < 1500 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq<5110 AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"children s hospital\" OR \"animal shelter\" OR \"cancer research\" OR \"5k\" OR \"for hunger\" OR \"for a cause\" OR \"toy drive\" OR \"benefit concert\" OR \"charity walk\" OR \"page ahead\" OR \"reading partners\" OR \"silent auction\" OR \"relay for life\" OR \"bake sale\" OR \"food bank\" OR \"food pantry\" OR \"school supplies\" OR \"proceeds\" OR \"sponsored me\" OR \"sponsors\" OR \"worth of\" OR \"we collected\"')) AND length(content) < 1500 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,length(content) AS len,substr(content,1,220) AS heading FROM current_events WHERE role='user' AND seq<5110 AND length(content)>=1500 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charit* OR fundrais* OR \"raised\" OR donation* OR donated OR pledg* OR \"children s hospital\" OR \"animal shelter\" OR \"cancer research\" OR \"5k\" OR \"for hunger\" OR \"for a cause\" OR \"toy drive\" OR \"benefit concert\" OR \"charity walk\" OR \"in proceeds\" OR \"collected funds\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq<5110 AND length(content)<1500 AND (content LIKE '%$%' OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dollar* OR thousand* OR hundred* OR USD')) AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'rais* OR fundrais* OR donat* OR sponsor* OR hospital OR shelter OR cancer OR charity OR charities OR auction* OR gala OR volunt* OR pledg* OR \"my team managed\" OR \"we collected\" OR \"proceeds\" OR \"for the cause\" OR \"benefit concert\" OR \"helped organize\" OR \"event raised\" OR \"I participated\"') ORDER BY seq"
+      }
+    }
+  ]
+}

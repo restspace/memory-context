@@ -1,0 +1,44 @@
+{
+  "question_id": "8cf4d046",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:42",
+  "question": "What is the average GPA of my undergraduate and graduate studies?",
+  "answer": "3.83",
+  "hypothesis": "Your average GPA across both degrees is **3.83 out of 4.0**, weighting them equally: (3.86 undergraduate + 3.80 graduate) ÷ 2.",
+  "history_messages": 468,
+  "history_chars": 487308,
+  "evidence_seqs": [
+    165,
+    458
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 450,
+    "keptFrom": 429
+  },
+  "build_ms": 259,
+  "query_ms": 9921,
+  "totals": {
+    "input": 9,
+    "output": 284,
+    "cacheRead": 31435,
+    "cacheWrite": 17486,
+    "cost": 0.0497165,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'user' THEN content ELSE substr(content,1,450) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'GPA OR CGPA OR \"grade point\" OR Mumbai OR Urbana OR Champaign OR undergrad* OR graduat* OR master* OR \"data science\" OR transcript* OR distinction OR \"4.0\" OR percent*') AND role = 'user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role = 'user' AND (content LIKE '%GPA%' OR content LIKE '%Mumbai%' OR content LIKE '%Illinois%' OR content LIKE '%Urbana%' OR content LIKE '%3.8%' OR content LIKE '%83%%' OR content LIKE '%First-Class%' OR content LIKE '%grade point%') ORDER BY seq"
+      }
+    }
+  ]
+}

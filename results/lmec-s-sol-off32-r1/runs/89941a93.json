@@ -1,0 +1,50 @@
+{
+  "question_id": "89941a93",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/27 (Fri) 13:00",
+  "question": "How many bikes do I currently own?",
+  "answer": "4",
+  "hypothesis": "You own **four bikes**: a road bike, a mountain bike, a commuter bike, and the hybrid bike you recently bought.",
+  "history_messages": 528,
+  "history_chars": 504791,
+  "evidence_seqs": [
+    79,
+    307
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 510,
+    "keptFrom": 486
+  },
+  "build_ms": 383,
+  "query_ms": 15205,
+  "totals": {
+    "input": 12,
+    "output": 407,
+    "cacheRead": 54870,
+    "cacheWrite": 22837,
+    "cost": 0.0666735,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bike* OR bicycl* OR cycl* OR ebike* OR motorcycl* OR mtb OR gravel OR trek OR specialized OR cannondale OR schwinn OR giant OR roadster' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bike* OR bicycl* OR cycl* OR ebike* OR motorcycl* OR mtb OR gravel OR trek OR specialized OR cannondale OR schwinn OR giant OR roadster' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'bike* OR bicycl* OR cycl* OR hybrid* OR commuter* OR \"road bike\" OR \"mountain bike\" OR ebike* OR mtb OR gravel OR bmx OR fixie OR schwinn OR cannondale OR trek OR strava OR shimano OR brompton OR raleigh OR pinarello OR \"sold it\" OR \"gave it away\" OR stolen' ORDER BY e.ts,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "61f8c8f8",
+  "question_type": "multi-session",
+  "question_date": "2023/10/01 (Sun) 23:53",
+  "question": "How much faster did I finish the 5K run compared to my previous year's time?",
+  "answer": "10 minutes",
+  "hypothesis": "You finished your 5K **10 minutes faster**: 35 minutes compared with 45 minutes last year.",
+  "history_messages": 459,
+  "history_chars": 511109,
+  "evidence_seqs": [
+    221,
+    297
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 435,
+    "keptFrom": 411
+  },
+  "build_ms": 286,
+  "query_ms": 11196,
+  "totals": {
+    "input": 12,
+    "output": 343,
+    "cacheRead": 47951,
+    "cacheWrite": 16815,
+    "cost": 0.050286599999999994,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"5k\" OR \"5 k\" OR race* OR marathon* OR \"personal best\" OR \"finish time\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"5k\" OR \"5 k\" OR race* OR marathon* OR \"personal best\" OR \"finish time\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq IN (221,229,295,297) OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"35 minutes\" OR \"45 minutes\" OR \"five kilometer\" OR \"five kilometre\" OR \"5km\" OR \"fun run\" OR \"personal record\" OR \"chip time\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

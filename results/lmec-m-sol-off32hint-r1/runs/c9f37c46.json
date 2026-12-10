@@ -1,0 +1,44 @@
+{
+  "question_id": "c9f37c46",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/27 (Sat) 07:24",
+  "question": "How long had I been watching stand-up comedy specials regularly when I attended the open mic night at the local comedy club?",
+  "answer": "2 months",
+  "hypothesis": "About two months. You started watching stand-up regularly after seeing John Mulaney’s Netflix special around February, and you attended the open mic in April.",
+  "history_messages": 4777,
+  "history_chars": 4676109,
+  "evidence_seqs": [
+    723,
+    2396
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4758,
+    "keptFrom": 4723
+  },
+  "build_ms": 3105,
+  "query_ms": 9741,
+  "totals": {
+    "input": 9,
+    "output": 239,
+    "cacheRead": 32968,
+    "cacheWrite": 18337,
+    "cost": 0.051547300000000004,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"open mic\" OR \"stand-up\" OR \"comedy club\" OR \"comedy specials\" OR comedian*' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"open mic\" OR \"stand-up\" OR \"comedy club\" OR \"comedy special\" OR \"John Mulaney\"') OR seq BETWEEN 2396 AND 2404) ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

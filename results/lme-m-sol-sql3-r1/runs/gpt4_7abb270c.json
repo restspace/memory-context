@@ -1,0 +1,58 @@
+{
+  "question_id": "gpt4_7abb270c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/10 (Fri) 08:04",
+  "question": "What is the order of the six museums I visited from earliest to latest?",
+  "answer": "Science Museum, Museum of Contemporary Art, Metropolitan Museum of Art, Museum of History, Modern Art Museum, Natural History Museum",
+  "hypothesis": "The best-supported order for the six outings, from earliest to latest, is:\n\n1. **Science Museum** — January 15\n2. **Museum of Contemporary Art** — January, exact date unclear\n3. **Metropolitan Museum of Art** — February 10\n4. **Museum of History** — February 15\n5. **Modern Art Museum** — February 20\n6. **Natural History Museum** — March 4\n\nThe first two could be reversed: you described the contemporary art lecture as “recent” on January 15, but on January 22 you said you’d “just” returned from it.",
+  "session_count": 479,
+  "turns": 4897,
+  "ingest_ms": 1385,
+  "query_ms": 35636,
+  "totals": {
+    "input": 18,
+    "output": 1447,
+    "cacheRead": 57631,
+    "cacheWrite": 22101,
+    "cost": 0.0755216,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'museum* OR galler* OR exhibit*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'louvre OR \"mona lisa\" OR \"space exploration\" OR \"moon rocks\" OR lacma OR metropolitan OR tutankhamun OR \"water lilies\" OR \"City Art Museum\" OR \"conservation lab\" OR \"feminist art\" OR \"maria rodriguez\" OR \"abstract expressionism\" OR \"dr patel\" OR \"dinosaur fossils\" OR \"t-rex\" OR \"university art gallery\" OR \"art gallery\" OR smithsonian OR moma OR getty OR \"march 12th\"' AND e.role='user' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='assistant' THEN substr(e.content,1,1750) ELSE e.content END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('88d562ccf74902f9','79a0c4797e5d5ec6','c9ec3c83363f84dc','a61baadb7d2c0cd4','6fa72c7f6a5eaee5','11460ca91bb100d1','a0c1f5983eb8794c') AND e.role IN ('user','assistant') AND e.kind='text' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rijksmuseum OR rembrandt OR \"night watch\" OR \"van gogh museum\" OR \"anne frank\" OR \"tate modern\" OR \"british museum\" OR \"orsay\" OR prado OR uffizi OR \"vatican museums\" OR guggenheim OR \"art institute\" OR \"national gallery\" OR exploratorium OR \"pompidou\" OR \"getty center\" OR \"de young\" OR \"asian art museum\" OR \"childrens museum\" OR lacma' AND e.role='user' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '((visit* OR attend* OR went OR saw OR tour*) AND (paint* OR \"art collection\" OR sculpture* OR artifact* OR fossil* OR curator* OR planetarium OR museum* OR exhibit*)) OR \"march 12\"' AND e.role='user' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"lecture series\" OR \"lectures series\" OR \"space exploration\" OR \"impressionist exhibit\" OR \"night watch\" OR \"conservation techniques\" OR \"ancient egyptian artifacts\" OR \"dinosaur fossils\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

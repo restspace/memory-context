@@ -1,0 +1,50 @@
+{
+  "question_id": "720133ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "What is the total cost of Lola's vet visit and flea medication?",
+  "answer": "$75",
+  "hypothesis": "Lola’s vet visit and flea medication cost **$75 total**: $50 for the discounted vet consultation and $25 for a three-month supply of flea and tick medication.",
+  "history_messages": 4822,
+  "history_chars": 4983489,
+  "evidence_seqs": [
+    2070,
+    4577
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4804,
+    "keptFrom": 4778
+  },
+  "build_ms": 1621,
+  "query_ms": 11657,
+  "totals": {
+    "input": 12,
+    "output": 319,
+    "cacheRead": 51584,
+    "cacheWrite": 25584,
+    "cost": 0.07233239999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Lola OR flea* OR veterinar* OR vet' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Lola OR flea* OR veterinar* OR vet' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'Lola OR Petco OR consultation* OR (tick* AND (medicat* OR prevent*)) OR \"3-month supply\" OR Frontline OR Advantage OR Revolution OR NexGard OR Bravecto OR Seresto' ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "question_id": "29f2956b_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:44",
+  "question": "How much time do I dedicate to practicing violin every day?",
+  "answer": "You did not mention this information. You mentioned practing guitar everyday, but not violin.",
+  "hypothesis": "You mentioned practicing **guitar for 30 minutes every day**, but I don’t have a record of how much time you spend practicing violin.",
+  "history_messages": 4970,
+  "history_chars": 5035869,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4936,
+    "keptFrom": 4911
+  },
+  "build_ms": 1443,
+  "query_ms": 14098,
+  "totals": {
+    "input": 12,
+    "output": 375,
+    "cacheRead": 51946,
+    "cacheWrite": 22144,
+    "cost": 0.0643286,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'violin* OR fiddle* OR viola*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'practic* OR rehearsal* OR instrument* OR lesson* OR \"every day\" OR \"each day\" OR daily') AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'music* OR play* OR string* OR bow* OR minut* OR hour* OR \"half an hour\" OR dedicat* OR \"set aside\" OR rehearsal* OR instrument*') OR lower(e.content) LIKE '%violin%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'guitar* OR violin* OR \"string instrument\" OR fiddl* OR violon* OR cello* OR ukulel* OR fingerpick* OR strumm* OR wonderwall' AND e.seq NOT IN (3748) ORDER BY e.seq"
+      }
+    }
+  ]
+}

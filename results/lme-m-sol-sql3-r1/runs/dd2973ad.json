@@ -1,0 +1,40 @@
+{
+  "question_id": "dd2973ad",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:53",
+  "question": "What time did I go to bed on the day before I had a doctor's appointment?",
+  "answer": "2 AM",
+  "hypothesis": "You went to bed at **2:00 a.m.** the night before your doctor’s appointment.",
+  "session_count": 470,
+  "turns": 4884,
+  "ingest_ms": 1566,
+  "query_ms": 9466,
+  "totals": {
+    "input": 12,
+    "output": 370,
+    "cacheRead": 12811,
+    "cacheWrite": 7160,
+    "cost": 0.0229051,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'doctor* OR appoint* OR physician* OR clinic* OR checkup*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bedtime* OR \"went to bed\" OR \"go to bed\" OR \"fell asleep\" OR slept OR \"last Wednesday\" OR \"May 24\" OR \"May 25\" OR \"24th\" OR \"Wednesday night\" OR \"night before\" OR cholesterol' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('a4e092578e2c4773','479a71d43e68d3c9') OR (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"last Thursday\" OR \"Thursday morning\" OR \"2 AM\" OR \"blood test\" OR \"got to bed\"'))) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

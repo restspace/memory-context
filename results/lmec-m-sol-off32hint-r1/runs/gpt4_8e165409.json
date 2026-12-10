@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_8e165409",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/26 (Sun) 19:50",
+  "question": "How many days passed between the day I repotted the previous spider plant and the day I gave my neighbor, Mrs. Johnson, a few cuttings from my spider plant?",
+  "answer": "14 days. 15 days (including the last day) is also acceptable.",
+  "hypothesis": "**14 days** passed. You repotted the spider plant on March 4, 2023, and gave Mrs. Johnson the cuttings on March 18, 2023.",
+  "history_messages": 4826,
+  "history_chars": 4870297,
+  "evidence_seqs": [
+    815,
+    3640
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4804,
+    "keptFrom": 4779
+  },
+  "build_ms": 2391,
+  "query_ms": 13758,
+  "totals": {
+    "input": 12,
+    "output": 353,
+    "cacheRead": 56881,
+    "cacheWrite": 24172,
+    "cost": 0.0696721,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'repot* OR \"spider plant\" OR johnson OR cutting*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'repot* OR \"spider plant\" OR johnson OR cutting*' AND role IN ('user','assistant') ORDER BY seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'repot* OR (spider AND plant*) OR (johnson AND (neighbor* OR planter* OR \"mrs johnson\")) OR chlorophytum OR spiderette* OR \"new pot\" OR (propagat* AND (neighbor* OR spider))') ORDER BY substr(e.content,2,10), e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_2312f94c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/15 (Wed) 20:47",
+  "question": "Which device did I got first, the Samsung Galaxy S22 or the Dell XPS 13?",
+  "answer": "Samsung Galaxy S22",
+  "hypothesis": "You got the **Samsung Galaxy S22** first, on February 20. The Dell XPS 13 arrived five days later, on February 25, even though you pre-ordered it on January 28.",
+  "session_count": 475,
+  "turns": 4784,
+  "ingest_ms": 1378,
+  "query_ms": 8292,
+  "totals": {
+    "input": 9,
+    "output": 291,
+    "cacheRead": 9775,
+    "cacheWrite": 9198,
+    "cost": 0.0269005,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Samsung OR Galaxy OR S22 OR Dell OR XPS OR (new AND (phone OR laptop))' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('db40b60a6042061b','6eb3d27f56be5524') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'S22 OR XPS OR \"February 20th\" OR \"February 25th\" OR \"January 28th\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

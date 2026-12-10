@@ -1,0 +1,49 @@
+{
+  "question_id": "71017276",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/01 (Sat) 19:17",
+  "question": "How many weeks ago did I meet up with my aunt and receive the crystal chandelier?",
+  "answer": 4,
+  "hypothesis": "You received the crystal chandelier from your aunt **4 weeks ago**, on Saturday, March 4, 2023.",
+  "history_messages": 5055,
+  "history_chars": 5130411,
+  "evidence_seqs": [
+    4586
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5035,
+    "keptFrom": 5019
+  },
+  "build_ms": 2571,
+  "query_ms": 14944,
+  "totals": {
+    "input": 12,
+    "output": 348,
+    "cacheRead": 47344,
+    "cacheWrite": 16730,
+    "cost": 0.0500634,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'chandelier* OR (aunt* AND (crystal* OR meet* OR met OR visit* OR gave OR receiv*))' ORDER BY seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'chandelier* OR (aunt* AND (crystal* OR meet* OR met OR visit* OR gave OR receiv*))' ORDER BY seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'chandelier* OR \"great grandmother\" OR (aunt* AND (heirloom* OR antique* OR meet* OR met OR visit* OR gave OR receiv* OR inherit* OR estate OR mansion))' ORDER BY substr(e.content,2,10), seq"
+      }
+    }
+  ]
+}

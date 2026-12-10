@@ -1,0 +1,40 @@
+{
+  "question_id": "cf22b7bf",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/23 (Fri) 10:53",
+  "question": "How much weight have I lost since I started going to the gym consistently?",
+  "answer": "10 pounds",
+  "hypothesis": "As of June 21, you’d lost **10 pounds** in the three months since you started going to the gym consistently.",
+  "session_count": 476,
+  "turns": 5021,
+  "ingest_ms": 1629,
+  "query_ms": 14823,
+  "totals": {
+    "input": 12,
+    "output": 461,
+    "cacheRead": 25823,
+    "cacheWrite": 20998,
+    "cost": 0.059711299999999995,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'gym OR weight OR weigh* OR pound* OR lbs OR workout* OR fitness' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='ee323018a4207eb1' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"lost\" OR \"weight loss\" OR pound* OR lbs OR \"body fat\" OR withings OR \"going consistently\" OR \"cardio days\" OR kilo*')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='ee323018a4207eb1' OR (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"weight loss\" OR \"lost\" OR pound* OR lbs OR \"body fat\" OR withings OR \"going consistently\" OR \"cardio days\" OR kilo* OR \"fitbit charge 3\" OR \"dropped weight\" OR \"down to\"') AND (lower(e.content) LIKE '%gym%' OR lower(e.content) LIKE '%weight%' OR lower(e.content) LIKE '%pounds%' OR lower(e.content) LIKE '%kilo%' OR lower(e.content) LIKE '%withings%'))) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

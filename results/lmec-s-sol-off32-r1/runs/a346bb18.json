@@ -1,0 +1,44 @@
+{
+  "question_id": "a346bb18",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:30",
+  "question": "How many minutes did I exceed my target time by in the marathon?",
+  "answer": "12",
+  "hypothesis": "You went over your marathon target by **12 minutes**: you finished in 4 hours 22 minutes against a goal of 4 hours 10 minutes.",
+  "history_messages": 478,
+  "history_chars": 504987,
+  "evidence_seqs": [
+    12,
+    238
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 442
+  },
+  "build_ms": 196,
+  "query_ms": 10276,
+  "totals": {
+    "input": 9,
+    "output": 247,
+    "cacheRead": 32252,
+    "cacheWrite": 16688,
+    "cost": 0.0474332,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'marathon* OR halfmarathon* OR \"target time\" OR \"finish time\" OR \"personal best\" OR \"race time\" OR \"finish line\" OR \"goal time\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,ts,content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"4h\" OR \"22min\" OR \"4 hours\" OR \"4:22\" OR \"4:10\" OR \"26.2\" OR \"42.2\" OR \"race result\" OR \"chip time\" OR \"finish time\" OR \"half marathon\"') OR lower(content) LIKE '%marathon%') ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "a1eacc2a",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/20 (Tue) 00:10",
+  "question": "How many short stories have I written since I started writing regularly?",
+  "answer": "seven",
+  "hypothesis": "You last reported completing **7 short stories** since you started writing regularly.",
+  "history_messages": 4897,
+  "history_chars": 4875981,
+  "evidence_seqs": [
+    70,
+    3528
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4875,
+    "keptFrom": 4847
+  },
+  "build_ms": 1315,
+  "query_ms": 12496,
+  "totals": {
+    "input": 12,
+    "output": 328,
+    "cacheRead": 50461,
+    "cacheWrite": 17886,
+    "cost": 0.0530651,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts f JOIN current_events e ON e.id=f.rowid WHERE events_fts MATCH '\"short stor*\" OR \"writing regularly\" OR \"started writing\" OR \"stories I''ve written\" OR \"stories I have written\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts f JOIN current_events e ON e.id=f.rowid WHERE events_fts MATCH '\"short story\" OR \"short fiction\" OR \"my stories\" OR \"my story\" OR \"writing habit\" OR \"writing routine\" OR \"writing progress\" OR \"story collection\" OR \"flash fiction\" OR \"stories so far\" OR \"completed stories\"' AND e.role='user' ORDER BY substr(e.content,2,10), e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"non-linear\" OR \"nonlinear\" OR \"the spark\" OR (writ* AND (draft* OR finish* OR complet* OR publish*) AND (stor* OR fiction))') ORDER BY substr(content,2,10), substr(content,19,5),seq"
+      }
+    }
+  ]
+}

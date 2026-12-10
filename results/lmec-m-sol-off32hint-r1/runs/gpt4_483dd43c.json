@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_483dd43c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/20 (Sat) 13:28",
+  "question": "Which show did I start watching first, 'The Crown' or 'Game of Thrones'?",
+  "answer": "'Game of Thrones'",
+  "hypothesis": "**Game of Thrones** came first based on the dates you mentioned: you started it about a month ago, while you started season 3 of **The Crown** about two weeks ago. You didn’t say when you first started *The Crown* as a series.",
+  "history_messages": 4859,
+  "history_chars": 4809087,
+  "evidence_seqs": [
+    937,
+    1114
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4827,
+    "keptFrom": 4780
+  },
+  "build_ms": 3881,
+  "query_ms": 16119,
+  "totals": {
+    "input": 12,
+    "output": 513,
+    "cacheRead": 54172,
+    "cacheWrite": 20643,
+    "cost": 0.062178699999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'crown OR throne* OR \"game of thrones\" OR \"house of the dragon\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,500) END AS content FROM current_events WHERE (seq BETWEEN 934 AND 947 OR seq BETWEEN 1112 AND 1128) AND role IN ('user','assistant') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'crown OR throne* OR got OR \"third season\" OR \"season three\" OR \"14 days\" OR \"sunday afternoon\" OR \"queen elizabeth\" OR westeros' AND e.role='user' AND (lower(e.content) LIKE '%crown%' OR lower(e.content) LIKE '%throne%' OR lower(e.content) LIKE '%got season%' OR lower(e.content) LIKE '%third season%' OR lower(e.content) LIKE '%season three%' OR lower(e.content) LIKE '%14 days%' OR lower(e.content) LIKE '%sunday afternoon%' OR lower(e.content) LIKE '%queen elizabeth%' OR lower(e.content) LIKE '%westeros%') ORDER BY substr(e.content,2,22),e.seq"
+      }
+    }
+  ]
+}

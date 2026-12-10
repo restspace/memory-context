@@ -1,0 +1,50 @@
+{
+  "question_id": "d6062bb9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:57",
+  "question": "What is the total number of views on my most popular videos on YouTube and TikTok?",
+  "answer": "1,998",
+  "hypothesis": "**1,998 views total**, based on the counts you shared:\n\n- **YouTube:** Your social media analytics tutorial — 542 views\n- **TikTok:** Luna chasing a laser pointer — 1,456 views",
+  "history_messages": 532,
+  "history_chars": 508170,
+  "evidence_seqs": [
+    149,
+    201
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 510,
+    "keptFrom": 489
+  },
+  "build_ms": 341,
+  "query_ms": 9977,
+  "totals": {
+    "input": 12,
+    "output": 315,
+    "cacheRead": 51395,
+    "cacheWrite": 18923,
+    "cost": 0.05562099999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'youtube OR tiktok OR view* OR viral* OR \"most popular\"' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts f JOIN current_events e ON e.id=f.rowid WHERE events_fts MATCH 'youtube OR tiktok OR view* OR viral* OR \"most popular\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts f JOIN current_events e ON e.id=f.rowid WHERE events_fts MATCH '\"laser pointer\" OR Luna OR \"social media analytics\" OR \"1,456\" OR 1456 OR 542 OR \"top video\" OR (video* AND (hit* OR count* OR watch* OR traffic OR popular*))' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

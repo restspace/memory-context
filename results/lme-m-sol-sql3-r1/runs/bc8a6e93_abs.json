@@ -1,0 +1,40 @@
+{
+  "question_id": "bc8a6e93_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "What did I bake for my uncle's birthday party?",
+  "answer": "You did not mention this information. You mentioned baking for your niece's birthday party but not your uncle's",
+  "hypothesis": "I don’t have a record of what you baked for your uncle’s birthday party. You did mention making a lemon blueberry cake for your niece’s birthday party.",
+  "session_count": 475,
+  "turns": 4836,
+  "ingest_ms": 1080,
+  "query_ms": 11552,
+  "totals": {
+    "input": 12,
+    "output": 459,
+    "cacheRead": 19433,
+    "cacheWrite": 10562,
+    "cost": 0.03296229999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'uncle OR birthday OR bake* OR baked OR cake* OR party' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,900) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'uncle* OR cupcake* OR cheesecake* OR brownie* OR \"carrot cake\" OR \"chocolate cake\" OR \"red velvet\" OR \"lemon blueberry\" OR \"birthday party\"' AND (e.role='user' OR events_fts MATCH 'uncle*') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "WITH hits AS (SELECT rowid FROM events_fts WHERE events_fts MATCH 'uncle*' UNION SELECT rowid FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'cupcake* OR cheesecake* OR brownie* OR \"carrot cake\" OR \"chocolate cake\" OR \"red velvet\" OR \"lemon blueberry\" OR \"birthday party\"' AND e.role='user') SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS content FROM hits JOIN events e ON e.id=hits.rowid JOIN sessions s ON s.id=e.session_id JOIN events_fts ON events_fts.rowid=e.id ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

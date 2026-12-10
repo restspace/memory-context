@@ -1,0 +1,47 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 12:03",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "You presented your poster at Harvard University, where you attended your first research conference.",
+  "history_messages": 535,
+  "history_chars": 510323,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 517,
+    "keptFrom": 483
+  },
+  "build_ms": 210,
+  "query_ms": 9011,
+  "totals": {
+    "input": 12,
+    "output": 252,
+    "cacheRead": 48651,
+    "cacheWrite": 17495,
+    "cost": 0.0511466,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster* OR undergrad* OR present* OR \"research project\" OR conferen*') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Harvard OR universit* OR \"first research conference\" OR thesis OR \"course research\" OR symposium*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role = 'user' AND (seq BETWEEN 170 AND 190 OR lower(content) LIKE '%harvard%' OR lower(content) LIKE '%poster%' OR lower(content) LIKE '%undergrad%') ORDER BY seq"
+      }
+    }
+  ]
+}

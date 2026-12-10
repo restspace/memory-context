@@ -1,0 +1,49 @@
+{
+  "question_id": "b46e15ee",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 13:08",
+  "question": "What charity event did I participate in a month ago?",
+  "answer": "the 'Walk for Hunger' charity event",
+  "hypothesis": "You took part in the **Walk for Hunger** on March 19, walking 5 km with your coworkers to raise money for the local food bank.",
+  "history_messages": 4950,
+  "history_chars": 5051354,
+  "evidence_seqs": [
+    4575
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4926,
+    "keptFrom": 4906
+  },
+  "build_ms": 2974,
+  "query_ms": 13403,
+  "totals": {
+    "input": 12,
+    "output": 393,
+    "cacheRead": 50425,
+    "cacheWrite": 18010,
+    "cost": 0.0540215,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',16) END AS text,role FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charit* OR fundrais* OR \"fund raiser\" OR benefit* OR donation* OR volunteer*' AND e.role='user' ORDER BY seq DESC LIMIT 110"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charit* OR fundrais* OR \"fund raiser\" OR benefit* OR donation* OR volunteer*' AND e.role='user' AND (e.content LIKE '[2023/03/1%' OR e.content LIKE '[2023/03/2%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"walk for hunger\" OR \"food bank\" OR \"multiple sclerosis\" OR \"march 18\" OR \"march 19\" OR \"march 20\" OR \"5k\" OR \"walkathon\" OR \"race for the cure\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

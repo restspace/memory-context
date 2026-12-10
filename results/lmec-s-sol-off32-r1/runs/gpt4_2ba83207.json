@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_2ba83207",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:59",
+  "question": "Which grocery store did I spend the most money at in the past month?",
+  "answer": "Thrive Market",
+  "hypothesis": "**Walmart, at about $120**, was your highest reported grocery spend clearly within the past month. You mentioned a larger **$150 Thrive Market** order, but you described it as “last month,” so I can’t tell whether it falls within the 30-day window.",
+  "history_messages": 502,
+  "history_chars": 498015,
+  "evidence_seqs": [
+    271,
+    295,
+    400,
+    451
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 480,
+    "keptFrom": 446
+  },
+  "build_ms": 228,
+  "query_ms": 18733,
+  "totals": {
+    "input": 12,
+    "output": 589,
+    "cacheRead": 54525,
+    "cacheWrite": 23053,
+    "cost": 0.068999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'grocer* OR supermarket* OR shop* OR spend* OR spent OR order* OR purchas* OR \"Trader Joe\" OR Walmart OR Publix OR Instacart OR \"Thrive Market\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'Walmart OR \"Wal Mart\" OR Thrive OR Publix OR \"Trader Joe''s\" OR Instacart OR Costco OR Kroger OR Safeway OR Aldi OR Wegmans OR \"Whole Foods\" OR \"Food Lion\" OR Meijer OR HEB OR \"H E B\" OR Sprouts OR Albertsons OR \"Sam''s Club\" OR Target OR Amazon OR Ralphs OR Acme OR \"Stop and Shop\" OR supermarket* OR \"farmers market\" OR receipt* OR paid OR checkout' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (content LIKE '%$%' OR content LIKE '%dollars%' OR content LIKE '%food shop%' OR content LIKE '%grocery%' OR content LIKE '%groceries%') ORDER BY seq"
+      }
+    }
+  ]
+}

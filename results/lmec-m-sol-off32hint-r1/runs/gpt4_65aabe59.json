@@ -1,0 +1,45 @@
+{
+  "question_id": "gpt4_65aabe59",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/21 (Sun) 04:28",
+  "question": "Which device did I set up first, the smart thermostat or the mesh network system?",
+  "answer": "Smart thermostat",
+  "hypothesis": "You set up the smart thermostat first. You said you installed it about a month ago, while you upgraded to the mesh network about three weeks ago.",
+  "history_messages": 5060,
+  "history_chars": 5154751,
+  "evidence_seqs": [
+    1809,
+    2941,
+    2945
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5020,
+    "keptFrom": 4993
+  },
+  "build_ms": 4169,
+  "query_ms": 12266,
+  "totals": {
+    "input": 9,
+    "output": 264,
+    "cacheRead": 35439,
+    "cacheWrite": 19319,
+    "cost": 0.0544994,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'thermostat* OR mesh OR eero OR nest OR ecobee OR deco OR orbi' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'thermostat* OR \"mesh network\" OR \"smart home\" OR router* OR \"home wi-fi\" OR eero OR ecobee OR \"nest learning\" OR \"google wifi\" OR \"nest wifi\" OR orbi OR velop OR \"tp-link\" OR \"asus zenwifi\"' ORDER BY substr(e.content,2,22),e.seq"
+      }
+    }
+  ]
+}

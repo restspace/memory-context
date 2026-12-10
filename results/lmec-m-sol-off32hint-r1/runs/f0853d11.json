@@ -1,0 +1,44 @@
+{
+  "question_id": "f0853d11",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/14 (Tue) 05:55",
+  "question": "How many days had passed between the 'Walk for Hunger' event and the 'Coastal Cleanup' event?",
+  "answer": "14 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "**14 days** passed between the Walk for Hunger on February 21 and the Coastal Cleanup on March 7.",
+  "history_messages": 4860,
+  "history_chars": 4794165,
+  "evidence_seqs": [
+    1338,
+    4781
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4826,
+    "keptFrom": 4791
+  },
+  "build_ms": 2319,
+  "query_ms": 10076,
+  "totals": {
+    "input": 9,
+    "output": 249,
+    "cacheRead": 33528,
+    "cacheWrite": 17668,
+    "cost": 0.05003080000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"walk for hunger\" OR \"coastal cleanup\" OR \"coastal clean up\" OR \"hunger walk\" OR \"beach cleanup\" OR \"march 7th\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%walk for hunger%' OR lower(content) LIKE '%hunger walk%' OR lower(content) LIKE '%coastal cleanup%' OR lower(content) LIKE '%coastal clean-up%' OR lower(content) LIKE '%coastal clean up%' OR lower(content) LIKE '%february 21%' OR (lower(content) LIKE '%march 7%' AND (lower(content) LIKE '%clean%' OR lower(content) LIKE '%volunteer%'))) ORDER BY ts, seq"
+      }
+    }
+  ]
+}

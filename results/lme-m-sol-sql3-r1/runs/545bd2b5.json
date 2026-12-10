@@ -1,0 +1,34 @@
+{
+  "question_id": "545bd2b5",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:43",
+  "question": "How much screen time have I been averaging on Instagram per day?",
+  "answer": "2 hours",
+  "hypothesis": "You said you’ve averaged **about 2 hours a day** on Instagram over the past two weeks.",
+  "session_count": 470,
+  "turns": 4851,
+  "ingest_ms": 990,
+  "query_ms": 8214,
+  "totals": {
+    "input": 9,
+    "output": 278,
+    "cacheRead": 9740,
+    "cacheWrite": 9165,
+    "cost": 0.026684499999999996,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'instagram OR \"screen time\" OR screentime OR \"social media\"' ORDER BY (e.role='user') DESC, bm25(events_fts) LIMIT 75"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='b67f0a44709b000a' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"screen time\" OR screentime OR (instagram AND (averag* OR \"per day\" OR \"daily limit\" OR hour* OR minute*)) OR \"digital wellbeing\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

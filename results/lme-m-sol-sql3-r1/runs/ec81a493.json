@@ -1,0 +1,40 @@
+{
+  "question_id": "ec81a493",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 22:26",
+  "question": "How many copies of my favorite artist's debut album were released worldwide?",
+  "answer": "500",
+  "hypothesis": "**500 copies worldwide** was the figure you mentioned for the limited edition with the signed poster. You didn’t mention a separate total for the album across all editions.",
+  "session_count": 476,
+  "turns": 4881,
+  "ingest_ms": 977,
+  "query_ms": 12315,
+  "totals": {
+    "input": 12,
+    "output": 382,
+    "cacheRead": 15243,
+    "cacheWrite": 10518,
+    "cost": 0.0316633,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"favorite artist\" OR \"favourite artist\" OR \"debut album\" OR \"copies\" OR \"worldwide\"' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='050e1c8f19d74eb1' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'album* OR \"signed poster\" OR \"limited edition\" OR \"500 copies\" OR \"rare items\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'vinyl OR pressing* OR debut* OR \"favorite band\" OR \"favorite singer\" OR \"signed print\" OR (poster* AND (music OR clock OR camera))' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

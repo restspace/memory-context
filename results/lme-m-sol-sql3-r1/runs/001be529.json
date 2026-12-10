@@ -1,0 +1,34 @@
+{
+  "question_id": "001be529",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:53",
+  "question": "How long did I wait for the decision on my asylum application?",
+  "answer": "over a year",
+  "hypothesis": "You waited over a year for your asylum application to be approved.",
+  "session_count": 476,
+  "turns": 4921,
+  "ingest_ms": 1340,
+  "query_ms": 7649,
+  "totals": {
+    "input": 9,
+    "output": 255,
+    "cacheRead": 4369,
+    "cacheWrite": 3786,
+    "cost": 0.0124699,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',23) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'asylum OR refugee* OR immigrat* OR \"subsidiary protection\"' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='dc0c025a115bae16' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'asylum OR refugee* OR immigrat* OR \"over a year\" OR \"year of uncertainty\" OR \"application was approved\" OR \"application to get approved\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

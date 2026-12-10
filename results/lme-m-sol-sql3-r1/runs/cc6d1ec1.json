@@ -1,0 +1,34 @@
+{
+  "question_id": "cc6d1ec1",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/23 (Tue) 00:45",
+  "question": "How long had I been bird watching when I attended the bird watching workshop?",
+  "answer": "Two months",
+  "hypothesis": "You’d been birdwatching for about two months when you attended the workshop.",
+  "session_count": 470,
+  "turns": 4807,
+  "ingest_ms": 1334,
+  "query_ms": 10109,
+  "totals": {
+    "input": 9,
+    "output": 263,
+    "cacheRead": 8609,
+    "cacheWrite": 7887,
+    "cost": 0.023226399999999998,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'birdwatch* OR birding OR \"bird watching\" OR \"bird-watching\" OR workshop*' ORDER BY bm25(events_fts) LIMIT 70"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('030416acf9afcda4','89b0b1a60774b76c') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'audubon OR (bird* AND (\"month ago\" OR \"months now\" OR \"started watching\" OR workshop*))')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

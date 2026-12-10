@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_4ef30696",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/05/01 (Sun) 14:57",
+  "question": "How many days passed between the day I finished reading 'The Nightingale' and the day I started reading 'The Hitchhiker's Guide to the Galaxy'?",
+  "answer": "1 day. 2 days (including the last day) is also acceptable.",
+  "hypothesis": "1 day passed. You finished *The Nightingale* on January 15, 2022, and started *The Hitchhiker’s Guide to the Galaxy* on January 16, 2022.",
+  "history_messages": 4709,
+  "history_chars": 4754683,
+  "evidence_seqs": [
+    1115,
+    3655
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4685,
+    "keptFrom": 4671
+  },
+  "build_ms": 2517,
+  "query_ms": 10856,
+  "totals": {
+    "input": 9,
+    "output": 257,
+    "cacheRead": 34294,
+    "cacheWrite": 17795,
+    "cost": 0.0505049,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'nightingal* OR hitchhik* OR \"guide to the galaxy\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq IN (1115,2459,3655) OR lower(content) LIKE '%kristin hannah%' OR lower(content) LIKE '%douglas adams%' OR lower(content) LIKE '%nightingale%' OR lower(content) LIKE '%hitchhiker%' OR lower(content) LIKE '%guide to the galaxy%') ORDER BY substr(content,2,10), substr(content,17,5), seq"
+      }
+    }
+  ]
+}

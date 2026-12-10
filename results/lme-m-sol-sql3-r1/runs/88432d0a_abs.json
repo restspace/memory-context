@@ -1,0 +1,46 @@
+{
+  "question_id": "88432d0a_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "How many times did I bake egg tarts in the past two weeks?",
+  "answer": "The information provided is not enough. You did not mention baking egg tarts.",
+  "hypothesis": "I found no mention of you baking egg tarts in the past two weeks, so I can’t confirm a count.",
+  "session_count": 481,
+  "turns": 4906,
+  "ingest_ms": 1541,
+  "query_ms": 15935,
+  "totals": {
+    "input": 15,
+    "output": 626,
+    "cacheRead": 15831,
+    "cacheWrite": 7775,
+    "cost": 0.0273106,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tart* OR custard* OR \"pastel de nata\" OR \"dan tat\" OR \"egg pie\"' AND (e.role='user' OR (s.started_at >= '2023-05-16' AND s.started_at < '2023-05-31' AND e.role='assistant')) ORDER BY s.started_at,e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bak* OR egg* OR pastry OR pastries OR filling OR flan OR nata OR portuguese OR cantonese OR \"hong kong\" OR quiche' AND e.role='user' AND s.started_at >= '2023-05-16' AND s.started_at < '2023-05-31' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (lower(e.content) LIKE '%egg tart%' OR lower(e.content) LIKE '%eggtart%' OR lower(e.content) LIKE '%custard%' OR lower(e.content) LIKE '%de nata%' OR lower(e.content) LIKE '%dan tat%' OR lower(e.content) LIKE '%danta%' OR e.content LIKE '%蛋挞%' OR e.content LIKE '%蛋撻%' OR lower(e.content) LIKE '%pasteis%' OR lower(e.content) LIKE '%pastéis%') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'dessert* OR confection* OR \"sweet treat\" OR \"sweet treats\" OR batch OR oven OR \"puff pastry\" OR \"shortcrust\" OR \"macau\" OR \"macanese\" OR \"pastel\" OR \"mini pies\"' AND e.role='user' AND s.started_at >= '2023-05-16' AND s.started_at < '2023-05-31' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

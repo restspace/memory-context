@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_65aabe59",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/21 (Sun) 04:28",
+  "question": "Which device did I set up first, the smart thermostat or the mesh network system?",
+  "answer": "Smart thermostat",
+  "hypothesis": "You set up the smart thermostat first. You said you installed it about a month earlier, while you upgraded to the mesh Wi‑Fi system about three weeks earlier.",
+  "session_count": 478,
+  "turns": 5060,
+  "ingest_ms": 1513,
+  "query_ms": 11392,
+  "totals": {
+    "input": 12,
+    "output": 397,
+    "cacheRead": 6607,
+    "cacheWrite": 3878,
+    "cost": 0.0143497,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'thermostat* OR mesh OR Nest OR Ecobee OR Eero OR Orbi' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'router* OR \"wi-fi\" OR wifi OR networking OR Deco OR Velop OR Google OR Honeywell OR Tado' AND e.role='user' AND (e.session_id IN ('79894143edbf6158','9174ce5e3023eb27') OR e.content LIKE '%router%' OR e.content LIKE '%wi-fi%' OR e.content LIKE '%wifi%' OR e.content LIKE '%Honeywell%' OR e.content LIKE '%thermostat%') ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('79894143edbf6158','9174ce5e3023eb27') AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

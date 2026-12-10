@@ -1,0 +1,49 @@
+{
+  "question_id": "d52b4f67",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 22:30",
+  "question": "Where did I attend my cousin's wedding?",
+  "answer": "The Grand Ballroom",
+  "hypothesis": "You attended your cousin’s wedding at the Grand Ballroom.",
+  "history_messages": 4913,
+  "history_chars": 4833172,
+  "evidence_seqs": [
+    3882
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4888,
+    "keptFrom": 4862
+  },
+  "build_ms": 5237,
+  "query_ms": 12699,
+  "totals": {
+    "input": 12,
+    "output": 209,
+    "cacheRead": 70002,
+    "cacheWrite": 28002,
+    "cost": 0.0791192,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'wedding* OR cousin* OR nuptial* OR reception* OR married OR marriage*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%wedding%' OR lower(content) LIKE '%cousin%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%grand ballroom%' OR lower(content) LIKE '%emma%wedding%' OR lower(content) LIKE '%emily%wedding%') ORDER BY seq"
+      }
+    }
+  ]
+}

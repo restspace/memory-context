@@ -1,0 +1,56 @@
+{
+  "question_id": "ef9cf60a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:48",
+  "question": "How much did I spend on gifts for my sister?",
+  "answer": "$300",
+  "hypothesis": "You spent about **$300** on gifts for your sister: around **$200** for a silver pendant necklace from Tiffany’s and **$100** for a gift card to her favorite spa. The spa day and essential oil set were still in the planning stage.",
+  "history_messages": 522,
+  "history_chars": 502436,
+  "evidence_seqs": [
+    115,
+    496
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 494,
+    "keptFrom": 464
+  },
+  "build_ms": 373,
+  "query_ms": 14569,
+  "totals": {
+    "input": 15,
+    "output": 423,
+    "cacheRead": 70107,
+    "cacheWrite": 21244,
+    "cost": 0.0643807,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',21) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sister* OR spa OR \"gift card\" OR diffuser OR birthday' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sister* OR spa OR \"gift card\" OR diffuser OR birthday' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'tiffany OR necklace OR pendant OR jewelry OR massage OR oil OR lavender OR chamomile OR pamper* OR gift* OR present* OR bought OR spend* OR spent OR sibling*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%sister%' OR lower(content) LIKE '%tiffany%' OR lower(content) LIKE '%spa day%' OR lower(content) LIKE '%gift card%' OR lower(content) LIKE '%diffuser%') ORDER BY seq"
+      }
+    }
+  ]
+}

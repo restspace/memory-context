@@ -1,0 +1,40 @@
+{
+  "question_id": "51a45a95",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:54",
+  "question": "Where did I redeem a $5 coupon on coffee creamer?",
+  "answer": "Target",
+  "hypothesis": "It sounds like you redeemed it at **Target**, though you didn’t explicitly name the store.",
+  "session_count": 486,
+  "turns": 4941,
+  "ingest_ms": 1154,
+  "query_ms": 8808,
+  "totals": {
+    "input": 12,
+    "output": 272,
+    "cacheRead": 9441,
+    "cacheWrite": 6540,
+    "cost": 0.0200381,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'creamer OR coupon* OR redeem*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='41f4f6cd6fa9df32' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cartwheel OR \"coffee creamer\" OR (target AND (shop* OR sav*)) OR \"coffee mate\" OR \"international delight\" OR (safeway AND coffee)' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

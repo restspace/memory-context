@@ -1,0 +1,52 @@
+{
+  "question_id": "71017277",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/09 (Thu) 19:31",
+  "question": "I received a piece of jewelry last Saturday from whom?",
+  "answer": "my aunt",
+  "hypothesis": "I can’t tell from our past conversations who gave you jewelry last Saturday, March 4. You mentioned buying a silver necklace for your sister, but not receiving jewelry yourself that day.",
+  "session_count": 473,
+  "turns": 4712,
+  "ingest_ms": 1191,
+  "query_ms": 21101,
+  "totals": {
+    "input": 18,
+    "output": 824,
+    "cacheRead": 65016,
+    "cacheWrite": 22843,
+    "cost": 0.0718851,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jewel* OR necklace* OR earring* OR bracelet* OR pendant* OR gifted OR \"last Saturday\"' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'jewel* OR necklace* OR earring* OR bracelet* OR pendant* OR brooch* OR locket* OR bangle* OR anklet* OR gemstone* OR \"gave me\" OR \"gift from\" OR \"gifted me\" OR \"last Saturday\" OR \"March 4th\" OR \"March 4\"' ORDER BY s.started_at,e.seq LIMIT 135"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'saturday OR \"i received\" OR \"she gave\" OR \"he gave\" OR \"they gave\" OR \"gave it to me\" OR \"got me a\" OR \"gifted\" OR \"for my birthday\" OR \"my anniversary\" OR pearl OR rhinestone OR \"diamond ring\" OR \"gold ring\" OR \"silver ring\" OR \"charm bracelet\"' AND length(e.content)<3500 ORDER BY s.started_at,e.seq LIMIT 140"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',23) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"diamond ring\" OR heirloom* OR \"passed down\" OR \"received a necklace\" OR \"gave you\" OR \"silver earrings\" OR \"silver necklace\" OR \"new jewelry\" OR \"gift of jewelry\"' AND NOT (e.role='user' AND length(e.content)>3900) ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'ring OR rings OR sapphire OR emerald OR opal OR tiffany OR pandora OR swarovski OR \"from my mom\" OR \"from my mother\" OR \"from my sister\" OR \"from my friend\" OR \"from my aunt\" OR \"from my grandmother\" OR \"from my grandma\" OR \"from Rachel\" OR \"handed down\" OR \"as a gift\" OR \"surprised me with\"' AND length(e.content)<3900 ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    }
+  ]
+}

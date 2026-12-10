@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_c27434e8_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/29 (Mon) 15:24",
+  "question": "Which project did I start first, the Ferrari model or the Porsche 991 Turbo S model?",
+  "answer": "The information provided is not enough. You did not mention starting the Porsche 991 Turbo S model.",
+  "hypothesis": "You said you started the Ferrari 288 GTO about three weeks earlier, on a Sunday afternoon. I don’t have a start date for the Porsche 991 Turbo S, so I can’t tell which project you started first.",
+  "history_messages": 4991,
+  "history_chars": 4924034,
+  "evidence_seqs": [
+    2826
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4849,
+    "keptFrom": 4832
+  },
+  "build_ms": 4112,
+  "query_ms": 17639,
+  "totals": {
+    "input": 15,
+    "output": 419,
+    "cacheRead": 77291,
+    "cacheWrite": 22232,
+    "cost": 0.06752910000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'ferrari OR porsche OR \"991\" OR \"turbo s\"' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'porsch* OR turbo* OR \"911\" OR \"991\" OR \"model kit\" OR airbrush* OR \"model car\" OR \"scale model\" OR diecast' AND e.role='user' ORDER BY e.seq LIMIT 140"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE role='user' AND (seq BETWEEN 3580 AND 3610 OR seq BETWEEN 2824 AND 2838 OR seq BETWEEN 2325 AND 2337 OR lower(content) LIKE '%porsch%' OR lower(content) LIKE '%991%' OR lower(content) LIKE '%turbo%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.seq,e.role,e.content FROM events e WHERE (lower(e.content) LIKE '%porsch%' OR lower(e.content) LIKE '%turbo s%' OR lower(e.content) LIKE '%911 turbo%' OR lower(e.content) LIKE '%991 turbo%') ORDER BY e.session_id,e.seq LIMIT 60"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "8a137a7f",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:18",
+  "question": "What type of bulb did I replace in my bedside lamp?",
+  "answer": "Philips LED bulb",
+  "hypothesis": "You mentioned using a **warm-toned Philips LED bulb** in your bedside lamp.",
+  "history_messages": 4857,
+  "history_chars": 4808222,
+  "evidence_seqs": [
+    355
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4831,
+    "keptFrom": 4805
+  },
+  "build_ms": 1664,
+  "query_ms": 12376,
+  "totals": {
+    "input": 12,
+    "output": 306,
+    "cacheRead": 55226,
+    "cacheWrite": 23902,
+    "cost": 0.0683616,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bulb* OR bedside OR lamp* OR incandescent OR fluorescent OR halogen' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'philips OR \"light bulb\" OR \"bed side\" OR \"nightstand\" OR \"burned out\" OR \"burnt out\" OR (replac* AND (light* OR led))' AND e.role='user' AND e.seq<>1288 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='assistant' THEN substr(content,1,1400) ELSE content END AS content FROM current_events WHERE seq BETWEEN 349 AND 364 ORDER BY seq"
+      }
+    }
+  ]
+}

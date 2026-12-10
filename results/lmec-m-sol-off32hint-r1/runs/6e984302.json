@@ -1,0 +1,67 @@
+{
+  "question_id": "6e984302",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/01 (Sat) 06:39",
+  "question": "I mentioned an investment for a competition four weeks ago? What did I buy?",
+  "answer": "I got my own set of sculpting tools.",
+  "hypothesis": "You bought a set of sculpting tools for the local art competition: a modeling tool set, a wire cutter, and a sculpting mat.",
+  "history_messages": 4885,
+  "history_chars": 4994846,
+  "evidence_seqs": [
+    4228
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4867,
+    "keptFrom": 4835
+  },
+  "build_ms": 2589,
+  "query_ms": 18277,
+  "totals": {
+    "input": 21,
+    "output": 693,
+    "cacheRead": 135461,
+    "cacheWrite": 27642,
+    "cost": 0.0896231,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'competit* OR tournament* OR contest* OR invest* OR championship* OR race*') AND substr(content,2,10) BETWEEN '2023/02/27' AND '2023/03/05' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bought OR purchas* OR \"picked up\" OR \"got a new\" OR \"paid for\" OR \"spent\" OR \"splurged\" OR \"ordered\" OR \"treated myself\"') AND substr(content,2,10) BETWEEN '2023/03/03' AND '2023/03/05' AND length(content) < 2000 ORDER BY substr(content,2,16),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(competit* OR tournament* OR contest* OR championship* OR marathon* OR race* OR meet OR recital OR audition* OR hackathon* OR \"5k\" OR \"tour de city\") AND (bought OR invest* OR \"new\" OR purchas* OR order* OR \"gear\" OR \"equipment\" OR \"picked up\" OR \"pair\" OR \"spent\" OR \"got\")') AND length(content)<3500 ORDER BY substr(content,2,16),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"tour de city\" OR \"joe''s tackle\" OR \"art competition\" OR \"running shoes\" OR \"fishing rod\" OR \"march 4\" OR \"cycling shoes\" OR \"road bike\" OR \"four weeks ago\" OR \"sculpture\"') AND length(content)<4000 ORDER BY substr(content,2,16),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND ((seq BETWEEN 3528 AND 3544) OR (seq BETWEEN 3928 AND 3940) OR (seq BETWEEN 4226 AND 4238) OR (seq BETWEEN 3404 AND 3420)) ORDER BY substr(content,2,16),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"sculpting tools\" OR \"modeling tool set\" OR \"wire cutter\" OR \"sculpting mat\"') ORDER BY substr(content,2,16),seq"
+      }
+    }
+  ]
+}

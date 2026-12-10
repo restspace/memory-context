@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_2487a7cb",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/26 (Fri) 12:43",
+  "question": "Which event did I attend first, the 'Effective Time Management' workshop or the 'Data Analysis using Python' webinar?",
+  "answer": "'Data Analysis using Python' webinar",
+  "hypothesis": "You attended the **“Data Analysis using Python” webinar** first, around March 2023. The **“Effective Time Management” workshop** was later, on Saturday, May 20.",
+  "session_count": 473,
+  "turns": 5073,
+  "ingest_ms": 1421,
+  "query_ms": 10787,
+  "totals": {
+    "input": 12,
+    "output": 372,
+    "cacheRead": 12834,
+    "cacheWrite": 7324,
+    "cost": 0.023337399999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"effective time management\" OR \"data analysis using python\" OR webinar* OR workshop*' AND e.role IN ('user','assistant') ORDER BY bm25(events_fts) LIMIT 40"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"time management\" OR \"data analysis\" OR (python AND (webinar* OR visualiz* OR attend* OR participat*)) OR (\"community center\" AND workshop*) OR (matplotlib AND seaborn)' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('f0cdfaafcd84602c','b52d602c0b9a2579') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

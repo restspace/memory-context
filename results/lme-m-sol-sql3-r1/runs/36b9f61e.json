@@ -1,0 +1,40 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:28",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "You spent **$2,500** on the three luxury purchases you mentioned in the past few months:\n\n- Gucci handbag: $1,200\n- Evening gown for a wedding: $800\n- Italian designer leather boots: $500",
+  "session_count": 474,
+  "turns": 5040,
+  "ingest_ms": 1525,
+  "query_ms": 15614,
+  "totals": {
+    "input": 12,
+    "output": 421,
+    "cacheRead": 28819,
+    "cacheWrite": 19368,
+    "cost": 0.0555359,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'luxur* OR spend* OR spent OR purchas* OR bought OR splurg* OR designer OR expens* OR cost OR budget' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'luxur* OR splurg* OR gucci OR handbag* OR gown* OR \"high end\" OR chanel OR prada OR rolex OR \"louis vuitton\" OR hermes OR dior OR cartier OR tiffany OR jewelry OR jewell* OR \"investment piece\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('c19fe7b338c0b6aa','184268891d879045','3a823ecef76f37b9','b359719cfd45106b','fd2386ce32830262') OR (e.content GLOB '*$[0-9][0-9][0-9]*' AND length(e.content) < 1400)) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

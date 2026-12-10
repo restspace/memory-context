@@ -1,0 +1,50 @@
+{
+  "question_id": "b5ef892d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/29 (Sat) 23:45",
+  "question": "How many days did I spend on camping trips in the United States this year?",
+  "answer": "8 days.",
+  "hypothesis": "You spent **8 days** camping in the United States this year: 5 days in Yellowstone National Park in March and 3 days in Big Sur in early April. Your February road trip to Utah didn’t include camping.",
+  "history_messages": 516,
+  "history_chars": 501624,
+  "evidence_seqs": [
+    322,
+    414
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 492,
+    "keptFrom": 472
+  },
+  "build_ms": 401,
+  "query_ms": 12892,
+  "totals": {
+    "input": 12,
+    "output": 405,
+    "cacheRead": 51843,
+    "cacheWrite": 19761,
+    "cost": 0.0586608,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS content FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'camp* OR backpack* OR tent OR \"Big Sur\" OR Yellowstone OR Yosemite OR trek* OR \"national park\" OR \"road trip\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'camp* OR backpack* OR tent OR \"Big Sur\" OR Yellowstone OR Yosemite OR trek* OR \"national park\" OR \"road trip\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'trip* OR hike* OR hiking OR outdoor* OR vacation* OR getaway* OR overnight OR \"slept under\" OR cabin* OR rv OR \"Big Sur\" OR Yellowstone OR Moab OR Utah OR Colorado OR \"Rocky Mountains\" OR Yosemite OR \"Grand Canyon\" OR Zion OR \"Joshua Tree\" OR Sequoia OR Tahoe OR Glacier OR Acadia OR \"Smoky Mountains\" OR Shenandoah OR \"New Zealand\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

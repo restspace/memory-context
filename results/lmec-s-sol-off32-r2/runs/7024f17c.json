@@ -1,0 +1,56 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:24",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I can’t confirm a total for May 22–28. The only jog you logged was 30 minutes on May 20, the week before. You mentioned that your old yoga routine was 6 hours a week and that you hoped to restart, but you didn’t log any completed yoga sessions last week.",
+  "history_messages": 483,
+  "history_chars": 499703,
+  "evidence_seqs": [
+    44,
+    228
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 435
+  },
+  "build_ms": 234,
+  "query_ms": 17508,
+  "totals": {
+    "input": 15,
+    "output": 585,
+    "cacheRead": 72931,
+    "cacheWrite": 22353,
+    "cost": 0.0690556,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'jog* OR yoga OR runn* OR workout* OR exercis* OR fitness OR vinyasa OR asana' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'jog* OR yoga OR runn* OR workout* OR exercis* OR fitness OR vinyasa OR asana' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'jog* OR yoga OR run OR ran OR running OR mile* OR minute* OR hour* OR \"last week\" OR walk* OR treadmill OR cardio OR \"Down Dog\" OR \"Foundations of Yoga\" OR hatha OR vinyasa OR \"Nike Air Zoom Pegasus\" OR strava OR \"lunch break\" OR \"around the neighborhood\" OR \"strength training\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND e.seq >= 175 AND events_fts MATCH 'session* OR practi* OR \"half an hour\" OR \"30 min\" OR \"2 hours\" OR \"May 27\" OR Saturday OR Sunday OR \"went for\" OR \"trail run\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

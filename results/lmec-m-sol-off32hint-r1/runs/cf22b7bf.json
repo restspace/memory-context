@@ -1,0 +1,44 @@
+{
+  "question_id": "cf22b7bf",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/23 (Fri) 10:53",
+  "question": "How much weight have I lost since I started going to the gym consistently?",
+  "answer": "10 pounds",
+  "hypothesis": "You’ve lost **10 pounds** since you started going to the gym consistently about three months ago.",
+  "history_messages": 5021,
+  "history_chars": 5082854,
+  "evidence_seqs": [
+    291,
+    4985
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4993,
+    "keptFrom": 4973
+  },
+  "build_ms": 3696,
+  "query_ms": 14171,
+  "totals": {
+    "input": 9,
+    "output": 226,
+    "cacheRead": 33725,
+    "cacheWrite": 17347,
+    "cost": 0.049018,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH '((gym OR workout* OR cardio OR \"three months\" OR \"3 months\") AND (weight OR pound* OR lost OR lbs)) OR \"lost 10\" OR \"ten pounds\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"10 pounds\" OR \"ten pounds\" OR \"10 lbs\" OR \"going consistently\" OR \"consistent gym\" OR \"down 10\" OR \"5 kg\" OR \"gym consistently\" OR \"lost weight\"') ORDER BY substr(content,2,10),substr(content,19,5),seq"
+      }
+    }
+  ]
+}

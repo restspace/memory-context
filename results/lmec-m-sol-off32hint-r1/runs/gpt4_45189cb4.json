@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_45189cb4",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/01/30 (Mon) 11:53",
+  "question": "What is the order of the sports events I watched in January?",
+  "answer": "First, I attended a NBA game at the Staples Center, then I watched the College Football National Championship game, and finally, I watched the NFL playoffs.",
+  "hypothesis": "Based on what you told me, the January viewing order was:\n\n1. **Jan. 5 — Lakers vs. Chicago Bulls.** You went to the game at the Staples Center in LA with coworkers.\n2. **Jan. 14 — College Football National Championship.** You watched Georgia beat Alabama 33–18 at home with your family.\n3. **Jan. 15 — 1970 FIFA World Cup Final replay.** You watched Brazil face Italy.\n\nYou also watched the **Kansas City Chiefs beat the Buffalo Bills in the NFL Divisional Round** at Mike’s place. You mentioned it on Jan. 22 and said it was “last weekend,” so I can’t place it precisely relative to the World Cup replay.",
+  "history_messages": 4944,
+  "history_chars": 4934180,
+  "evidence_seqs": [
+    3015,
+    3073,
+    4920
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4918,
+    "keptFrom": 4894
+  },
+  "build_ms": 1591,
+  "query_ms": 29542,
+  "totals": {
+    "input": 15,
+    "output": 1008,
+    "cacheRead": 92347,
+    "cacheWrite": 28067,
+    "cost": 0.0895122,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND substr(content,2,7)='2023/01' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'watch* OR attend* OR game OR match OR playoff* OR sport* OR tournament* OR cup OR championship* OR race') ORDER BY seq LIMIT 195"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND length(content)<=4000 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Lakers OR Bulls OR \"Staples Center\" OR Chiefs OR \"Buffalo Bills\" OR \"Divisional Round\" OR \"Stetson Bennett\" OR \"Georgia\" OR Alabama OR \"national championship\" OR \"World Cup\" OR Pelé OR Pele OR \"Brazil Italy\" OR \"Super Bowl\" OR NBA OR NFL OR NHL OR MLB OR UFC OR FIFA OR \"Premier League\" OR \"Australian Open\" OR \"Formula 1\" OR Wimbledon OR \"Stanley Cup\" OR \"World Series\" OR \"Champions League\" OR \"Rose Bowl\" OR \"Monday Night Football\" OR \"Olympics\"') ORDER BY substr(content,2,16),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND length(content)<=4000 AND substr(content,2,7)='2023/01' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'football OR basketball OR soccer OR baseball OR hockey OR tennis OR golf OR volleyball OR cricket OR rugby OR boxing OR MMA OR wrestling OR motorsport* OR NASCAR OR badminton OR cycling OR skiing OR marathon OR \"track and field\" OR \"figure skating\" OR Ravens OR 49ers OR Bengals OR Cowboys OR Eagles OR Warriors OR Celtics OR Nets OR Knicks OR Dodgers OR Yankees OR Maple OR Raptors OR \"Mike''s place\" OR \"buffalo wings\" OR \"saw the\" OR \"went to see\" OR \"tuned in\" OR \"caught the\" OR \"viewed the\" OR \"replay\" OR \"highlights\"') ORDER BY substr(content,2,16),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq IN (3015,3073,3389,3391) OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"last weekend\" AND (game OR match OR playoffs OR championship OR watch*)') AND substr(content,2,7)='2023/01')) ORDER BY substr(content,2,16),seq"
+      }
+    }
+  ]
+}

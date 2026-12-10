@@ -1,0 +1,34 @@
+{
+  "question_id": "0ea62687",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "How much more miles per gallon was my car getting a few months ago compared to now?",
+  "answer": "2",
+  "hypothesis": "Your car was getting about **2 miles per gallon more** in city driving a few months ago: 30 MPG then versus about 28 MPG now.",
+  "session_count": 479,
+  "turns": 4984,
+  "ingest_ms": 950,
+  "query_ms": 9434,
+  "totals": {
+    "input": 9,
+    "output": 320,
+    "cacheRead": 4920,
+    "cacheWrite": 9044,
+    "cost": 0.02632,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'MPG OR \"miles per gallon\" OR mileage OR \"fuel economy\" OR \"gas mileage\" OR \"gas tank\" OR \"fuel efficiency\"' AND e.role IN ('user','assistant') ORDER BY CASE WHEN e.role='user' THEN 0 ELSE 1 END,bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '(MPG OR \"miles per gallon\" OR \"gas mileage\" OR \"fuel economy\" OR \"fuel efficiency\" OR \"28\" OR \"30\" OR \"tire pressure\" OR \"air filter\" OR \"tune-up\" OR \"city driving\")' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "1192316e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:00",
+  "question": "What is the total time it takes I to get ready and commute to work?",
+  "answer": "an hour and a half",
+  "hypothesis": "About **1 hour and 30 minutes** on days you commute: an hour to get ready and 30 minutes to get to work.",
+  "history_messages": 467,
+  "history_chars": 492796,
+  "evidence_seqs": [
+    32,
+    118
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 441,
+    "keptFrom": 410
+  },
+  "build_ms": 163,
+  "query_ms": 10018,
+  "totals": {
+    "input": 9,
+    "output": 303,
+    "cacheRead": 34314,
+    "cacheWrite": 18710,
+    "cost": 0.0532544,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'commut* OR \"get ready\" OR \"getting ready\" OR \"morning routine\" OR \"to work\" OR \"leave home\" OR \"travel time\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'commut* OR \"get ready\" OR \"getting ready\" OR \"morning routine\" OR \"to work\" OR \"leave home\" OR \"travel time\" OR \"6:30\" OR \"7:30\" OR \"8:00\" OR \"half an hour\" OR \"30 minutes\" OR \"an hour\" OR \"wake up\" OR \"working from home\" OR \"meditation\" OR \"workout\" OR \"breakfast\" OR \"drive to the office\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

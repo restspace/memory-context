@@ -1,0 +1,49 @@
+{
+  "question_id": "22d2cb42",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/24 (Sat) 09:01",
+  "question": "Where did I get my guitar serviced?",
+  "answer": "The music shop on Main St.",
+  "hypothesis": "You got your guitar serviced at **Rhythm Central**, the music shop on Main Street.",
+  "history_messages": 473,
+  "history_chars": 493113,
+  "evidence_seqs": [
+    238
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 444,
+    "keptFrom": 419
+  },
+  "build_ms": 442,
+  "query_ms": 11506,
+  "totals": {
+    "input": 12,
+    "output": 361,
+    "cacheRead": 49813,
+    "cacheWrite": 20893,
+    "cost": 0.0608478,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM current_events JOIN events_fts ON current_events.id=events_fts.rowid WHERE events_fts MATCH 'guitar* OR luthier* OR \"music shop\" OR \"music store\" OR servic* OR repair* OR \"guitar center\" OR fret*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'guitar* OR luthier* OR \"music shop\" OR \"music store\" OR servic* OR repair* OR \"guitar center\" OR fret*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 92 AND 102 OR e.seq BETWEEN 234 AND 242 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"rhythm central\" OR \"main st\" OR \"main street\" OR luthier* OR \"guitar center\" OR \"musician s friend\" OR \"guitar setup\" OR restring*')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

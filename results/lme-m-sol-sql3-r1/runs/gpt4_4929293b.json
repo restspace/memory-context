@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_4929293b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/22 (Thu) 20:10",
+  "question": "What was the the life event of one of my relatives that I participated in a week ago?",
+  "answer": "my cousin's wedding",
+  "hypothesis": "You were a bridesmaid at your cousin’s wedding.",
+  "session_count": 467,
+  "turns": 4709,
+  "ingest_ms": 1343,
+  "query_ms": 7747,
+  "totals": {
+    "input": 9,
+    "output": 288,
+    "cacheRead": 12164,
+    "cacheWrite": 11121,
+    "cost": 0.0319169,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'wedd* OR marr* OR engag* OR graduat* OR funer* OR birth* OR baby OR anniversar* OR cousin* OR sister* OR brother* OR aunt* OR uncle* OR nephew* OR niece* OR father* OR mother* OR relative* OR family OR \"last week\" OR \"week ago\"' AND e.role='user' AND s.started_at >= '2023-06-05' AND s.started_at < '2023-06-23' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='c756f5962d4d4f03' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bridesmaid* OR \"cousin''s wedding\" OR \"walked down the aisle\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

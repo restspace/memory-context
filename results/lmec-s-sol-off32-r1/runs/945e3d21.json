@@ -1,0 +1,44 @@
+{
+  "question_id": "945e3d21",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/14 (Thu) 06:32",
+  "question": "How often do I attend yoga classes to help with my anxiety?",
+  "answer": "Three times a week.",
+  "hypothesis": "You last mentioned attending yoga classes **three times a week**. You’ve said yoga helps you clear your head and feel more grounded when you’re anxious.",
+  "history_messages": 489,
+  "history_chars": 504643,
+  "evidence_seqs": [
+    45,
+    188
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 458,
+    "keptFrom": 431
+  },
+  "build_ms": 331,
+  "query_ms": 8325,
+  "totals": {
+    "input": 9,
+    "output": 266,
+    "cacheRead": 36310,
+    "cacheWrite": 21237,
+    "cost": 0.0594015,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'yoga OR anxi* OR mindfulness OR meditat* OR breathwork OR \"panic attack\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 39 AND 53 OR seq BETWEEN 184 AND 196 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'yoga OR \"twice a week\" OR \"three times a week\" OR \"clears my head\" OR \"self care\" OR pilates OR \"feeling grounded\"')) AND seq<>4 ORDER BY seq"
+      }
+    }
+  ]
+}

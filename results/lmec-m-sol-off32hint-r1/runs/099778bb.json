@@ -1,0 +1,44 @@
+{
+  "question_id": "099778bb",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "What percentage of leadership positions do women hold in the my company?",
+  "answer": "20%",
+  "hypothesis": "Women hold **20%** of leadership positions at your company, based on the figures you shared: 20 out of 100.",
+  "history_messages": 4870,
+  "history_chars": 4763505,
+  "evidence_seqs": [
+    1886,
+    2163
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4838,
+    "keptFrom": 4815
+  },
+  "build_ms": 1525,
+  "query_ms": 10441,
+  "totals": {
+    "input": 9,
+    "output": 283,
+    "cacheRead": 39561,
+    "cacheWrite": 23739,
+    "cost": 0.0661516,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(leadership OR executive* OR management OR promotion* OR diversity OR representation OR gender) AND (women OR woman OR female OR percent* OR company)' ORDER BY e.seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq IN (1884,1886,1888,1890,1892,1894,2163,2165,2167,2169,2171,2173) OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"leadership position\" OR \"leadership team\" OR \"gender ratio\" OR \"diversity and inclusion report\" OR \"senior roles\" OR \"20 of the\" OR \"100 leadership\"') AND seq>2173)) ORDER BY seq"
+      }
+    }
+  ]
+}

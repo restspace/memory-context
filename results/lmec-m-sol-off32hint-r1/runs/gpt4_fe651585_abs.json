@@ -1,0 +1,121 @@
+{
+  "question_id": "gpt4_fe651585_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/17 (Fri) 18:11",
+  "question": "Who became a parent first, Tom or Alex?",
+  "answer": "The information provided is not enough. You mentioned Alex becoming a parent in January, but you didn't mention anything about Tom.",
+  "hypothesis": "Alex adopted a baby girl from China in January, but I don’t have a date for when Tom became a parent, so I can’t tell who was first.",
+  "history_messages": 4793,
+  "history_chars": 4702175,
+  "evidence_seqs": [
+    2969
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 3,
+    "horizon": 4808,
+    "keptFrom": 4800
+  },
+  "build_ms": 4294,
+  "query_ms": 42085,
+  "totals": {
+    "input": 36,
+    "output": 1651,
+    "cacheRead": 179314,
+    "cacheWrite": 73430,
+    "cost": 0.21808840000000002,
+    "modelCalls": 12
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom OR Alex') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dad OR father* OR newborn* OR parent* OR adopted OR birth OR \"baby boy\" OR \"baby girl\" OR \"first child\" OR \"had a baby\" OR \"gave birth\" OR Thomas OR Tommy') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE (lower(content) LIKE '%tom %' OR lower(content) LIKE '%tom''s%' OR lower(content) LIKE '%tom,%' OR lower(content) LIKE '%tom.%' OR lower(content) LIKE '%tom’%') AND (length(content)<4000 OR role='user') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Tom OR Tommy OR \"became a dad\" OR \"became a father\" OR \"welcomed a baby\" OR \"first baby\"' AND e.role='user' AND e.session_id NOT IN (SELECT DISTINCT session_id FROM current_events) ORDER BY s.started_at,e.seq LIMIT 60"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom OR Tommy OR Thomas OR \"baby\" NEAR \"son\"') AND (role='assistant' OR role='user') AND length(content)<4000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, length(content) AS len, content FROM current_events WHERE role='user' AND seq<4794 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom OR Alex OR Alexander OR Thomas OR Tommy') ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT id,seq,role,length(content) len,content FROM current_events WHERE seq < 4793 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'babies OR newborn* OR \"had a baby\" OR \"had his\" OR \"became a father\" OR \"became a dad\" OR \"first child\" OR \"first son\" OR \"first daughter\" OR \"gave birth\" OR \"his son\" OR \"his daughter\" OR \"had a son\" OR \"had a daughter\" OR \"new dad\" OR \"new parent\" OR \"baby boy\" OR \"baby girl\" OR \"a father\" OR \"a dad\" OR \"their child\" OR \"his child\" OR \"welcomed\" OR \"due date\" OR \"expecting a baby\"') AND length(content)<=4000 ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq<4793 AND length(content)<=4000 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'baby OR babies OR newborn* OR adopt* OR fatherhood OR parenthood OR pregnan* OR birth OR born OR \"new addition\"') ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,length(content) len,substr(content,1,4000) AS content FROM current_events WHERE role IN ('user','assistant') AND seq<4793 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(Tom OR Thomas OR Tommy OR Alex) AND (baby OR adopted OR child* OR parent* OR father* OR son OR daughter OR birth* OR born OR dad OR family OR kids OR mom)') ORDER BY seq LIMIT 45"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT id,started_at,name,parent_session,(SELECT count(*) FROM events WHERE session_id=s.id) AS n FROM sessions s ORDER BY started_at LIMIT 30"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,length(content) AS len, CASE WHEN length(content)>4000 THEN 'FETCH IN PARTS' ELSE content END AS content FROM current_events WHERE role='user' AND seq<4793 AND (lower(content) LIKE '%tom%' OR lower(content) LIKE '%alex%') AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom OR Alex* OR Thomas OR Tommy OR Tomas OR Thom') OR (lower(content) LIKE '%my tom%' OR lower(content) LIKE '% tom,%' OR lower(content) LIKE '% tom''s%')) ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq>=4793 AND seq<4800 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,length(content) AS len,snippet(events_fts,0,'[',']',' ... ',36) AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Tom OR Tommy OR Thomas OR Tomas OR Thom' AND seq<4793 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,length(content) AS len,content FROM current_events WHERE seq<4793 AND role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"sister-in-law\" OR \"brother-in-law\" OR nephew* OR niece* OR \"my cousin\" OR \"first time parents\" OR \"new family\" OR parenthood OR \"his wife\" OR \"his partner\" OR \"his new\" OR \"expecting\" OR \"my brother\"') ) AND length(content)<4000 ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,length(e.content) AS len,snippet(events_fts,0,'[',']',' ... ',25) AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Tom OR Tommy OR Thomas OR Tomas OR Thom' AND seq<4793 ORDER BY seq"
+      }
+    }
+  ]
+}

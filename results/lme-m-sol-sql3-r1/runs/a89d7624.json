@@ -1,0 +1,40 @@
+{
+  "question_id": "a89d7624",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:29",
+  "question": "I'm planning a trip to Denver soon. Any suggestions on what to do there?",
+  "answer": "The user would prefer responses that take into account their previous experience in Denver, specifically their interest in live music and memorable encounter with Brandon Flowers. They might appreciate suggestions that revisit or build upon this experience, such as revisiting the same bar or exploring similar music venues in the area. The user may not prefer general tourist recommendations or activities unrelated to their interest in live music.",
+  "hypothesis": "Since you loved seeing The Killers at Red Rocks and meeting Brandon Flowers afterward, I’d build this trip around another live show—but try a smaller venue for a different feel.\n\n- **Discover a new band.** Check the **Bluebird Theater** for touring indie and rock acts, or pair an afternoon exploring **RiNo’s murals and food halls** with a show at **Larimer Lounge**.\n- **See Red Rocks by daylight.** Bring your camera for the **Trading Post Trail**, a short loop through the rock formations. If you’re staying for a concert, check **Ship Rock Grille’s** hours and reservations before counting on dinner there.\n- **Give yourself a non-music afternoon.** Try **Meow Wolf’s Convergence Station** for immersive art, or the **Denver Botanic Gardens at York Street** for a quieter photo walk.\n\nWhat dates are you going? I can help narrow it down to a weekend itinerary.",
+  "session_count": 470,
+  "turns": 4867,
+  "ingest_ms": 1370,
+  "query_ms": 20544,
+  "totals": {
+    "input": 12,
+    "output": 671,
+    "cacheRead": 11227,
+    "cacheWrite": 7727,
+    "cost": 0.0271742,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Denver OR Colorado OR \"Rocky Mountain\" OR \"mile high\" OR \"red rocks\" OR Boulder' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('3abb40779f4c4417','cce206761acca822','7f237b78765f3046','7c8fed0e9f38c0f2') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Denver OR Colorado OR \"Rocky Mountain\" OR \"mile high\" OR \"red rocks\" OR Boulder OR \"Brandon Flowers\" OR \"Ship Rock\" OR \"Bluebird Theater\" OR \"Ogden Theatre\" OR \"Mission Ballroom\" OR \"Larimer Lounge\" OR \"Botanic Gardens\" OR \"Union Station\" OR \"Coors Field\" OR \"Meow Wolf\" OR \"RiNo\" OR \"Golden Gate Canyon\" OR \"Mount Falcon\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='3abb40779f4c4417' AND seq IN (5,7,9,11,13) ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "0db4c65d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/10 (Fri) 14:22",
+  "question": "How many days had passed since I finished reading 'The Seven Husbands of Evelyn Hugo' when I attended the book reading event at the local library, where the author of 'The Silent Patient' is discussing her latest thriller novel?",
+  "answer": "18 days. 19 days (including the last day) is also acceptable.",
+  "hypothesis": "**18 days** had passed. You finished *The Seven Husbands of Evelyn Hugo* on December 28, 2022, and attended the library reading on January 15, 2023.",
+  "history_messages": 5012,
+  "history_chars": 4880819,
+  "evidence_seqs": [
+    2125,
+    2239
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4986,
+    "keptFrom": 4964
+  },
+  "build_ms": 3011,
+  "query_ms": 9899,
+  "totals": {
+    "input": 12,
+    "output": 298,
+    "cacheRead": 50480,
+    "cacheWrite": 17999,
+    "cost": 0.0530495,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,500) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Evelyn Hugo\" OR \"Silent Patient\" OR \"book reading\" OR \"latest thriller\" OR \"local library\" OR Michaelides OR \"Taylor Jenkins Reid\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND ((seq BETWEEN 2125 AND 2137 OR seq BETWEEN 2239 AND 2249) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Evelyn* OR Michaelides OR \"The Maidens\" OR \"The Fury\" OR \"Taylor Jenkins Reid\" OR \"book reading event\" OR \"Silent Patient\"')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT CAST(julianday('2023-01-15') - julianday('2022-12-28') AS INTEGER) AS days"
+      }
+    }
+  ]
+}

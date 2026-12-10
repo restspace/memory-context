@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_e414231e",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/10 (Mon) 13:01",
+  "question": "How many days passed between the day I fixed my mountain bike and the day I decided to upgrade my road bike's pedals?",
+  "answer": "4 days. 5 days (including the last day) is also acceptable.",
+  "hypothesis": "**4 days** passed. You fixed your mountain bike on March 15, 2023, and decided to upgrade your road bike’s pedals on March 19, 2023.",
+  "session_count": 483,
+  "turns": 4940,
+  "ingest_ms": 1474,
+  "query_ms": 13193,
+  "totals": {
+    "input": 12,
+    "output": 436,
+    "cacheRead": 17773,
+    "cacheWrite": 9362,
+    "cost": 0.0295663,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'bike* OR bicycl* OR pedal* OR cycl* OR drivetrain OR crank* OR clipless' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('a6f471cb323a1d81','4475c14e344bcb47') OR (length(e.content)<4000 AND events_fts MATCH 'Shimano OR Ultegra OR \"inner tube\" OR (\"flat tire\" AND (mountain OR bike)) OR \"mountain bike\" OR clipless OR cannondale OR synapse')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "WITH relevant AS (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Shimano OR Ultegra OR \"inner tube\" OR (\"flat tire\" AND (mountain OR bike)) OR \"mountain bike\" OR clipless OR cannondale OR synapse') SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('a6f471cb323a1d81','4475c14e344bcb47') OR (length(e.content)<4000 AND e.id IN (SELECT rowid FROM relevant))) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

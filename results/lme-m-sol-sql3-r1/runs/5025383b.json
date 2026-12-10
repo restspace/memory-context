@@ -1,0 +1,34 @@
+{
+  "question_id": "5025383b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "What are the two hobbies that led me to join online communities?",
+  "answer": "photography and cooking",
+  "hypothesis": "**Reading and cooking.** You joined an online book club that discussed *The Seven Husbands of Evelyn Hugo*, and you joined cooking communities to talk about recipes and techniques.",
+  "session_count": 476,
+  "turns": 5098,
+  "ingest_ms": 704,
+  "query_ms": 8953,
+  "totals": {
+    "input": 9,
+    "output": 299,
+    "cacheRead": 5433,
+    "cacheWrite": 5962,
+    "cost": 0.0184563,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'communit* OR forum* OR hobby OR hobbies OR discord OR subreddit* OR reddit OR \"online group\"' ORDER BY s.started_at,e.seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"already joined\" OR \"first time joining\" OR \"I joined\" OR \"I just joined\" OR \"I recently joined\" OR \"book club\" OR (\"cooking\" AND (\"discussion\" OR \"techniques\")) OR (\"Star Wars\" AND (\"online\" OR \"joined\")) OR (\"online\" AND (group* OR connect* OR fellow OR member*))' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

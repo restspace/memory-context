@@ -1,0 +1,44 @@
+{
+  "question_id": "1c549ce4",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:21",
+  "question": "What is the total cost of the car cover and detailing spray I purchased?",
+  "answer": "$140",
+  "hypothesis": "You spent **$140 total**: $120 for the waterproof car cover and $20 for the detailing spray.",
+  "history_messages": 462,
+  "history_chars": 495618,
+  "evidence_seqs": [
+    232,
+    354
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 417
+  },
+  "build_ms": 407,
+  "query_ms": 9145,
+  "totals": {
+    "input": 9,
+    "output": 233,
+    "cacheRead": 33660,
+    "cacheWrite": 18824,
+    "cost": 0.052774,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,300) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"car cover\" OR \"detailing spray\" OR detail* OR \"vehicle cover\" OR \"car accessories\" OR \"car protection\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'waterproof OR spray* OR cover* OR \"bug stains\" OR \"Gold Class\" OR Amazon OR \"120\" OR \"20\"') AND (seq BETWEEN 215 AND 240 OR seq BETWEEN 340 AND 356 OR lower(content) LIKE '%car%' OR lower(content) LIKE '%detailing%') ORDER BY seq"
+      }
+    }
+  ]
+}

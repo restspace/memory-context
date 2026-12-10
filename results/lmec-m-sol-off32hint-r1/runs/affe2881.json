@@ -1,0 +1,50 @@
+{
+  "question_id": "affe2881",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/21 (Wed) 22:31",
+  "question": "How many different species of birds have I seen in my local park?",
+  "answer": "32",
+  "hypothesis": "You last reported seeing **32 different bird species** in your local park, after spotting a Northern Flicker.",
+  "history_messages": 4911,
+  "history_chars": 4895308,
+  "evidence_seqs": [
+    1735,
+    4239
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4886,
+    "keptFrom": 4864
+  },
+  "build_ms": 2865,
+  "query_ms": 15041,
+  "totals": {
+    "input": 12,
+    "output": 407,
+    "cacheRead": 53488,
+    "cacheWrite": 21350,
+    "cost": 0.06281780000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bird* OR avian OR feather* OR \"local park\" OR ornitholog*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'flicker* OR woodpecker* OR nuthatch* OR warbler* OR sparrow* OR goldfinch* OR hummingbird* OR osprey* OR eagle* OR robin* OR cardinal* OR jay* OR chickadee* OR ebird OR merlin OR sighting* OR \"species count\" OR (spott* AND park*)' AND e.role='user' ORDER BY substr(e.content,2,22),e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'park* OR species OR binocular* OR flicker* OR ebird OR woodpecker* OR nuthatch* OR warbler* OR sparrow* OR goldfinch* OR hummingbird*' AND e.role='user' AND substr(e.content,2,10)>'2023/05/28' AND (length(e.content)<4000 OR e.content LIKE '%species%') ORDER BY substr(e.content,2,22),e.seq"
+      }
+    }
+  ]
+}

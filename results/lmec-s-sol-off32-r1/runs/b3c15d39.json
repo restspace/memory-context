@@ -1,0 +1,50 @@
+{
+  "question_id": "b3c15d39",
+  "question_type": "multi-session",
+  "question_date": "2023/03/01 (Wed) 23:48",
+  "question": "How many days did it take for me to receive the new remote shutter release after I ordered it?",
+  "answer": "5 days. 6 days (including the last day) is also acceptable.",
+  "hypothesis": "It took **5 days**. You ordered it on February 5 and received it on February 10.",
+  "history_messages": 502,
+  "history_chars": 469044,
+  "evidence_seqs": [
+    10,
+    290
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 481,
+    "keptFrom": 465
+  },
+  "build_ms": 409,
+  "query_ms": 10180,
+  "totals": {
+    "input": 12,
+    "output": 311,
+    "cacheRead": 53972,
+    "cacheWrite": 20661,
+    "cost": 0.06018370000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'shutter OR camera OR \"remote release\" OR deliver* OR ship* OR arriv*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'shutter OR camera OR \"remote release\" OR deliver* OR ship* OR arriv*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'shutter OR \"February 5th\" OR \"February 10th\" OR \"photo walk\" OR \"remote release\"') OR seq IN (0,10,290,300)) ORDER BY ts,seq"
+      }
+    }
+  ]
+}

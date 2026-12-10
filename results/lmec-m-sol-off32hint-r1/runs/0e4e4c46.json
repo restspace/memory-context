@@ -1,0 +1,50 @@
+{
+  "question_id": "0e4e4c46",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/15 (Thu) 17:30",
+  "question": "What is my current highest score in Ticket to Ride?",
+  "answer": "132 points",
+  "hypothesis": "Your highest reported score in Ticket to Ride is **132 points**, set on May 29.",
+  "history_messages": 4961,
+  "history_chars": 4924245,
+  "evidence_seqs": [
+    431,
+    3749
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4943,
+    "keptFrom": 4908
+  },
+  "build_ms": 4126,
+  "query_ms": 12408,
+  "totals": {
+    "input": 12,
+    "output": 329,
+    "cacheRead": 49708,
+    "cacheWrite": 19235,
+    "cost": 0.0563723,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"ticket to ride\" OR \"highest score\" OR \"high score\" OR \"personal best\" OR \"board game\" OR \"record score\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"ticket to ride\" OR \"highest score\" OR \"high score\" OR \"personal best\" OR \"board game\" OR \"record score\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"ticket to ride\" OR \"ttr\" OR \"124 points\" OR \"132 points\" OR \"beat my record\" OR \"new record\" OR \"game night\" OR (score* AND point*)') ORDER BY seq"
+      }
+    }
+  ]
+}

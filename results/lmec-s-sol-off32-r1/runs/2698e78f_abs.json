@@ -1,0 +1,65 @@
+{
+  "question_id": "2698e78f_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/16 (Fri) 16:18",
+  "question": "How often do I see Dr. Johnson?",
+  "answer": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+  "hypothesis": "I don’t have a record of how often you see Dr. Johnson. If you meant Dr. Smith, you most recently said you see her once a week.",
+  "history_messages": 462,
+  "history_chars": 490149,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 434,
+    "keptFrom": 407
+  },
+  "build_ms": 276,
+  "query_ms": 19406,
+  "totals": {
+    "input": 21,
+    "output": 708,
+    "cacheRead": 104815,
+    "cacheWrite": 19523,
+    "cost": 0.066411,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Johnson OR therapist* OR \"check up\" OR psychiatrist* OR \"doctor appointment\" OR \"my doctor\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Johnson OR therapist* OR \"check up\" OR psychiatrist* OR \"doctor appointment\" OR \"my doctor\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"dr\" OR doctor* OR appoint* OR dentis* OR checkup* OR check-up OR physician* OR counsel* OR \"every week\" OR \"every month\" OR \"every six months\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"dr\" OR doctor* OR appoint* OR dentis* OR checkup* OR \"check-up\" OR physician* OR counsel* OR \"every week\" OR \"every month\" OR \"every six months\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%johns%' OR lower(content) LIKE '%jonson%' OR lower(content) LIKE '%dr. smith%' OR lower(content) LIKE '%therap%' OR lower(content) LIKE '%biweek%' OR lower(content) LIKE '%fortnight%') AND length(content) <= 4000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"therapy session\" OR \"mental health\" OR \"every two weeks\" OR \"every other week\" OR \"weekly sessions\" OR johnson* OR johnston* OR jonson*') OR instr(lower(e.content),'dr. john')>0) ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_f420262d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/02 (Thu) 16:49",
+  "question": "What was the airline that I flied with on Valentine's day?",
+  "answer": "American Airlines",
+  "hypothesis": "**American Airlines.** On Valentine’s Day, you mentioned that your flight from LAX to JFK was delayed by two hours due to bad weather.",
+  "session_count": 480,
+  "turns": 4963,
+  "ingest_ms": 1449,
+  "query_ms": 13296,
+  "totals": {
+    "input": 12,
+    "output": 367,
+    "cacheRead": 27156,
+    "cacheWrite": 18521,
+    "cost": 0.0527121,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'valentin* OR airline* OR flew OR flight* OR airport*' AND e.role IN ('user','assistant') ORDER BY bm25(events_fts) LIMIT 80"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (date(s.started_at)='2023-02-14' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"February 14\" OR \"Feb 14\" OR \"14th\" OR \"American Airlines\" OR JetBlue OR Delta OR \"United Airlines\" OR \"Spirit Airlines\" OR LAX OR JFK OR valentin*')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='a5c7bf80961b9472' AND e.seq IN (0,1,4,6,8) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

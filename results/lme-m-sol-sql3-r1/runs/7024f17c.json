@@ -1,0 +1,58 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I don’t have enough information to total your jogging and yoga hours for May 22–28. You mentioned a 30-minute run on May 25, but didn’t say when you ran it or how long your other runs were. Your old yoga routine was 6 hours a week, but you said you’d been doing less in May and didn’t log how much you did last week.",
+  "session_count": 470,
+  "turns": 4868,
+  "ingest_ms": 1460,
+  "query_ms": 28561,
+  "totals": {
+    "input": 21,
+    "output": 951,
+    "cacheRead": 98147,
+    "cacheWrite": 25884,
+    "cost": 0.08407669999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jog* OR yoga OR run* OR exercis* OR workout* OR fitness OR cardio OR stretch*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jog* OR yoga OR treadmill* OR hatha OR vinyasa OR ashtanga OR \"down dog\" OR \"5K\" OR strava OR \"fitness log\" OR \"exercise log\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('065dea2e1c1a92b3','5a3db0a3548ecfa8','bb9ae43d3a8fbec6','8f97692a93238cf6','7a53e7d75cb4b22b','157e0353b885cd7b','b99bfa0332911563','def265a544045bbe','3d079401dd764b82') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"30-minute\" OR \"30 minutes\" OR \"2 hours\" OR \"two hours\" OR \"three times a week\" OR ((run* OR workout* OR class* OR session* OR practic* OR exercis*) AND (\"last week\" OR \"past week\" OR treadmill* OR treatmill* OR \"heart rate\" OR \"half hour\" OR \"hour each\" OR \"minutes each\"))' AND e.role='user' AND s.started_at >= '2023-05-20' AND length(e.content)<=1400 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(run* OR fitness OR workout* OR exercis* OR cardio OR \"physical activity\" OR \"balancing flow\" OR \"recreation center\" OR emily OR rachel OR \"The Power\" OR \"charity event\") AND (minut* OR hour* OR mile* OR 30mins OR pace OR ran OR \"last week\" OR \"last Sunday\" OR \"past week\")' AND e.role='user' AND length(e.content)<1500 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('a46ee89db3c37e6f','390444933431fce1','716258afc7dfa82c','4cb393ef43bbc7ce') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

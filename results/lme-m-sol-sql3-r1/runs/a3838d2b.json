@@ -1,0 +1,82 @@
+{
+  "question_id": "a3838d2b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/11/29 (Wed) 18:21",
+  "question": "How many charity events did I participate in before the 'Run for the Cure' event?",
+  "answer": "4",
+  "hypothesis": "You participated in **5 charity events** before the October 15 “Run for the Cure,” counting the events you volunteered at:\n\n- Charity 5K in April\n- Dance for a Cause on May 1\n- Walk for Wildlife in June\n- Charity golf tournament on July 17\n- Food for Thought charity gala on September 25",
+  "session_count": 469,
+  "turns": 4738,
+  "ingest_ms": 1524,
+  "query_ms": 44964,
+  "totals": {
+    "input": 33,
+    "output": 2315,
+    "cacheRead": 140109,
+    "cacheWrite": 27357,
+    "cost": 0.10561940000000002,
+    "modelCalls": 11
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'charit* OR fundrais* OR \"Run for the Cure\" OR nonprof* OR benefit* OR donat*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"Dance for a Cause\" OR \"Bike-a-Thon\" OR \"Food for Thought\" OR \"Run for a Cause\" OR \"Run for the Cure\" OR \"5K\" OR \"10K\" OR gala OR walkathon OR bikeathon OR marathon* OR tournament* OR volunteer* OR \"raised money\" OR \"good cause\" OR \"breast cancer\" OR \"food bank\" OR \"fun run\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"walk for wildlife\" OR \"soup kitchen\" OR \"for a cause\" OR \"for the cure\" OR \"raised funds\" OR \"raise funds\" OR \"raised money\" OR \"raise money\" OR \"giving back\" OR \"silent auction\" OR \"bake sale\" OR \"food drive\" OR \"toy drive\" OR \"blood drive\" OR \"relay for life\" OR \"cleanup event\" OR \"community service\" OR \"september 25\" OR \"october 15\" OR \"july 17\" OR \"may 1st\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT id,started_at,ended_at,name FROM sessions ORDER BY started_at DESC LIMIT 25"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'participat* OR \"i attended\" OR \"i volunteered\" OR \"i took part\" OR \"i raised\" OR ran OR \"fund raiser\" OR sponsor* OR \"conservation efforts\" OR race* OR \"community event\"' AND length(e.content)<3900 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT substr(started_at,1,10) d, count(*) n FROM sessions GROUP BY d ORDER BY d"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('fe60911ebba5891b','9fefc00f9604eaac','69874943a9e1f0a7','160688ab2d84ad08','cdfff8dd50119790','c3ea56bc6d4c08a9','700d20abaceb1211','89331dc816e156b8','77c314e1ef9e22e0') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '(event* OR fund* OR hike* OR clean-up OR drive OR \"10 kilometer\" OR \"sprint triathlon\" OR \"local arts program\" OR \"local children''s hospital\") AND (walk* OR run OR swim* OR cycl* OR danc* OR \"raised\" OR \"helped\" OR \"took part\" OR \"volunteered\" OR \"participated\" OR \"support a\")' AND length(e.content)<3900 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '(event* OR fund* OR hike* OR \"clean-up\" OR drive OR \"10 kilometer\" OR \"sprint triathlon\" OR \"local arts program\" OR \"local children''s hospital\") AND (walk* OR run OR swim* OR cycl* OR danc* OR \"raised\" OR \"helped\" OR \"took part\" OR \"volunteered\" OR \"participated\" OR \"support a\")' AND length(e.content)<3900 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"earth day\" OR \"beach cleanup\" OR \"habitat for humanity\" OR \"red cross\" OR \"walk for\" OR \"run for\" OR \"ride for\" OR \"race for\" OR \"race for life\" OR \"relay for life\" OR \"soup kitchen\" OR \"charity\" OR \"fundraiser\" OR \"fundraising\" OR \"donation drive\" OR \"benefit concert\" OR \"peace walk\"' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

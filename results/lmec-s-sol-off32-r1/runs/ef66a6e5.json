@@ -1,0 +1,56 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "Two: you played tennis competitively in high school and swam competitively in college.",
+  "history_messages": 445,
+  "history_chars": 483723,
+  "evidence_seqs": [
+    239,
+    259
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 423,
+    "keptFrom": 403
+  },
+  "build_ms": 289,
+  "query_ms": 15706,
+  "totals": {
+    "input": 15,
+    "output": 513,
+    "cacheRead": 67175,
+    "cacheWrite": 20002,
+    "cost": 0.06188249999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sport* OR competit* OR athlet* OR tournament* OR varsity OR league* OR championship* OR \"played\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sport* OR competit* OR athlet* OR tournament* OR varsity OR league* OR championship* OR \"played\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'swim* OR tennis OR soccer OR football OR basketball OR baseball OR softball OR volleyball OR hockey OR lacrosse OR rugby OR golf OR badminton OR squash OR pickleball OR wrestling OR boxing OR karate OR taekwondo OR track OR cross-country OR marathon* OR race* OR triathlon* OR running OR cycling OR biking OR rowing OR gymnastic* OR skating OR skiing OR snowboard* OR fencing OR cricket OR surfing OR team* OR medal*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'swim* OR tennis OR soccer OR football OR basketball OR baseball OR softball OR volleyball OR hockey OR lacrosse OR rugby OR golf OR badminton OR squash OR pickleball OR wrestling OR boxing OR karate OR taekwondo OR track OR \"cross-country\" OR marathon* OR race* OR triathlon* OR running OR cycling OR biking OR rowing OR gymnastic* OR skating OR skiing OR snowboard* OR fencing OR cricket OR surfing OR team* OR medal*' ORDER BY seq"
+      }
+    }
+  ]
+}

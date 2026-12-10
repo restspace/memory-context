@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_0a05b494",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/25 (Thu) 02:36",
+  "question": "Who did I meet first, the woman selling jam at the farmer's market or the tourist from Australia?",
+  "answer": "the woman selling jam at the farmer's market",
+  "hypothesis": "You met the jam seller at the farmer’s market first, on a Saturday morning about two weeks earlier. You met the tourist from Australia on the subway last Thursday.",
+  "history_messages": 4889,
+  "history_chars": 5025431,
+  "evidence_seqs": [
+    206,
+    1359
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4864,
+    "keptFrom": 4821
+  },
+  "build_ms": 3192,
+  "query_ms": 13096,
+  "totals": {
+    "input": 9,
+    "output": 319,
+    "cacheRead": 33710,
+    "cacheWrite": 18684,
+    "cost": 0.053288999999999996,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"farmer''s market\" OR \"farmers market\" OR jam OR tourist* OR australia*') ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"farmers'' market\" OR \"farmer market\" OR \"farmers'' markets\" OR \"jam maker\" OR \"selling jam\" OR \"homemade jam\" OR \"last thursday\" OR (subway AND (met OR map)) OR (market AND (vendor* OR stall* OR jam* OR preserves))') AND seq < 4930 ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

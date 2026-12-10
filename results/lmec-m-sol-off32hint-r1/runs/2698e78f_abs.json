@@ -1,0 +1,59 @@
+{
+  "question_id": "2698e78f_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/07 (Wed) 05:10",
+  "question": "How often do I see Dr. Johnson?",
+  "answer": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+  "hypothesis": "I don’t have a record of how often you see Dr. Johnson. If you meant Dr. Smith, you most recently said you see her once a week.",
+  "history_messages": 5011,
+  "history_chars": 4899041,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4983,
+    "keptFrom": 4956
+  },
+  "build_ms": 2982,
+  "query_ms": 23282,
+  "totals": {
+    "input": 18,
+    "output": 630,
+    "cacheRead": 115439,
+    "cacheWrite": 28017,
+    "cost": 0.0879224,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',23) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Johnson OR therapist* OR \"follow up\" OR psychiatrist*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,length(e.content) AS len,e.content FROM current_events e WHERE (e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'appointment* OR physician* OR doctor* OR gastroenterolog* OR \"every other week\" OR \"every six months\" OR checkup* OR dentist* OR dermatologist* OR \"dr johnson\" OR johnston OR jonson')) AND e.seq!=3833 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.role, length(e.content) AS len, CASE WHEN length(e.content)>4000 THEN substr(e.content,max(1,instr(lower(e.content),'johnson')-350),750) ELSE e.content END AS content FROM current_events e WHERE lower(e.content) LIKE '%johnson%' OR lower(e.content) LIKE '%johnsen%' OR lower(e.content) LIKE '%johnston%' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND length(e.content)<4000 AND events_fts MATCH '\"every week\" OR \"once a week\" OR \"twice a week\" OR \"every month\" OR \"once a month\" OR \"every two weeks\" OR \"twice a year\" OR \"once a year\" OR \"every three months\" OR \"every six months\" OR \"regular checkups\" OR \"my neurologist\" OR \"my dentist\" OR johnson*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND length(e.content)<4000 AND events_fts MATCH '\"dr smith\" OR \"my therapy\" OR \"my counselor\" OR \"my therapist\" OR \"therapy session\" OR \"see dr\" OR \"seeing dr\" OR \"visits with\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

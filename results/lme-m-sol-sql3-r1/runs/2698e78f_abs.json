@@ -1,0 +1,46 @@
+{
+  "question_id": "2698e78f_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/07 (Wed) 05:10",
+  "question": "How often do I see Dr. Johnson?",
+  "answer": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+  "hypothesis": "I don’t have a record of how often you see Dr. Johnson. If you meant Dr. Smith, you most recently said you see her once a week.",
+  "session_count": 470,
+  "turns": 5013,
+  "ingest_ms": 1400,
+  "query_ms": 17669,
+  "totals": {
+    "input": 15,
+    "output": 557,
+    "cacheRead": 22708,
+    "cacheWrite": 9287,
+    "cost": 0.0310883,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Johnson OR doctor OR physician OR therapist OR checkup* OR appointment*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'johnson OR gastroenterolog* OR cardiolog* OR dermatolog* OR psychiatrist* OR dentist* OR endocrinolog*' AND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'neurolog* OR \"my doctor\" OR \"dr smith\" OR \"dr johnston\" OR \"dr johnson\" OR checkup* OR \"check up\" OR ((visit* OR followup* OR \"follow up\") AND (medical OR specialist OR physician OR clinic OR health))' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'johnson* OR johnston* OR ((therapy OR counseling OR therapist OR psycholog*) AND (\"every week\" OR \"every two weeks\" OR biweekly OR \"once a month\" OR weekly OR fortnight* OR \"session with\"))' AND (e.role='assistant' OR (e.role='user' AND length(e.content)<4000)) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

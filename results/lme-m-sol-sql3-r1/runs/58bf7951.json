@@ -1,0 +1,46 @@
+{
+  "question_id": "58bf7951",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "What play did I attend at the local community theater?",
+  "answer": "The Glass Menagerie",
+  "hypothesis": "You saw Tennessee Williams’s *The Glass Menagerie* at your local community theater.",
+  "session_count": 462,
+  "turns": 4810,
+  "ingest_ms": 1548,
+  "query_ms": 11815,
+  "totals": {
+    "input": 15,
+    "output": 464,
+    "cacheRead": 41824,
+    "cacheWrite": 16277,
+    "cost": 0.0495449,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'theater* OR theatre* OR play OR stage OR attend* OR musical*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'theater* OR theatre* OR \"the play that goes wrong\" OR \"community playhouse\" OR \"local production\" OR \"saw a play\" OR \"went to a play\" OR \"attended a play\" OR shakespeare OR \"dear evan hansen\" OR \"perks of being a wallflower\" OR broadway OR \"stage adaptation\" OR \"local community\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,850) END AS content FROM events e JOIN sessions s ON e.session_id=s.id WHERE e.session_id IN ('5a8bf8f83e2284b2','79d7d9b289a87cf4') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"glass menagerie\" OR \"community theater\" OR \"community theatre\" OR \"tennessee williams\" OR \"the crucible\"' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

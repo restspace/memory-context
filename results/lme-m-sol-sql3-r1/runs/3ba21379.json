@@ -1,0 +1,40 @@
+{
+  "question_id": "3ba21379",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/02 (Fri) 17:34",
+  "question": "What type of vehicle model am I currently working on?",
+  "answer": "Ford F-150 pickup truck",
+  "hypothesis": "You’re working on a scale model of a Ford F-150 pickup truck.",
+  "session_count": 466,
+  "turns": 4873,
+  "ingest_ms": 1677,
+  "query_ms": 12923,
+  "totals": {
+    "input": 12,
+    "output": 473,
+    "cacheRead": 19217,
+    "cacheWrite": 11568,
+    "cost": 0.035595699999999994,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'vehicl* OR truck* OR automotiv* OR \"car model\" OR suv OR sedan OR tractor OR motorcycle OR \"scale model\"' ORDER BY (e.role='user') DESC,bm25(events_fts) LIMIT 60"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('4aa0c48d23b90639','30afc53c856edc24') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'ford OR \"f-150\" OR f150 OR pickup OR airbrush* OR decal* OR weathering OR \"model kit\" OR \"1/25\" OR tamiya OR revell OR amt OR mustang OR camaro OR silverado OR tacoma OR wrx')) AND length(e.content) < 4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"model building\" OR \"scale car\" OR \"scale model\" OR \"my model\" OR \"model body\" OR vallejo OR shelby OR \"f-150\" OR airbrush* OR decal* OR \"new model\" OR \"next build\" OR \"plastic kit\"' AND e.role='user' AND s.started_at >= '2023-05-22T16:58:00' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

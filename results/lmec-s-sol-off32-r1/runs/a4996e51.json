@@ -1,0 +1,50 @@
+{
+  "question_id": "a4996e51",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:17",
+  "question": "How many hours do I work in a typical week during peak campaign seasons?",
+  "answer": "50",
+  "hypothesis": "You work about **50 hours per week** during peak campaign seasons: your usual 40 hours plus 10 extra.",
+  "history_messages": 512,
+  "history_chars": 499742,
+  "evidence_seqs": [
+    197,
+    449
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 449
+  },
+  "build_ms": 278,
+  "query_ms": 10784,
+  "totals": {
+    "input": 12,
+    "output": 407,
+    "cacheRead": 52523,
+    "cacheWrite": 20420,
+    "cost": 0.0603963,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM current_events JOIN events_fts ON current_events.id=events_fts.rowid WHERE events_fts MATCH 'campaign* OR workload* OR \"hours per week\" OR \"hours weekly\" OR \"work hours\" OR \"full time\" OR \"40 hours\" OR \"50 hours\" OR \"social media\"' AND role IN ('user','assistant') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'campaign* OR workload* OR \"hours per week\" OR \"hours weekly\" OR \"work hours\" OR \"full time\" OR \"40 hours\" OR \"50 hours\" OR \"social media\"' AND e.role IN ('user','assistant') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq IN (197,199,203,205,447,449,451) OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"45 hours\" OR \"forty hours\" OR \"fifty hours\" OR \"10 hours\" OR \"work week\" OR \"overtime\" OR \"peak season\" OR \"digital marketing specialist\" OR \"content marketing strategist\"')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

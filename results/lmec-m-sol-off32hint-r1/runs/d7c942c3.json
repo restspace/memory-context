@@ -1,0 +1,44 @@
+{
+  "question_id": "d7c942c3",
+  "question_type": "knowledge-update",
+  "question_date": "2023/05/13 (Sat) 03:55",
+  "question": "Is my mom using the same grocery list method as me?",
+  "answer": "Yes.",
+  "hypothesis": "Yes. On April 30, you said your mom had switched from her paper list to the same grocery list app you use, so you can share lists and keep track of what you both need.",
+  "history_messages": 4773,
+  "history_chars": 4763807,
+  "evidence_seqs": [
+    1115,
+    4135
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4736,
+    "keptFrom": 4710
+  },
+  "build_ms": 1362,
+  "query_ms": 9509,
+  "totals": {
+    "input": 9,
+    "output": 255,
+    "cacheRead": 33864,
+    "cacheWrite": 17984,
+    "cost": 0.0509144,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'grocer* OR \"shopping list\" OR \"list app\" OR \"meal planning\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON events_fts.rowid=e.id WHERE events_fts MATCH '\"paper list\" OR \"share lists\" OR \"grocery list app\" OR anylist OR bring OR listonic OR \"out of milk\" OR \"our groceries\"' AND e.role='user' AND (e.content LIKE '%list%' OR e.content LIKE '%AnyList%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

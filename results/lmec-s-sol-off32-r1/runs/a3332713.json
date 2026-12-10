@@ -1,0 +1,44 @@
+{
+  "question_id": "a3332713",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:10",
+  "question": "What is the total amount I spent on gifts for my coworker and brother?",
+  "answer": "$200",
+  "hypothesis": "You spent **$200 total**: $100 on baby clothes and toys for your coworker’s baby shower and $100 on an electronics store gift card for your brother’s graduation.",
+  "history_messages": 467,
+  "history_chars": 492803,
+  "evidence_seqs": [
+    314,
+    381
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 451,
+    "keptFrom": 431
+  },
+  "build_ms": 239,
+  "query_ms": 9804,
+  "totals": {
+    "input": 9,
+    "output": 227,
+    "cacheRead": 33820,
+    "cacheWrite": 19152,
+    "cost": 0.05355,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'cowork* OR \"co worker\" OR colleag* OR brother* OR sibling* OR \"baby shower\" OR gift* OR present*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'graduat* OR \"buy buy baby\" OR \"baby clothes\" OR \"gift card\" OR electronics OR housewarm* OR \"100\" OR workmate* OR \"co-worker\"' AND length(e.content)<=4000 ORDER BY e.seq"
+      }
+    }
+  ]
+}

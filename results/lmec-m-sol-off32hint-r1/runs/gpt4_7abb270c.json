@@ -1,0 +1,66 @@
+{
+  "question_id": "gpt4_7abb270c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/10 (Fri) 08:04",
+  "question": "What is the order of the six museums I visited from earliest to latest?",
+  "answer": "Science Museum, Museum of Contemporary Art, Metropolitan Museum of Art, Museum of History, Modern Art Museum, Natural History Museum",
+  "hypothesis": "The likely order of the six visits, from earliest to latest, is:\n\n1. **Science Museum** — January 15, 2023\n2. **Museum of Contemporary Art** — around January 22\n3. **Metropolitan Museum of Art** — February 10\n4. **Museum of History** — February 15\n5. **Modern Art Museum** — February 20\n6. **Natural History Museum** — March 4\n\nThe first two could be reversed: you said on January 22 that you’d just returned from the Museum of Contemporary Art lecture series, but you’d already mentioned attending it on January 15.",
+  "history_messages": 4897,
+  "history_chars": 4844115,
+  "evidence_seqs": [
+    757,
+    1541,
+    2830,
+    3588,
+    3630,
+    4727
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4866,
+    "keptFrom": 4843
+  },
+  "build_ms": 2316,
+  "query_ms": 26781,
+  "totals": {
+    "input": 18,
+    "output": 1283,
+    "cacheRead": 131537,
+    "cacheWrite": 33473,
+    "cost": 0.10970219999999999,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.role,CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'museum* OR gallery OR galleries OR exhibit*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN(SELECT rowid FROM events_fts WHERE events_fts MATCH 'louvre OR \"mona lisa\" OR \"science museum\" OR \"space exploration\" OR \"moon rocks\" OR \"museum of contemporary art\" OR \"maria rodriguez\" OR \"city art\" OR \"water lilies\" OR \"museum of history\" OR \"conservation lab\" OR \"modern art museum\" OR \"abstract expressionism\" OR \"anselm kiefer\" OR \"natural history\" OR \"dinosaur fossils\" OR metropolitan OR tutankhamun OR LACMA OR \"university art gallery\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE (seq BETWEEN 3376 AND 3387 OR seq BETWEEN 755 AND 765 OR seq BETWEEN 1535 AND 1542 OR seq BETWEEN 2829 AND 2835) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tate OR Orsay OR Rijksmuseum OR Smithsonian OR MoMA OR Uffizi OR Getty OR Vatican OR Pompidou OR Guggenheim OR \"anne frank house\" OR \"van gogh\" OR \"british museum\" OR \"national gallery\" OR \"children s museum\" OR \"prado\" OR \"march 12\" OR \"maria rodriguez\" OR \"louvre\"') AND length(content)<2000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 1329 AND 1345 OR seq BETWEEN 4725 AND 4740 OR seq BETWEEN 3628 AND 3642) ORDER BY seq"
+      }
+    }
+  ]
+}

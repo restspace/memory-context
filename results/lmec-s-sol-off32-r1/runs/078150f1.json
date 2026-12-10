@@ -1,0 +1,45 @@
+{
+  "question_id": "078150f1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:36",
+  "question": "How much more money did I raise than my initial goal in the charity cycling event?",
+  "answer": "$50",
+  "hypothesis": "You raised **$50 more** than your initial goal: $250 against a $200 goal.",
+  "history_messages": 551,
+  "history_chars": 487600,
+  "evidence_seqs": [
+    8,
+    419,
+    420
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 529,
+    "keptFrom": 499
+  },
+  "build_ms": 354,
+  "query_ms": 8636,
+  "totals": {
+    "input": 9,
+    "output": 215,
+    "cacheRead": 33510,
+    "cacheWrite": 17600,
+    "cost": 0.049519,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charit* OR cycl* OR fundrais* OR donation* OR \"initial goal\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq IN (8,419) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"children''s hospital\" OR \"local children\" OR \"200\" OR \"250\" OR \"bike ride\" OR \"benefit ride\" OR \"raised\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

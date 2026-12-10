@@ -1,0 +1,46 @@
+{
+  "question_id": "54026fce",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:58",
+  "question": "I've been thinking about ways to stay connected with my colleagues. Any suggestions?",
+  "answer": "The user would prefer responses that acknowledge their desire for social interaction and collaboration while working remotely, utilizing their previous experiences with company initiatives and team collaborations. They might prefer suggestions of virtual team-building activities, regular check-ins, or joining interest-based groups within the company. The user may not prefer generic suggestions that do not take into account their specific work situation or previous attempts at staying connected with colleagues.",
+  "hypothesis": "Since you enjoy working from home but miss the watercooler chats, I’d start with the **virtual coffee break** you liked. Float it at your next team meeting as a small experiment: “I miss our casual chats. Would anyone be up for a 15-minute coffee break every other week? No agenda, no work talk, and totally optional.” Let the team pick a time and use a video tool everyone already knows. Keep cameras optional, too.\n\nA couple of other low-pressure ways to connect:\n\n- **Start a watercooler channel** for weekend stories, photos, or recommendations. It gives people a way to join in without another meeting.\n- **Make plans around a shared interest.** Your salsa classes with Rachel are a great example. You could grab a bite after class or invite an interested colleague to a beginner session.",
+  "session_count": 474,
+  "turns": 4796,
+  "ingest_ms": 1474,
+  "query_ms": 20195,
+  "totals": {
+    "input": 15,
+    "output": 697,
+    "cacheRead": 21546,
+    "cacheWrite": 11300,
+    "cost": 0.0374046,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'colleagu* OR cowork* OR \"co-workers\" OR teammate* OR \"stay connected\" OR \"keep in touch\" OR \"team building\" OR \"remote work\" OR \"work friends\" OR \"virtual coffee\"' ORDER BY CASE WHEN e.role='user' THEN 0 ELSE 1 END,bm25(events_fts) LIMIT 55"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='e59d28189aa5fc52' OR events_fts MATCH 'watercooler OR \"water cooler\" OR \"coffee break\" OR \"virtual lunch\" OR \"working from home\" OR telework* OR \"team culture\" OR \"happy hour\" OR \"Latin Groove\" OR \"Rachel\" OR \"virtual hangout\" OR \"team chat\" OR slack OR \"socialize with\"') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "WITH relevant AS (SELECT rowid FROM events_fts WHERE events_fts MATCH 'watercooler OR \"water cooler\" OR \"coffee break\" OR \"virtual lunch\" OR \"working from home\" OR telework* OR \"team culture\" OR \"happy hour\" OR \"Latin Groove\" OR \"Rachel\" OR \"virtual hangout\" OR \"team chat\" OR slack OR \"socialize with\"') SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='e59d28189aa5fc52' OR e.id IN (SELECT rowid FROM relevant)) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='e59d28189aa5fc52' ORDER BY seq"
+      }
+    }
+  ]
+}

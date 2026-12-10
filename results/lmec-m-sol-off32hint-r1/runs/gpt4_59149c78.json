@@ -1,0 +1,91 @@
+{
+  "question_id": "gpt4_59149c78",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/01 (Wed) 06:51",
+  "question": "I mentioned that I participated in an art-related event two weeks ago. Where was that event held at?",
+  "answer": "The Metropolitan Museum of Art.",
+  "hypothesis": "It was held at your local art studio, where your group made a large sculpture from recycled materials.",
+  "history_messages": 4940,
+  "history_chars": 4906798,
+  "evidence_seqs": [
+    1439
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4953,
+    "keptFrom": 4938
+  },
+  "build_ms": 2257,
+  "query_ms": 34230,
+  "totals": {
+    "input": 24,
+    "output": 1158,
+    "cacheRead": 111309,
+    "cacheWrite": 45554,
+    "cost": 0.1366439,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(art OR paint* OR draw* OR sculpt* OR exhibit* OR galler* OR craft* OR mural* OR photograph*) AND (participat* OR attend* OR \"weeks ago\" OR event OR workshop OR fair)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"two weeks ago\" OR \"2 weeks ago\" OR \"couple of weeks ago\" OR \"January 18\" OR \"January 19\" OR \"art show\" OR \"art fair\" OR \"art festival\" OR \"art walk\" OR \"open studio\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'participat* OR \"I took part\" OR \"I went to\" OR \"I attended\" OR \"I joined\" OR \"I visited\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%weeks ago%' OR lower(content) LIKE '%participat%' OR lower(content) LIKE '%took part%' OR lower(content) LIKE '%jan%18th%' OR lower(content) LIKE '%january 18%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT id,started_at,ended_at,name FROM sessions ORDER BY started_at LIMIT 30"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%art gallery%' OR lower(content) LIKE '%painting class%' OR lower(content) LIKE '%museum%' OR lower(content) LIKE '%art exhibit%' OR lower(content) LIKE '%art show%' OR lower(content) LIKE '%art workshop%' OR lower(content) LIKE '%art festival%' OR lower(content) LIKE '%craft fair%' OR lower(content) LIKE '%artisan market%' OR lower(content) LIKE '%community center%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,750) END AS content FROM current_events WHERE seq BETWEEN 4142 AND 4167 OR seq BETWEEN 4554 AND 4571 OR seq BETWEEN 1747 AND 1759 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(studio OR sculpture OR \"art in bloom\" OR \"ancient civilizations\" OR \"street photography\" OR pottery OR ceramic* OR \"paint and sip\" OR \"group mural\" OR \"group project\" OR \"recycled materials\" OR \"local gallery\")') AND length(content)<3000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE seq<4938 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(\"I participated\" OR \"I took part\" OR \"I joined\" OR \"local art studio\" OR \"community center\" OR \"January 18th\" OR \"Jan 18\" OR \"January 15th\" OR \"a fortnight\" OR \"two weeks back\")') AND length(content)<4000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE seq<4938 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"just participated\" OR \"craft fair\" OR \"art workshop\" OR \"art exhibition\" OR \"art class\" OR \"the studio\" OR \"painting workshop\" OR \"sculpting class\" OR \"eighteenth of january\"') ORDER BY seq"
+      }
+    }
+  ]
+}

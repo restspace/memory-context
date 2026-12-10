@@ -1,0 +1,69 @@
+{
+  "question_id": "5a7937c8",
+  "question_type": "multi-session",
+  "question_date": "2024/01/10 (Wed) 23:59",
+  "question": "How many days did I spend participating in faith-related activities in December?",
+  "answer": "3 days.",
+  "hypothesis": "You mentioned **3 days** of faith-related activities in December:\n\n- **December 10:** Volunteered at your church’s holiday food drive.\n- **December 17:** Participated in a Bible study on the book of Matthew.\n- **December 24:** Attended Christmas Eve midnight Mass with your family at St. Mary’s Church.",
+  "history_messages": 4801,
+  "history_chars": 4895441,
+  "evidence_seqs": [
+    1860,
+    2010,
+    3508
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4806,
+    "keptFrom": 4777
+  },
+  "build_ms": 3862,
+  "query_ms": 22342,
+  "totals": {
+    "input": 15,
+    "output": 818,
+    "cacheRead": 49977,
+    "cacheWrite": 43637,
+    "cost": 0.1223002,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'decemb* OR \"12/\"' AND e.role='user' ORDER BY seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'decemb* OR \"12/\"' AND e.role='user' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'decemb* OR \"last month\" OR \"christmas eve\" OR \"boxing day\" OR \"new year s eve\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'faith OR church* OR prayer* OR worship* OR bible OR biblestud* OR \"midnight mass\" OR \"food drive\" OR advent OR carol* OR nativity OR retreat* OR parish* OR congregation* OR fellowship* OR sermon* OR eucharist OR communion OR temple* OR mosque* OR synagogue* OR hanukkah OR chanukah OR shabbat OR \"st mary\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"holiday food drive\" OR \"bible study\" OR \"book of matthew\" OR \"st mary s\" OR \"midnight mass\" OR \"lessons and carols\" OR \"christmas day\" OR \"christmas eve\" OR \"christmas service\" OR \"soup kitchen\" OR \"12 10\" OR \"12 17\" OR \"12 24\" OR \"dec 10\" OR \"dec 17\" OR \"dec 24\"' AND e.role='user' AND length(e.content)<4001 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'religio* OR spiritual* OR gospel OR pastor OR chapel OR cathedral OR ministry OR baptism OR christen* OR devotional* OR \"small group\" OR \"sunday service\" OR \"sunday school\" OR \"choir\" OR interfaith OR \"christmas concert\" OR \"christmas pageant\" OR \"holiday service\" OR \"holiday season\" OR \"salvation army\" OR \"st vincent\" OR diwali OR holi OR kwanzaa OR \"food bank\" OR \"food pantry\" OR \"a few weeks ago\"' AND e.role='user' AND length(e.content)<4001 ORDER BY e.seq"
+      }
+    }
+  ]
+}

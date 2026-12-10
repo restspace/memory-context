@@ -1,0 +1,50 @@
+{
+  "question_id": "184da446",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/22 (Thu) 06:09",
+  "question": "How many pages of 'A Short History of Nearly Everything' have I read so far?",
+  "answer": "220",
+  "hypothesis": "You’d reached **page 220** of *A Short History of Nearly Everything*, just after reading about the discovery of DNA’s structure.",
+  "history_messages": 4950,
+  "history_chars": 4729258,
+  "evidence_seqs": [
+    818,
+    4137
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4929,
+    "keptFrom": 4897
+  },
+  "build_ms": 1341,
+  "query_ms": 14871,
+  "totals": {
+    "input": 12,
+    "output": 484,
+    "cacheRead": 48708,
+    "cacheWrite": 18462,
+    "cost": 0.055889799999999996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"short history\" OR \"nearly everything\" OR bryson OR \"history of nearly\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '\"short history\" OR \"nearly everything\" OR bryson OR \"history of nearly\" OR \"page 200\" OR \"page 220\" OR (page* AND (\"history of medicine\" OR \"dna structure\"))' ORDER BY substr(e.content,2,10), substr(e.content,19,5),e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '(page* AND (read* OR book* OR finish* OR chapter* OR halfway OR progress)) OR bryson OR \"nearly everything\"' ORDER BY substr(e.content,2,10), substr(e.content,19,5),e.seq LIMIT 160"
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:37",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 in total sales** across the three markets you mentioned:\n\n- **Farmers’ market, May 15:** $120 for 12 bunches of fresh organic herbs\n- **Homemade and Handmade Market, May 29:** $225 for 15 jars of homemade jam\n- **Summer Solstice Market:** $150 for 20 potted herb plants at $7.50 each",
+  "history_messages": 491,
+  "history_chars": 507316,
+  "evidence_seqs": [
+    98,
+    431,
+    479
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 473,
+    "keptFrom": 453
+  },
+  "build_ms": 248,
+  "query_ms": 14567,
+  "totals": {
+    "input": 12,
+    "output": 440,
+    "cacheRead": 57167,
+    "cacheWrite": 23223,
+    "cost": 0.0681982,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'market* OR festival* OR fair OR bazaar OR booth OR sold OR earn* OR revenue OR sales OR profit* OR vend* OR stall* OR proceeds') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'jam OR jell* OR preserves OR herb* OR plant* OR solstice OR harvest OR homemade OR handmade OR farmer* OR craft* OR soap* OR candle* OR bakery OR cookies OR bread OR honey OR produce OR \"per jar\" OR \"per bunch\" OR \"per plant\" OR \"each\" OR \"dollars\"') AND length(content) < 4000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND (content GLOB '*$[0-9]*' OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"may 15th\" OR \"may 29th\" OR \"harvest delight\" OR \"spice blends\" OR \"infused oils\" OR \"took in\" OR \"brought in\" OR \"made a total\" OR \"gift baskets\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

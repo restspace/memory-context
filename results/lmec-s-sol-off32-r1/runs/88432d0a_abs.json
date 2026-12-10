@@ -1,0 +1,59 @@
+{
+  "question_id": "88432d0a_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "How many times did I bake egg tarts in the past two weeks?",
+  "answer": "The information provided is not enough. You did not mention baking egg tarts.",
+  "hypothesis": "I can’t tell from our chats. You mentioned planning a strawberry tart, but I don’t see any mention of you baking egg tarts in the past two weeks.",
+  "history_messages": 510,
+  "history_chars": 487585,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 492,
+    "keptFrom": 459
+  },
+  "build_ms": 302,
+  "query_ms": 17835,
+  "totals": {
+    "input": 18,
+    "output": 690,
+    "cacheRead": 91639,
+    "cacheWrite": 20659,
+    "cost": 0.0677474,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tart* OR custard* OR bak* OR pastry OR pastries OR egg* OR quiche* OR pastel* OR nata') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"egg tart\" OR \"egg tarts\" OR \"dan tat\" OR \"dan ta\" OR \"pastel de nata\" OR pasteis OR \"custard pie\" OR flan OR \"Hong Kong\" OR \"Portuguese tart\" OR \"Macau tart\" OR dessert* OR cookie* OR \"puff pastry\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"egg tart\" OR \"egg tarts\" OR eggtart* OR \"custard tart\" OR tartlet* OR \"dan tat\" OR \"pastel de nata\" OR \"made another batch\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"egg tart\" OR eggtart* OR \"custard tart\" OR \"dan tat\" OR \"pastel de nata\" OR \"pastéis de nata\" OR \"portuguese egg\"') OR (e.session_id='01a260d4-48b0-7345-9072-86c4b549bb9a' AND (lower(e.content) LIKE '%egg%tart%' OR lower(e.content) LIKE '%custard%'))) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'baked OR oven* OR homemade OR dessert* OR crust* OR sweet* OR pastry OR pastries OR batch* OR tart* OR custard*') AND length(e.content)<4000 ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "question_id": "gpt4_70e84552_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/26 (Fri) 04:24",
+  "question": "Which task did I complete first, fixing the fence or purchasing three cows from Peter?",
+  "answer": "The information provided is not enough. You mentioned fixing the fence but did not mention purchasing cows from Peter.",
+  "hypothesis": "I can’t tell which came first. You said you fixed the east-side fence about three weeks before May 26, but I don’t have a date for when you bought the three cows from Peter.",
+  "history_messages": 4943,
+  "history_chars": 4776917,
+  "evidence_seqs": [
+    4557
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4906,
+    "keptFrom": 4874
+  },
+  "build_ms": 4682,
+  "query_ms": 21988,
+  "totals": {
+    "input": 21,
+    "output": 731,
+    "cacheRead": 115714,
+    "cacheWrite": 23611,
+    "cost": 0.0779509,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'fenc* OR cow* OR \"Peter\" OR livestock OR pasture') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',42) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"three cows\" OR \"3 cows\" OR cattle OR holstein OR heifer* OR \"from peter\" OR \"fixed the fence\" OR \"bought\" OR \"purchased\"' ORDER BY seq LIMIT 190"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',42) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"three cows\" OR \"3 cows\" OR cattle OR holstein OR heifer* OR \"from peter\" OR \"fixed the fence\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'farm OR goat* OR dair* OR jersey OR \"brown swiss\" OR bovine OR steer OR barn OR herd OR graz* OR ranch* OR paddock*' ORDER BY substr(e.content,1,23), e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE (seq BETWEEN 4557 AND 4567 OR seq BETWEEN 1304 AND 1315 OR (role='user' AND (lower(content) LIKE '%peter%' OR lower(content) LIKE '% cows%' OR lower(content) LIKE '%fence%'))) AND role='user' ORDER BY substr(content,1,23),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"three cows\" OR \"3 cows\" OR \"from peter\" OR (fenc* AND (repair* OR fix* OR mend*))' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

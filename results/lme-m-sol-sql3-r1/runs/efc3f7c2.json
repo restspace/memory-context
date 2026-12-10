@@ -1,0 +1,40 @@
+{
+  "question_id": "efc3f7c2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:19",
+  "question": "How much earlier do I wake up on Fridays compared to other weekdays?",
+  "answer": "30 minutes",
+  "hypothesis": "You wake up **30 minutes earlier** on Fridays: 6:00 AM instead of your usual weekday wake-up time of 6:30 AM.",
+  "session_count": 476,
+  "turns": 4874,
+  "ingest_ms": 896,
+  "query_ms": 11161,
+  "totals": {
+    "input": 12,
+    "output": 369,
+    "cacheRead": 19168,
+    "cacheWrite": 12975,
+    "cost": 0.0380683,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'friday* OR weekday* OR \"wake up\" OR \"get up\" OR alarm* OR oversle* OR sleep*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1700) END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('42e5655ebd28ad69','78d0f6c75be8acb3','b5b7e0e01b5525b0') AND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"morning routine\" OR \"morning jog\" OR \"6:00 AM\" OR \"6:30 AM\" OR \"7:30 AM\" OR waking OR \"rise early\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

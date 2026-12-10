@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_b0863698",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/26 (Sun) 05:24",
+  "question": "How many days ago did I participate in the 5K charity run?",
+  "answer": "7 days ago. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "You ran the 5K charity run 7 days ago, on March 19, 2023.",
+  "session_count": 462,
+  "turns": 4724,
+  "ingest_ms": 1351,
+  "query_ms": 8531,
+  "totals": {
+    "input": 9,
+    "output": 267,
+    "cacheRead": 8364,
+    "cacheWrite": 7339,
+    "cost": 0.0218719,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"5k\" OR \"5 k\" OR charit* OR marathon* OR fundraiser* OR \"fun run\"' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='593c400e496d5ae9' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"27 minutes and 12 seconds\" OR \"27:12\" OR \"charity run\" OR \"charity race\" OR \"5 kilometer race\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

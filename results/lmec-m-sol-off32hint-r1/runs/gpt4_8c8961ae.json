@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_8c8961ae",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/20 (Sat) 12:33",
+  "question": "Which trip did I take first, the one to Europe with family or the solo trip to Thailand?",
+  "answer": "The solo trip to Thailand",
+  "hypothesis": "You took the solo trip to Thailand first, in 2022. The family trip to Europe came later, in April 2023.",
+  "history_messages": 4897,
+  "history_chars": 4881947,
+  "evidence_seqs": [
+    520,
+    3776
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4871,
+    "keptFrom": 4839
+  },
+  "build_ms": 3992,
+  "query_ms": 22926,
+  "totals": {
+    "input": 12,
+    "output": 333,
+    "cacheRead": 52926,
+    "cacheWrite": 20819,
+    "cost": 0.0606941,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',14) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'thailand OR thai OR europe* OR \"family vacation\" OR \"solo trip\"' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'thailand OR thai OR europe* OR \"family vacation\" OR \"solo trip\"' AND e.role='user' ORDER BY substr(e.content,2,10), e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'thailand OR bangkok OR \"chiang mai\" OR phuket OR (rome AND barcelona) OR (\"younger brother\" AND (trip OR travel*)) OR (\"last year\" AND \"traveling solo\") OR (europe AND (parent* OR famil*))' AND e.role='user' ORDER BY substr(e.content,2,22), e.seq"
+      }
+    }
+  ]
+}

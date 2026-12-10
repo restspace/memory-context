@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_fe651585",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/17 (Fri) 09:17",
+  "question": "Who became a parent first, Rachel or Alex?",
+  "answer": "Alex",
+  "hypothesis": "Alex became a parent first. She adopted her daughter in January, before Rachel’s twins, Jackson and Julia, were born on February 12.",
+  "history_messages": 4910,
+  "history_chars": 5007944,
+  "evidence_seqs": [
+    1097,
+    1744
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4892,
+    "keptFrom": 4866
+  },
+  "build_ms": 2949,
+  "query_ms": 10669,
+  "totals": {
+    "input": 12,
+    "output": 262,
+    "cacheRead": 53865,
+    "cacheWrite": 20564,
+    "cost": 0.0594405,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rachel OR Alex') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Jackson OR Julia OR twin* OR \"baby girl\" OR (\"gave birth\" OR \"became a parent\" OR \"sister-in-law\")') ORDER BY substr(content,2,22),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 1097 AND 1109 OR seq BETWEEN 1736 AND 1747) ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

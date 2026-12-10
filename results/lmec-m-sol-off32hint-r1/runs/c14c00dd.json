@@ -1,0 +1,49 @@
+{
+  "question_id": "c14c00dd",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:58",
+  "question": "What brand of shampoo do I currently use?",
+  "answer": "Trader Joe's",
+  "hypothesis": "You said you use a lavender-scented shampoo you bought at Trader Joe’s, but you didn’t mention the brand.",
+  "history_messages": 4928,
+  "history_chars": 4793844,
+  "evidence_seqs": [
+    2170
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4872,
+    "keptFrom": 4853
+  },
+  "build_ms": 1478,
+  "query_ms": 10536,
+  "totals": {
+    "input": 12,
+    "output": 378,
+    "cacheRead": 51553,
+    "cacheWrite": 18667,
+    "cost": 0.055626800000000004,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'shampoo* OR conditioner* OR \"hair care\" OR haircare OR \"wash my hair\" OR \"scalp\"' ORDER BY e.seq LIMIT 170"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'lavend* OR \"trader joe\" OR \"tea tree\" OR \"head and shoulders\" OR pantene OR tresemme OR garnier OR olaplex OR \"herbal essences\" OR \"dove\" OR \"sulfate free\" OR \"hair products\" OR \"my hair\" OR \"hair routine\"' ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 2160 AND 2184 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"trader joes\" OR \"trader joe''s\" OR \"lavender mint\" OR \"nourish spa\" OR \"dr bronner\" OR \"head shoulders\" OR aveeno OR suave OR \"l oreal\" OR neutrogena')) ORDER BY seq"
+      }
+    }
+  ]
+}

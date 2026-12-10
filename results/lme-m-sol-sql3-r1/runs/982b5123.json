@@ -1,0 +1,34 @@
+{
+  "question_id": "982b5123",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/23 (Tue) 01:05",
+  "question": "How many months ago did I book the Airbnb in San Francisco?",
+  "answer": "Five months ago",
+  "hypothesis": "About **five months ago**, in December 2022. You booked the Haight-Ashbury Airbnb three months before your best friend’s wedding trip, which was two months ago.",
+  "session_count": 478,
+  "turns": 5050,
+  "ingest_ms": 1371,
+  "query_ms": 10996,
+  "totals": {
+    "input": 9,
+    "output": 356,
+    "cacheRead": 9730,
+    "cacheWrite": 9471,
+    "cost": 0.0282285,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airbnb OR \"san francisco\" OR \"bay area\" OR lodging OR reservation*' ORDER BY s.started_at,e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('8729aa95875718c8','e0331af292b22647') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"haight ashbury\" OR \"best friend''s wedding\" OR \"three months in advance\" OR \"booked the airbnb\" OR (wedding* AND (airbnb OR francisco OR \"SF\"))')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

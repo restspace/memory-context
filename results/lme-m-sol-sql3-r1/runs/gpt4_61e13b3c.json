@@ -1,0 +1,40 @@
+{
+  "question_id": "gpt4_61e13b3c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/01 (Sat) 09:44",
+  "question": "How many weeks passed between the time I sold homemade baked goods at the Farmers' Market for the last time and the time I participated in the Spring Fling Market?",
+  "answer": "3 weeks",
+  "hypothesis": "**3 weeks and 1 day** (22 days) passed between your last baked-goods sale at the Farmers’ Market on February 26 and the Spring Fling Market on March 20, 2023.",
+  "session_count": 474,
+  "turns": 4925,
+  "ingest_ms": 1360,
+  "query_ms": 10457,
+  "totals": {
+    "input": 12,
+    "output": 346,
+    "cacheRead": 9670,
+    "cacheWrite": 4708,
+    "cost": 0.016221,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'farmer* OR \"spring fling\" OR \"baked goods\" OR homemade OR vendor*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('edca4726463c7285','33228ba6fe02849d') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'muffin* OR scone* OR \"sugar cookies\" OR \"downtown park\" OR \"spring market\" OR \"market stall\" OR \"market booth\" OR \"local market\" OR \"sold cookies\" OR \"selling cookies\" OR \"bake sale\" OR \"selling baked\" OR \"sold baked\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT julianday('2023-03-20')-julianday('2023-02-26') AS elapsed_days"
+      }
+    }
+  ]
+}

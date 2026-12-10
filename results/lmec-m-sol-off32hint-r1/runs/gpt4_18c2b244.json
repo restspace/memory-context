@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_18c2b244",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/10 (Wed) 19:51",
+  "question": "What is the order of the three events: 'I signed up for the rewards program at ShopRite', 'I used a Buy One Get One Free coupon on Luvs diapers at Walmart', and 'I redeemed $12 cashback for a $10 Amazon gift card from Ibotta'?",
+  "answer": "First, I used a Buy One Get One Free coupon on Luvs diapers at Walmart. Then, I redeemed $12 cashback for a $10 Amazon gift card from Ibotta. Finally, I signed up for the rewards program at ShopRite.",
+  "hypothesis": "From earliest to latest:\n\n1. **April 1, 2023:** You used a Buy One Get One Free coupon on Luvs diapers at Walmart.\n2. **April 10, 2023:** You redeemed $12 cashback from Ibotta for a $10 Amazon gift card.\n3. **April 15, 2023:** You signed up for the ShopRite rewards program.",
+  "history_messages": 4958,
+  "history_chars": 4913349,
+  "evidence_seqs": [
+    1076,
+    1285,
+    2030
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4940,
+    "keptFrom": 4910
+  },
+  "build_ms": 2278,
+  "query_ms": 14435,
+  "totals": {
+    "input": 12,
+    "output": 426,
+    "cacheRead": 51392,
+    "cacheWrite": 18968,
+    "cost": 0.056843199999999997,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',16) END AS text,role FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'shoprite OR \"shop rite\" OR luvs OR ibotta OR (walmart AND (diaper* OR coupon*)) OR (cashback AND \"gift card\")' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',16) END AS text,e.role FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'shoprite OR \"shop rite\" OR luvs OR ibotta OR (walmart AND (diaper* OR coupon*)) OR (cashback AND \"gift card\")' ORDER BY e.seq LIMIT 80"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'shoprite OR \"shop rite\" OR \"price plus\" OR luvs OR bogo OR \"buy one get one\" OR ibotta OR (walmart AND (diaper* OR coupon*)) OR ((cashback OR \"cash back\" OR redeem*) AND amazon)' ORDER BY substr(e.content,2,10),e.seq"
+      }
+    }
+  ]
+}

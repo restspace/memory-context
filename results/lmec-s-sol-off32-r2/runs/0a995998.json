@@ -1,0 +1,51 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:50",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "Two pickups: your replacement pair of boots from Zara and your navy blue blazer from the dry cleaner. The original boots were already exchanged, so there’s nothing left to return.",
+  "history_messages": 484,
+  "history_chars": 503163,
+  "evidence_seqs": [
+    130,
+    218,
+    350
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 438
+  },
+  "build_ms": 412,
+  "query_ms": 15866,
+  "totals": {
+    "input": 12,
+    "output": 463,
+    "cacheRead": 55934,
+    "cacheWrite": 23187,
+    "cost": 0.0682149,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'return* OR exchang* OR refund* OR \"pick up\" OR pickup OR \"collect from\" OR \"take back\" OR \"drop off\" OR cloth* OR closet OR tailor* OR laundry' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND e.seq < 468 AND events_fts MATCH 'Zara OR boot* OR blazer OR \"dry clean\" OR dryclean* OR Levi* OR jean* OR pants OR sweater* OR dress* OR shoe* OR sneaker* OR shirt* OR jacket* OR scarf OR glove* OR coat* OR suit OR skirt* OR sock* OR garment* OR apparel OR order* OR receipt* OR store* OR boutique* OR shop* OR alterat* OR \"ready for\" OR \"went back\" OR \"picked it\" OR \"picked them\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND e.seq NOT IN (468) AND events_fts MATCH '\"H&M\" OR drycleaner* OR pickup* OR collect* OR \"take it back\" OR \"took it back\" OR \"took them back\" OR \"got it back\" OR \"got it from\" OR bought OR purchas* OR \"picked up\" OR \"larger size\" OR \"too small\" OR \"too big\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

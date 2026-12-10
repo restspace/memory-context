@@ -1,0 +1,34 @@
+{
+  "question_id": "f4f1d8a4",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:33",
+  "question": "Who gave me a new stand mixer as a birthday gift?",
+  "answer": "my sister",
+  "hypothesis": "Your sister gave you the new stand mixer for your birthday.",
+  "session_count": 473,
+  "turns": 5002,
+  "ingest_ms": 779,
+  "query_ms": 8001,
+  "totals": {
+    "input": 9,
+    "output": 249,
+    "cacheRead": 8188,
+    "cacheWrite": 7517,
+    "cost": 0.0221193,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq, e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,450) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'mixer* OR kitchenaid OR \"kitchen aid\" OR birthday*' AND e.role IN ('user','assistant') ORDER BY s.started_at,e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='e0e2bbadda24abba' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"stand mixer\" OR kitchenaid OR \"kitchen aid\" OR (rachel AND (gift* OR mixer* OR sister))')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

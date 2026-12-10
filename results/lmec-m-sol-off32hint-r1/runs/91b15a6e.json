@@ -1,0 +1,56 @@
+{
+  "question_id": "91b15a6e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "What is the minimum amount I could get if I sold the vintage diamond necklace and the antique vanity?",
+  "answer": "$5,150",
+  "hypothesis": "Based on the values you mentioned, your estimated total is **$5,150 before fees**: $5,000 for the vintage diamond necklace and at least $150 for the restored antique vanity. That’s not a guaranteed minimum—the necklace’s stated value may differ from what a buyer offers.",
+  "history_messages": 4738,
+  "history_chars": 4743249,
+  "evidence_seqs": [
+    726,
+    3790
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4714,
+    "keptFrom": 4677
+  },
+  "build_ms": 1516,
+  "query_ms": 14930,
+  "totals": {
+    "input": 15,
+    "output": 400,
+    "cacheRead": 69176,
+    "cacheWrite": 20215,
+    "cost": 0.06148510000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'necklac* OR vanity OR vanities OR apprais* OR resale' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'necklac* OR vanity OR vanities OR apprais* OR resale' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE ((seq BETWEEN 716 AND 730) OR (seq BETWEEN 3776 AND 3795)) AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'diamond* OR \"dressing table\" OR \"5000\" OR \"5,000\" OR (restor* AND (furnitur* OR sell*))' AND e.seq < 4677 ORDER BY e.seq"
+      }
+    }
+  ]
+}

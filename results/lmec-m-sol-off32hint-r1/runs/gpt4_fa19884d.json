@@ -1,0 +1,61 @@
+{
+  "question_id": "gpt4_fa19884d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/05 (Wed) 04:09",
+  "question": "What is the artist that I started to listen to last Friday?",
+  "answer": "a bluegrass band that features a banjo player",
+  "hypothesis": "You said you started listening to a bluegrass band with a banjo player last Friday, March 31, but you didn’t mention the band’s name.",
+  "history_messages": 4889,
+  "history_chars": 4894934,
+  "evidence_seqs": [
+    3049
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4865,
+    "keptFrom": 4837
+  },
+  "build_ms": 2512,
+  "query_ms": 21227,
+  "totals": {
+    "input": 18,
+    "output": 639,
+    "cacheRead": 110573,
+    "cacheWrite": 29896,
+    "cost": 0.09222330000000001,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON e.id=f.rowid WHERE events_fts MATCH 'listen* OR artist* OR playlist* OR album* OR singer* OR band* OR music*' AND e.role='user' AND (e.content LIKE '[2023/03/31%' OR e.content LIKE '[2023/03/30%' OR e.content LIKE '[2023/03/29%' OR e.content LIKE '[2023/03/28%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"started listening\" OR \"start listening\" OR \"started to listen\" OR \"started enjoying\" OR \"last Friday\" OR \"Friday\" NEAR(listen*, 20) OR \"got into\" OR \"been listening\" OR \"discovered\" NEAR(artist* music* singer* song* band*, 15)') ORDER BY substr(content,2,10), seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE (seq BETWEEN 3038 AND 3052 OR seq BETWEEN 4329 AND 4343 OR seq BETWEEN 4086 AND 4101) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bluegrass OR banjo* OR \"Weyes Blood\" OR \"Phoebe Bridgers\" OR \"the Association\" OR \"Fleet Foxes\" OR \"Beach Boys\" OR \"Billie Eilish\" OR \"the neighbourhood\" OR \"the 1975\" OR \"Max Richter\" OR \"Olafur Arnalds\"') ORDER BY substr(content,2,10),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '[2023/03/31%' OR content LIKE '[2023/03/30%' OR content LIKE '[2023/03/29%') AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'concert* OR spotify OR soundcloud OR track* OR tune* OR song* OR musician* OR guitar* OR \"heard for the first time\" OR \"new favorite\" OR \"found a new\"') AND length(content)<1800 ORDER BY substr(content,2,10), seq"
+      }
+    }
+  ]
+}

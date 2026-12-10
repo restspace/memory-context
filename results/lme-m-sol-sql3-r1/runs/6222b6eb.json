@@ -1,0 +1,34 @@
+{
+  "question_id": "6222b6eb",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "I was going through our previous conversation about atmospheric correction methods, and I wanted to confirm - you mentioned that 6S, MAJA, and Sen2Cor are all algorithms for atmospheric correction of remote sensing images. Can you remind me which one is implemented in the SIAC_GEE tool?",
+  "answer": "The 6S algorithm is implemented in the SIAC_GEE tool.",
+  "hypothesis": "SIAC_GEE uses **6S** (Second Simulation of a Satellite Signal in the Solar Spectrum) as its radiative transfer model for atmospheric correction, not MAJA or Sen2Cor.",
+  "session_count": 476,
+  "turns": 4969,
+  "ingest_ms": 849,
+  "query_ms": 8168,
+  "totals": {
+    "input": 9,
+    "output": 303,
+    "cacheRead": 4268,
+    "cacheWrite": 5143,
+    "cost": 0.0163323,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"SIAC_GEE\" OR \"6S\" OR MAJA OR Sen2Cor OR (atmospher* AND correct*)' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE (e.session_id='b009d1387212bfec' AND e.kind='text') OR (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'SIAC OR SIAC_GEE OR MarcYin OR Sen2core OR Py6S OR \"Second Simulation\" OR MAJA OR Sen2Cor OR \"6SV\"') AND e.role='user') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "question_id": "75f70248",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "I've been sneezing quite a bit lately. Do you think it might be my living room?",
+  "answer": "The user would prefer responses that consider the potential impact of their cat, Luna, and her shedding on their sneezing, as well as the recent deep clean of the living room and its possible effect on stirring up dust. They might not prefer responses that fail to take into account these specific details previously mentioned, such as generic suggestions or unrelated factors.",
+  "hypothesis": "Yes, it could be—especially if you sneeze more in the living room and less when you’re elsewhere. You’ve mentioned dust on the bookshelves, that Whiskers likes to lounge there, and that the air feels dry. Dust and cat dander are plausible triggers, and dry air can irritate your nose. Itchy or watery eyes along with sneezing would make allergies more likely.\n\nFor the next few days, notice where and when you sneeze. Start by wiping the shelves with a damp cloth, vacuuming the upholstery, and washing any blankets Whiskers lies on. If you’re thinking about a humidifier, measure the humidity first: aim for 30–50%, since too much moisture can encourage mold and dust mites.\n\nIf the sneezing persists or is disrupting your day, a clinician can help you figure out whether it’s allergies or something else.",
+  "session_count": 472,
+  "turns": 4823,
+  "ingest_ms": 1690,
+  "query_ms": 22792,
+  "totals": {
+    "input": 15,
+    "output": 855,
+    "cacheRead": 37003,
+    "cacheWrite": 16111,
+    "cost": 0.0525578,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'sneez* OR allerg* OR \"living room\" OR dust* OR pollen OR mold* OR mould* OR dander OR purifier OR carpet*' ORDER BY bm25(events_fts) LIMIT 85"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'sneez* OR \"runny nose\" OR \"itchy eyes\" OR \"air quality\" OR humidif* OR dehumidif* OR \"air filter\" OR hvac OR \"air conditioning\" OR whiskers OR dander OR shed* OR \"hepa\" OR \"dust mites\" OR \"musty\" OR \"dry air\" OR \"air purifier\" OR \"air purifying\"' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('d0e80714f508614d','385953d4a70ea9fa','03f17ef3470ab26a','f5e5de4ea84f4354','43e451e55ae486b0','794b021982a93fb5') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"living room\" OR \"lounge\" OR \"cat hair\" OR \"vacuum\" OR \"scented candle\" OR \"air freshener\" OR \"open windows\" OR \"pollen\" OR \"water damage\" OR \"mildew\" OR \"couch\" OR \"sofa\" OR \"rug\" OR \"humidifier\" OR \"congestion\" OR \"cold symptoms\"' ORDER BY s.started_at,e.seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id='485dc91b1f4e2b60' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "question_id": "6aeb4375_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/28 (Wed) 15:17",
+  "question": "How many Italian restaurants have I tried in my city?",
+  "answer": "The information provided is not enough. You mentioned trying Korean restaurants but not Italian restaurants.",
+  "hypothesis": "You said you’d tried four **Korean** restaurants in your city. I don’t have a count for Italian restaurants.",
+  "history_messages": 4893,
+  "history_chars": 5030670,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4865,
+    "keptFrom": 4841
+  },
+  "build_ms": 2656,
+  "query_ms": 22032,
+  "totals": {
+    "input": 15,
+    "output": 512,
+    "cacheRead": 72758,
+    "cacheWrite": 21999,
+    "cost": 0.06742329999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'italian OR trattoria OR ristorante OR osteria OR pizzeria OR \"olive garden\"') ORDER BY CAST(substr(e.content,2,10) AS TEXT), substr(e.content,19,5),e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'restaurant* OR eatery OR eateries OR \"in my city\" OR \"in my neighborhood\" OR \"dining out\" OR \"pizza place\"') ORDER BY substr(e.content,2,10), e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'trattoria OR ristorante OR osteria OR pizzeria OR \"olive garden\" OR \"little italy\" OR \"carrabba\" OR \"maggiano\" OR \"eataly\" OR \"buca di beppo\" OR \"pizza place\" OR (italian AND restaurant*) OR \"different ones\"' ORDER BY e.seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'pizza OR pasta OR lasagna OR ravioli OR gnocchi OR carbonara OR risotto OR fettuccine OR bolognese OR \"lou malnati\" OR peq* OR giordano OR \"ate at\" OR \"dined at\" OR \"tried four\" OR \"tried three\" OR \"tried five\"') ORDER BY substr(e.content,2,10),e.seq LIMIT 150"
+      }
+    }
+  ]
+}

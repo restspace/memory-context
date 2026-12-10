@@ -1,0 +1,65 @@
+{
+  "question_id": "60bf93ed_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:58",
+  "question": "How many days did it take for my iPad case to arrive after I bought it?",
+  "answer": "The information provided is not enough. You did not mention buying an iPad case.",
+  "hypothesis": "I don’t have the purchase or delivery date for your iPad case, so I can’t tell how many days it took. The January 15–20 dates you mentioned were for your laptop backpack.",
+  "history_messages": 521,
+  "history_chars": 497813,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 487,
+    "keptFrom": 459
+  },
+  "build_ms": 215,
+  "query_ms": 20592,
+  "totals": {
+    "input": 21,
+    "output": 733,
+    "cacheRead": 109176,
+    "cacheWrite": 22669,
+    "cost": 0.07496209999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'ipad* OR \"tablet case\" OR case* OR cover* OR deliver* OR arriv* OR ship*') ORDER BY ts, seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,650) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'ipad* OR tablet* OR \"screen protector\" OR otterbox OR spigen OR logitech OR \"smart folio\"' AND (e.role='user' OR events_fts MATCH 'ipad*') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,650) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'ipad* OR tablet* OR \"screen protector\" OR otterbox OR spigen OR logitech OR \"smart folio\"' AND (e.role='user' OR lower(e.content) LIKE '%ipad%') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,ts,role,CASE WHEN role='user' THEN content ELSE substr(content,1,1500) END AS content FROM current_events WHERE lower(content) LIKE '%ipad%' OR lower(content) LIKE '%tablet%' OR (role='user' AND (lower(content) LIKE '%amazon%' OR lower(content) LIKE '%bought%' OR lower(content) LIKE '%arrived%' OR lower(content) LIKE '%ordered%' OR lower(content) LIKE '%delivery%' OR lower(content) LIKE '%received%')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT session_id, seq, ts, role, CASE WHEN role='user' THEN content ELSE substr(content,1,350) END AS content FROM events WHERE lower(content) LIKE '%ipad%' OR lower(content) LIKE '%i-pad%' OR lower(content) LIKE '%i pad%' OR lower(content) LIKE '%tablet case%' ORDER BY ts,seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,ts,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'apple OR folio OR sleeve* OR \"magic keyboard\" OR accessor* OR purchas* OR receiv* OR order* OR shipment OR package* OR backpack* OR \"1/15\" OR \"1/20\"') ORDER BY ts,seq"
+      }
+    }
+  ]
+}

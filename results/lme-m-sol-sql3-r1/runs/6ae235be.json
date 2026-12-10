@@ -1,0 +1,40 @@
+{
+  "question_id": "6ae235be",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "I remember you told me about the refining processes at CITGO's three refineries earlier. Can you remind me what kind of processes are used at the Lake Charles Refinery?",
+  "answer": "Atmospheric distillation, fluid catalytic cracking (FCC), alkylation, and hydrotreating.",
+  "hypothesis": "In our earlier conversation, I listed four main processes at CITGO’s Lake Charles Refinery:\n\n- **Atmospheric distillation** separates heated crude oil into fractions by boiling point.\n- **Fluid catalytic cracking (FCC)** breaks heavier fractions into lighter products, including gasoline and diesel-range components.\n- **Alkylation** combines small hydrocarbon molecules to make a high-octane gasoline blending component.\n- **Hydrotreating** uses hydrogen to remove sulfur and other impurities from gasoline and diesel streams.\n\nThat was a summary, not a complete list of the refinery’s processes.",
+  "session_count": 477,
+  "turns": 4834,
+  "ingest_ms": 1217,
+  "query_ms": 11891,
+  "totals": {
+    "input": 12,
+    "output": 470,
+    "cacheRead": 12083,
+    "cacheWrite": 6052,
+    "cost": 0.0210623,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'CITGO OR \"Lake Charles\" OR refiner* OR refining' AND e.role IN ('user','assistant') ORDER BY bm25(events_fts) LIMIT 55"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='23a627c20010a188' AND (e.role='user' OR e.seq=1) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Lake Charles\" OR CITGO OR Lemont OR \"Corpus Christi\" OR \"atmospheric distillation\" OR \"fluid catalytic cracking\" OR \"cat cracker\" OR alkylation OR hydrotreat* OR hydrocrack* OR \"delayed coking\"' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

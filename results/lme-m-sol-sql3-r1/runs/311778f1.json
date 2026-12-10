@@ -1,0 +1,40 @@
+{
+  "question_id": "311778f1",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:57",
+  "question": "How many hours did I spend watching documentaries on Netflix last month?",
+  "answer": "10",
+  "hypothesis": "You said you spent about **10 hours** watching documentaries on Netflix in April 2023.",
+  "session_count": 472,
+  "turns": 4842,
+  "ingest_ms": 1009,
+  "query_ms": 11212,
+  "totals": {
+    "input": 12,
+    "output": 393,
+    "cacheRead": 26034,
+    "cacheWrite": 13461,
+    "cost": 0.04020989999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'netflix OR documentar* OR docuseries OR binge* OR streaming' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='5974ffbb5682428a' OR events_fts MATCH 'netflix OR cosmos OR \"screen time\" OR \"viewing history\" OR \"10 hours\" OR \"ten hours\" OR (april AND watch*)') ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "WITH matches AS (SELECT rowid FROM events_fts WHERE events_fts MATCH 'netflix OR cosmos OR \"screen time\" OR \"viewing history\" OR \"10 hours\" OR \"ten hours\" OR (april AND watch*)') SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='5974ffbb5682428a' OR e.id IN (SELECT rowid FROM matches)) ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    }
+  ]
+}

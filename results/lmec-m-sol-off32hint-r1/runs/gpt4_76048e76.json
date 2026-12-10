@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_76048e76",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/10 (Fri) 21:24",
+  "question": "Which vehicle did I take care of first in February, the bike or the car?",
+  "answer": "bike",
+  "hypothesis": "The car came first. You washed it on February 3 and had it serviced on February 10, before taking your bike in for gear repairs in mid-February.",
+  "history_messages": 5008,
+  "history_chars": 4801572,
+  "evidence_seqs": [
+    1918,
+    2538
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4982,
+    "keptFrom": 4942
+  },
+  "build_ms": 2705,
+  "query_ms": 11006,
+  "totals": {
+    "input": 9,
+    "output": 344,
+    "cacheRead": 38033,
+    "cacheWrite": 22546,
+    "cost": 0.0636263,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(bike OR bicycl* OR cycl* OR car OR vehicle OR automotive) AND (feb* OR maintain* OR mainten* OR repair* OR servic* OR mechanic* OR \"tune up\" OR \"oil change\" OR \"last month\" OR \"took care\")') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND ((seq BETWEEN 1918 AND 1930 OR seq BETWEEN 2202 AND 2218 OR seq BETWEEN 2538 AND 2548) OR (length(content)<1500 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(Corolla OR Toyota OR Cannondale OR \"FX 2\" OR \"Kuat Transfer\" OR \"bike shop\" OR \"gears\" OR \"car wash\" OR \"oil change\") AND (feb* OR \"last month\" OR repair* OR wash* OR servic* OR fix* OR replac*)'))) ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

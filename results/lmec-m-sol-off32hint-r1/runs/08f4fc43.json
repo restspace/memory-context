@@ -1,0 +1,50 @@
+{
+  "question_id": "08f4fc43",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/20 (Mon) 02:24",
+  "question": "How many days had passed between the Sunday mass at St. Mary's Church and the Ash Wednesday service at the cathedral?",
+  "answer": "30 days. 31 days (including the last day) is also acceptable.",
+  "hypothesis": "30 days passed between the Sunday Mass on January 2 and the Ash Wednesday service on February 1.",
+  "history_messages": 5020,
+  "history_chars": 5090515,
+  "evidence_seqs": [
+    474,
+    1422
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5004,
+    "keptFrom": 4980
+  },
+  "build_ms": 2509,
+  "query_ms": 14823,
+  "totals": {
+    "input": 12,
+    "output": 356,
+    "cacheRead": 49822,
+    "cacheWrite": 17960,
+    "cost": 0.053466200000000005,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"ash wednesday\" OR cathedral* OR \"sunday mass\" OR \"mary s church\" OR \"st mary\"' ORDER BY seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"ash wednesday\" OR cathedral* OR \"sunday mass\" OR \"mary s church\" OR \"st mary\"' ORDER BY e.seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '\"january 2\" OR \"january 2nd\" OR \"february 1\" OR \"february 1st\" OR \"ash wednesday\" OR \"sunday mass\" OR \"st mary\" OR \"mary s church\" OR cathedral* OR \"sermon on forgiveness\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

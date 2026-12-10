@@ -1,0 +1,53 @@
+{
+  "question_id": "88432d0a_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "How many times did I bake egg tarts in the past two weeks?",
+  "answer": "The information provided is not enough. You did not mention baking egg tarts.",
+  "hypothesis": "I can’t determine the count. You mentioned planning a strawberry tart, but you didn’t mention baking any egg tarts in the past two weeks.",
+  "history_messages": 4906,
+  "history_chars": 4985502,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4873,
+    "keptFrom": 4843
+  },
+  "build_ms": 3257,
+  "query_ms": 21725,
+  "totals": {
+    "input": 15,
+    "output": 492,
+    "cacheRead": 69597,
+    "cacheWrite": 19104,
+    "cost": 0.0596697,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'tart* OR custard* OR \"pastel de nata\" OR \"pasteis de nata\" OR \"dan tat\" OR \"egg pie\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'tart* OR custard* OR \"pastel de nata\" OR \"pasteis de nata\" OR \"dan tat\" OR \"egg pie\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'bake OR baked OR baking OR egg* OR pastr* OR nata OR flan OR quiche OR \"hong kong\" OR macau OR \"cream pie\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (lower(e.content) LIKE '%tart%' OR lower(e.content) LIKE '%custard%' OR lower(e.content) LIKE '%pastéis%' OR lower(e.content) LIKE '%dan ta%' OR lower(e.content) LIKE '%portuguese%' OR lower(e.content) LIKE '%egg%pastr%') AND (lower(e.content) NOT LIKE '%start%' OR lower(e.content) LIKE '% tart%' OR lower(e.content) LIKE '%custard%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

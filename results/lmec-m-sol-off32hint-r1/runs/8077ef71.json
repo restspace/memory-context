@@ -1,0 +1,43 @@
+{
+  "question_id": "8077ef71",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/04/04 (Mon) 17:35",
+  "question": "How many days ago did I attend a networking event?",
+  "answer": "26 days. 27 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the networking event **26 days ago**, on Wednesday, March 9, 2022.",
+  "history_messages": 4854,
+  "history_chars": 4819059,
+  "evidence_seqs": [
+    3330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4831,
+    "keptFrom": 4812
+  },
+  "build_ms": 2288,
+  "query_ms": 9791,
+  "totals": {
+    "input": 9,
+    "output": 237,
+    "cacheRead": 34313,
+    "cacheWrite": 20047,
+    "cost": 0.0559368,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'network* OR meetup* OR mixer* OR conference* OR \"industry event\" OR \"professional event\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND ((seq BETWEEN 2308 AND 2320) OR (seq BETWEEN 3330 AND 3342) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"networking event\" OR \"networking events\" OR \"6 pm to 8 pm\" OR \"business mixer\" OR \"career fair\" OR \"industry meetup\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

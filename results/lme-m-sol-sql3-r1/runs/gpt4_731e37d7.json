@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:59",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You reported **$720 in workshop fees**: $200 for the November writing workshop, $20 for the December 12 mindfulness workshop, and $500 for the digital marketing workshop. The February 22 photography workshop was free.\n\nOf that, **$220 clearly falls within the four months ending February 26, 2023**. You described the digital marketing workshop as recent, but gave its dates as March 15–16, so I can’t confirm that the $500 belongs in that period.",
+  "session_count": 474,
+  "turns": 4806,
+  "ingest_ms": 1455,
+  "query_ms": 20756,
+  "totals": {
+    "input": 15,
+    "output": 782,
+    "cacheRead": 41222,
+    "cacheWrite": 20160,
+    "cost": 0.062372199999999996,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'workshop* OR seminar* OR masterclass* OR \"training session\" OR webinar*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,length(e.content) AS len,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '(\"digital marketing\" OR \"literary festival\" OR playwright* OR improvis* OR mindfulness OR \"startup accelerator\" OR \"local studio\" OR \"city convention center\" OR \"art school\" OR soapstone OR \"ceramic vase\" OR \"communication skills\" OR \"photo walk\" OR \"community center\" OR \"December 12\" OR \"March 15\" OR \"February 22\")' AND length(e.content)<=4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND length(e.content)<=4000 AND ((e.content GLOB '*$[0-9]*' OR e.content LIKE '% dollars%') AND (e.content LIKE '%attend%' OR e.content LIKE '%registr%' OR e.content LIKE '%class%' OR e.content LIKE '%paid%') OR (e.session_id IN ('30eaafb7500a317b','38204a25c28bd494','0782195030b9ce8e','9f872fa6aef6d63a','c0a9e515a323ed2d'))) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND length(e.content)<=4000 AND events_fts MATCH '(\"March 15\" OR \"March 16\" OR \"four months\" OR \"500 to attend\" OR \"convention center\" OR \"literary festival\" OR \"yoga studio\" OR \"coworking space\" OR \"Trade Show Marketing Association\" OR \"stone carving\" OR \"acting class\" OR \"playwriting\" OR \"portrait photography\")' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

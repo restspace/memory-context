@@ -1,0 +1,50 @@
+{
+  "question_id": "c7dc5443",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/21 (Fri) 20:30",
+  "question": "What is my current record in the recreational volleyball league?",
+  "answer": "5-2",
+  "hypothesis": "Your latest reported record for the Net Ninjas was **5–2 (5 wins, 2 losses)** as of June 30.",
+  "history_messages": 478,
+  "history_chars": 499614,
+  "evidence_seqs": [
+    80,
+    442
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 448,
+    "keptFrom": 423
+  },
+  "build_ms": 291,
+  "query_ms": 10625,
+  "totals": {
+    "input": 12,
+    "output": 360,
+    "cacheRead": 52436,
+    "cacheWrite": 19137,
+    "cost": 0.0567101,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'volleyball OR \"Net Ninjas\" OR \"Net Ninja\" OR standings OR win* OR undefeated OR \"5-2\" OR \"league record\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'volley* OR ninja* OR \"recreational league\" OR \"our record\" OR \"team record\" OR \"winning streak\" OR \"lost to\" OR \"we won\" OR \"we lost\" OR \"last match\" OR \"last game\"') ORDER BY substr(content,2,16),seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%volleyball%' OR lower(content) LIKE '%net ninja%' OR lower(content) LIKE '%5-2%' OR (substr(content,2,10) >= '2023/06/30' AND (lower(content) LIKE '%record%' OR lower(content) LIKE '%losses%' OR lower(content) LIKE '%wins%'))) ORDER BY substr(content,2,10), seq"
+      }
+    }
+  ]
+}

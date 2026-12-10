@@ -1,0 +1,44 @@
+{
+  "question_id": "993da5e2",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/20 (Sat) 01:55",
+  "question": "How long had I been using the new area rug when I rearranged my living room furniture?",
+  "answer": "One week. Answers ranging from 7 days to 10 days are also acceptable.",
+  "hypothesis": "You’d been using the new area rug for about a week when you rearranged the living room furniture.",
+  "history_messages": 4845,
+  "history_chars": 4855999,
+  "evidence_seqs": [
+    1971,
+    3876
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4821,
+    "keptFrom": 4795
+  },
+  "build_ms": 3805,
+  "query_ms": 9362,
+  "totals": {
+    "input": 9,
+    "output": 245,
+    "cacheRead": 34480,
+    "cacheWrite": 20372,
+    "cost": 0.056846,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,600) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'rug* OR rearrang* OR \"living room furniture\"') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'furniture OR \"reading nook\" OR moroccan* OR carpet* OR redecorat* OR \"new layout\" OR \"living room\" OR \"three weeks\"') ORDER BY substr(content,2,22), seq"
+      }
+    }
+  ]
+}

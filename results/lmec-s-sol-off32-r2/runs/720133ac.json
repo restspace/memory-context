@@ -1,0 +1,44 @@
+{
+  "question_id": "720133ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:40",
+  "question": "What is the total cost of Lola's vet visit and flea medication?",
+  "answer": "$75",
+  "hypothesis": "The total was **$75**: $50 for Lola’s vet visit and $25 for a three-month supply of flea and tick medication.",
+  "history_messages": 466,
+  "history_chars": 505707,
+  "evidence_seqs": [
+    221,
+    442
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 442,
+    "keptFrom": 414
+  },
+  "build_ms": 318,
+  "query_ms": 7751,
+  "totals": {
+    "input": 9,
+    "output": 196,
+    "cacheRead": 35197,
+    "cacheWrite": 18556,
+    "cost": 0.0518877,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'Lola OR vet* OR flea* OR tick* OR Petco OR checkup* OR vaccin* OR medicat*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%lola%' OR lower(content) LIKE '%flea%' OR lower(content) LIKE '%tick prevention%' OR lower(content) LIKE '%consultation fee%' OR lower(content) LIKE '%petco%') ORDER BY seq"
+      }
+    }
+  ]
+}

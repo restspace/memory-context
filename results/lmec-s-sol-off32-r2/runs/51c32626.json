@@ -1,0 +1,44 @@
+{
+  "question_id": "51c32626",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 16:23",
+  "question": "When did I submit my research paper on sentiment analysis?",
+  "answer": "February 1st",
+  "hypothesis": "You said you submitted your sentiment analysis paper to ACL. February 1 was the ACL deadline you mentioned, but you didn’t say exactly when you submitted your paper.",
+  "history_messages": 490,
+  "history_chars": 501407,
+  "evidence_seqs": [
+    80,
+    460
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 468,
+    "keptFrom": 447
+  },
+  "build_ms": 224,
+  "query_ms": 9638,
+  "totals": {
+    "input": 9,
+    "output": 361,
+    "cacheRead": 35891,
+    "cacheWrite": 19665,
+    "cost": 0.0563796,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',34) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sentiment OR submit* OR paper OR thesis OR ACL OR manuscript OR publish* OR \"natural language processing\" OR conference* OR deadline*' ORDER BY e.seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND (events_fts MATCH 'ACL OR EACL OR EMNLP OR NAACL OR COLING OR \"association for computational linguistics\" OR NLP OR research* OR sent OR submi* OR feb* OR \"2/1\" OR \"02/01\" OR OpenReview OR ARR') ORDER BY e.seq"
+      }
+    }
+  ]
+}

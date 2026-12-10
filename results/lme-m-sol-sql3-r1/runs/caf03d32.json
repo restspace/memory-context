@@ -1,0 +1,58 @@
+{
+  "question_id": "caf03d32",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "I've been struggling with my slow cooker recipes. Any advice on getting better results?",
+  "answer": "The user would prefer responses that provide tips and advice specifically tailored to their slow cooker experiences, utilizing their recent success with beef stew and interest in making yogurt in the slow cooker. They might not prefer general slow cooker recipes or advice unrelated to their specific experiences and interests.",
+  "hypothesis": "Your beef stew turned out well, so I’d use it as a benchmark: note how full the cooker was, which setting you used, and when the meat became fork-tender. Then change one thing at a time when troubleshooting a new recipe.\n\n- **Watery sauce?** Start with a recipe written for a slow cooker. Very little liquid evaporates with the lid on, so a stovetop recipe may call for too much. To rescue a thin sauce, simmer it uncovered on the stove.\n- **Mushy vegetables?** Add sturdy vegetables like carrots and potatoes at the start, but save zucchini, peas, and spinach for near the end.\n- **Tough or dry meat?** Chuck and pork shoulder do well with long, low cooking; lean cuts dry out more easily. Keep the lid closed until you’re near the early end of the recipe’s time range, then check for doneness.\n- **Bland flavor?** Brown the meat or sauté the onions and spices first. Taste before serving and try a splash of lemon juice or vinegar if it needs a lift.\n\nSince you’re trying more plant-based meals, **black bean chili with canned beans** would be a forgiving next try. If it’s the **cashew yogurt** that’s giving you trouble, use a thermometer rather than the clock to check that the base is at the temperature your starter recommends before adding it.\n\nWhat’s been going wrong most often: texture, flavor, or timing?",
+  "session_count": 472,
+  "turns": 4747,
+  "ingest_ms": 1596,
+  "query_ms": 29987,
+  "totals": {
+    "input": 21,
+    "output": 1136,
+    "cacheRead": 27863,
+    "cacheWrite": 9359,
+    "cost": 0.037585799999999996,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"slow cooker\" OR crockpot OR \"crock pot\" OR slow-cook* OR mushy OR watery OR undercook* OR overcook*' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,s.started_at,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"slow cooker\" OR crockpot OR \"crock pot\" OR \"slow cook\" OR mushy OR watery OR undercook* OR overcook*' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='9d99c021e9a4edbe' OR events_fts MATCH '\"beef stew\" OR \"cashew base\" OR yogurt OR \"crock pot\" OR crockpot OR slowcook* OR \"plant-based\" OR \"lentil soup\" OR \"pulled pork\" OR \"pot roast\" OR \"slow cooking\" OR \"slow cooker\"') ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='9d99c021e9a4edbe' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"beef stew\" OR \"cashew base\" OR yogurt OR \"crock pot\" OR crockpot OR slowcook* OR \"plant-based\" OR \"lentil soup\" OR \"pulled pork\" OR \"pot roast\" OR \"slow cooking\" OR \"slow cooker\"')) ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, substr(content,1,4000) AS content FROM events WHERE session_id='9d99c021e9a4edbe' AND seq IN (1,5,7,15,17) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"lentil curry\" OR chili OR \"vegetable stew\" OR \"chickpea and spinach\" OR cashew* OR \"cooking time\" OR \"beef stew\" OR \"slow cooker\"' AND s.started_at >= '2023-05-26T19:46:00.000Z' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    }
+  ]
+}

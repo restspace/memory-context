@@ -1,0 +1,50 @@
+{
+  "question_id": "a11281a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:16",
+  "question": "What was the approximate increase in Instagram followers I experienced in two weeks?",
+  "answer": "100",
+  "hypothesis": "About **100 followers**, using your start-of-year count of 250 as the baseline. You reached around 350 after two weeks of regular posting, but you didn’t specify your follower count immediately before those two weeks.",
+  "history_messages": 457,
+  "history_chars": 500711,
+  "evidence_seqs": [
+    218,
+    344
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 433,
+    "keptFrom": 412
+  },
+  "build_ms": 236,
+  "query_ms": 12007,
+  "totals": {
+    "input": 12,
+    "output": 381,
+    "cacheRead": 59495,
+    "cacheWrite": 25192,
+    "cost": 0.0727635,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'instagram OR follower* OR \"two weeks\" OR \"2 weeks\" OR \"social media\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'instagram OR follower* OR \"two weeks\" OR \"2 weeks\" OR \"social media\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'instagram OR \"two weeks\" OR \"2 weeks\" OR 250 OR 350 OR \"social media\" OR \"follower count\" OR \"posting regularly\" OR IGTV OR reels' ORDER BY e.seq"
+      }
+    }
+  ]
+}

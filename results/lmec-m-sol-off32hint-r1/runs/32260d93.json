@@ -1,0 +1,61 @@
+{
+  "question_id": "32260d93",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "Can you recommend a show or movie for me to watch tonight?",
+  "answer": "The user would prefer recommendations for stand-up comedy specials on Netflix, especially those that are known for their storytelling. They may not prefer recommendations for other genres or platforms.",
+  "hypothesis": "I’d put on **The X-Files pilot** tonight. You were already curious about it after finishing *Stranger Things*, and one 45-minute episode is enough to see if Mulder and Scully’s chemistry and the eerie small-town mystery are your thing.\n\nIf you’d rather watch a movie, try **Palm Springs** (2020). It’s a funny, 90-minute time-loop comedy with the same playful “what if?” energy that makes *Back to the Future* such a fun rewatch.",
+  "history_messages": 4837,
+  "history_chars": 4849473,
+  "evidence_seqs": [
+    3768
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4842,
+    "keptFrom": 4823
+  },
+  "build_ms": 3498,
+  "query_ms": 29723,
+  "totals": {
+    "input": 18,
+    "output": 1042,
+    "cacheRead": 77067,
+    "cacheWrite": 46179,
+    "cost": 0.13361019999999998,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'watch* OR stream* OR movie* OR film* OR netflix OR hulu OR \"prime video\" OR \"tv show\" OR documentary OR hbo OR disney OR genre* OR \"apple tv\"') ORDER BY seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,3500) END AS content FROM current_events WHERE seq BETWEEN 2701 AND 2712 OR seq BETWEEN 3070 AND 3081 OR seq BETWEEN 4289 AND 4300 OR seq BETWEEN 3898 AND 3903 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,650) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'severance OR \"palm springs\" OR \"vast of night\" OR \"lockwood\" OR \"dark on netflix\" OR \"good omens\" OR \"russian doll\" OR \"paper girls\" OR \"the power\" OR \"super 8\" OR \"fringe\" OR \"stranger things\" OR \"the x-files\" OR \"twin peaks\" OR \"back to the future\" OR \"arrival\" OR \"black mirror\" OR \"the good place\"') AND (role='user' OR seq BETWEEN 3070 AND 3082 OR seq BETWEEN 4289 AND 4299) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq IN (SELECT seq FROM current_events WHERE role='user' AND (seq BETWEEN 4289 AND 4300 OR seq BETWEEN 2701 AND 2712 OR seq BETWEEN 3070 AND 3081 OR seq BETWEEN 3886 AND 3903)) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"favorite movie\" OR \"favorite show\" OR \"watch tonight\" OR \"just watched\" OR \"recently watched\" OR \"finished watching\" OR \"tv shows\" OR \"time travel\" OR \"sci-fi\" OR \"binged\" OR \"i started watching\" OR \"palm springs\" OR \"super 8\" OR \"paper girls\" OR \"lockwood\"') AND length(content)<2700 ORDER BY seq"
+      }
+    }
+  ]
+}

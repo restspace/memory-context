@@ -1,0 +1,50 @@
+{
+  "question_id": "3c1045c8",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:08",
+  "question": "How much older am I than the average age of employees in my department?",
+  "answer": "2.5 years",
+  "hypothesis": "You’re **2.5 years older** than the average employee in your department: you’re 32, and the average age is 29.5.",
+  "history_messages": 542,
+  "history_chars": 483300,
+  "evidence_seqs": [
+    267,
+    286
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 518,
+    "keptFrom": 495
+  },
+  "build_ms": 511,
+  "query_ms": 10553,
+  "totals": {
+    "input": 12,
+    "output": 309,
+    "cacheRead": 40924,
+    "cacheWrite": 14447,
+    "cost": 0.043323900000000005,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'department* OR employee* OR \"average age\" OR \"years old\" OR birthday* OR coworker* OR colleague*' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'department* OR employee* OR \"average age\" OR \"years old\" OR birthday* OR coworker* OR colleague*' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"29.5\" OR \"32\" OR \"thirty two\" OR \"turned\" OR \"my age\" OR \"our team\" OR \"at work\"' AND e.role='user' ORDER BY seq"
+      }
+    }
+  ]
+}

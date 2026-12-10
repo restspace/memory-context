@@ -1,0 +1,70 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:35",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You reported **$720 in workshop fees**, but only **$220** is clearly within the four months ending February 26: $200 for the November writing workshop and $20 for the December mindfulness workshop.\n\nThe other $500 was for a digital marketing workshop you said you’d just attended, but dated March 15–16. The February photography workshop was free, and you didn’t mention a fee for the January entrepreneurship workshop.",
+  "history_messages": 525,
+  "history_chars": 491358,
+  "evidence_seqs": [
+    201,
+    211,
+    245,
+    257
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 530,
+    "keptFrom": 489
+  },
+  "build_ms": 205,
+  "query_ms": 26383,
+  "totals": {
+    "input": 21,
+    "output": 1112,
+    "cacheRead": 103096,
+    "cacheWrite": 48017,
+    "cost": 0.14151409999999998,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'workshop* OR seminar* OR masterclass* OR training OR \"registration fee\" OR class OR course OR tuition' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'paid OR spend* OR spent OR cost* OR fee* OR attend* OR enroll* OR register* OR \"literary festival\" OR \"city convention center\" OR \"startup accelerator\" OR \"coworking space\" OR \"local studio\" OR \"yoga studio\" OR Jane OR \"tone curve\" OR \"digital marketing\" OR \"social media advertising\" OR \"portrait photography\" OR \"december 12\" OR \"february 22\" OR \"march 15\" OR \"march 22\"' AND e.seq != 435 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (content LIKE '%$%' OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"short story\" OR \"published author\" OR \"workbook\" OR \"selected participants\" OR Lightroom OR bootcamp* OR seminar* OR masterclass* OR conference* OR retreat* OR \"registration\" OR \"convention center\" OR \"literary festival\" OR \"coworking space\" OR \"yoga studio\"')) AND length(content)<=4000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '\"500\" OR \"200\" OR \"20 dollars\" OR \"five hundred\" OR \"startup accelerator\" OR \"entrepreneurship workshop\" OR \"march 15\" OR \"two-day digital\" OR \"november\" OR \"four months\"' AND length(e.content)<=4000 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'workshop* OR seminar* OR masterclass* OR bootcamp* OR \"street photography\" OR \"landscape photography\" OR \"creative writing\" OR \"mindfulness\" OR \"local studio\" OR \"tone curve\" OR \"social media analytics\" OR \"yoga studio\"' AND e.seq < 525 AND length(e.content)<=4000 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND length(content)<=4000 AND seq<525 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"february 22\" OR \"march 22\" OR \"march 15\" OR \"december 12\" OR \"coworking\" OR \"pitch my business\" OR \"business idea\" OR \"literary festival\" OR Lightroom OR \"paid for\" OR \"attendance fee\" OR \"admission\" OR \"ticket\"') ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "3ba21379",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/02 (Fri) 17:34",
+  "question": "What type of vehicle model am I currently working on?",
+  "answer": "Ford F-150 pickup truck",
+  "hypothesis": "You’re working on a **Ford F-150 pickup truck model**.",
+  "history_messages": 4873,
+  "history_chars": 4799810,
+  "evidence_seqs": [
+    2188,
+    3695
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4839,
+    "keptFrom": 4817
+  },
+  "build_ms": 4041,
+  "query_ms": 20582,
+  "totals": {
+    "input": 12,
+    "output": 399,
+    "cacheRead": 59232,
+    "cacheWrite": 23771,
+    "cost": 0.0693647,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(vehicl* OR automobil* OR model* OR restor* OR kit* OR car OR cars OR truck* OR motorcycl*)' AND e.role='user' ORDER BY bm25(events_fts) LIMIT 45"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '(\"F-150\" OR pickup OR mustang OR corvette OR camaro OR subaru OR civic OR revell OR tamiya OR diecast OR \"scale model\" OR (model* AND (airbrush* OR decal* OR paint* OR cockpit* OR dashboard OR weathering OR assembl* OR \"working on\" OR \"switched to\")))' AND length(e.content)<4000 ORDER BY substr(e.content,2,10),e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND e.seq>3701 AND events_fts MATCH '(\"F-150\" OR ford OR chevy OR chevrolet OR dodge OR toyota OR nissan OR \"space shuttle\" OR \"P-51\" OR \"strike eagle\" OR \"model building\" OR \"model kit\" OR \"model car\" OR airbrush* OR decals OR weathering OR miniatur* OR \"working on a model\")' ORDER BY substr(e.content,2,10),e.seq LIMIT 40"
+      }
+    }
+  ]
+}

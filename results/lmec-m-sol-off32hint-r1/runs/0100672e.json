@@ -1,0 +1,50 @@
+{
+  "question_id": "0100672e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How much did I spend on each coffee mug for my coworkers?",
+  "answer": "$12",
+  "hypothesis": "You spent **$12 per mug**: $60 total for five mugs.",
+  "history_messages": 4841,
+  "history_chars": 4845623,
+  "evidence_seqs": [
+    0,
+    1587
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4819,
+    "keptFrom": 4797
+  },
+  "build_ms": 1436,
+  "query_ms": 9771,
+  "totals": {
+    "input": 12,
+    "output": 316,
+    "cacheRead": 59630,
+    "cacheWrite": 22290,
+    "cost": 0.064872,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'mug* OR coworker* OR \"co worker\" OR \"coffee cup\"' ORDER BY e.seq LIMIT 190"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 0 AND 12 OR e.seq BETWEEN 1587 AND 1599 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"funny quotes\" OR \"holiday season\" OR \"per mug\" OR \"coffee mugs\"'))) ORDER BY e.ts,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 0 AND 12 OR e.seq BETWEEN 1587 AND 1599 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"funny quotes\" OR \"holiday season\" OR \"per mug\" OR \"coffee mugs\"')) ORDER BY e.ts,e.seq"
+      }
+    }
+  ]
+}

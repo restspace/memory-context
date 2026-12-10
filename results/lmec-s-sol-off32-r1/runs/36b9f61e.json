@@ -1,0 +1,45 @@
+{
+  "question_id": "36b9f61e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:52",
+  "question": "What is the total amount I spent on luxury items in the past few months?",
+  "answer": "$2,500",
+  "hypothesis": "The luxury purchases you mentioned add up to **$2,500**:\n\n- Gucci handbag: $1,200\n- Evening gown for a wedding: $800\n- Italian designer leather boots: $500\n\nI excluded the $20 H&M graphic tees because you described them as a budget-friendly purchase.",
+  "history_messages": 490,
+  "history_chars": 498558,
+  "evidence_seqs": [
+    138,
+    162,
+    344
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 460,
+    "keptFrom": 439
+  },
+  "build_ms": 242,
+  "query_ms": 11295,
+  "totals": {
+    "input": 9,
+    "output": 338,
+    "cacheRead": 36839,
+    "cacheWrite": 22482,
+    "cost": 0.06328690000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,ts,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'luxur* OR expens* OR splurg* OR treat* OR spent OR spend* OR paid OR bought OR purchas* OR cost* OR afford* OR indulg* OR budget* OR dollar* OR price*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,ts,content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gucci OR handbag* OR gown* OR boot* OR leather OR shoe* OR \"H&M\" OR designer* OR jewelry OR jewellery OR rolex OR watch* OR chanel OR prada OR louis OR \"high-end\" OR splurg*') OR instr(content,'$') > 0) AND length(content)<3500 ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "37d43f65",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "How much RAM did I upgrade my laptop to?",
+  "answer": "16GB",
+  "hypothesis": "You upgraded your Dell Inspiron 15 5000 to **16 GB of RAM**.",
+  "session_count": 479,
+  "turns": 5136,
+  "ingest_ms": 1327,
+  "query_ms": 8825,
+  "totals": {
+    "input": 9,
+    "output": 280,
+    "cacheRead": 7497,
+    "cacheWrite": 6986,
+    "cost": 0.0210327,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'RAM OR laptop* OR DDR* OR SODIMM OR \"memory upgrade\"' ORDER BY s.started_at,e.seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('0bfbedde8a1f4f10','f6a9d66cca2dd14f') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"16GB\" OR \"16 GB\" OR Inspiron OR \"5000 series\" OR \"8GB\" OR \"32GB\" OR \"32 GB\" OR \"memory module\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

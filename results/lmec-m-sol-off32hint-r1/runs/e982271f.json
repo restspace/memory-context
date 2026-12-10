@@ -1,0 +1,55 @@
+{
+  "question_id": "e982271f",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:11",
+  "question": "I was going through our previous chat. Can you remind me of the name of the last venue you recommended in the list of popular venues in Portland for indie music shows?",
+  "answer": "Revolution Hall",
+  "hypothesis": "**Revolution Hall** was the last venue I recommended.",
+  "history_messages": 4912,
+  "history_chars": 4969682,
+  "evidence_seqs": [
+    712
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4892,
+    "keptFrom": 4866
+  },
+  "build_ms": 1547,
+  "query_ms": 18054,
+  "totals": {
+    "input": 15,
+    "output": 389,
+    "cacheRead": 63971,
+    "cacheWrite": 17017,
+    "cost": 0.0528596,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(portland OR pdx) AND (indie OR venue* OR concert* OR \"live music\" OR show*)' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(portland OR pdx) AND (indie OR venue* OR concert* OR \"live music\" OR show*)' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 709 AND 714 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"revolution hall\" OR \"alberta street pub\" OR \"mississippi studios\" OR \"doug fir\" OR \"wonder ballroom\" OR \"crystal ballroom\" OR holocene OR \"aladdin theater\" OR \"the old church\" OR \"the liquor store\"' ORDER BY seq"
+      }
+    }
+  ]
+}

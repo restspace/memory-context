@@ -1,0 +1,51 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:37",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 in total sales** across the three markets:\n\n- **Farmers’ market (May 15):** $120 for 12 bunches of fresh herbs\n- **Homemade and Handmade Market (May 29):** $225 for 15 jars of jam\n- **Summer Solstice Market:** $150 for 20 potted herb plants at $7.50 each",
+  "history_messages": 491,
+  "history_chars": 507316,
+  "evidence_seqs": [
+    98,
+    431,
+    479
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 473,
+    "keptFrom": 453
+  },
+  "build_ms": 155,
+  "query_ms": 14717,
+  "totals": {
+    "input": 12,
+    "output": 428,
+    "cacheRead": 55224,
+    "cacheWrite": 21445,
+    "cost": 0.0634389,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'market* OR sold OR sell* OR earn* OR revenue OR proceeds OR sales OR festival* OR fair OR bazaar OR \"pop-up\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%$%' OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'jam OR jar* OR herb* OR potted OR solstice OR harvest OR homemade OR handmade OR farmer* OR booth OR stall OR vendor OR batch OR \"made a profit\" OR \"brought in\" OR \"apiece\" OR \"per unit\" OR \"cash\"')) AND seq <> 76 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq IN (98,431) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"may 15th\" OR \"may 29th\" OR bunch* OR \"organic herbs\" OR \"summer solstice\" OR \"homemade and handmade\" OR \"harvest festival\" OR \"farmers market\" OR \"farmers’ market\" OR \"spice blends\" OR \"infused oils\" OR \"herbal teas\" OR craft* OR dollar* OR transact* OR \"my products\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

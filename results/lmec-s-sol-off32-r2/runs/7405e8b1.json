@@ -1,0 +1,50 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:33",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "You got 40% off your first HelloFresh order and 20% off an Uber Eats order. You didn’t say whether that was your first Uber Eats order, so I can’t confirm the first-order comparison.",
+  "history_messages": 469,
+  "history_chars": 500139,
+  "evidence_seqs": [
+    113,
+    298
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 447,
+    "keptFrom": 409
+  },
+  "build_ms": 311,
+  "query_ms": 14489,
+  "totals": {
+    "input": 12,
+    "output": 391,
+    "cacheRead": 59656,
+    "cacheWrite": 24080,
+    "cost": 0.0700996,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,500) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'hellofresh OR \"hello fresh\" OR ubereats OR \"uber eats\" OR discount* OR coupon* OR promo*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq = 118 OR (role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'ubereats OR uber OR \"eats\" OR hellofresh OR \"hello fresh\" OR \"first order\" OR \"first time\" OR grubhub OR \"veggie lasagna\"') OR content LIKE '%20%%' AND content LIKE '%off%')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 111 AND 125 OR seq BETWEEN 296 AND 310 OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"italian place\" OR \"food delivery\" OR \"meal kit\" OR \"eats5\" OR \"takeout\" OR \"placed an order\" OR \"off my\" OR \"first purchase\"') AND seq<409)) ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "ef9cf60a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:48",
+  "question": "How much did I spend on gifts for my sister?",
+  "answer": "$300",
+  "hypothesis": "You spent about **$300 total**: around $200 on a silver pendant necklace from Tiffany’s and $100 on a gift card to her favorite spa. The diffuser set was still a plan, so it isn’t included.",
+  "history_messages": 522,
+  "history_chars": 502436,
+  "evidence_seqs": [
+    115,
+    496
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 494,
+    "keptFrom": 464
+  },
+  "build_ms": 467,
+  "query_ms": 10881,
+  "totals": {
+    "input": 12,
+    "output": 378,
+    "cacheRead": 57314,
+    "cacheWrite": 21553,
+    "cost": 0.0634179,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',16) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sister* OR sibling* OR gift* OR present* OR pamper* OR diffuser* OR spa OR birthday*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tiffany OR pendant* OR necklace* OR \"gift card\" OR \"essential oil\" OR spa OR bathrobe* OR slipper* OR \"bath bomb\" OR sister* OR \"alex and ani\"') OR instr(e.content,'$100')>0 OR instr(e.content,'$200')>0) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq < 464 AND (lower(content) LIKE '%sister%' OR lower(content) LIKE '%gift%' OR lower(content) LIKE '%bought%' OR lower(content) LIKE '%spent%' OR lower(content) LIKE '%cost me%' OR lower(content) LIKE '%tiffany%' OR lower(content) LIKE '%spa day%') ORDER BY seq"
+      }
+    }
+  ]
+}

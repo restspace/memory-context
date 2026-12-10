@@ -1,0 +1,40 @@
+{
+  "question_id": "2318644b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:54",
+  "question": "How much more did I spend on accommodations per night in Hawaii compared to Tokyo?",
+  "answer": "$270",
+  "hypothesis": "Your resort in Maui cost roughly **$270 more per night** than your Tokyo hostel: over $300 a night versus about $30.",
+  "session_count": 473,
+  "turns": 4846,
+  "ingest_ms": 1705,
+  "query_ms": 14504,
+  "totals": {
+    "input": 12,
+    "output": 422,
+    "cacheRead": 27908,
+    "cacheWrite": 19700,
+    "cost": 0.0562848,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts, 0, '[', ']', ' … ', 24) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii OR Tokyo OR Honolulu OR Waikiki OR Oahu OR Maui OR accommodation* OR lodging' ORDER BY bm25(events_fts) LIMIT 90"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('198a737c45131c52','feee741566e39bb8') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Hawaii* OR Tokyo OR Honolulu OR Waikiki OR Oahu OR Maui OR Kauai OR Lanai OR Molokai OR Haleakala OR Kaanapali OR Shibuya OR \"per night\" OR nightly OR hostel* OR \"$300\" OR \"$30\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'Japan OR Hawaiian OR Kihei OR Wailea OR Lahaina OR Shinjuku OR (resort* OR hotel* OR lodging OR accommodation*) AND (paid OR night* OR stay* OR booked)' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

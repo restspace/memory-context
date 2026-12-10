@@ -1,0 +1,44 @@
+{
+  "question_id": "09ba9854",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 11:49",
+  "question": "How much will I save by taking the train from the airport to my hotel instead of a taxi?",
+  "answer": "$50",
+  "hypothesis": "You’d save about **$50 one way** from Narita Airport to your hotel in Shinjuku, based on the **$10 train fare** and **$60 taxi fare** you were quoted. Since both are estimates, confirm the fares and factor in any extra cost to get from the station to your hotel.",
+  "history_messages": 479,
+  "history_chars": 491163,
+  "evidence_seqs": [
+    137,
+    295
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 443,
+    "keptFrom": 412
+  },
+  "build_ms": 369,
+  "query_ms": 11683,
+  "totals": {
+    "input": 9,
+    "output": 285,
+    "cacheRead": 33746,
+    "cacheWrite": 22773,
+    "cost": 0.0631751,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airport* OR taxi* OR train* OR hotel* OR fare* OR shuttle* OR travel* OR flight* OR subway OR transit OR rideshare* OR uber OR lyft') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,2000) END AS content FROM current_events WHERE (seq BETWEEN 131 AND 145 OR seq BETWEEN 287 AND 299 OR (role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Narita OR Shinjuku OR Tokyo OR Japan OR Haneda OR skyliner OR keisei OR limousine OR \"60\" OR \"10 dollars\" OR \"60 dollars\"'))) ORDER BY seq"
+      }
+    }
+  ]
+}

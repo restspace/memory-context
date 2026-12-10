@@ -1,0 +1,46 @@
+{
+  "question_id": "b5ef892d",
+  "question_type": "multi-session",
+  "question_date": "2023/04/29 (Sat) 23:53",
+  "question": "How many days did I spend on camping trips in the United States this year?",
+  "answer": "8 days.",
+  "hypothesis": "You spent **8 days** on camping trips in the United States in 2023 through April 29: 5 days in Yellowstone National Park in March and 3 days in Big Sur in early April.",
+  "session_count": 481,
+  "turns": 4877,
+  "ingest_ms": 1533,
+  "query_ms": 14802,
+  "totals": {
+    "input": 15,
+    "output": 724,
+    "cacheRead": 47376,
+    "cacheWrite": 21547,
+    "cost": 0.0658751,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'camp* OR tent* OR backpack* OR glamp* OR \"road trip\" OR \"national park\" OR \"state park\"' AND s.started_at >= '2023-01-01' AND s.started_at < '2023-04-30' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Yellowstone OR \"Big Sur\" OR Yosemite OR \"Grand Canyon\" OR Zion OR Moab OR Canyonlands OR \"Mount Rushmore\" OR \"Rocky Mountains\" OR \"Valley of Fire\" OR Acadia OR \"Joshua Tree\" OR \"Lake Tahoe\" OR \"Great Smoky Mountains\" OR \"Olympic National Park\" OR \"Glacier National Park\" OR \"Sequoia National Park\" OR \"Redwood National Park\" OR \"Grand Teton\" OR \"Big Bend\" OR \"Death Valley\" OR \"Mount Rainier\" OR \"Shenandoah\" OR \"North Face\" OR \"Custer\"' AND e.role='user' AND s.started_at >= '2023-01-01' AND s.started_at < '2023-04-30' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(camp OR camping OR camped OR campsite* OR campground* OR camper OR \"camp fire\" OR campfire* OR backpacking OR glamping OR tent OR tents OR backcountry OR \"overnight hike\" OR \"slept under the stars\" OR \"got back\" OR \"came back\" OR \"day trip\" OR \"days in\" OR \"nights in\" OR \"stayed overnight\" OR \"weekend trip\") NOT (campaign* OR campus*)' AND e.role='user' AND s.started_at >= '2023-01-01' AND s.started_at < '2023-04-30' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('dd8392d5ce165453','551ccedb0d9c9a9e','177a181db00e6bf6','a0b550269d2e7fd3') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

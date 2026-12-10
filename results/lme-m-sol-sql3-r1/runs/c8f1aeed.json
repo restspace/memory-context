@@ -1,0 +1,40 @@
+{
+  "question_id": "c8f1aeed",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "I wanted to follow up on our previous conversation about fracking in the Marcellus Shale region. You mentioned that some states require fracking companies to monitor groundwater quality at nearby wells before drilling and for a certain period after drilling is complete. Can you remind me which state you mentioned as an example that has this requirement?",
+  "answer": "Pennsylvania",
+  "hypothesis": "I mentioned **Pennsylvania** as the example.",
+  "session_count": 476,
+  "turns": 4988,
+  "ingest_ms": 719,
+  "query_ms": 9138,
+  "totals": {
+    "input": 12,
+    "output": 296,
+    "cacheRead": 7181,
+    "cacheWrite": 3367,
+    "cost": 0.012119600000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',42) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'marcellus OR frack* OR groundwater OR shale OR \"hydraulic fracturing\"' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='7fefdd498f921765' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'pennsylvani* OR dimock OR \"pre-drilling\" OR \"water quality\" OR \"nearby wells\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

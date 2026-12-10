@@ -1,0 +1,44 @@
+{
+  "question_id": "ce6d2d27",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/30 (Sun) 20:35",
+  "question": "What day of the week do I take a cocktail-making class?",
+  "answer": "Friday",
+  "hypothesis": "You take your cocktail-making class on Fridays.",
+  "history_messages": 4873,
+  "history_chars": 5022661,
+  "evidence_seqs": [
+    258,
+    3273
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4831,
+    "keptFrom": 4811
+  },
+  "build_ms": 1383,
+  "query_ms": 7856,
+  "totals": {
+    "input": 9,
+    "output": 202,
+    "cacheRead": 36054,
+    "cacheWrite": 20259,
+    "cost": 0.056290900000000005,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',23) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'cocktail* OR mixolog* OR bartender* OR bartending' ORDER BY e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cocktail* OR mixolog* OR bartender* OR bartending OR paloma OR margarita* OR \"drink making\" OR \"tequila sour\" OR \"class on Friday\" OR \"class on Thursday\"') ORDER BY seq"
+      }
+    }
+  ]
+}

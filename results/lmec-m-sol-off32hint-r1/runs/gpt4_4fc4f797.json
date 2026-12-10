@@ -1,0 +1,56 @@
+{
+  "question_id": "gpt4_4fc4f797",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 17:48",
+  "question": "How many days passed between the day I received feedback about my car's suspension and the day I tested my new suspension setup?",
+  "answer": "38 days. 39 days (including the last day) is also acceptable.",
+  "hypothesis": "**38 days** between March 17, when you mentioned the judges’ feedback, and April 24, when you planned to test the new suspension at VIR.",
+  "history_messages": 4887,
+  "history_chars": 4726018,
+  "evidence_seqs": [
+    66,
+    2767
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4862,
+    "keptFrom": 4835
+  },
+  "build_ms": 1996,
+  "query_ms": 14254,
+  "totals": {
+    "input": 15,
+    "output": 360,
+    "cacheRead": 80075,
+    "cacheWrite": 22885,
+    "cost": 0.06885000000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'suspension OR coilover* OR shock* OR strut* OR damper*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Honda OR Civic OR VIR OR \"international raceway\" OR \"track day\" OR autocross* OR TrackAddict OR \"fast corners\" OR \"too soft\" OR \"Track Day Frenzy\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND ((seq BETWEEN 54 AND 70) OR (seq BETWEEN 2765 AND 2779) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(judge* AND feedback) OR \"april 24\" OR \"march 17\" OR \"lap times\" OR \"track test\" OR \"new setup\"')) ORDER BY substr(content,2,10), seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT CAST(julianday('2023-04-24') - julianday('2023-03-17') AS INTEGER) AS days;"
+      }
+    }
+  ]
+}

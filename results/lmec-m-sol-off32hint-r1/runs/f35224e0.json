@@ -1,0 +1,50 @@
+{
+  "question_id": "f35224e0",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:28",
+  "question": "What is the total number of episodes I've listened to from 'How I Built This' and 'My Favorite Murder'?",
+  "answer": "27",
+  "hypothesis": "About **27 episodes** total: around 15 of *How I Built This*, plus 12 of *My Favorite Murder* if you listened through episode 12 in order.",
+  "history_messages": 4868,
+  "history_chars": 4931487,
+  "evidence_seqs": [
+    3194,
+    3320
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4848,
+    "keptFrom": 4826
+  },
+  "build_ms": 1441,
+  "query_ms": 12525,
+  "totals": {
+    "input": 12,
+    "output": 342,
+    "cacheRead": 52011,
+    "cacheWrite": 20996,
+    "cost": 0.0611351,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',27) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"how i built this\" OR \"my favorite murder\" OR \"favorite murder\" OR \"built this\" OR podcast*' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"how i built this\" OR \"my favorite murder\" OR \"favorite murder\" OR \"built this\" OR podcast*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'episode* OR hibt OR mfm OR \"guy raz\" OR \"karen kilgariff\" OR \"georgia hardstark\" OR \"how i build this\" OR \"my favourite murder\" OR \"wondery\" OR \"exactly right\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

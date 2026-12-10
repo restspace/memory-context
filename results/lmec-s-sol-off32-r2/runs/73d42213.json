@@ -1,0 +1,44 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:10",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "Around **9:00 a.m.** You left home at 7:00 a.m., and the trip to the clinic took two hours.",
+  "history_messages": 516,
+  "history_chars": 493225,
+  "evidence_seqs": [
+    58,
+    470
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 494,
+    "keptFrom": 460
+  },
+  "build_ms": 253,
+  "query_ms": 8907,
+  "totals": {
+    "input": 9,
+    "output": 258,
+    "cacheRead": 34686,
+    "cacheWrite": 19778,
+    "cost": 0.0555116,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'clinic* OR doctor* OR appointment* OR monday OR checkup* OR hospital* OR arriv* OR reach*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND ((seq BETWEEN 48 AND 66) OR (seq BETWEEN 468 AND 478) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"two hours\" OR \"2 hours\" OR \"7 am\" OR \"9 am\" OR \"Family Care Medical Center\" OR \"medical center\" OR \"May 15\" OR \"May 29\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

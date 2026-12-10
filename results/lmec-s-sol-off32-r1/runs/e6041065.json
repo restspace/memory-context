@@ -1,0 +1,50 @@
+{
+  "question_id": "e6041065",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "What percentage of packed shoes did I wear on my last trip?",
+  "answer": "40%",
+  "hypothesis": "You wore **40%** of the shoes you packed: 2 out of 5 pairs, your sneakers and sandals.",
+  "history_messages": 493,
+  "history_chars": 492563,
+  "evidence_seqs": [
+    36,
+    415
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 476,
+    "keptFrom": 439
+  },
+  "build_ms": 252,
+  "query_ms": 10920,
+  "totals": {
+    "input": 12,
+    "output": 358,
+    "cacheRead": 52451,
+    "cacheWrite": 18480,
+    "cost": 0.0550491,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'shoe* OR footwear OR sneaker* OR sandal* OR boot* OR overpack* OR \"last trip\" OR \"pairs\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq IN (36,415) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sneaker* OR sandal* OR loafer* OR heel* OR flip-flop* OR \"five pairs\" OR \"two pairs\" OR \"only wore\" OR \"ended up only wearing\" OR \"tennis shoes\" OR \"running shoes\"')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq IN (36,415) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sneaker* OR sandal* OR loafer* OR heel* OR \"flip flop\" OR \"five pairs\" OR \"two pairs\" OR \"only wore\" OR \"ended up only wearing\" OR \"tennis shoes\" OR \"running shoes\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

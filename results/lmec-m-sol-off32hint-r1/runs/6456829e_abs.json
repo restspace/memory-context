@@ -1,0 +1,67 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I couldn’t find how many chili pepper plants you started with.",
+  "history_messages": 4785,
+  "history_chars": 4871027,
+  "evidence_seqs": [
+    2923
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4754,
+    "keptFrom": 4734
+  },
+  "build_ms": 1480,
+  "query_ms": 20987,
+  "totals": {
+    "input": 21,
+    "output": 569,
+    "cacheRead": 128185,
+    "cacheWrite": 28967,
+    "cost": 0.090968,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'tomato* OR chili* OR chilli* OR pepper* OR seedling*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'planted OR sowed OR jalap* OR habanero* OR serrano* OR cayenne* OR capsicum* OR ghost OR chiles OR chile OR garden*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH '\"chili pepper\" OR \"chilli pepper\" OR \"hot pepper\" OR \"pepper plant\" OR \"chile pepper\" OR \"initially planted\" OR (\"initially\" AND plant*)' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'harvest* OR homegrown OR transplant* OR seedling* OR poblano* OR jalape* OR habaner* OR sambal OR (grow* AND (veggie* OR vegetab* OR spicy OR salsa))' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%pepper%' OR lower(content) LIKE '%chili%' OR lower(content) LIKE '%chilli%' OR lower(content) LIKE '%capsicum%' OR lower(content) LIKE '%piri%' OR lower(content) LIKE '%scotch bonnet%' OR lower(content) LIKE '%tabasco%' OR lower(content) LIKE '%initially%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,500) END AS content FROM current_events WHERE seq BETWEEN 2913 AND 2929 ORDER BY seq"
+      }
+    }
+  ]
+}

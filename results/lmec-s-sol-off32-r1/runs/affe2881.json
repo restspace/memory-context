@@ -1,0 +1,56 @@
+{
+  "question_id": "affe2881",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/07 (Wed) 02:42",
+  "question": "How many different species of birds have I seen in my local park?",
+  "answer": "32",
+  "hypothesis": "You’ve seen **32 different bird species** in your local park. The Northern Flicker brought your count to 32.",
+  "history_messages": 481,
+  "history_chars": 489691,
+  "evidence_seqs": [
+    174,
+    270
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 425
+  },
+  "build_ms": 339,
+  "query_ms": 14397,
+  "totals": {
+    "input": 15,
+    "output": 463,
+    "cacheRead": 74546,
+    "cacheWrite": 23160,
+    "cost": 0.0700146,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bird* OR species OR park* OR watch* OR feather* OR wildlife' AND (e.role='user' OR events_fts MATCH 'bird* OR species OR feather* OR wildlife') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bird* OR species OR park* OR watch* OR feather* OR wildlife' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'flicker* OR robin* OR warbler* OR sparrow* OR osprey* OR eagle* OR woodpecker* OR nuthatch* OR ebird OR sighting* OR binocular* OR checklist* OR \"32\" OR \"27\" OR \"thirty two\" OR \"twenty seven\" OR cardinal* OR chickadee* OR hawk* OR heron* OR finch* OR duck* OR \"life list\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq IN (174,270) OR (seq>270 AND (lower(content) LIKE '%sighting%' OR lower(content) LIKE '%spotted%' OR lower(content) LIKE '%species%' OR lower(content) LIKE '%local park%' OR lower(content) LIKE '%picnic%'))) ORDER BY seq;"
+      }
+    }
+  ]
+}

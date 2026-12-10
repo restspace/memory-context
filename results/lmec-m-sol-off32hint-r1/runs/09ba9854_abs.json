@@ -1,0 +1,55 @@
+{
+  "question_id": "09ba9854_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:08",
+  "question": "How much will I save by taking the bus from the airport to my hotel instead of a taxi?",
+  "answer": "The information provided is not enough. You did not mention how much will the bus take.",
+  "hypothesis": "You’d save about **$40–$50 one way** if the taxi costs the **$60** you were quoted and the airport bus fare is **$10–$20**. That’s a rough estimate: check the fare for your specific Narita–Shinjuku bus and whether it stops at your hotel, since a short taxi ride from the bus stop would reduce your savings.",
+  "history_messages": 4839,
+  "history_chars": 5129807,
+  "evidence_seqs": [
+    4013
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4821,
+    "keptFrom": 4799
+  },
+  "build_ms": 1392,
+  "query_ms": 19096,
+  "totals": {
+    "input": 15,
+    "output": 541,
+    "cacheRead": 78160,
+    "cacheWrite": 25994,
+    "cost": 0.078241,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'airport* OR limousine OR Narita OR Haneda OR shuttle*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'airport* OR limousine OR Narita OR Haneda OR shuttle*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 3455 AND 3467 OR seq BETWEEN 4007 AND 4018 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '((tokyo OR japan OR shinjuku OR narita OR haneda) AND (trip* OR ride* OR taxi* OR bus* OR fare* OR luggage OR hotel* OR fly* OR flight* OR arriv*)) OR (taxi* AND (fare* OR cost* OR quot* OR hotel*)) OR (\"60\" AND (airport* OR taxi* OR hotel*))' ORDER BY e.seq"
+      }
+    }
+  ]
+}

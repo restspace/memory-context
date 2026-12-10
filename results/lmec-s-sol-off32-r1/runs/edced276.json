@@ -1,0 +1,45 @@
+{
+  "question_id": "edced276",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:53",
+  "question": "How many days did I spend in total traveling in Hawaii and in New York City?",
+  "answer": "15 days",
+  "hypothesis": "You spent **15 days** traveling in total: 10 days island-hopping in Hawaii with your family and 5 days on a solo trip to New York City.",
+  "history_messages": 482,
+  "history_chars": 490829,
+  "evidence_seqs": [
+    6,
+    192,
+    194
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 453,
+    "keptFrom": 426
+  },
+  "build_ms": 317,
+  "query_ms": 10817,
+  "totals": {
+    "input": 9,
+    "output": 322,
+    "cacheRead": 34398,
+    "cacheWrite": 19335,
+    "cost": 0.0550153,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'hawai* OR \"new york\" OR NYC OR oahu OR maui OR kauai OR honolulu OR waikiki OR manhattan OR brooklyn OR queens OR \"big island\" OR travel* OR vacation* OR trip*' ORDER BY e.seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 6 AND 18 OR seq BETWEEN 190 AND 202 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'hawai* OR \"new york\" OR NYC OR oahu OR maui OR kauai OR honolulu OR waikiki OR manhattan OR brooklyn OR queens OR \"big island\" OR molokai OR lanai OR \"island hopping\" OR \"five days\" OR \"ten days\" OR \"10 day\" OR \"5 day\" OR \"times square\" OR soho OR bronx OR hostel*')) ORDER BY seq"
+      }
+    }
+  ]
+}

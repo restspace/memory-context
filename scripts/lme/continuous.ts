@@ -117,6 +117,9 @@ const { values: args } = parseArgs({
 		out: { type: "string" },
 		timeout: { type: "string", default: "900" },
 		arm: { type: "string", default: "off32" },
+		// Model for the rolling-summary calls (roll32); defaults to --model. A cheap summarizer is how
+		// production harnesses do it.
+		"summary-model": { type: "string" },
 		"keep-work": { type: "boolean", default: false },
 	},
 });
@@ -201,7 +204,7 @@ const records = await pool(items, Number(args.concurrency), async (entry) => {
 			writeFileSync(promptFile, rollingPrompt(summary, serializeChunk(messages.slice(a, b))));
 			const r = await runPi({
 				prompts: [`@${promptFile}`, "Follow the instructions in the attached file."],
-				model: args.model,
+				model: args["summary-model"] ?? args.model,
 				tools: [],
 				thinking: arm.rolling.thinking,
 				cwd: sdir,
@@ -330,6 +333,7 @@ const summary = {
 	thinking: args.thinking,
 	arm: args.arm,
 	armSpec: arm,
+	summaryModel: arm.rolling ? (args["summary-model"] ?? args.model) : undefined,
 	compactionSettings,
 	appendPrompt,
 	shard: args.shard,

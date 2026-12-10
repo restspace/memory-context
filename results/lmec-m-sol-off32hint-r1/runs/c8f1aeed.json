@@ -1,0 +1,55 @@
+{
+  "question_id": "c8f1aeed",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "I wanted to follow up on our previous conversation about fracking in the Marcellus Shale region. You mentioned that some states require fracking companies to monitor groundwater quality at nearby wells before drilling and for a certain period after drilling is complete. Can you remind me which state you mentioned as an example that has this requirement?",
+  "answer": "Pennsylvania",
+  "hypothesis": "I mentioned **Pennsylvania** as the example in our conversation about fracking in the Marcellus Shale region.",
+  "history_messages": 4988,
+  "history_chars": 5083815,
+  "evidence_seqs": [
+    802
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4958,
+    "keptFrom": 4940
+  },
+  "build_ms": 5089,
+  "query_ms": 15114,
+  "totals": {
+    "input": 15,
+    "output": 342,
+    "cacheRead": 68147,
+    "cacheWrite": 18361,
+    "cost": 0.0561672,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',42) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'frack* OR marcellus OR \"groundwater quality\"' ORDER BY seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',42) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'frack* OR marcellus OR \"groundwater quality\"' AND e.role IN ('user','assistant') ORDER BY seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 801 AND 807 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'marcellus OR frack* OR \"hydraulic fracturing\" OR (groundwater AND (pennsylvania OR drill* OR monitor*)) OR dimock') ORDER BY seq"
+      }
+    }
+  ]
+}

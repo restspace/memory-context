@@ -1,0 +1,34 @@
+{
+  "question_id": "10e09553",
+  "question_type": "knowledge-update",
+  "question_date": "2023/12/17 (Sun) 03:33",
+  "question": "How many largemouth bass did I catch with Alex on the earlier fishing trip to Lake Michigan before the 7/22 trip?",
+  "answer": "7",
+  "hypothesis": "You caught **7 largemouth bass** with Alex on your July 10 trip to Lake Michigan.",
+  "session_count": 475,
+  "turns": 4893,
+  "ingest_ms": 1354,
+  "query_ms": 8356,
+  "totals": {
+    "input": 9,
+    "output": 253,
+    "cacheRead": 4545,
+    "cacheWrite": 4693,
+    "cost": 0.014735000000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',36) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'largemouth OR \"lake michigan\" OR (fish* AND alex) OR \"7/22\"' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'alex OR \"7/10\" OR \"july 10\" OR \"july 22\" OR waukegan OR (michigan AND (bass OR catch OR caught))' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

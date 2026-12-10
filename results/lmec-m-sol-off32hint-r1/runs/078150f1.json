@@ -1,0 +1,45 @@
+{
+  "question_id": "078150f1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "How much more money did I raise than my initial goal in the charity cycling event?",
+  "answer": "$50",
+  "hypothesis": "You raised **$50 more** than your initial goal: $250 in donations against a $200 goal.",
+  "history_messages": 4973,
+  "history_chars": 4896671,
+  "evidence_seqs": [
+    2079,
+    2324,
+    2325
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4941,
+    "keptFrom": 4922
+  },
+  "build_ms": 1410,
+  "query_ms": 8832,
+  "totals": {
+    "input": 9,
+    "output": 236,
+    "cacheRead": 35174,
+    "cacheWrite": 19963,
+    "cost": 0.0558029,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charit* OR fundrais* OR cycl* OR \"initial goal\" OR \"bike ride\"' AND e.role='user' ORDER BY e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq IN (2079,2324) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Tour de City\" OR \"Run for Hunger\" OR \"children''s hospital\" OR (donat* AND (200 OR 250 OR bicycl* OR ride* OR sponsor*))')) ORDER BY seq"
+      }
+    }
+  ]
+}

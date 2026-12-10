@@ -1,0 +1,50 @@
+{
+  "question_id": "9aaed6a3",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:17",
+  "question": "How much cashback did I earn at SaveMart last Thursday?",
+  "answer": "$0.75",
+  "hypothesis": "Your $75 SaveMart trip on May 18 earned **$0.75 in cashback** at your 1% membership rate. I don’t have a purchase recorded for May 25.",
+  "history_messages": 541,
+  "history_chars": 502222,
+  "evidence_seqs": [
+    98,
+    138
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 513,
+    "keptFrom": 477
+  },
+  "build_ms": 324,
+  "query_ms": 11608,
+  "totals": {
+    "input": 12,
+    "output": 367,
+    "cacheRead": 59127,
+    "cacheWrite": 23883,
+    "cost": 0.0693142,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,600) END AS content FROM current_events e WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'SaveMart OR \"save mart\" OR cashback OR \"cash back\" OR rebate* OR reward*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role = 'user' AND (seq BETWEEN 98 AND 109 OR seq BETWEEN 138 AND 155 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'SaveMart OR \"save mart\" OR \"save-mart\" OR grocer* OR \"last Thursday\" OR \"May 25\" OR \"May 18\" OR \"75 cents\"')) ORDER BY ts, seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND (ts LIKE '2023-05-25%' OR content LIKE '%$75%' OR content LIKE '%SaveMart%' OR content LIKE '%May 25%') ORDER BY ts,seq"
+      }
+    }
+  ]
+}

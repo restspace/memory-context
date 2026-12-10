@@ -1,0 +1,62 @@
+{
+  "question_id": "09ba9854",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How much will I save by taking the train from the airport to my hotel instead of a taxi?",
+  "answer": "$50",
+  "hypothesis": "You’d save **about $50 one way** from Narita Airport to your hotel in Shinjuku, based on the fares you were told: **$60 for a taxi minus $10 for the train**. That assumes the $10 fare is available and you can walk from the station to your hotel.",
+  "history_messages": 4938,
+  "history_chars": 4941002,
+  "evidence_seqs": [
+    465,
+    1307
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4908,
+    "keptFrom": 4892
+  },
+  "build_ms": 1703,
+  "query_ms": 19846,
+  "totals": {
+    "input": 18,
+    "output": 528,
+    "cacheRead": 107421,
+    "cacheWrite": 28782,
+    "cost": 0.0880131,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi* OR uber OR rideshare OR \"airport shuttle\" OR \"Charles de Gaulle\" OR \"RER\" OR \"Orly\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 1287 AND 1323 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'haneda OR narita OR keisei OR skyliner OR hamamatsucho OR \"airport limousine\" OR \"airport to my hotel\" OR \"trip to Japan\" OR \"trip to Tokyo\" OR \"train fare\" OR \"airport transfer\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 461 AND 472 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'shinjuku OR \"60\" OR \"train from the airport\" OR \"hotel from the airport\"') AND (lower(e.content) LIKE '%train%' OR lower(e.content) LIKE '%airport%' OR lower(e.content) LIKE '%taxi%' OR lower(e.content) LIKE '%shinjuku%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

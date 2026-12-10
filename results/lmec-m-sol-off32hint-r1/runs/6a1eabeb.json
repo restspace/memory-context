@@ -1,0 +1,44 @@
+{
+  "question_id": "6a1eabeb",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/12 (Mon) 05:39",
+  "question": "What was my personal best time in the charity 5K run?",
+  "answer": "25 minutes and 50 seconds (or 25:50)",
+  "hypothesis": "Your latest reported 5K personal best was **25:50**. You’d previously reported finishing a charity 5K in **27:12**, which was your personal best at the time.",
+  "history_messages": 4842,
+  "history_chars": 4872477,
+  "evidence_seqs": [
+    2544,
+    4681
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4817,
+    "keptFrom": 4785
+  },
+  "build_ms": 1385,
+  "query_ms": 10986,
+  "totals": {
+    "input": 9,
+    "output": 489,
+    "cacheRead": 33783,
+    "cacheWrite": 19588,
+    "cost": 0.057256299999999996,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"5k\" OR \"personal best\" OR (charit* AND (run* OR race*)) OR \"five kilometer\"' AND e.role IN ('user','assistant') ORDER BY e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq BETWEEN 2538 AND 2552 OR seq BETWEEN 4675 AND 4706 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"25:50\" OR \"27:12\" OR \"finish time\" OR \"finishing time\" OR \"race time\" OR \"personal record\" OR \"run for hunger\" OR \"5 km\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

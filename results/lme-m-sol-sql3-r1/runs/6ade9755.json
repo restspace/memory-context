@@ -1,0 +1,34 @@
+{
+  "question_id": "6ade9755",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:20",
+  "question": "Where do I take yoga classes?",
+  "answer": "Serenity Yoga",
+  "hypothesis": "You’ve mentioned taking vinyasa flow classes at **Serenity Yoga** and using Down Dog to practice at home when you can’t make it to the studio.",
+  "session_count": 474,
+  "turns": 4789,
+  "ingest_ms": 781,
+  "query_ms": 9304,
+  "totals": {
+    "input": 9,
+    "output": 308,
+    "cacheRead": 11847,
+    "cacheWrite": 12924,
+    "cost": 0.036592700000000006,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'yoga OR yogi OR pilates OR asana* OR vinyasa OR studio*' ORDER BY bm25(events_fts) LIMIT 110"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('b2dea2bfa1935cde','af638dc8b8c58b0b','1267e6b3ef6af06b','7627c4a226bcb773','ddc68aefbebbec6b') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'serenity OR \"down dog\" OR \"yoga bliss\" OR vinyasa')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

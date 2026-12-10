@@ -1,0 +1,44 @@
+{
+  "question_id": "2ebe6c90",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/01 (Mon) 06:01",
+  "question": "How many days did it take me to finish 'The Nightingale' by Kristin Hannah?",
+  "answer": "21 days. 22 days (including the last day) is also acceptable.",
+  "hypothesis": "It took you **21 days** to finish *The Nightingale* by Kristin Hannah. You started it on January 10 and finished it on January 31, 2023.",
+  "history_messages": 4769,
+  "history_chars": 4850412,
+  "evidence_seqs": [
+    366,
+    3246
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4743,
+    "keptFrom": 4720
+  },
+  "build_ms": 2534,
+  "query_ms": 9651,
+  "totals": {
+    "input": 9,
+    "output": 235,
+    "cacheRead": 33242,
+    "cacheWrite": 17719,
+    "cost": 0.0499897,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'nightingale* OR kristin OR hannah' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'nightingal* OR \"kristin hannah\" OR \"two sisters\" OR \"isabelle rossignol\" OR \"viann mauriac\" OR \"just finished a historical fiction\"' ORDER BY substr(e.content,2,10), e.seq"
+      }
+    }
+  ]
+}

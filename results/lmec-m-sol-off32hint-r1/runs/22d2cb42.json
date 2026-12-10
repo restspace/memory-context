@@ -1,0 +1,49 @@
+{
+  "question_id": "22d2cb42",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/25 (Sun) 16:13",
+  "question": "Where did I get my guitar serviced?",
+  "answer": "The music shop on Main St.",
+  "hypothesis": "You got your guitar serviced at Rhythm Central, the music shop on Main Street.",
+  "history_messages": 4942,
+  "history_chars": 4809740,
+  "evidence_seqs": [
+    4445
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4932,
+    "keptFrom": 4908
+  },
+  "build_ms": 4420,
+  "query_ms": 13641,
+  "totals": {
+    "input": 12,
+    "output": 365,
+    "cacheRead": 53368,
+    "cacheWrite": 23488,
+    "cost": 0.0677308,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'guitar* OR luthier* OR restring* OR \"fret buzz\" OR \"music shop\" OR \"music store\"' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'guitar* OR luthier* OR restring* OR \"fret buzz\" OR \"music shop\" OR \"music store\"' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 94 AND 106 OR e.seq BETWEEN 4440 AND 4452 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"rhythm central\" OR \"main st\" OR \"main street\" OR \"guitar center\" OR \"taylor gs mini\" OR \"guitar serviced\" OR \"guitar maintenance\" OR \"guitar repair\"')) ORDER BY e.ts,e.seq"
+      }
+    }
+  ]
+}

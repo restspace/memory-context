@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_d84a3211",
+  "question_type": "multi-session",
+  "question_date": "2023/05/05 (Fri) 23:59",
+  "question": "How much total money have I spent on bike-related expenses since the start of the year?",
+  "answer": "$185",
+  "hypothesis": "You’ve reported **$185** in bike-related expenses from January 1 through May 5, 2023:\n\n- **April 10:** Bell Zephyr helmet — $120\n- **April 20:** Replacement chain — $25\n- **April 20:** New bike lights — $40\n\nThe Saris bike rack wasn’t included because you hadn’t ordered it yet. You didn’t mention a separate tune-up fee.",
+  "session_count": 474,
+  "turns": 4966,
+  "ingest_ms": 1522,
+  "query_ms": 24004,
+  "totals": {
+    "input": 15,
+    "output": 874,
+    "cacheRead": 34096,
+    "cacheWrite": 21044,
+    "cost": 0.06478959999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'bike* OR bicycl* OR cycl* OR mtb OR ebik* OR \"e-bike\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND length(e.content)<4000 AND events_fts MATCH 'saris OR bones OR bell OR zephyr OR chain OR helmet OR tuneup OR \"tune-up\" OR \"pedals for a purpose\" OR saddle OR derailleur OR pannier* OR tire* OR tyre* OR tube* OR pedal* OR lubricant OR lube OR lock OR rack* OR garmin OR strava OR shimano OR trek OR giant OR cannondale OR bontrager OR cateye OR lezyne OR \"park tool\" OR \"finish line\" OR \"muc-off\" OR \"repair kit\" OR \"floor pump\" OR \"patch kit\" OR \"local bike shop\" OR \"april 20th\" OR \"april 10th\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND length(e.content)<4000 AND events_fts MATCH 'spent OR spend* OR purchas* OR bought OR paid OR cost OR expens* OR reimburs* OR receip* OR dollar* OR registration' AND (instr(e.content,'$')>0 OR events_fts MATCH 'bike* OR cycl* OR helmet OR chain OR service* OR rack*') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND length(e.content)<4000 AND (e.content GLOB '*[$€£][0-9]*' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(spent OR spend* OR purchas* OR bought OR paid OR cost OR expens* OR reimburs* OR receip* OR dollar* OR registration) AND (bike* OR bicycl* OR cycl* OR helmet OR chain OR tuneup OR \"tune-up\" OR triathlon)')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('15671afc515829fc','69ef71ded6671010','1549a333af1904ce','8588af79579adbc6','45e8f8960916296d','81f776bd8d19326f','ab2ca56b6ca2edab','47592d362d190c18') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "75499fd8",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "What breed is my dog?",
+  "answer": "Golden Retriever",
+  "hypothesis": "Max is a Golden Retriever.",
+  "session_count": 470,
+  "turns": 4761,
+  "ingest_ms": 733,
+  "query_ms": 10025,
+  "totals": {
+    "input": 9,
+    "output": 340,
+    "cacheRead": 7144,
+    "cacheWrite": 15306,
+    "cost": 0.0423974,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'dog OR dogs OR puppy OR pup OR canine OR breed* OR pet OR pets' ORDER BY bm25(events_fts) LIMIT 70"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('2aad728f80c954ea','e9269e9a0a22e085') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'max OR labrador OR retriever OR shepherd OR terrier OR poodle OR doodle OR \"golden\" OR husky OR beagle OR bulldog OR spaniel OR collie OR chihuahua OR dachshund OR pugs OR pug OR corgi OR rottweiler OR doberman OR maltese OR schnauzer OR pomeranian OR shih OR boxer OR dalmatian OR greyhound OR pitbull OR \"pit bull\" OR \"mixed breed\" OR mutt OR rescue OR adopted OR leash OR kibble')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "ccb36322",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:04",
+  "question": "What is the name of the music streaming service have I been using lately?",
+  "answer": "Spotify",
+  "hypothesis": "Spotify. You mentioned listening to Arctic Monkeys and The Neighbourhood there a lot lately.",
+  "history_messages": 4762,
+  "history_chars": 4758358,
+  "evidence_seqs": [
+    1431
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4735,
+    "keptFrom": 4697
+  },
+  "build_ms": 1527,
+  "query_ms": 13599,
+  "totals": {
+    "input": 12,
+    "output": 380,
+    "cacheRead": 50019,
+    "cacheWrite": 17355,
+    "cost": 0.05221339999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"music streaming\" OR \"streaming service\" OR spotify OR \"apple music\" OR \"youtube music\" OR tidal OR deezer OR pandora OR soundcloud OR \"amazon music\" OR \"bandcamp\" OR \"last.fm\"' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"music streaming\" OR \"streaming service\" OR spotify OR \"apple music\" OR \"youtube music\" OR tidal OR deezer OR pandora OR soundcloud OR \"amazon music\" OR \"bandcamp\" OR \"last.fm\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'spotify OR tidal OR \"apple music\" OR \"youtube music\" OR \"amazon music\" OR deezer OR pandora OR soundcloud OR bandcamp OR napster OR livetunes OR qobuz OR \"streaming platform\" OR \"music app\" OR \"listening on\" OR \"listen on\" OR \"neighbourhood\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

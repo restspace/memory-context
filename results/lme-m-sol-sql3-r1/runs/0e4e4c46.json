@@ -1,0 +1,34 @@
+{
+  "question_id": "0e4e4c46",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/15 (Thu) 17:30",
+  "question": "What is my current highest score in Ticket to Ride?",
+  "answer": "132 points",
+  "hypothesis": "Your highest reported score in Ticket to Ride is **132 points**, which you shared on May 29, 2023.",
+  "session_count": 473,
+  "turns": 4961,
+  "ingest_ms": 972,
+  "query_ms": 8222,
+  "totals": {
+    "input": 9,
+    "output": 292,
+    "cacheRead": 5141,
+    "cacheWrite": 7084,
+    "cost": 0.0211621,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"ticket to ride\" OR ttr OR \"personal best\" OR \"highest score\" OR \"high score\"' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (events_fts MATCH '\"ticket to ride\" OR ttr OR \"132\" OR \"124\" OR score* OR \"personal record\" OR \"longest route\" OR \"destination tickets\" OR \"train game\"') AND (s.started_at BETWEEN '2023-05-27' AND '2023-06-16') ORDER BY s.started_at,e.seq LIMIT 145"
+      }
+    }
+  ]
+}

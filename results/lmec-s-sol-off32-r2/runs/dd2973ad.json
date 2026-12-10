@@ -1,0 +1,56 @@
+{
+  "question_id": "dd2973ad",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:28",
+  "question": "What time did I go to bed on the day before I had a doctor's appointment?",
+  "answer": "2 AM",
+  "hypothesis": "You said you didn’t get to bed until **2:00 a.m.** on Wednesday night.",
+  "history_messages": 515,
+  "history_chars": 499332,
+  "evidence_seqs": [
+    248,
+    477
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 488,
+    "keptFrom": 467
+  },
+  "build_ms": 180,
+  "query_ms": 17079,
+  "totals": {
+    "input": 15,
+    "output": 586,
+    "cacheRead": 67659,
+    "cacheWrite": 18043,
+    "cost": 0.05776339999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS txt FROM current_events JOIN events_fts ON current_events.id=events_fts.rowid WHERE events_fts MATCH 'doctor* OR appointment* OR physician* OR checkup* OR \"went to bed\" OR bedtime* OR \"got to bed\" OR \"fell asleep\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',32) END AS txt FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'doctor* OR appointment* OR physician* OR checkup* OR \"went to bed\" OR bedtime* OR \"got to bed\" OR \"fell asleep\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'bed OR sleep* OR wednesday OR thursday OR exhausted OR sluggish OR cholesterol OR \"blood test\" OR \"2 am\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '\"18th\" OR \"17th\" OR \"24th\" OR \"25th\" OR \"overnight\" OR \"stayed up\" OR \"turned in\" OR \"up late\" OR \"early morning\" OR \"2 AM\" OR \"10 AM\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

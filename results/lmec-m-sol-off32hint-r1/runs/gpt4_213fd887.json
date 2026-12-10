@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_213fd887",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/24 (Wed) 20:50",
+  "question": "Which event did I participate in first, the volleyball league or the charity 5K run to raise money for a local children's hospital?",
+  "answer": "volleyball league",
+  "hypothesis": "You joined the recreational volleyball league first, about two months ago. You ran the charity 5K for the local children’s hospital about one month ago.",
+  "history_messages": 4668,
+  "history_chars": 4657940,
+  "evidence_seqs": [
+    145,
+    1499
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4640,
+    "keptFrom": 4618
+  },
+  "build_ms": 3625,
+  "query_ms": 17283,
+  "totals": {
+    "input": 12,
+    "output": 314,
+    "cacheRead": 57600,
+    "cacheWrite": 24604,
+    "cost": 0.070434,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'volley* OR \"5k\" OR \"5 k\" OR \"children''s hospital\" OR \"charity run\" OR \"charity race\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1200) END AS content FROM current_events e WHERE (e.seq BETWEEN 122 AND 168 OR e.seq BETWEEN 580 AND 606) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'league* OR fundraiser* OR \"raise money\" OR \"Run for a Cause\" OR \"five kilometer\" OR \"rec team\" OR \"recreational team\" OR \"beach volleyball\"') OR lower(e.content) LIKE '%volley%' OR lower(e.content) LIKE '%5-k%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

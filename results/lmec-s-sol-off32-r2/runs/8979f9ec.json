@@ -1,0 +1,44 @@
+{
+  "question_id": "8979f9ec",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:03",
+  "question": "What is the total number of lunch meals I got from the chicken fajitas and lentil soup?",
+  "answer": "8 meals",
+  "hypothesis": "You got **8 meals total**: 3 from the chicken fajitas and 5 from the lentil soup.",
+  "history_messages": 469,
+  "history_chars": 504978,
+  "evidence_seqs": [
+    223,
+    317
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 451,
+    "keptFrom": 425
+  },
+  "build_ms": 184,
+  "query_ms": 7787,
+  "totals": {
+    "input": 9,
+    "output": 206,
+    "cacheRead": 32729,
+    "cacheWrite": 17220,
+    "cost": 0.0484009,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role = 'user' THEN content ELSE substr(content,1,450) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'fajita* OR lentil* OR \"meal prep\" OR \"lunch meals\"') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"sautéed onions\" OR \"bell pepper\" OR \"third meal\" OR \"5 lunches\" OR \"five lunches\" OR \"fajita\" OR \"lentil soup\"') ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_cd90e484",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/22 (Mon) 17:41",
+  "question": "How long did I use my new binoculars before I saw the American goldfinches returning to the area?",
+  "answer": "Two weeks",
+  "hypothesis": "About two weeks. You got your new binoculars three weeks ago and noticed the American goldfinches returning on your neighborhood walk a week ago.",
+  "history_messages": 4723,
+  "history_chars": 4877327,
+  "evidence_seqs": [
+    2560,
+    3233
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4692,
+    "keptFrom": 4677
+  },
+  "build_ms": 3774,
+  "query_ms": 17259,
+  "totals": {
+    "input": 9,
+    "output": 207,
+    "cacheRead": 35544,
+    "cacheWrite": 19277,
+    "cost": 0.0538349,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'binocular* OR goldfinch* OR birdwatch* OR \"bird watching\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq BETWEEN 2556 AND 2566 OR seq BETWEEN 3233 AND 3243 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"American goldfinches\" OR \"Monarch 7\" OR (bird* AND (\"three weeks\" OR \"returning\"))')) ORDER BY seq"
+      }
+    }
+  ]
+}

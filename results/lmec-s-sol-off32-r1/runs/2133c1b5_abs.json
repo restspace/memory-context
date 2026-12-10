@@ -1,0 +1,53 @@
+{
+  "question_id": "2133c1b5_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/15 (Sun) 10:21",
+  "question": "How long have I been living in my current apartment in Shinjuku?",
+  "answer": "The information provided is not enough. You mentioned living in Harajuku but not Shinjuku.",
+  "hypothesis": "I don’t have a move-in date for a Shinjuku apartment. Earlier on October 15, you said you’d been living in **Harajuku for three months**.",
+  "history_messages": 476,
+  "history_chars": 484262,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 440
+  },
+  "build_ms": 373,
+  "query_ms": 14352,
+  "totals": {
+    "input": 15,
+    "output": 499,
+    "cacheRead": 68627,
+    "cacheWrite": 19108,
+    "cost": 0.05965270000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Shinjuku OR apartment* OR \"moved in\" OR \"living in\" OR rent* OR Tokyo' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Shinjuku OR apartment* OR \"moved in\" OR \"living in\" OR rent* OR Tokyo' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'Shinjuku OR Harajuku OR Tokyo OR Shibuya OR move* OR relocat* OR flat OR studio OR lease OR neighborhood* OR neighbourhood* OR \"new place\" OR \"new home\" OR \"new job\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%shinjuk%' OR content LIKE '%新宿%' OR lower(content) LIKE '%shibuya%' OR lower(content) LIKE '%harajuku%' OR lower(content) LIKE '%apartment%' OR lower(content) LIKE '%moved%' OR lower(content) LIKE '%relocat%') ORDER BY seq"
+      }
+    }
+  ]
+}

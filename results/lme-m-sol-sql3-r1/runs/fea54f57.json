@@ -1,0 +1,34 @@
+{
+  "question_id": "fea54f57",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:08",
+  "question": "I was thinking about our previous conversation about the Fifth Album, and I was wondering if you could remind me what song you said best exemplified the band's growth and development as artists?",
+  "answer": "Evolution",
+  "hypothesis": "I picked **“Evolution”** from the Fifth Album. I singled it out for its experimental electronic instrumentation and introspective lyrics about personal growth and change.",
+  "session_count": 470,
+  "turns": 4806,
+  "ingest_ms": 1104,
+  "query_ms": 7468,
+  "totals": {
+    "input": 9,
+    "output": 253,
+    "cacheRead": 4088,
+    "cacheWrite": 4428,
+    "cost": 0.0140268,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"fifth album\" OR \"growth and development\" OR exemplif*' ORDER BY bm25(events_fts) LIMIT 40"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON e.session_id=s.id WHERE e.session_id='12fc3bfdcb18b172' OR (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"fifth album\" OR (\"evolution\" AND (song OR band OR album))')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

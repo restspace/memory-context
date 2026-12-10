@@ -1,0 +1,50 @@
+{
+  "question_id": "c2ac3c61",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "How many online courses have I completed in total?",
+  "answer": 5,
+  "hypothesis": "You’ve completed **5 online courses** in total: **2 on edX** and **3 on Coursera**.",
+  "history_messages": 4852,
+  "history_chars": 4687861,
+  "evidence_seqs": [
+    2867,
+    4756
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4834,
+    "keptFrom": 4808
+  },
+  "build_ms": 3369,
+  "query_ms": 21859,
+  "totals": {
+    "input": 12,
+    "output": 478,
+    "cacheRead": 54012,
+    "cacheWrite": 22268,
+    "cost": 0.0658752,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH '(cours* OR coursera OR udemy OR edx OR udacity OR mooc* OR skillshare OR datacamp OR codecademy OR masterclass) AND (complet* OR finish* OR pass* OR taken OR took OR certificat* OR earn* OR enroll* OR online OR graduat*)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'coursera OR edx OR udemy OR udacity OR skillshare OR datacamp OR codecademy OR pluralsight OR \"linkedin learning\" OR \"khan academy\" OR futurelearn OR \"mit opencourseware\" OR \"stanford online\" OR freecodecamp OR \"data preprocessing\" OR \"feature engineering\" OR \"mixed media collage\" OR \"programming language\" OR coursework OR mooc* OR \"online class\" OR \"online classes\" OR \"online training\" OR \"online certification\"' AND e.role='user' AND length(e.content)<3950 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH '(\"i completed\" OR \"i have completed\" OR \"ve completed\" OR \"i finished\" OR \"ve finished\" OR \"i took\" OR \"ve taken\" OR \"i passed\" OR \"i earned\" OR \"i graduated\" OR bootcamp* OR microcredential* OR \"professional certificate\" OR pluralsight OR alison OR \"google career\" OR \"harvardx\" OR \"mitx\" OR \"brilliant.org\" OR \"open university\")' AND e.role='user' AND length(e.content)<3950 ORDER BY e.seq"
+      }
+    }
+  ]
+}

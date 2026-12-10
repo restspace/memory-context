@@ -1,0 +1,56 @@
+{
+  "question_id": "2133c1b5",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/15 (Sun) 08:39",
+  "question": "How long have I been living in my current apartment in Harajuku?",
+  "answer": "3 months",
+  "hypothesis": "About **seven months**, assuming you’re still in the same studio. On April 11, you said you’d been living there for a month, which puts your move-in around mid-March 2023.",
+  "history_messages": 523,
+  "history_chars": 497245,
+  "evidence_seqs": [
+    230,
+    345
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 487,
+    "keptFrom": 465
+  },
+  "build_ms": 255,
+  "query_ms": 20575,
+  "totals": {
+    "input": 15,
+    "output": 732,
+    "cacheRead": 69991,
+    "cacheWrite": 20103,
+    "cost": 0.06460659999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Harajuku OR apartment* OR \"moved in\" OR relocat* OR Tokyo' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Harajuku OR apartment* OR \"moved in\" OR relocat* OR Tokyo' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'Harajuku OR studio OR lease OR rent* OR \"moved to\" OR \"moved in\" OR \"living in\" OR Shibuya OR Daikanyama OR Matsumoto OR Hakuba OR \"new place\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%harajuku%' OR lower(content) LIKE '%apartment%' OR lower(content) LIKE '%move-in%' OR lower(content) LIKE '%moved%') ORDER BY seq"
+      }
+    }
+  ]
+}

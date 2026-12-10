@@ -1,0 +1,40 @@
+{
+  "question_id": "c18a7dc8",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:17",
+  "question": "How many years older am I than when I graduated from college?",
+  "answer": "7",
+  "hypothesis": "You’re **7 years older**. You’re 32 now, and you graduated from UC Berkeley at 25.",
+  "session_count": 461,
+  "turns": 4586,
+  "ingest_ms": 892,
+  "query_ms": 11729,
+  "totals": {
+    "input": 12,
+    "output": 401,
+    "cacheRead": 26381,
+    "cacheWrite": 15270,
+    "cost": 0.0448471,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'graduat* OR diploma OR commencement OR degree OR birthday OR \"years old\" OR \"college\" OR university OR age' AND e.role='user' ORDER BY bm25(events_fts) LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"32\" OR \"25\" OR TechSavvy OR Berkeley OR CDMP OR \"my age\" OR \"years old\" OR \"year old\" OR \"i was born\" OR \"i turned\" OR \"digital marketing specialist\" OR \"my bachelor\"' AND (e.session_id IN ('20313e658cf8f0f7','bbc95945eac0f18b') OR length(e.content)<2400) ORDER BY s.started_at,e.seq LIMIT 140"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('20313e658cf8f0f7','bbc95945eac0f18b') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

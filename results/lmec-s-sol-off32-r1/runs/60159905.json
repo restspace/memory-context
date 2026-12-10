@@ -1,0 +1,50 @@
+{
+  "question_id": "60159905",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:40",
+  "question": "How many dinner parties have I attended in the past month?",
+  "answer": "three",
+  "hypothesis": "You mentioned attending **three dinner parties** in the past month: Mike’s BBQ, Alex’s international potluck, and Sarah’s Italian feast.",
+  "history_messages": 448,
+  "history_chars": 498831,
+  "evidence_seqs": [
+    32,
+    54
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 420,
+    "keptFrom": 398
+  },
+  "build_ms": 251,
+  "query_ms": 15151,
+  "totals": {
+    "input": 12,
+    "output": 403,
+    "cacheRead": 57178,
+    "cacheWrite": 23556,
+    "cost": 0.0686618,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dinner OR supper OR part* OR potluck OR host* OR gather* OR celebrat* OR barbecue OR bbq OR cookout OR \"game night\" OR \"get together\" OR attended') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Alex OR Mike OR Sarah OR Rachel OR David OR Emily OR feast* OR grill* OR \"at my\" OR \"at our\" OR \"at their\" OR \"place yesterday\" OR \"place last\" OR \"had us over\" OR \"went over\" OR \"came over\" OR \"invited me\" OR \"meal together\" OR \"ate together\" OR \"went to\" OR \"family reunion\"') AND length(content)<4000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'festiv* OR \"with friends\" OR \"with my friends\" OR \"with colleagues\" OR \"with my colleagues\" OR brunch OR buffet OR \"last weekend\" OR \"last night\" OR \"came to my\" OR \"watched a football game\" OR \"board games\" OR \"street food\"') AND length(content)<4000 ORDER BY seq"
+      }
+    }
+  ]
+}

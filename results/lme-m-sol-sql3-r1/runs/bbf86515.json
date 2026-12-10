@@ -1,0 +1,34 @@
+{
+  "question_id": "bbf86515",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/28 (Wed) 16:25",
+  "question": "How many days before the 'Rack Fest' did I participate in the 'Turbocharged Tuesdays' event?",
+  "answer": "4 days.",
+  "hypothesis": "You participated in Turbocharged Tuesdays on June 14, **4 days** before Rack Fest on June 18.",
+  "session_count": 476,
+  "turns": 4834,
+  "ingest_ms": 1286,
+  "query_ms": 10017,
+  "totals": {
+    "input": 9,
+    "output": 291,
+    "cacheRead": 8279,
+    "cacheWrite": 7926,
+    "cost": 0.0235709,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rack OR fest* OR turbocharg* OR tuesday*' ORDER BY bm25(events_fts) LIMIT 60"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('491f5c822e62e2ab','6531da1a9db6b16b') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Rack Fest\" OR \"Turbocharged Tuesdays\" OR \"auto racking\" OR \"June 14th\" OR \"June 18th\" OR \"NitroFuel\" OR \"SpeedShine\" OR \"Mustang GT\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "b86304ba",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:36",
+  "question": "How much is the painting of a sunset worth in terms of the amount I paid for it?",
+  "answer": "The painting is worth triple what I paid for it.",
+  "hypothesis": "You paid **$500** for the painting at the May 1 Charity Gala for Children’s Education. That was your winning bid, not necessarily its current market value.",
+  "history_messages": 4829,
+  "history_chars": 4774276,
+  "evidence_seqs": [
+    3283
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4803,
+    "keptFrom": 4785
+  },
+  "build_ms": 4733,
+  "query_ms": 29817,
+  "totals": {
+    "input": 12,
+    "output": 316,
+    "cacheRead": 61762,
+    "cacheWrite": 27251,
+    "cost": 0.0774877,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'sunset* OR painting* OR canvas* OR artwork*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, CASE WHEN role='user' THEN content ELSE substr(content,1,1200) END AS content FROM current_events WHERE seq BETWEEN 2780 AND 2803 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sunset*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"children''s education\" OR marriott OR \"winning bid\" OR ((auction* OR bid* OR apprais* OR \"fair market\") AND (art OR landscape* OR paint* OR print* OR gala*))' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

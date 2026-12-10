@@ -1,0 +1,50 @@
+{
+  "question_id": "dad224aa",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/02 (Fri) 12:50",
+  "question": "What time do I wake up on Saturday mornings?",
+  "answer": "7:30 am",
+  "hypothesis": "Most recently, you said you like to wake up at **7:30 a.m.** on Saturdays. A couple of days earlier, you mentioned waking up around **8:30 a.m.**",
+  "history_messages": 4934,
+  "history_chars": 4850727,
+  "evidence_seqs": [
+    485,
+    4328
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4906,
+    "keptFrom": 4873
+  },
+  "build_ms": 4907,
+  "query_ms": 19804,
+  "totals": {
+    "input": 12,
+    "output": 502,
+    "cacheRead": 52246,
+    "cacheWrite": 19273,
+    "cost": 0.0584511,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(saturday OR weekend*) AND (\"wake up\" OR \"woke up\" OR \"get up\" OR \"got up\" OR \"rise\" OR alarm* OR sleep*)' ORDER BY e.seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '(saturday* AND (morn* OR jog* OR coffee OR \"7:30\" OR \"8:30\")) OR ((\"waking up\" OR \"wake up\" OR \"woke up\" OR \"get up\" OR alarm*) AND (\"7:30\" OR \"8:30\" OR \"seven thirty\" OR \"eight thirty\"))' ORDER BY substr(e.content,2,10), substr(e.content,19,5), e.seq LIMIT 155"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 483 AND 493 OR seq BETWEEN 4326 AND 4338 OR (lower(content) LIKE '%saturda%' AND (lower(content) LIKE '%wak%' OR lower(content) LIKE '%get up%' OR lower(content) LIKE '%got up%' OR lower(content) LIKE '%alarm%' OR lower(content) LIKE '%a.m.%' OR lower(content) LIKE '% am %'))) ORDER BY substr(content,2,10), substr(content,19,5), seq"
+      }
+    }
+  ]
+}

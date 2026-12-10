@@ -1,0 +1,46 @@
+{
+  "question_id": "9a707b81",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/04/15 (Fri) 17:36",
+  "question": "How many days ago did I attend a baking class at a local culinary school when I made my friend's birthday cake?",
+  "answer": "21 days. 22 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the baking class on March 20, 2022, **26 days ago**. You baked your friend’s birthday cake separately on April 10, **5 days ago**.",
+  "session_count": 475,
+  "turns": 4772,
+  "ingest_ms": 1314,
+  "query_ms": 13592,
+  "totals": {
+    "input": 15,
+    "output": 438,
+    "cacheRead": 14880,
+    "cacheWrite": 6504,
+    "cost": 0.022158,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"baking class\" OR \"culinary school\" OR \"birthday cake\" OR \"made a cake\"' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'shortcake OR strawberr* OR birthday OR culinar* OR cake* OR (baking AND class*)' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('d6445d0ffe3cddb7','d4cbed17206e98ba') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'espresso OR patisser* OR (bake* AND (lesson* OR course* OR workshop* OR class* OR school*))' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

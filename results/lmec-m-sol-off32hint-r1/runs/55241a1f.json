@@ -1,0 +1,44 @@
+{
+  "question_id": "55241a1f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "What is the total number of comments on my recent Facebook Live session and my most popular YouTube video?",
+  "answer": "33",
+  "hypothesis": "**33 comments total:** 12 on your Facebook Live session about vegan recipes and 21 on your most popular YouTube video about social media analytics.",
+  "history_messages": 5002,
+  "history_chars": 5099972,
+  "evidence_seqs": [
+    192,
+    734
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4984,
+    "keptFrom": 4948
+  },
+  "build_ms": 1411,
+  "query_ms": 9776,
+  "totals": {
+    "input": 9,
+    "output": 253,
+    "cacheRead": 40818,
+    "cacheWrite": 24537,
+    "cost": 0.06797230000000001,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'facebook OR youtube OR comment* OR livestream* OR \"live stream\" OR viewership OR viral OR \"most popular\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.seq BETWEEN 188 AND 194 OR e.seq BETWEEN 734 AND 744 OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"social media analytics\" OR \"vegan recipes\" OR \"facebook live\" OR \"12 comments\" OR \"21 comments\" OR (\"most popular\" AND video*)')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

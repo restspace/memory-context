@@ -1,0 +1,57 @@
+{
+  "question_id": "aae3761f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:34",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "answer": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+  "hypothesis": "15 hours total: 4 hours to the Outer Banks, 5 hours to the Tennessee mountains, and 6 hours to Washington, D.C.",
+  "history_messages": 4911,
+  "history_chars": 4728435,
+  "evidence_seqs": [
+    1949,
+    2211,
+    4806
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4889,
+    "keptFrom": 4871
+  },
+  "build_ms": 3982,
+  "query_ms": 17135,
+  "totals": {
+    "input": 15,
+    "output": 448,
+    "cacheRead": 69765,
+    "cacheWrite": 19840,
+    "cost": 0.061086499999999995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"road trip\" OR \"road trips\" OR \"hours to\" OR \"drove for\" OR \"drive took\" OR \"driving for\" OR \"hour drive\"' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"road trip\" OR \"road trips\" OR \"hours to\" OR \"drove for\" OR \"drive took\" OR \"driving for\" OR \"hour drive\"' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"Outer Banks\" OR Tennessee OR \"Washington D.C.\" OR \"Washington DC\" OR \"Tybee Island\" OR ((hour* OR minute*) AND (drove OR driving OR driv* OR \"car ride\"))' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(California OR Yellowstone OR \"New York City\" OR \"Grand Teton\" OR Chincoteague OR Topsail OR \"North Carolina\" OR \"Smoky Mountains\" OR \"District of Columbia\") AND (trip* OR driv* OR drove OR visit* OR hour*)' AND role='user' ORDER BY seq"
+      }
+    }
+  ]
+}

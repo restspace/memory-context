@@ -1,0 +1,34 @@
+{
+  "question_id": "19b5f2b3",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 21:56",
+  "question": "How long was I in Japan for?",
+  "answer": "two weeks",
+  "hypothesis": "You spent two weeks traveling solo around Japan.",
+  "session_count": 475,
+  "turns": 4774,
+  "ingest_ms": 931,
+  "query_ms": 7201,
+  "totals": {
+    "input": 9,
+    "output": 335,
+    "cacheRead": 8394,
+    "cacheWrite": 8623,
+    "cost": 0.0257649,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'japan* OR tokyo OR kyoto OR osaka OR hokkaido OR okinawa OR narita OR haneda OR shinkansen' AND e.role IN ('user','assistant') ORDER BY bm25(events_fts) LIMIT 75"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('abe26707f1c6e774','01fca9ef9e08b568','e26c0386c1daceaf','ba9f1c2a741252b0') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'fushimi OR onsen OR shimokitazawa OR daikanyama OR shibuya OR shinjuku OR nara OR nagoya OR hakone OR sapporo OR hiroshima OR \"traveling solo\" OR \"spent two weeks\" OR \"stayed two weeks\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "9aaed6a3",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:57",
+  "question": "How much cashback did I earn at SaveMart last Thursday?",
+  "answer": "$0.75",
+  "hypothesis": "Your $75 SaveMart trip on May 18 would have earned **$0.75 in cashback** at your 1% member rate. I don’t have a purchase amount for last Thursday, May 25.",
+  "history_messages": 5215,
+  "history_chars": 5029057,
+  "evidence_seqs": [
+    1577,
+    2153
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5183,
+    "keptFrom": 5160
+  },
+  "build_ms": 1599,
+  "query_ms": 13260,
+  "totals": {
+    "input": 12,
+    "output": 406,
+    "cacheRead": 55083,
+    "cacheWrite": 22090,
+    "cost": 0.0648173,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'savemart OR \"save mart\" OR cashback OR \"cash back\" OR rebate*' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'savemart OR \"save mart\" OR \"save-mart\" OR grocery OR groceries OR \"last thursday\" OR \"may 25\" OR \"supermarket\" OR \"cashback\" OR \"cash back\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 1575 AND 1589 OR seq BETWEEN 2153 AND 2163 OR (substr(content,2,10) >= '2023/05/25' AND (lower(content) LIKE '%savemart%' OR lower(content) LIKE '%save mart%' OR lower(content) LIKE '%may 25%' OR lower(content) LIKE '%last thurs%' OR lower(content) LIKE '%$75%' OR lower(content) LIKE '%groc%'))) ORDER BY seq"
+      }
+    }
+  ]
+}

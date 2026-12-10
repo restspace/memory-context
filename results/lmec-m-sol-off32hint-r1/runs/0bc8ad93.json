@@ -1,0 +1,49 @@
+{
+  "question_id": "0bc8ad93",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/11 (Sat) 08:11",
+  "question": "I mentioned visiting a museum two months ago. Did I visit with a friend or not?",
+  "answer": "No, you did not visit with a friend.",
+  "hypothesis": "You mentioned attending a lecture about ancient civilizations at the History Museum in January, but you didn’t say whether a friend went with you.",
+  "history_messages": 5118,
+  "history_chars": 5057595,
+  "evidence_seqs": [
+    3586
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5104,
+    "keptFrom": 5086
+  },
+  "build_ms": 2498,
+  "query_ms": 13209,
+  "totals": {
+    "input": 12,
+    "output": 369,
+    "cacheRead": 59294,
+    "cacheWrite": 25197,
+    "cost": 0.0726359,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum* OR exhibit* OR gallery OR galleries') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE (seq BETWEEN 3584 AND 3600 OR (role='user' AND substr(content,1,8)='[2023/01' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'moma OR \"science center\" OR \"natural history\" OR \"rare minerals\" OR \"chemistry professor\" OR petra OR \"ancient civilizations\" OR louvre OR smithsonian OR guggenheim OR parsonage OR metropolitan OR planetarium OR aquarium'))) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND substr(content,1,8)='[2023/01' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'friend* OR \"went with\" OR \"went alone\" OR \"by myself\" OR \"guided tour\" OR \"lecture\" OR nabataean* OR jordan OR bronte') ORDER BY seq"
+      }
+    }
+  ]
+}

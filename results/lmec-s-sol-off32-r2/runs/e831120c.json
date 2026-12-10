@@ -1,0 +1,50 @@
+{
+  "question_id": "e831120c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:41",
+  "question": "How many weeks did it take me to watch all the Marvel Cinematic Universe movies and the main Star Wars films?",
+  "answer": "3.5 weeks",
+  "hypothesis": "About **3½ weeks total**: 2 weeks for all 22 Marvel Cinematic Universe movies and 1½ weeks for the main Star Wars films.",
+  "history_messages": 481,
+  "history_chars": 483469,
+  "evidence_seqs": [
+    130,
+    238
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 457,
+    "keptFrom": 434
+  },
+  "build_ms": 348,
+  "query_ms": 11447,
+  "totals": {
+    "input": 12,
+    "output": 366,
+    "cacheRead": 52130,
+    "cacheWrite": 19073,
+    "cost": 0.0565795,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'marvel OR \"star wars\" OR \"cinematic universe\" OR mcu OR marathon* OR binge* OR skywalker OR avengers' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'marvel OR \"star wars\" OR \"cinematic universe\" OR mcu OR marathon* OR binge* OR skywalker OR avengers' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events e WHERE role='user' AND ((seq BETWEEN 128 AND 140) OR (seq BETWEEN 238 AND 250) OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"iron man\" OR endgame OR \"infinity war\" OR \"phantom menace\" OR \"new hope\" OR \"rogue one\" OR \"return of the jedi\" OR \"week and a half\" OR \"two weeks\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "3ba21379",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/01 (Thu) 05:09",
+  "question": "What type of vehicle model am I currently working on?",
+  "answer": "Ford F-150 pickup truck",
+  "hypothesis": "You’re working on a **Ford F-150 pickup truck** model.",
+  "history_messages": 431,
+  "history_chars": 489398,
+  "evidence_seqs": [
+    56,
+    70
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 395,
+    "keptFrom": 375
+  },
+  "build_ms": 387,
+  "query_ms": 11083,
+  "totals": {
+    "input": 12,
+    "output": 337,
+    "cacheRead": 52482,
+    "cacheWrite": 21897,
+    "cost": 0.0633847,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'model* OR vehicle* OR car OR truck* OR aircraft OR airplane* OR train OR motorcycle* OR kit OR miniature* OR build*' ORDER BY bm25(events_fts) LIMIT 70"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'model* OR vehicle* OR car OR truck* OR aircraft OR airplane* OR train OR motorcycle* OR kit OR miniature* OR build*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"F-150\" OR F150 OR pickup* OR mustang OR shelby OR GT350R OR ford OR chevrolet OR chevy OR toyota OR dodge OR porsche OR tamiya OR revell OR airbrush* OR decal* OR wheelwell* OR diorama* OR \"scale model\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

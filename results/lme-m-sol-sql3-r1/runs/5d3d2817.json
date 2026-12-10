@@ -1,0 +1,46 @@
+{
+  "question_id": "5d3d2817",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 20:54",
+  "question": "What was my previous occupation?",
+  "answer": "Marketing specialist at a small startup",
+  "hypothesis": "You previously worked as a marketing specialist at a small startup.",
+  "session_count": 465,
+  "turns": 4658,
+  "ingest_ms": 637,
+  "query_ms": 16115,
+  "totals": {
+    "input": 15,
+    "output": 584,
+    "cacheRead": 36295,
+    "cacheWrite": 13778,
+    "cost": 0.043944500000000004,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'occupation* OR \"used to work\" OR \"worked as\" OR \"previous job\" OR \"former job\" OR \"career change\" OR profession* OR \"my job\"' ORDER BY e.role DESC,bm25(events_fts) LIMIT 85"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"my career\" OR \"my previous\" OR \"my former\" OR \"i worked\" OR \"i was a\" OR \"i used to\" OR \"my background\" OR \"my role\" OR \"my work\" OR \"my field\" OR \"my experience\" OR \"i work in\" OR \"i work for\" OR \"i am a\" OR \"i m a\"' AND length(e.content)<3700 ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (events_fts MATCH '\"marketing specialist\" OR \"senior marketing analyst\" OR \"previous role\" OR \"old job\" OR \"former role\" OR \"new role\" OR \"marketing analyst\" OR \"mobilization head\"' OR (e.session_id='3e53f8942052af6a')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"marketing specialist\" OR \"senior marketing analyst\" OR \"previous role\" OR \"old job\" OR \"former role\" OR \"new role\" OR \"marketing analyst\" OR \"mobilization head\"') OR e.session_id='3e53f8942052af6a') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

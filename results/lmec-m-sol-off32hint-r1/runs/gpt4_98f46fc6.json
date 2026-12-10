@@ -1,0 +1,56 @@
+{
+  "question_id": "gpt4_98f46fc6",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/01 (Mon) 03:58",
+  "question": "Which event did I participate in first, the charity gala or the charity bake sale?",
+  "answer": "I participated in the charity bake sale first.",
+  "hypothesis": "The charity bake sale came first. You helped organize it at your office on March 15, and the charity gala you mentioned was on March 28.",
+  "history_messages": 4906,
+  "history_chars": 4950072,
+  "evidence_seqs": [
+    2308,
+    2667
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4880,
+    "keptFrom": 4847
+  },
+  "build_ms": 2298,
+  "query_ms": 17726,
+  "totals": {
+    "input": 15,
+    "output": 475,
+    "cacheRead": 73450,
+    "cacheWrite": 22957,
+    "cost": 0.0695175,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text, role FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH 'gala* OR \"bake sale\" OR fundraiser* OR benefit*' AND (role='user' OR events_fts MATCH 'gala* OR \"bake sale\"') ORDER BY seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'gala* OR \"bake sale\" OR fundraiser* OR \"charity event\" OR \"benefit dinner\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,950) END AS content FROM current_events e WHERE seq BETWEEN 2306 AND 2318 OR seq BETWEEN 2661 AND 2672 OR seq BETWEEN 2830 AND 2844 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"may 8\" OR \"hilton hotel\" OR \"hospital foundation\" OR (bake* AND (sale* OR fundrais*)) OR (charity AND (dinner* OR ball OR banquet*))' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

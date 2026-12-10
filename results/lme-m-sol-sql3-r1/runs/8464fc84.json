@@ -1,0 +1,34 @@
+{
+  "question_id": "8464fc84",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:00",
+  "question": "I'm planning to visit the Vatican again and I was wondering if you could remind me of the name of that famous deli near the Vatican that serves the best cured meats and cheeses?",
+  "answer": "Roscioli",
+  "hypothesis": "It was **Roscioli Salumeria con Cucina**, the deli known for its cured meats and cheeses. It’s near Campo de’ Fiori, not right by the Vatican.",
+  "session_count": 483,
+  "turns": 4968,
+  "ingest_ms": 1435,
+  "query_ms": 10738,
+  "totals": {
+    "input": 9,
+    "output": 293,
+    "cacheRead": 6803,
+    "cacheWrite": 7292,
+    "cost": 0.0218583,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',38) END as text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'vatican* OR deli OR salumeria OR \"cured meats\" OR rome' ORDER BY bm25(events_fts) LIMIT 45"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='bb01c73363a9d576' AND (e.role='user' OR e.seq=5) UNION SELECT s.started_at,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'roscioli OR pizzicheria OR \"caffe vaticano\"' ORDER BY started_at,seq"
+      }
+    }
+  ]
+}

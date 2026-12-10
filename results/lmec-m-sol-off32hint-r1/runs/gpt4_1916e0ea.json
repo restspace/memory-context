@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_1916e0ea",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/18 (Sat) 05:17",
+  "question": "How many days passed between the day I cancelled my FarmFresh subscription and the day I did my online grocery shopping from Instacart?",
+  "answer": "54 days. 55 days (including the last day) is also acceptable.",
+  "hypothesis": "54 days passed between January 5, when you mentioned canceling FarmFresh, and February 28, when you ordered groceries from Instacart.",
+  "history_messages": 4789,
+  "history_chars": 5032688,
+  "evidence_seqs": [
+    316,
+    1931
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4765,
+    "keptFrom": 4737
+  },
+  "build_ms": 2812,
+  "query_ms": 13101,
+  "totals": {
+    "input": 12,
+    "output": 355,
+    "cacheRead": 48757,
+    "cacheWrite": 17838,
+    "cost": 0.0530447,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'FarmFresh OR \"farm fresh\" OR Instacart OR ((cancel* OR unsubscrib*) AND (grocer* OR subscription*))') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'FarmFresh OR \"farm fresh\" OR Instacart OR \"saved $100\" OR \"monthly grocery\" OR \"online grocery\" OR \"grocery delivery\" OR \"grocery order\" OR (cancel* AND (produce OR box OR meal OR delivery)) OR (\"chicken breasts\" AND \"ground beef\")') ORDER BY substr(content,2,10), seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND ((seq BETWEEN 308 AND 323) OR (seq BETWEEN 1929 AND 1943)) ORDER BY substr(content,2,10), seq"
+      }
+    }
+  ]
+}

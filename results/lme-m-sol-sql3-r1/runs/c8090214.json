@@ -1,0 +1,34 @@
+{
+  "question_id": "c8090214",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/12/10 (Sun) 05:44",
+  "question": "How many days before I bought the iPhone 13 Pro did I attend the Holiday Market?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "You attended the Holiday Market **7 days** before buying your iPhone 13 Pro on Black Friday.",
+  "session_count": 473,
+  "turns": 4791,
+  "ingest_ms": 1422,
+  "query_ms": 8432,
+  "totals": {
+    "input": 9,
+    "output": 292,
+    "cacheRead": 5208,
+    "cacheWrite": 4836,
+    "cost": 0.0155488,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"holiday market\" OR \"iphone 13\" OR iphone* OR (holiday* AND (market* OR fair* OR bazaar*))' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('d1d3ee3939e35c2c','44ae8324773b8313') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"black friday\" OR \"best buy\" OR \"november 17\" OR \"november 24\" OR \"holiday market\" OR \"iphone 13 pro\"')) ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    }
+  ]
+}

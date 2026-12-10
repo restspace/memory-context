@@ -1,0 +1,44 @@
+{
+  "question_id": "60bf93ed",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:56",
+  "question": "How many days did it take for my laptop backpack to arrive after I bought it?",
+  "answer": "5 days. 6 days (including the last day) is also acceptable.",
+  "hypothesis": "It took **5 days**. You bought it on January 15, and it arrived on January 20.",
+  "history_messages": 494,
+  "history_chars": 499887,
+  "evidence_seqs": [
+    108,
+    171
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 476,
+    "keptFrom": 458
+  },
+  "build_ms": 271,
+  "query_ms": 8419,
+  "totals": {
+    "input": 9,
+    "output": 241,
+    "cacheRead": 33310,
+    "cacheWrite": 17753,
+    "cost": 0.050141500000000006,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'backpack* OR laptop* OR rucksack* OR \"computer bag\" OR \"laptop bag\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'backpack* OR rucksack* OR \"computer bag\" OR \"laptop bag\" OR amazon OR \"1/15\" OR \"1/20\" OR \"january 15\" OR \"january 20\"') OR e.seq IN (108,171)) ORDER BY e.ts,e.seq"
+      }
+    }
+  ]
+}

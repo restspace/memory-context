@@ -1,0 +1,34 @@
+{
+  "question_id": "1c549ce4",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "What is the total cost of the car cover and detailing spray I purchased?",
+  "answer": "$140",
+  "hypothesis": "You spent **$140 total**: $120 for the waterproof car cover and $20 for the detailing spray from Amazon.",
+  "session_count": 471,
+  "turns": 4764,
+  "ingest_ms": 909,
+  "query_ms": 9471,
+  "totals": {
+    "input": 9,
+    "output": 300,
+    "cacheRead": 9860,
+    "cacheWrite": 9982,
+    "cost": 0.028959,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content,e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"car cover\" OR \"detailing spray\" OR detail* OR \"car care\"' ORDER BY bm25(events_fts) LIMIT 90"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('c570e069ae328550','726c242ee6687389','69bb1d7dc0f52d8b') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'waterproof OR \"car cover\" OR \"detailing spray\" OR \"detail spray\" OR meguiar* OR \"chemical guys\" OR (amazon AND (spray* OR paint)) OR \"bug stains\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

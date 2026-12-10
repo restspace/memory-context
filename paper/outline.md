@@ -98,6 +98,7 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
   - M (500), a held-out run done once per configuration.
 - **Model and judging:**
   - GPT-6 Luna, high thinking, via OpenRouter;
+  - second model GPT-6.2 Sol, high thinking (one run per arm, two for S off32; roll32 summaries still written by Luna, to isolate the answering model);
   - GPT-4o judge with the official prompt;
   - two runs per arm where possible.
 - **Statistics:**
@@ -133,6 +134,13 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
 - **5.5 Held out on M (Table 2):**
   - offload + hint 83.1% vs sql3 83.9% (p 0.48–0.90).
   - Other types are equal or better, for example multi-session 101.5–103 vs 97.5.
+- **5.5b Second model, GPT-6.2 Sol (Table 3):**
+  - S dev: offload 32k 195, 194 (92.2%) vs full context 190 (90.0%; p 0.13–0.29) vs roll32 180 (85.3%; p ≤ 0.001, offload-only wins 15–16 vs 1).
+  - Full beats roll32 too (14 vs 4, p 0.03). With a stronger answerer, the summary becomes the bottleneck: it loses multi-session facts (105 vs 118) that search recovers. On Luna these three tied.
+  - Roll32 had 4 summarizer runaways (Luna), counted as failures; without them it is still 12–13 vs 1.
+  - Cost per run: off32 $12.22 vs full $57.25 (21%) vs roll32 $16.16.
+  - M held out: offload + hint 457 vs sql3 459 (91.4% vs 91.8%, p 0.82); offload costs $35.39 vs $16.80.
+  - So the ranking holds across two model sizes, and the gap to compaction-style summaries widens with the stronger model.
   - Preference still trails (13.5 vs 18.5).
   - KU with the hint is 68.0 vs 71.5 without. Check whether that's noise, since the hint run had 10 runaway errors.
 - **5.7 Per-call view experiments** (S dev 211, 2026-12-10; `results/lmec-s-{off0,off32-mix,off32-mixall,off32-maponly}-r*`):
@@ -192,7 +200,7 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
   - dynamic external sources (provenance, untrusted content).
 
 ## 7. Limitations
-- One model (to be addressed, see gaps).
+- Two models from one family (GPT-6 Luna, GPT-6.2 Sol); the Sol arms have one run each except S off32.
 - One benchmark, and conversational QA only. Agentic tasks and working state are not tested.
 - Questions come at the end of a static replay. This is not a live interleaved agent.
 - The hint was developed on S preference questions, which are in-domain for the benchmark, though not on M.
@@ -211,9 +219,7 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
 ---
 
 ## Gaps before submission
-1. **Second, stronger model (essential).** Since the contribution is the controlled comparison, and MemDelta shows rankings flip by model family, a single-model result is the main weakness.
-   - Rerun S dev full / roll32 / off32 and M off32+hint vs sql3.
-   - Price before running.
+1. **Second, stronger model: done 2026-12-10** (GPT-6.2 Sol, $151.58 incl. smoke tests; see 5.5b). Remaining: same-family only; a different family (Claude, Gemini) would answer MemDelta fully. Optional: second Sol runs for full / roll32 / M (about $125).
 2. **Preference fix (recommended).**
    - Test an end-of-context or system-prompt cue plus read-around-a-hit guidance on S preference.
    - Then confirm on M. About $4.50.

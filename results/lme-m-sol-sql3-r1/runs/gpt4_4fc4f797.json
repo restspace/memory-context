@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_4fc4f797",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 17:48",
+  "question": "How many days passed between the day I received feedback about my car's suspension and the day I tested my new suspension setup?",
+  "answer": "38 days. 39 days (including the last day) is also acceptable.",
+  "hypothesis": "**38 days** passed between March 17, when you mentioned the judges’ feedback, and April 24, when you planned to test the new suspension at VIR.",
+  "session_count": 473,
+  "turns": 4887,
+  "ingest_ms": 1344,
+  "query_ms": 15799,
+  "totals": {
+    "input": 18,
+    "output": 529,
+    "cacheRead": 22931,
+    "cacheWrite": 6691,
+    "cost": 0.0243466,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'suspension OR coilover* OR damper* OR strut*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"too soft\" OR \"fast corners\" OR \"track day\" OR \"international raceway\" OR VIR OR \"honda civic\" OR \"track day frenzy\" OR (feedback AND (car OR judg* OR handling))' AND e.role='user' AND e.session_id NOT IN ('43dff818411cee7b') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN ('24d37afa5d1f9ac6','47d1460f0b7fb9fc') AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(autocross* OR raceway OR TrackAddict OR \"April 24\" OR \"March 17\")' AND e.role='user' AND e.session_id NOT IN ('24d37afa5d1f9ac6','47d1460f0b7fb9fc','494f95da24d1daac') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT CAST(julianday('2023-04-24')-julianday('2023-03-17') AS INTEGER) AS days"
+      }
+    }
+  ]
+}

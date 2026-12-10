@@ -1,0 +1,50 @@
+{
+  "question_id": "41698283",
+  "question_type": "knowledge-update",
+  "question_date": "2023/09/21 (Thu) 08:41",
+  "question": "What type of camera lens did I purchase most recently?",
+  "answer": "a 70-200mm zoom lens",
+  "hypothesis": "You most recently bought a 70–200mm telephoto zoom lens.",
+  "history_messages": 476,
+  "history_chars": 481051,
+  "evidence_seqs": [
+    32,
+    464
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 454,
+    "keptFrom": 417
+  },
+  "build_ms": 308,
+  "query_ms": 11455,
+  "totals": {
+    "input": 12,
+    "output": 402,
+    "cacheRead": 52371,
+    "cacheWrite": 18651,
+    "cost": 0.0559086,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'lens* OR zoom* OR telephoto OR Nikon OR Canon OR Nikkor OR Sigma OR Tamron OR \"70-200mm\" OR \"14-24mm\" OR \"16-35mm\"' AND e.role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'lens* OR zoom* OR telephoto OR Nikon OR Canon OR Nikkor OR Sigma OR Tamron OR \"70-200mm\" OR \"14-24mm\" OR \"16-35mm\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%70-200%' OR lower(content) LIKE '%wide-angle%' OR lower(content) LIKE '%14-24%' OR lower(content) LIKE '%16-35%' OR lower(content) LIKE '%d5600%' OR lower(content) LIKE '%telephoto%' OR lower(content) LIKE '%nikkor%' OR lower(content) LIKE '%f/2.8%' OR lower(content) LIKE '%lens %' OR lower(content) LIKE '% lens%') ORDER BY seq"
+      }
+    }
+  ]
+}

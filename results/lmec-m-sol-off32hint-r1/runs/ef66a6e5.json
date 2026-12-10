@@ -1,0 +1,80 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:56",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You mentioned two sports you played competitively: tennis in high school and swimming in college.",
+  "history_messages": 4848,
+  "history_chars": 4869361,
+  "evidence_seqs": [
+    2237,
+    4288
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4855,
+    "keptFrom": 4820
+  },
+  "build_ms": 1639,
+  "query_ms": 30780,
+  "totals": {
+    "input": 27,
+    "output": 1166,
+    "cacheRead": 141420,
+    "cacheWrite": 56378,
+    "cost": 0.166801,
+    "modelCalls": 9
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts f JOIN current_events e ON e.id=f.rowid WHERE events_fts MATCH 'competitiv* OR tournament* OR varsity OR \"used to play\" OR \"played for\" OR athlete* OR \"played in\" OR \"competed in\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'soccer OR football OR basketball OR baseball OR softball OR volleyball OR golf OR hockey OR lacrosse OR rugby OR cricket OR tennis OR badminton OR squash OR pickleball OR wrestl* OR boxing OR gymnast* OR rowing OR skating OR fencing OR \"track and field\"') AND length(content)<5000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'marathon* OR triathlon* OR swimming OR cyclist* OR cycling OR ski* OR snowboard* OR surf* OR \"martial arts\" OR judo OR karate OR taekwondo OR crossfit OR powerlifting OR \"cross country\" OR \"high school\" OR \"college team\" OR \"school team\" OR \"I played\" OR \"I competed\" OR \"I was on the\" OR \"our team\" OR \"my team\"') AND (length(content)<2000 OR seq between 3945 and 3970) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 917 AND 935 OR seq BETWEEN 3951 AND 3967 OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'competitiv OR compEtitively OR \"ran a\" OR \"i raced\" OR \"i competed\" OR \"i qualified\" OR \"swim team\" OR \"school team\" OR \"club team\" OR \"played varsity\" OR \"played on\" OR \"championships\"') AND length(content)<2500)) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,substr(content,1,4000) AS content FROM current_events WHERE seq=4850 UNION ALL SELECT seq,substr(content,4001,4000) FROM current_events WHERE seq=4850"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"used to\" OR \"growing up\" OR \"in college\" OR \"in high school\" OR \"my league\" OR \"my matches\" OR \"my race\" OR \"my races\" OR \"my coach\" OR \"my teammate\" OR league* OR \"signed up for\"') AND (content LIKE '%sport%' OR content LIKE '%play%' OR content LIKE '%swim%' OR content LIKE '%rac%' OR content LIKE '%team%' OR content LIKE '%train%' OR content LIKE '%school%' OR content LIKE '%run%' OR content LIKE '%compet%' OR content LIKE '%coach%' OR content LIKE '%match%') AND length(content)<4000 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(marathon* OR triathlon* OR running OR cycling OR soccer OR football OR basketball OR baseball OR softball OR volleyball OR golf OR hockey OR lacrosse OR rugby OR cricket OR badminton OR squash OR pickleball OR wrestl* OR boxing OR gymnast* OR rowing OR skating OR fencing OR \"track and field\" OR \"martial arts\" OR karate OR judo OR taekwondo OR snowboard* OR ski* OR sail* OR race* OR speedway OR \"table tennis\") AND (played OR play OR practice OR training OR participated OR event OR competitiv* OR compet* OR race* OR league OR season)') AND length(content)<2500 AND (instr(lower(content),' i ')>0 OR instr(lower(content),'i''')>0 OR instr(lower(content),' my ')>0) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 4284 AND 4297 OR seq BETWEEN 2540 AND 2558 OR seq BETWEEN 1464 AND 1476 OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"turbocharged weekend\" OR \"speed demon\" OR motorsport* OR karting OR \"personal best\" OR \"finish time\" OR \"5k\" OR \"10k\" OR \"half marathon\" OR \"won the\" OR \"placed in\" OR \"racing event\"') AND seq<4820 AND length(content)<3000)) ORDER BY seq"
+      }
+    }
+  ]
+}

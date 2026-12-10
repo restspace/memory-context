@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_1d80365e",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 23:12",
+  "question": "How many days did I spend on my solo camping trip to Yosemite National Park?",
+  "answer": "2 days. 3 days (including the last day) is also acceptable.",
+  "hypothesis": "About two days. You started your solo camping trip on May 15, 2023, and got back on May 17.",
+  "history_messages": 4889,
+  "history_chars": 4897573,
+  "evidence_seqs": [
+    1692,
+    2511
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4869,
+    "keptFrom": 4841
+  },
+  "build_ms": 2973,
+  "query_ms": 9966,
+  "totals": {
+    "input": 9,
+    "output": 326,
+    "cacheRead": 32826,
+    "cacheWrite": 20166,
+    "cost": 0.0569756,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Yosemite OR \"solo camping\" OR \"camping trip\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'Yosemite OR camp* OR \"Eastern Sierra\" OR \"Lone Pine\" OR \"Whitney Portal\" OR \"Vernal Falls\" OR \"got back\"' AND (e.content LIKE '[2023/05/15%' OR e.content LIKE '[2023/05/16%' OR e.content LIKE '[2023/05/17%' OR e.content LIKE '[2023/05/18%') ORDER BY substr(e.content,2,10),e.seq"
+      }
+    }
+  ]
+}

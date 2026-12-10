@@ -1,0 +1,56 @@
+{
+  "question_id": "91b15a6e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:17",
+  "question": "What is the minimum amount I could get if I sold the vintage diamond necklace and the antique vanity?",
+  "answer": "$5,150",
+  "hypothesis": "Based on the values you mentioned, **$5,150 before fees** is your combined target: $5,000 for the vintage diamond necklace and at least $150 for the restored antique vanity. That’s not a guaranteed minimum—the necklace’s appraised value may differ from what a buyer offers.",
+  "history_messages": 489,
+  "history_chars": 496208,
+  "evidence_seqs": [
+    148,
+    312
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 464,
+    "keptFrom": 438
+  },
+  "build_ms": 275,
+  "query_ms": 15018,
+  "totals": {
+    "input": 15,
+    "output": 420,
+    "cacheRead": 79120,
+    "cacheWrite": 24318,
+    "cost": 0.072937,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',40) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'necklac* OR diamond* OR vanit* OR antique* OR vintage* OR apprais* OR heirloom* OR resale' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, CASE WHEN role='user' THEN content ELSE substr(content,1,350) END AS text FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'necklac* OR diamond* OR vanit* OR antique* OR vintage* OR apprais* OR heirloom* OR resale') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM current_events WHERE (seq BETWEEN 142 AND 154 OR seq BETWEEN 304 AND 315) AND (role='user' OR seq IN (143,149,307,309)) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"5,000\" OR \"5000\" OR \"150\" OR jewel* OR \"dressing table\" OR grandmother* OR consign*') OR content LIKE '%$5,000%') ORDER BY seq"
+      }
+    }
+  ]
+}

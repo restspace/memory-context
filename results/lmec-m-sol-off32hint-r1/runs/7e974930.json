@@ -1,0 +1,44 @@
+{
+  "question_id": "7e974930",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/23 (Mon) 05:34",
+  "question": "How much did I earn at the Downtown Farmers Market on my most recent visit?",
+  "answer": "$420",
+  "hypothesis": "You earned **$420** on your most recent visit to the Downtown Farmers Market.",
+  "history_messages": 4899,
+  "history_chars": 4820294,
+  "evidence_seqs": [
+    4471,
+    4608
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4876,
+    "keptFrom": 4839
+  },
+  "build_ms": 2496,
+  "query_ms": 11330,
+  "totals": {
+    "input": 9,
+    "output": 215,
+    "cacheRead": 32459,
+    "cacheWrite": 18017,
+    "cost": 0.050456400000000005,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(downtown AND (market* OR farmer*)) OR \"farmers market\" OR \"farmer market\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'downtown OR \"420\" OR (\"recent sales\" OR ((soap* OR candle*) AND (earn* OR sold OR market* OR revenue)))' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

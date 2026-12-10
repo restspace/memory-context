@@ -1,0 +1,44 @@
+{
+  "question_id": "0ea62687",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:51",
+  "question": "How much more miles per gallon was my car getting a few months ago compared to now?",
+  "answer": "2",
+  "hypothesis": "Your car was getting about **2 more miles per gallon** in the city a few months ago: **30 mpg** then versus **28 mpg** recently.",
+  "history_messages": 460,
+  "history_chars": 493708,
+  "evidence_seqs": [
+    0,
+    244
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 440,
+    "keptFrom": 416
+  },
+  "build_ms": 287,
+  "query_ms": 8420,
+  "totals": {
+    "input": 9,
+    "output": 250,
+    "cacheRead": 34361,
+    "cacheWrite": 18495,
+    "cost": 0.0521916,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'mpg OR mileage OR \"per gallon\" OR \"fuel economy\" OR fuel OR gasoline OR car OR vehicle*' ORDER BY e.seq LIMIT 175"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq IN (0,2,244,252) OR (seq>252 AND (lower(content) LIKE '%gallon%' OR lower(content) LIKE '%mpg%' OR lower(content) LIKE '%fuel efficien%' OR lower(content) LIKE '%air filter%' OR lower(content) LIKE '%tire pressure%' OR lower(content) LIKE '%gas mileage%'))) ORDER BY seq"
+      }
+    }
+  ]
+}

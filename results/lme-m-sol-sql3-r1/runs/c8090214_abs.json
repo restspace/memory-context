@@ -1,0 +1,46 @@
+{
+  "question_id": "c8090214_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/25 (Thu) 16:40",
+  "question": "How many days before I bought my iPad did I attend the Holiday Market?",
+  "answer": "The information provided is not enough. You mentioned getting the iPhone 13 Pro and attending the market, but you did not mention buying an iPad.",
+  "hypothesis": "You attended the Holiday Market 7 days before Black Friday, when you bought your iPhone 13 Pro. I don’t have a date for your iPad purchase, so I can’t tell how many days apart those events were.",
+  "session_count": 472,
+  "turns": 4847,
+  "ingest_ms": 1299,
+  "query_ms": 16444,
+  "totals": {
+    "input": 15,
+    "output": 507,
+    "cacheRead": 15628,
+    "cacheWrite": 8565,
+    "cost": 0.028075299999999997,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'ipad* OR \"holiday market\" OR \"christmas market\" OR \"winter market\" OR apple' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"black friday\" OR \"cyber monday\" OR thanksgiving OR tablet* OR \"i pad\" OR ipad* OR \"holiday market\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'ipad* OR tablet* OR \"black friday\" OR \"cyber monday\" OR \"best buy\" OR \"apple store\" OR \"boxing day\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('44fd0fb1c0c5d96a','ea9af29666d5b54c') OR lower(e.content) LIKE '%ipad%' OR lower(e.content) LIKE '%i-pad%' OR lower(e.content) LIKE '%apple pencil%' OR lower(e.content) LIKE '%november%' OR lower(e.content) LIKE '%thanksgiving%') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "eaca4986",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "I'm looking back at our previous conversation where you created two sad songs for me. Can you remind me what was the chord progression for the chorus in the second song?",
+  "answer": "C D E F G A B A G F E D C",
+  "hypothesis": "The second song’s chorus (“You’re the one I want, the one I need”) repeated **C–D–E–F–G–A–B–A–G–F–E–D–C** on each line. Those were melody notes; I didn’t specify a chord progression.",
+  "history_messages": 4904,
+  "history_chars": 4830547,
+  "evidence_seqs": [
+    144
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4880,
+    "keptFrom": 4848
+  },
+  "build_ms": 4938,
+  "query_ms": 15390,
+  "totals": {
+    "input": 12,
+    "output": 321,
+    "cacheRead": 49936,
+    "cacheWrite": 19199,
+    "cost": 0.05622509999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"chord progression\" OR \"sad song\" OR \"second song\" OR (chorus AND (chord* OR song*))' ORDER BY seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"chord progression\" OR \"sad song\" OR \"second song\" OR (chorus AND (chord* OR song*))' ORDER BY e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 139 AND 149 ORDER BY seq"
+      }
+    }
+  ]
+}

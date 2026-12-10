@@ -1,0 +1,50 @@
+{
+  "question_id": "ce6d2d27",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/15 (Sat) 22:19",
+  "question": "What day of the week do I take a cocktail-making class?",
+  "answer": "Friday",
+  "hypothesis": "You take your cocktail-making class on Fridays.",
+  "history_messages": 521,
+  "history_chars": 495053,
+  "evidence_seqs": [
+    6,
+    161
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 502,
+    "keptFrom": 457
+  },
+  "build_ms": 283,
+  "query_ms": 9547,
+  "totals": {
+    "input": 12,
+    "output": 321,
+    "cacheRead": 50061,
+    "cacheWrite": 17921,
+    "cost": 0.053042599999999995,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role = 'user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'cocktail* OR mixolog* OR bartender* OR bartend* OR mocktail* OR \"drink making\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN e.role = 'user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'cocktail* OR mixolog* OR bartender* OR bartend* OR mocktail* OR \"drink making\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'margarita* OR paloma OR \"tequila sour\" OR \"my class\" OR (class* AND (thursday* OR friday* OR saturday* OR sunday* OR monday* OR tuesday* OR wednesday* OR tequila OR recipe*))' ORDER BY seq"
+      }
+    }
+  ]
+}

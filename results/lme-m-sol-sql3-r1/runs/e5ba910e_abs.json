@@ -1,0 +1,52 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:28",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Your Sony WH-1000XM4 headphones cost $378. You asked about iPad Pro deals, but I don’t have a record of what you paid for the iPad, so I can’t calculate the total.",
+  "session_count": 476,
+  "turns": 4779,
+  "ingest_ms": 684,
+  "query_ms": 20901,
+  "totals": {
+    "input": 18,
+    "output": 819,
+    "cacheRead": 36486,
+    "cacheWrite": 12200,
+    "cost": 0.04237459999999999,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'headphone* OR earbud* OR headset* OR ipad* OR airpod* OR tablet*' ORDER BY s.started_at,e.seq LIMIT 180"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('d770c98e9a8a89be','b7513636699ec161','d62915b7196b086c') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"WH-1000XM4\" OR Sony OR \"mini-LED\" OR ipad* OR \"apple pencil\" OR \"liquid retina\" OR \"best buy\" OR \"378\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE (e.session_id='d770c98e9a8a89be' AND e.seq IN (1,3)) OR (e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"1099\" OR \"999\" OR \"1299\" OR \"799\" OR \"599\" OR \"1,099\" OR \"1,199\" OR \"1,299\" OR \"12.9\" OR \"128gb\" OR \"256gb\" OR \"xm4\" OR (apple AND (bought OR paid OR purchase* OR refurb* OR order*))') OR lower(e.content) LIKE '%i-pad%' OR lower(e.content) LIKE '%ipad%')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(\"i pad\" OR \"eye pad\" OR \"apple store\" OR \"b&h\" OR \"ipadpro\" OR \"949\" OR \"1,099.99\" OR \"mini led\" OR \"m1 chip\" OR \"m2 chip\" OR \"12.9-inch\")' AND e.role='user' AND length(e.content)<=4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"i paid\" OR \"it cost me\" OR \"i ended up buying\" OR \"i ended up getting\" OR \"i bought it\" OR \"got it for\" OR \"purchased it\" OR \"it costed\"' AND e.role='user' AND length(e.content)<=4000 ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

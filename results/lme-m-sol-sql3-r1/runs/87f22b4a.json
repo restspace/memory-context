@@ -1,0 +1,40 @@
+{
+  "question_id": "87f22b4a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:16",
+  "question": "How much have I made from selling eggs this month?",
+  "answer": "$120",
+  "hypothesis": "As of May 24, you’d made **$120 in egg sales** for May: 40 dozen at $3 per dozen, before expenses.",
+  "session_count": 480,
+  "turns": 4842,
+  "ingest_ms": 715,
+  "query_ms": 12754,
+  "totals": {
+    "input": 12,
+    "output": 530,
+    "cacheRead": 17799,
+    "cacheWrite": 9820,
+    "cost": 0.0316539,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'egg* OR dozen* OR hen* OR poultry OR chicken* OR sold OR revenue' ORDER BY CASE WHEN s.started_at >= '2023-05-01' AND s.started_at < '2023-06-01' THEN 0 ELSE 1 END,bm25(events_fts) LIMIT 70"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-05-01' AND s.started_at < '2023-05-31' AND (e.session_id IN ('d15c497747229a33','b202769f37d5674b') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dozen* OR flock* OR coop OR leghorn OR \"rhode island red\" OR (egg* AND (sell* OR sold OR sale* OR price* OR neighbor*)) OR (farm* AND (budget* OR profit* OR income OR sell* OR sold))')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND s.started_at >= '2023-05-01' AND s.started_at < '2023-05-31' AND events_fts MATCH 'dozen* OR \"egg sales\" OR \"egg production\" OR \"my flock\" OR \"chicken feed\" OR (Luna AND hen*) OR (Boris AND rooster*)' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "4fd1909e",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "Where did I attend the Imagine Dragons concert?",
+  "answer": "Xfinity Center",
+  "hypothesis": "You saw Imagine Dragons at the Xfinity Center.",
+  "session_count": 482,
+  "turns": 4959,
+  "ingest_ms": 760,
+  "query_ms": 7360,
+  "totals": {
+    "input": 9,
+    "output": 243,
+    "cacheRead": 6331,
+    "cacheWrite": 5459,
+    "cost": 0.0167286,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"Imagine Dragons\" OR concert* OR gig* OR \"live show\"' AND e.role IN ('user','assistant') ORDER BY bm25(events_fts) LIMIT 70"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='fbb6bfbccc3527d1' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Imagine Dragons\" OR xfinity OR \"Dan Reynolds\" OR mansfield')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "b3c15d39",
+  "question_type": "multi-session",
+  "question_date": "2023/03/01 (Wed) 23:54",
+  "question": "How many days did it take for me to receive the new remote shutter release after I ordered it?",
+  "answer": "5 days. 6 days (including the last day) is also acceptable.",
+  "hypothesis": "It took **5 days**. You ordered it on February 5, and it arrived on February 10.",
+  "session_count": 480,
+  "turns": 4921,
+  "ingest_ms": 1722,
+  "query_ms": 8647,
+  "totals": {
+    "input": 9,
+    "output": 251,
+    "cacheRead": 5131,
+    "cacheWrite": 4592,
+    "cost": 0.0145211,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'shutter OR \"remote release\" OR intervalometer OR \"camera remote\"' ORDER BY s.started_at,e.seq LIMIT 120"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"February 5th\" OR \"February 10th\" OR \"remote shutter\" OR \"RC-6\" OR \"RS-60E3\" OR \"Pixel TW-283\"' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

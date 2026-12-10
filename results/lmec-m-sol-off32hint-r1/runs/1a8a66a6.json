@@ -1,0 +1,57 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:59",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "Based on what you’ve told me, you have **two magazine subscriptions**: *The New Yorker* and *Architectural Digest*. You canceled *Forbes* in early March and mentioned buying a single issue of *National Geographic*, not subscribing to it.",
+  "history_messages": 5058,
+  "history_chars": 4945134,
+  "evidence_seqs": [
+    133,
+    330,
+    1432
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5032,
+    "keptFrom": 4995
+  },
+  "build_ms": 3439,
+  "query_ms": 22733,
+  "totals": {
+    "input": 15,
+    "output": 724,
+    "cacheRead": 83643,
+    "cacheWrite": 25982,
+    "cost": 0.0805893,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,260) END AS text FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'magazin* OR subscrib* OR subscription* OR periodical* OR newsstand OR newsstand*') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"new yorker\" OR forbes OR \"national geographic\" OR \"the economist\" OR \"time magazine\" OR \"reader s digest\" OR \"vanity fair\" OR vogue OR wired OR \"scientific american\" OR \"popular science\" OR \"the atlantic\" OR \"harper s\" OR \"rolling stone\" OR \"better homes\" OR \"architectural digest\" OR \"consumer reports\" OR \"smithsonian\" OR \"bon appetit\" OR \"good housekeeping\" OR \"new york magazine\" OR \"wall street journal\" OR \"harvard business review\" OR \"saturday evening post\" OR \"sports illustrated\" OR \"the week\" OR \"print edition\" OR \"digital edition\" OR \"weekly issues\" OR \"monthly issues\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"architectural digest\" OR \"new yorker\" OR forbes OR \"national geographic\" OR \"martha stewart\" OR \"food and wine\" OR \"real simple\" OR \"vanity fair\" OR \"country living\" OR \"travel leisure\" OR \"condé nast\" OR \"popular mechanics\" OR \"psychology today\" OR \"new scientist\" OR \"outdoor magazine\" OR \"outside magazine\" OR \"the nation\" OR \"weekly issue\" OR \"monthly issue\" OR \"renewed my\" OR \"signed up for the print\" OR \"my copy of\"') OR seq IN (131,133,135,137,328,330,332,501,503,505,1430,1432,1434)) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(publication* AND (enjoy* OR read* OR receiv* OR \"sign up\")) OR (cancel* AND (renew* OR issue* OR print OR read* OR edition*)) OR \"at the newsstand\" OR \"in the mail\" OR \"mailbox\" OR \"comes every month\" OR \"every issue\" OR \"got the latest issue\" OR \"magzter\" OR \"apple news\" OR \"the atlantic\" OR \"architectural digest\" OR \"national geographic\" OR \"new yorker\" OR forbes') AND length(content)<=4000 ORDER BY seq"
+      }
+    }
+  ]
+}

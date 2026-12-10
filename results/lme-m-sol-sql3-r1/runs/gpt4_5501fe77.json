@@ -1,0 +1,46 @@
+{
+  "question_id": "gpt4_5501fe77",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:57",
+  "question": "Which social media platform did I gain the most followers on over the past month?",
+  "answer": "TikTok",
+  "hypothesis": "**TikTok** had the biggest gain you reported: about **200 new followers in three weeks**, compared with **120 on Twitter** over a month.",
+  "session_count": 476,
+  "turns": 4786,
+  "ingest_ms": 1579,
+  "query_ms": 12636,
+  "totals": {
+    "input": 12,
+    "output": 611,
+    "cacheRead": 33653,
+    "cacheWrite": 23033,
+    "cost": 0.06708180000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text, e.role FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'follow* OR subscrib* OR \"social media\" OR audience OR reach OR analytic* OR milestone*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'follower* OR subscriber* OR ((twitter OR instagram OR facebook OR youtube OR tiktok OR linkedin OR snapchat OR pinterest OR twitch OR reddit OR tumblr OR mastodon) AND (gain* OR grow* OR increas* OR count* OR jump* OR steady OR \"past month\" OR \"last month\"))' AND length(e.content)<=4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id in ('044d406f53687480','6a9a0c1f7fd3f67b') AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='72f1453fadd1413c' OR (e.content GLOB '*[0-9]*' AND (lower(e.content) LIKE '%follower%' OR lower(e.content) LIKE '%subscriber%' OR (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'instagram OR twitter OR facebook OR tiktok OR \"tik tok\" OR youtube OR linkedin OR snapchat OR pinterest OR twitch OR reddit OR tumblr OR mastodon') AND (lower(e.content) LIKE '%grew%' OR lower(e.content) LIKE '%gained%' OR lower(e.content) LIKE '%following grew%' OR lower(e.content) LIKE '%new fans%'))))) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

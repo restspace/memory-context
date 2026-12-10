@@ -1,0 +1,50 @@
+{
+  "question_id": "a2f3aa27",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/12 (Mon) 10:53",
+  "question": "How many followers do I have on Instagram now?",
+  "answer": 1300,
+  "hypothesis": "Your latest estimate was **close to 1,300 Instagram followers** on May 30. You mentioned a boost in June, but didn’t share an updated count.",
+  "history_messages": 4791,
+  "history_chars": 4951395,
+  "evidence_seqs": [
+    2340,
+    3735
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4794,
+    "keptFrom": 4771
+  },
+  "build_ms": 3738,
+  "query_ms": 24319,
+  "totals": {
+    "input": 12,
+    "output": 474,
+    "cacheRead": 35674,
+    "cacheWrite": 41760,
+    "cost": 0.11273140000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'instagram OR follower* OR \"follower count\" OR \"follower milestone\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, substr(e.content,2,22) AS said_at, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'instagram OR follower* OR \"fitwithsarah\" OR \"social media following\" OR \"insta\"' AND e.role='user' ORDER BY said_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role = 'user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '1250 OR 1300 OR 1350 OR 1400 OR 1500 OR \"1 250\" OR \"1 300\" OR \"1 350\" OR \"1 400\" OR \"1 500\" OR \"1 3k\" OR \"1 4k\" OR \"1 5k\" OR \"follower growth\" OR \"follower count\" OR \"new followers\" OR \"instagram insights\" OR fitnessmotivation') AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'instagram OR \"social media\" OR follower* OR fitnessmotivation OR \"my profile\"') OR e.seq >= 3735 AND length(e.content)<1000) ORDER BY substr(e.content,2,22),e.seq"
+      }
+    }
+  ]
+}

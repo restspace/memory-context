@@ -1,0 +1,58 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:42",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I couldn’t find how many chili pepper plants you started with.",
+  "session_count": 473,
+  "turns": 4785,
+  "ingest_ms": 673,
+  "query_ms": 19645,
+  "totals": {
+    "input": 21,
+    "output": 890,
+    "cacheRead": 82018,
+    "cacheWrite": 21953,
+    "cost": 0.07202629999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'tomat* OR chil* OR pepper* OR seedling* OR sow*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'plant OR planted OR garden* OR jalap* OR haban* OR cayenne OR capsicum OR serrano OR poblano OR chilli OR \"hot pepper\" OR seed OR seeds OR harvest* OR transplant* OR roma OR heirloom' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"chili pepper\" OR \"chili peppers\" OR \"chilli peppers\" OR \"pepper plants\" OR \"pepper plant\" OR \"hot peppers\" OR \"chile peppers\" OR \"pepper seedlings\" OR \"planted\" OR \"cayenne\" OR \"habanero\" OR jalap*' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (length(e.content) < 4000 OR e.content LIKE '%pepper%') AND (lower(e.content) LIKE '%pepper%' OR lower(e.content) LIKE '%chilli%' OR lower(e.content) LIKE '%jalape%' OR lower(e.content) LIKE '%habaner%' OR lower(e.content) LIKE '%shishito%' OR lower(e.content) LIKE '%homegrown%') AND (length(e.content) < 4000 OR lower(e.content) LIKE '%pepper plant%' OR lower(e.content) LIKE '%chili pepper%') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('fe69c05c1116fc4d','bf8f935b529ea471') OR events_fts MATCH '\"vegetable patch\" OR \"raised bed\" OR \"hot sauce\" OR \"scotch bonnet\" OR tabasco OR sriracha OR anaheim OR birdseye OR fresno OR (\"started with\" AND (grew OR growing))') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "WITH hits AS (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"vegetable patch\" OR \"raised bed\" OR \"hot sauce\" OR \"scotch bonnet\" OR tabasco OR sriracha OR anaheim OR birdseye OR fresno OR (\"started with\" AND (grew OR growing))') SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('fe69c05c1116fc4d','bf8f935b529ea471') OR e.id IN (SELECT rowid FROM hits)) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

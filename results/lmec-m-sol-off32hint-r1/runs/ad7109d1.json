@@ -1,0 +1,49 @@
+{
+  "question_id": "ad7109d1",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:18",
+  "question": "What speed is my new internet plan?",
+  "answer": "500 Mbps",
+  "hypothesis": "Your new internet plan is **500 Mbps**.",
+  "history_messages": 4811,
+  "history_chars": 4564652,
+  "evidence_seqs": [
+    4707
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4791,
+    "keptFrom": 4760
+  },
+  "build_ms": 4098,
+  "query_ms": 15519,
+  "totals": {
+    "input": 12,
+    "output": 316,
+    "cacheRead": 45453,
+    "cacheWrite": 17301,
+    "cost": 0.0509818,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"internet plan\" OR \"internet speed\" OR broadband OR mbps OR gbps OR \"fiber optic\" OR \"internet provider\" OR ISP' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"internet plan\" OR \"internet speed\" OR broadband OR mbps OR gbps OR \"fiber optic\" OR \"internet provider\" OR ISP' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'internet OR broadband OR mbps OR gbps OR \"500 megabits\" OR \"speed test\" OR Comcast OR Xfinity OR Spectrum OR \"AT&T\" OR Fios OR \"Google Fiber\"') ORDER BY seq"
+      }
+    }
+  ]
+}

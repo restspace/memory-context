@@ -1,0 +1,53 @@
+{
+  "question_id": "bc8a6e93_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:52",
+  "question": "What did I bake for my uncle's birthday party?",
+  "answer": "You did not mention this information. You mentioned baking for your niece's birthday party but not your uncle's",
+  "hypothesis": "You mentioned baking a lemon blueberry cake for your niece’s birthday party, but I don’t see a record of what you baked for your uncle’s.",
+  "history_messages": 4836,
+  "history_chars": 5044717,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4800,
+    "keptFrom": 4774
+  },
+  "build_ms": 1500,
+  "query_ms": 13932,
+  "totals": {
+    "input": 15,
+    "output": 365,
+    "cacheRead": 69385,
+    "cacheWrite": 20525,
+    "cost": 0.06193100000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'uncle* OR \"birthday party\" OR (bak* AND birthday*)' AND e.role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'uncle* OR \"birthday party\" OR (bak* AND birthday*)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'uncle* OR \"birthday party\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'birthday* OR baked OR brownie* OR cupcake* OR cheesecake* OR \"lemon blueberry\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "question_id": "37f165cf",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:21",
+  "question": "What was the page count of the two novels I finished in January and March?",
+  "answer": "856",
+  "hypothesis": "The two page counts were **416 pages** and **440 pages**. The 440-page novel was Kristin Hannah’s *The Nightingale*. You didn’t explicitly say which one you finished in January and which in March.",
+  "history_messages": 567,
+  "history_chars": 500310,
+  "evidence_seqs": [
+    102,
+    435
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 537,
+    "keptFrom": 519
+  },
+  "build_ms": 529,
+  "query_ms": 22357,
+  "totals": {
+    "input": 15,
+    "output": 903,
+    "cacheRead": 78661,
+    "cacheWrite": 25008,
+    "cost": 0.0794461,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'page* OR novel* OR January OR March OR finish* OR read*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,1300) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"416\" OR \"440\" OR \"341\" OR nightingale OR \"naomi alderman\" OR january OR march OR jan OR mar OR \"ready player one\" OR \"handmaid''s tale\" OR \"night circus\" OR \"harry august\" OR \"oscar wao\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book* OR fiction* OR complet* OR decemb* OR febr* OR edition* OR shattuck OR quinn OR hannah OR oyeyemi OR \"the power\"') OR lower(content) LIKE '%/01/%' OR lower(content) LIKE '%/03/%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (lower(content) LIKE '%january%' OR lower(content) LIKE '%march%' OR lower(content) LIKE '%page%' OR lower(content) LIKE '%novel%' OR lower(content) LIKE '%416%' OR lower(content) LIKE '%440%' OR lower(content) LIKE '%december%' OR lower(content) LIKE '%reading%' OR lower(content) LIKE '%kristin%' OR lower(content) LIKE '%alderman%') ORDER BY seq"
+      }
+    }
+  ]
+}

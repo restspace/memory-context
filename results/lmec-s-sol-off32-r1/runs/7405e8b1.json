@@ -1,0 +1,56 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:33",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "Your first HelloFresh order was **40% off**, which is **20 percentage points higher** than the **20% off** you mentioned getting on an UberEats order. You didn’t specify whether that was your first UberEats order.",
+  "history_messages": 469,
+  "history_chars": 500139,
+  "evidence_seqs": [
+    113,
+    298
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 447,
+    "keptFrom": 409
+  },
+  "build_ms": 179,
+  "query_ms": 13689,
+  "totals": {
+    "input": 15,
+    "output": 470,
+    "cacheRead": 66836,
+    "cacheWrite": 18416,
+    "cost": 0.057453599999999994,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'hellofresh OR \"hello fresh\" OR ubereats OR \"uber eats\" OR \"first order\" OR discount*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'hellofresh OR \"hello fresh\" OR ubereats OR \"uber eats\" OR \"first order\" OR discount*' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM current_events e WHERE role='user' AND (lower(e.content) LIKE '%uber%' OR lower(e.content) LIKE '%hello%fresh%' OR lower(e.content) LIKE '%20 percent%' OR e.content LIKE '%20\\%%' ESCAPE '\\' OR lower(e.content) LIKE '%first%order%' OR lower(e.content) LIKE '%promo code%' OR lower(e.content) LIKE '%food delivery%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE role='user' AND events_fts MATCH 'coupon* OR promot* OR takeaway OR takeout OR deliver* OR \"percent off\" OR \"first purchase\"' ORDER BY seq"
+      }
+    }
+  ]
+}

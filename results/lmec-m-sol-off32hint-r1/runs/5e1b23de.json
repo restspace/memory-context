@@ -1,0 +1,43 @@
+{
+  "question_id": "5e1b23de",
+  "question_type": "temporal-reasoning",
+  "question_date": "2024/02/01 (Thu) 06:13",
+  "question": "How many months ago did I attend the photography workshop?",
+  "answer": 3,
+  "hypothesis": "You attended the three-day photography workshop **3 months ago**, on November 1, 2023.",
+  "history_messages": 4995,
+  "history_chars": 5111802,
+  "evidence_seqs": [
+    684
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4960,
+    "keptFrom": 4939
+  },
+  "build_ms": 2736,
+  "query_ms": 7658,
+  "totals": {
+    "input": 9,
+    "output": 251,
+    "cacheRead": 34492,
+    "cacheWrite": 19894,
+    "cost": 0.0557122,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE substr(content,1,450) END AS text FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'photograph* OR \"photo workshop\" OR \"camera workshop\" OR \"photo class\" OR \"camera class\"') AND (role='user' OR lower(content) LIKE '%photography workshop%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 678 AND 692 OR seq BETWEEN 849 AND 863 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* AND (\"3 day\" OR \"three day\" OR \"nearby city\" OR astrophotograph* OR bird* OR photo* OR lens* OR camera* OR \"image stacking\" OR \"dark frames\")')) ORDER BY substr(content,2,10),seq"
+      }
+    }
+  ]
+}

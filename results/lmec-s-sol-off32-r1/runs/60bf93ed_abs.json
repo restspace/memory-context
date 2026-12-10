@@ -1,0 +1,65 @@
+{
+  "question_id": "60bf93ed_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:58",
+  "question": "How many days did it take for my iPad case to arrive after I bought it?",
+  "answer": "The information provided is not enough. You did not mention buying an iPad case.",
+  "hypothesis": "I don’t see the purchase or delivery date for your iPad case in our conversation, so I can’t tell how many days it took to arrive.",
+  "history_messages": 521,
+  "history_chars": 497813,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 487,
+    "keptFrom": 459
+  },
+  "build_ms": 189,
+  "query_ms": 23002,
+  "totals": {
+    "input": 21,
+    "output": 658,
+    "cacheRead": 111412,
+    "cacheWrite": 21069,
+    "cost": 0.07043569999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'ipad OR tablet* OR \"case arrived\" OR \"case delivered\" OR \"case from\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'case* OR apple OR amazon OR arriv* OR deliver* OR ship* OR purchas* OR order* OR bought OR buy* OR receiv* OR cover* OR \"i pad\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'ipad* OR \"i pad\" OR otterbox OR spigen OR \"smart folio\" OR \"tablet case\" OR \"protective case\" OR \"case arrived\"' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE (lower(content) LIKE '%ipad%' OR (lower(content) LIKE '%case%' AND (lower(content) LIKE '%arrived%' OR lower(content) LIKE '%bought%')) OR lower(content) LIKE '%otterbox%' OR lower(content) LIKE '%logitech combo%' OR lower(content) LIKE '%smart cover%' OR lower(content) LIKE '%zugu%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT id,started_at,ended_at,(SELECT count(*) FROM events WHERE session_id=s.id) AS n FROM sessions s ORDER BY started_at LIMIT 40"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'tablet* OR accessor* OR screen* OR \"apple store\" OR \"best buy\" OR \"pro max\" OR \"smart cover\" OR \"magic keyboard\" OR \"screen protector\" OR sleeve* OR folio* OR package* OR shipment* OR \"showed up\" OR \"days later\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

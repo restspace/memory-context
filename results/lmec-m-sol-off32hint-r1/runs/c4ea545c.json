@@ -1,0 +1,44 @@
+{
+  "question_id": "c4ea545c",
+  "question_type": "knowledge-update",
+  "question_date": "2023/09/03 (Sun) 17:32",
+  "question": "Do I go to the gym more frequently than I did previously?",
+  "answer": "Yes",
+  "hypothesis": "Yes. On June 1, you said you went to the gym three times a week—Tuesdays, Thursdays, and Saturdays. By August 15, you said you were consistently going four times a week, up by one visit per week.",
+  "history_messages": 4852,
+  "history_chars": 4880549,
+  "evidence_seqs": [
+    1202,
+    4414
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4818,
+    "keptFrom": 4788
+  },
+  "build_ms": 3318,
+  "query_ms": 10969,
+  "totals": {
+    "input": 9,
+    "output": 256,
+    "cacheRead": 40825,
+    "cacheWrite": 25975,
+    "cost": 0.071598,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts f JOIN current_events e ON e.id=f.rowid WHERE events_fts MATCH 'gym OR workout* OR \"working out\" OR \"work out\" OR exercis* OR fitness OR weightlift* OR \"lifting weights\" OR \"strength training\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gym OR gyms OR \"fitness center\" OR \"health club\" OR \"rec center\" OR \"weight room\" OR \"Tuesdays Thursdays and Saturdays\" OR \"four times a week\" OR \"three times a week\"') OR e.seq IN (1202,4414)) ORDER BY e.seq"
+      }
+    }
+  ]
+}

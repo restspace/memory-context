@@ -1,0 +1,40 @@
+{
+  "question_id": "0100672e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How much did I spend on each coffee mug for my coworkers?",
+  "answer": "$12",
+  "hypothesis": "You spent **$12 per mug** ($60 total for 5 mugs).",
+  "session_count": 472,
+  "turns": 4841,
+  "ingest_ms": 921,
+  "query_ms": 9876,
+  "totals": {
+    "input": 12,
+    "output": 356,
+    "cacheRead": 8559,
+    "cacheWrite": 4758,
+    "cost": 0.0163349,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'mug* OR coworker* OR \"co-worker\" OR tumbler*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('e39cc798a905e739','0c0b7eed36260eca') OR events_fts MATCH '\"funny quotes\" OR \"holiday season\" OR \"coffee cups\" OR \"12 each\" OR \"12 per\"') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('e39cc798a905e739','0c0b7eed36260eca') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"funny quotes\" OR \"holiday season\" OR \"coffee cups\" OR \"12 each\" OR \"12 per\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:28",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Your Sony WH-1000XM4 headphones cost **$378**. We discussed deals on the iPad Pro, but you didn’t mention what you paid for it, so I can’t calculate the total.",
+  "history_messages": 4779,
+  "history_chars": 4710505,
+  "evidence_seqs": [
+    419
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4760,
+    "keptFrom": 4733
+  },
+  "build_ms": 1361,
+  "query_ms": 14567,
+  "totals": {
+    "input": 18,
+    "output": 596,
+    "cacheRead": 105551,
+    "cacheWrite": 26437,
+    "cost": 0.0826436,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'headphone* OR ipad* OR earbud* OR headset* OR airpod* OR tablet*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,1300) END AS content FROM current_events WHERE (seq BETWEEN 706 AND 732 OR seq BETWEEN 2698 AND 2725) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role, content FROM current_events WHERE (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'ipad* OR \"mini-led\" OR miniled OR \"apple pencil\" OR xm4 OR \"1000xm4\" OR \"12.9-inch\" OR \"liquid retina\" OR \"magic keyboard\" OR airpods') AND role='user') OR seq=718 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%i-pad%' OR lower(content) LIKE '%i pad%' OR lower(content) LIKE '%ipad%' OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"12.9\" OR \"best buy\" OR \"1099.99\" OR \"949.99\" OR \"apple store\" OR \"apple education\" OR \"1099\" OR \"1,099\" OR \"m2 chip\" OR \"m1 chip\" OR \"liquid retina\"')) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'apple OR macbook* OR \"pro tablet\" OR \"bought it\" OR \"paid for it\" OR \"got it on sale\" OR \"cost me\" OR \"costed me\" OR \"1,099.99\" OR \"1,100\" OR \"1,199.99\"') AND length(content)<4000 ORDER BY seq"
+      }
+    }
+  ]
+}

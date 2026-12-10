@@ -1,0 +1,44 @@
+{
+  "question_id": "a3045048",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/05/15 (Sun) 19:51",
+  "question": "How many days before my best friend's birthday party did I order her gift?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "You ordered her personalized photo album **7 days before the party**—on April 15. Her birthday party was on April 22.",
+  "history_messages": 4934,
+  "history_chars": 4994585,
+  "evidence_seqs": [
+    2722,
+    4168
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4915,
+    "keptFrom": 4876
+  },
+  "build_ms": 4427,
+  "query_ms": 11909,
+  "totals": {
+    "input": 9,
+    "output": 234,
+    "cacheRead": 37488,
+    "cacheWrite": 21906,
+    "cost": 0.0608718,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',20) END AS content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'birthday OR bday OR \"best friend\" OR \"ordered her\" OR \"her gift\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'shutterfly OR \"photo album\" OR \"22nd of April\" OR \"April 22\" OR \"15th of April\" OR \"April 15\"') AND length(content)<4000 ORDER BY substr(content,2,22),seq"
+      }
+    }
+  ]
+}

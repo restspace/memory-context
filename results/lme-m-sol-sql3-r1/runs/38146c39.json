@@ -1,0 +1,40 @@
+{
+  "question_id": "38146c39",
+  "question_type": "single-session-preference",
+  "question_date": "2023/05/30 (Tue) 23:56",
+  "question": "I've been feeling like my chocolate chip cookies need something extra. Any advice?",
+  "answer": "The user would prefer responses that build upon their previous experimentation with turbinado sugar, suggesting ingredients or techniques that complement its richer flavor. They might not prefer generic cookie-making advice or suggestions that don't take into account their existing use of turbinado sugar.",
+  "hypothesis": "Since you liked the richer flavor of turbinado sugar, try sprinkling a little on top of each dough ball just before baking. It’ll add a light molasses crunch without changing the dough. A few flakes of sea salt on the warm cookies will make the chocolate pop.\n\nIf you want deeper chocolate flavor instead, try whisking **½ teaspoon of instant espresso powder** into the dry ingredients for a standard batch. It’s the same coffee-and-chocolate pairing you used in your cake, but subtle enough that the cookies won’t taste like coffee.",
+  "session_count": 478,
+  "turns": 4831,
+  "ingest_ms": 654,
+  "query_ms": 15933,
+  "totals": {
+    "input": 12,
+    "output": 511,
+    "cacheRead": 25132,
+    "cacheWrite": 15464,
+    "cost": 0.04630720000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'chocolat* OR cooki* OR bak* OR dessert* OR recipe*' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cooki* OR \"brown butter\" OR \"espresso powder\" OR \"sea salt\" OR \"butterscotch\" OR \"toffee\" OR turbinado OR \"Madagascar\" OR \"coffee syrup\"' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('efda27902c83f332','6f23f16a7bc96072','f425dfd3c649a68b','301672a2961c53b1','736e487ef746dca8') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

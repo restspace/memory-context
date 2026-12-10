@@ -1,0 +1,50 @@
+{
+  "question_id": "c6853660",
+  "question_type": "knowledge-update",
+  "question_date": "2023/05/27 (Sat) 00:26",
+  "question": "Did I mostly recently increase or decrease the limit on the number of cups of coffee in the morning?",
+  "answer": "You increased the limit (from one cup to two cups)",
+  "hypothesis": "You most recently **increased** your morning coffee limit from one cup to two. You confirmed the change on May 23.",
+  "history_messages": 4760,
+  "history_chars": 4683566,
+  "evidence_seqs": [
+    1973,
+    4245
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4738,
+    "keptFrom": 4713
+  },
+  "build_ms": 2410,
+  "query_ms": 18072,
+  "totals": {
+    "input": 12,
+    "output": 337,
+    "cacheRead": 54413,
+    "cacheWrite": 22227,
+    "cost": 0.0644028,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(coffee OR caffeine OR espresso OR decaf OR cappuccino OR latte) AND (cup* OR limit* OR morning OR cut* OR reduc* OR increas*)' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'coffee OR caffeine OR espresso OR decaf OR cappuccino OR latte' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH '\"one cup\" OR \"two cups\" OR \"three cups\" OR \"morning limit\" OR \"darker roast\" OR \"caffeine intake\" OR \"french press\" OR \"cup in the morning\"' AND length(e.content)<4000 ORDER BY substr(e.content,2,10),e.seq"
+      }
+    }
+  ]
+}

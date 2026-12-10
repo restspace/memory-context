@@ -1,0 +1,34 @@
+{
+  "question_id": "72e3ee87",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/19 (Mon) 13:11",
+  "question": "How many episodes of the Science series have I completed on Crash Course?",
+  "answer": "50",
+  "hypothesis": "You completed **50 episodes** of Crash Course’s Science series, as of your May 25 update.",
+  "session_count": 470,
+  "turns": 4955,
+  "ingest_ms": 695,
+  "query_ms": 8134,
+  "totals": {
+    "input": 9,
+    "output": 270,
+    "cacheRead": 7098,
+    "cacheWrite": 7588,
+    "cost": 0.022397800000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"crash course\" OR crashcourse OR (scien* AND (episod* OR watch* OR complet*))' ORDER BY bm25(events_fts) LIMIT 85"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'crash OR crashcourse OR \"science series\" OR ((50 OR fifty OR \"hank green\" OR \"john green\" OR \"spanishdict\") AND (episod* OR scien* OR watch*))' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    }
+  ]
+}

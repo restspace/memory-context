@@ -1,0 +1,40 @@
+{
+  "question_id": "51b23612",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "I was going through our previous conversation about political propaganda and humor, and I was wondering if you could remind me of that Soviet cartoon you mentioned that mocked Western culture?",
+  "answer": "Nu, pogodi!",
+  "hypothesis": "It was *Nu, pogodi!* (“Well, Just You Wait!”). I mentioned it in our May 24 conversation about propaganda and humor, but I overstated the political angle: it’s best known as a slapstick cartoon about a Wolf chasing a Hare.",
+  "session_count": 482,
+  "turns": 4827,
+  "ingest_ms": 1078,
+  "query_ms": 9693,
+  "totals": {
+    "input": 12,
+    "output": 380,
+    "cacheRead": 7978,
+    "cacheWrite": 4430,
+    "cost": 0.0156968,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',36) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'propagan* OR soviet* OR cartoon* OR satir*' AND e.kind='text' ORDER BY bm25(events_fts) LIMIT 65"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='ba9a6f86617129c9' AND (e.role='user' OR e.seq=1) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,CASE WHEN e.role='user' OR length(e.content)<=4000 THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'pogodi OR \"Ну погоди\" OR \"just you wait\" OR \"western culture\"' AND e.kind='text' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

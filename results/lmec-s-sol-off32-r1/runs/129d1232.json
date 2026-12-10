@@ -1,0 +1,51 @@
+{
+  "question_id": "129d1232",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:45",
+  "question": "How much money did I raise in total through all the charity events I participated in?",
+  "answer": "$5,850",
+  "hypothesis": "You helped raise **$5,850** across three charity events:\n\n- **$250** you raised through sponsors for a charity walk\n- **$600** raised at the charity yoga event you helped organize for a local animal shelter\n- **$5,000** your team raised at the Bike-a-Thon for Cancer Research",
+  "history_messages": 451,
+  "history_chars": 491120,
+  "evidence_seqs": [
+    168,
+    367,
+    429
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 433,
+    "keptFrom": 419
+  },
+  "build_ms": 274,
+  "query_ms": 13194,
+  "totals": {
+    "input": 12,
+    "output": 421,
+    "cacheRead": 49920,
+    "cacheWrite": 19644,
+    "cost": 0.058336,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charit* OR fundrais* OR \"fund raising\" OR rais* OR donat* OR benefit* OR volunt* OR sponsor* OR nonprofit* OR non-profit' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'charit* OR fundrais* OR \"fund raising\" OR rais* OR donat* OR benefit* OR volunt* OR sponsor* OR nonprofit* OR \"non-profit\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND instr(e.content,'Web search results:')=0 AND (e.content LIKE '%$%' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'walk* OR \"bike-a-thon\" OR bike* OR cycl* OR marathon* OR \"5k\" OR \"10k\" OR yoga OR shelter* OR cancer OR auction* OR gala* OR raffle* OR drive* OR relay* OR proceeds OR pledg* OR bake* OR foodbank OR \"food bank\" OR \"silent auction\" OR \"fun run\" OR \"book sale\" OR \"community event\" OR dollar* OR thousand*')) ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "gpt4_d6585ce9",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/22 (Sat) 08:29",
+  "question": "Who did I go with to the music event last Saturday?",
+  "answer": "my parents",
+  "hypothesis": "You went with your parents to see Queen and Adam Lambert at the Prudential Center in Newark.",
+  "history_messages": 4974,
+  "history_chars": 4868890,
+  "evidence_seqs": [
+    4441
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4954,
+    "keptFrom": 4940
+  },
+  "build_ms": 2212,
+  "query_ms": 12631,
+  "totals": {
+    "input": 12,
+    "output": 370,
+    "cacheRead": 57053,
+    "cacheWrite": 24500,
+    "cost": 0.0706793,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'concert* OR gig OR festival* OR \"music event\" OR \"live music\" OR \"music show\" OR recital* OR orchestra* OR \"last Saturday\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '[2023/04/15%' OR e.content LIKE '[2023/04/16%') AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'music* OR karaoke OR band* OR show OR performance* OR sang OR sing* OR jazz OR symphony OR opera OR \"went with\" OR \"went to\" OR \"came with\" OR \"got back\" OR \"with my\" OR \"with a friend\" OR \"last weekend\" OR attended') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Adam Lambert\" OR \"Prudential Center\" OR \"April 15\" OR \"Foo Fighters\" OR \"Glass Animals\" OR \"Wells Fargo Center\" OR \"jazz night\" OR \"with my parents\"') AND length(e.content)<3900 ORDER BY substr(e.content,2,16),e.seq"
+      }
+    }
+  ]
+}

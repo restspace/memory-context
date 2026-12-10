@@ -1,0 +1,46 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:56",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You’ve mentioned two sports you played competitively: tennis in high school and swimming in college.",
+  "session_count": 480,
+  "turns": 4848,
+  "ingest_ms": 798,
+  "query_ms": 14158,
+  "totals": {
+    "input": 15,
+    "output": 625,
+    "cacheRead": 43888,
+    "cacheWrite": 21646,
+    "cost": 0.0647838,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'sport* OR competit* OR athlete* OR varsity OR tournament* OR league*' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'tennis OR swim* OR volleyball OR basketball OR soccer OR football OR hockey OR baseball OR softball OR golf OR lacrosse OR rugby OR badminton OR wrestling OR gymnastics OR track OR triathlon OR marathon OR running OR cycling OR rowing OR fencing OR cricket OR skiing OR skating OR boxing OR karate OR taekwondo OR judo OR cheerlead*' AND length(e.content)<4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('c58f9735d9a8e52e','222439e13bbb0b3f','af2d1a46676d908f','e480e2dfef5fc7e2','dadd7397809a2710') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"played for\" OR \"played on\" OR \"used to play\" OR \"used to run\" OR \"high school\" OR \"swim team\" OR \"track team\" OR \"cross country\" OR varsity OR \"i competed\" OR \"i raced\" OR \"my team won\" OR \"my first race\" OR \"martial arts\" OR pickleball OR handball OR \"table tennis\" OR surfing OR \"speed demon\"')) AND length(e.content)<=4000 ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'competitively OR \"my coach\" OR \"my matches\" OR \"my teammates\" OR \"my race\" OR \"team captain\" OR \"state championship\" OR \"played in\" OR \"ran a\" OR \"auto racing\" OR karting OR \"10k\" OR \"5k\"' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

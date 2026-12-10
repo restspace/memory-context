@@ -1,0 +1,50 @@
+{
+  "question_id": "1f2b8d4f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:36",
+  "question": "What is the difference in price between my luxury boots and the similar pair found at the budget store?",
+  "answer": "$750",
+  "hypothesis": "The budget-store boots were **$750 cheaper**: they cost $50, compared with $800 for your luxury pair.",
+  "history_messages": 522,
+  "history_chars": 495061,
+  "evidence_seqs": [
+    120,
+    134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 496,
+    "keptFrom": 482
+  },
+  "build_ms": 219,
+  "query_ms": 10336,
+  "totals": {
+    "input": 12,
+    "output": 284,
+    "cacheRead": 49283,
+    "cacheWrite": 19116,
+    "cost": 0.055582299999999994,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'boot* OR footwear OR \"budget store\" OR \"luxury\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'boot* OR footwear OR \"budget store\" OR luxury' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (seq BETWEEN 120 AND 140 OR instr(lower(content),'ankle boot')>0 OR instr(lower(content),'$800')>0 OR instr(lower(content),'budget store')>0) ORDER BY seq"
+      }
+    }
+  ]
+}

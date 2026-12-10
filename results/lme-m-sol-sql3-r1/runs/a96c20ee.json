@@ -1,0 +1,40 @@
+{
+  "question_id": "a96c20ee",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:50",
+  "question": "At which university did I present a poster on my thesis research?",
+  "answer": "Harvard University",
+  "hypothesis": "You presented your thesis poster at Harvard University, at your first research conference.",
+  "session_count": 481,
+  "turns": 4969,
+  "ingest_ms": 938,
+  "query_ms": 11002,
+  "totals": {
+    "input": 12,
+    "output": 423,
+    "cacheRead": 15817,
+    "cacheWrite": 12558,
+    "cost": 0.0372307,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster* OR thesis OR dissertation* OR symposium*' AND e.role IN ('user','assistant') ORDER BY CASE WHEN e.role='user' THEN 0 ELSE 1 END,bm25(events_fts) LIMIT 55"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='assistant' THEN substr(e.content,1,450) ELSE e.content END AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id='2eca1df536d2a1b2' OR (e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'universit* OR conference* OR edtech OR \"education technology\" OR \"educational technology\" OR campus OR \"presented\"')) ORDER BY s.started_at,e.session_id,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('9d07aa41126f11fb','2eca1df536d2a1b2') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Harvard OR \"first research conference\" OR \"my thesis\" OR \"presented my research\" OR \"summer conference\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

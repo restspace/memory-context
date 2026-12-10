@@ -1,0 +1,44 @@
+{
+  "question_id": "f685340e",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/31 (Mon) 11:43",
+  "question": "How often do I play tennis with my friends at the local park previously? How often do I play now?",
+  "answer": "Previously, you play tennis with your friends at the local park every week (on Sunday). Currently, you play tennis every other week (on Sunday).",
+  "hypothesis": "Previously, you played tennis with your friends at the local park **once a week**. Now you play **every other Sunday**.",
+  "history_messages": 424,
+  "history_chars": 494660,
+  "evidence_seqs": [
+    12,
+    400
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 396,
+    "keptFrom": 379
+  },
+  "build_ms": 344,
+  "query_ms": 9680,
+  "totals": {
+    "input": 9,
+    "output": 271,
+    "cacheRead": 33414,
+    "cacheWrite": 17574,
+    "cost": 0.0500044,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS content FROM current_events e JOIN events_fts ON e.id=events_fts.rowid WHERE events_fts MATCH 'tennis OR racket* OR racquet* OR \"every other week\" OR biweek* OR fortnight* OR \"local park\" OR \"every Sunday\" OR \"once a week\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tennis OR racket* OR racquet* OR \"local park\" OR \"every other week\" OR \"roger federer\" OR \"air zoom\" OR corepower OR \"almaden lake\" OR fortnight*') OR lower(e.content) LIKE '%every other week%' OR lower(e.content) LIKE '%tennis%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

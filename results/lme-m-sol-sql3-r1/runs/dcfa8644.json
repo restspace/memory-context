@@ -1,0 +1,34 @@
+{
+  "question_id": "dcfa8644",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/03 (Fri) 05:30",
+  "question": "How many days had passed since I bought my Adidas running shoes when I realized one of the shoelaces on my old Converse sneakers had broken?",
+  "answer": "14 days. 15 days (including the last day) is also acceptable.",
+  "hypothesis": "**14 days** had passed. You bought your Adidas running shoes on January 10 and noticed the broken Converse shoelace on January 24.",
+  "session_count": 469,
+  "turns": 4692,
+  "ingest_ms": 1295,
+  "query_ms": 10709,
+  "totals": {
+    "input": 9,
+    "output": 312,
+    "cacheRead": 13570,
+    "cacheWrite": 13045,
+    "cost": 0.0371075,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',30) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Adidas OR Converse OR shoelace* OR sneaker* OR \"running shoes\"' AND e.kind='text' ORDER BY s.started_at,e.seq LIMIT 130"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('56455b73ff3338d1','971a1768f57e05a3') OR lower(e.content) LIKE '%shoelace%' OR (lower(e.content) LIKE '%adidas%' AND (lower(e.content) LIKE '%shoe%' OR lower(e.content) LIKE '%sneaker%')) OR (lower(e.content) LIKE '%converse%' AND (lower(e.content) LIKE '%lace%' OR lower(e.content) LIKE '%sneaker%'))) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

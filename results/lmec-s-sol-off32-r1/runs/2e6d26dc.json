@@ -1,0 +1,58 @@
+{
+  "question_id": "2e6d26dc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/13 (Sat) 23:55",
+  "question": "How many babies were born to friends and family members in the last few months?",
+  "answer": 5,
+  "hypothesis": "Five babies were born to friends and family in the last few months: Rachel’s son Max, Mike and Emma’s daughter Charlotte, your aunt’s twins Ava and Lily, and David and his wife’s son Jasper. Sarah recently adopted Aaliyah, whose birth date wasn’t mentioned, so she isn’t included in the count.",
+  "history_messages": 494,
+  "history_chars": 487496,
+  "evidence_seqs": [
+    31,
+    137,
+    209,
+    307
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 465,
+    "keptFrom": 464
+  },
+  "build_ms": 347,
+  "query_ms": 19809,
+  "totals": {
+    "input": 15,
+    "output": 593,
+    "cacheRead": 37179,
+    "cacheWrite": 13782,
+    "cost": 0.044132899999999996,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',25) END text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bab* OR born OR birth* OR pregnan* OR newborn* OR niece* OR nephew* OR twins OR labor OR labour OR \"gave birth\" OR \"had a baby\" OR \"new parents\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bab* OR born OR birth* OR pregnan* OR newborn* OR niece* OR nephew* OR twins OR labor OR labour OR \"gave birth\" OR \"had a baby\" OR \"new parents\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'Jasper OR David OR Rachel OR Max OR Mike OR Emma OR Charlotte OR Ava OR Lily OR Aaliyah OR Sarah OR Rocky OR aunt OR cousin OR adop* OR shower OR welcom* OR \"new addition\" OR infant* OR daughter* OR son OR \"little one\" OR \"new arrival\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND e.seq<463 AND events_fts MATCH 'Jasper OR David OR Rachel OR Max OR Mike OR Emma OR Charlotte OR Ava OR Lily OR Aaliyah OR Sarah OR Rocky OR \"new parents\" OR \"new addition\" OR \"new arrival\" OR childbirth OR delivery OR expecting OR \"had her\" OR \"had their\" OR \"my sister\" OR \"my brother\" OR \"my niece\" OR \"my nephew\" OR triplet* OR infant*' ORDER BY seq"
+      }
+    }
+  ]
+}

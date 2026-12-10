@@ -1,0 +1,50 @@
+{
+  "question_id": "4bc144e2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:46",
+  "question": "How much did I spend on car wash and parking ticket?",
+  "answer": "$65",
+  "hypothesis": "You spent **$65 total**: $15 on the February 3 car wash and $50 on the January 5 parking ticket.",
+  "history_messages": 530,
+  "history_chars": 497459,
+  "evidence_seqs": [
+    40,
+    450
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 507,
+    "keptFrom": 478
+  },
+  "build_ms": 393,
+  "query_ms": 9979,
+  "totals": {
+    "input": 12,
+    "output": 315,
+    "cacheRead": 51459,
+    "cacheWrite": 18262,
+    "cost": 0.0539749,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',26) END AS text FROM events_fts JOIN current_events ON id=rowid WHERE events_fts MATCH '\"car wash\" OR carwash* OR wash* OR parking OR ticket* OR fine* OR citation* OR detail*' AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"car wash\" OR carwash* OR wash* OR parking OR ticket* OR fine* OR citation* OR detail*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"Honda Civic\" OR \"February 3rd\" OR \"January 5th\" OR \"car maintenance\" OR \"budget for my car\" OR \"near my work\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

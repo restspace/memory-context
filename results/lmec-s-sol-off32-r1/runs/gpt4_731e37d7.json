@@ -1,0 +1,70 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:35",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You reported **$720 in workshop fees**, but **$220** is clearly within the four months ending February 26: $200 for the November writing workshop and $20 for the December mindfulness workshop. The February photography workshop was free.\n\nThe other $500 was for a digital marketing workshop you described as recent but dated March 15–16. You didn’t mention what you paid, if anything, for the January entrepreneurship workshop, so I can’t confirm an exact total for the period.",
+  "history_messages": 525,
+  "history_chars": 491358,
+  "evidence_seqs": [
+    201,
+    211,
+    245,
+    257
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 499,
+    "keptFrom": 479
+  },
+  "build_ms": 289,
+  "query_ms": 29310,
+  "totals": {
+    "input": 21,
+    "output": 1035,
+    "cacheRead": 132119,
+    "cacheWrite": 30116,
+    "cost": 0.0988939,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'workshop* OR seminar* OR masterclass* OR class* OR training OR course* OR lesson* OR registration OR enroll* OR tuition OR admission' AND e.role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'workshop* OR seminar* OR masterclass* OR class* OR training OR course* OR lesson* OR registration OR enroll* OR tuition OR admission' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'photograph* OR portrait* OR lightroom OR jane OR \"city convention center\" OR \"social media advertising\" OR \"startup accelerator\" OR cowork* OR entrepreneur* OR mindful* OR \"yoga studio\" OR \"literary festival\" OR \"short story\" OR \"half-day\" OR \"two-day\" OR \"three-day\" OR \"march 15\" OR \"march 22\" OR \"february 22\" OR \"december 12\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content GLOB '*$[0-9]*' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'paid OR fee* OR dollar* OR \"I spent\" OR \"to attend\" OR \"took part\" OR \"signed up\" OR \"I attended\" OR \"free event\" OR \"four months\"')) AND length(e.content)<4000 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',27) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"500\" OR \"literary festival\" OR \"startup accelerator\" OR \"march 15\" OR \"december 12\" OR \"entrepreneurship workshop\" OR \"four months\" OR \"five workshops\"' AND (e.role='assistant' OR (e.role='user' AND length(e.content)<4000)) ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'october OR november OR december OR january OR february OR march OR \"local studio\" OR \"convention center\" OR \"workbook\" OR \"registration fee\" OR \"entry fee\"' AND e.role='user' AND length(e.content)<4000 ORDER BY e.seq"
+      }
+    }
+  ]
+}

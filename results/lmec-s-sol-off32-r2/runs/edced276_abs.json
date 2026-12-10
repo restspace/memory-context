@@ -1,0 +1,61 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "You spent **10 days in Hawaii**. I don’t have a record of how long you spent in Seattle, so I can’t calculate the total.",
+  "history_messages": 544,
+  "history_chars": 489959,
+  "evidence_seqs": [
+    218
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 522,
+    "keptFrom": 490
+  },
+  "build_ms": 460,
+  "query_ms": 19820,
+  "totals": {
+    "input": 18,
+    "output": 568,
+    "cacheRead": 99452,
+    "cacheWrite": 24115,
+    "cost": 0.07594870000000001,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Hawaii* OR Seattle OR Oahu OR Maui OR Kauai OR Honolulu OR Waikiki OR Kona OR \"Big Island\" OR \"Pacific Northwest\" OR \"Pike Place\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE e.role='user' AND events_fts MATCH 'travel* OR trip* OR vacat* OR flight* OR weekend* OR \"days\" OR \"weeks\" OR island* OR Washington OR \"Space Needle\" OR summit OR \"Puget Sound\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 100 AND 113 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'seattl* OR \"seatle\" OR \"sea tac\" OR seatac OR \"emerald city\" OR snoqualmie OR bellevue OR tacoma OR rainier OR \"pike market\" OR \"puget\" OR \"space needle\" OR \"washington state\" OR \"pike place\"' AND e.kind='text' ORDER BY e.ts,e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (lower(content) LIKE '%seattle%' OR lower(content) LIKE '%seatal%' OR lower(content) LIKE '%seatel%' OR lower(content) LIKE '%hawai%' OR lower(content) LIKE '%day trip%' OR lower(content) LIKE '%got back%' OR lower(content) LIKE '%spent % day%' OR lower(content) LIKE '%overnight%' OR lower(content) LIKE '%layover%' OR lower(content) LIKE '%getaway%') ORDER BY seq"
+      }
+    }
+  ]
+}

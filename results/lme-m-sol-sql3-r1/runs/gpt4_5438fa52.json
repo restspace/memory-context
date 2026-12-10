@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_5438fa52",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 04:04",
+  "question": "Which event happened first, my attendance at a cultural festival or the start of my Spanish classes?",
+  "answer": "Spanish classes",
+  "hypothesis": "You started your Spanish classes first, around late February 2023. You attended the cultural festival in your hometown on May 27.",
+  "session_count": 477,
+  "turns": 4843,
+  "ingest_ms": 1352,
+  "query_ms": 9277,
+  "totals": {
+    "input": 9,
+    "output": 312,
+    "cacheRead": 9956,
+    "cacheWrite": 9678,
+    "cost": 0.028328600000000002,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role = 'user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',25) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'festival* OR \"Spanish\" OR \"cultural fair\" OR \"language class\"' ORDER BY s.started_at, e.seq LIMIT 160"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('98a2f5e674cf611a','fa3070faf7be359c') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Spanish classes\" OR \"Spanish lessons\" OR \"cultural festival\" OR (\"hometown\" AND (festival* OR fair OR celebrat*)) OR (\"ethnic backgrounds\" AND attend*) OR (\"Carlos\" AND (class* OR lesson*)) OR \"language course\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

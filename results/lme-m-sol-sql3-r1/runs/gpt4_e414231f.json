@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_e414231f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/21 (Tue) 04:29",
+  "question": "Which bike did I fixed or serviced the past weekend?",
+  "answer": "road bike",
+  "hypothesis": "You said you fixed your **mountain bike**—you replaced the inner tube and cleaned the chain—but you mentioned that before the weekend. On Sunday, March 19, you discussed upgrading your **Trek Emonda SL 6 road bike** with Shimano Ultegra clipless pedals, but didn’t confirm that you installed them or had the bike serviced.",
+  "session_count": 478,
+  "turns": 4962,
+  "ingest_ms": 1443,
+  "query_ms": 22195,
+  "totals": {
+    "input": 18,
+    "output": 706,
+    "cacheRead": 70789,
+    "cacheWrite": 23811,
+    "cost": 0.0737024,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bicycl* OR cycl* OR derailleur OR weekend OR tuneup OR \"tune up\" OR servic*' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR biking OR bikes OR bicycl* OR trek OR emonda OR \"mountain bike\" OR \"road bike\" OR hybrid OR \"flat tire\" OR \"inner tube\" OR derailleur OR shimano OR cannondale OR giant OR \"specialized vice\" OR domane' AND e.role='user' AND s.started_at >= '2023-03-14' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.session_id IN ('484e7af7215d5396','fa86b3d8ca126d1c','fbd2db794d365df2') ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '((fix* OR repair* OR replac* OR clean* OR adjust* OR lube OR install* OR servic* OR upgrad* OR maintenan* OR tun*) AND (bike OR bikes OR tire OR tyre OR pedal* OR brake* OR chain OR shimano OR emonda OR \"quick release\" OR \"inner tube\" OR \"trek emonda\")) OR \"mountain bike\" OR \"road bike\"' AND e.role='user' ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.seq,e.role,substr(e.content,1,900) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='assistant' AND e.kind='text' AND e.session_id IN ('484e7af7215d5396','fbd2db794d365df2') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "question_id": "gpt4_7f6b06db",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 22:56",
+  "question": "What is the order of the three trips I took in the past three months, from earliest to latest?",
+  "answer": "I went on a day hike to Muir Woods National Monument with my family, then I went on a road trip with friends to Big Sur and Monterey, and finally I started my solo camping trip to Yosemite National Park.",
+  "hypothesis": "From earliest to latest:\n\n1. **March 10:** A family day hike at Muir Woods National Monument.\n2. **April 20:** A road trip with friends to Big Sur and Monterey.\n3. **May 15:** A solo camping trip to Yosemite National Park.",
+  "history_messages": 4685,
+  "history_chars": 4704328,
+  "evidence_seqs": [
+    74,
+    3249,
+    3394
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4693,
+    "keptFrom": 4652
+  },
+  "build_ms": 2397,
+  "query_ms": 28037,
+  "totals": {
+    "input": 21,
+    "output": 1160,
+    "cacheRead": 99054,
+    "cacheWrite": 50815,
+    "cost": 0.1485849,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"trip I took\" OR \"went on a trip\" OR \"recent trip\" OR \"last trip\" OR \"got back\" OR \"came back\" OR \"just returned\" OR \"vacation\" OR \"getaway\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND substr(content,2,10) BETWEEN '2023/03/01' AND '2023/06/01' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"past three months\" OR \"past 3 months\" OR \"three trips\" OR \"trip to\" OR \"road trip\" OR \"camping trip\" OR \"hiking trip\" OR \"visited\" OR \"traveled to\" OR \"travelled to\" OR \"spent a weekend\"') ORDER BY substr(content,2,10), seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Muir Woods\" OR \"Big Sur\" OR Monterey OR Yosemite OR Yellowstone OR Moab OR \"Lake Tahoe\" OR \"Eastern Sierra\" OR \"cousin''s lake house\" OR Paris OR Nashville OR NYC OR \"New York City\" OR \"recent travels\" OR \"first trip\" OR \"second trip\" OR \"third trip\"') AND length(content)<3500 ORDER BY substr(content,2,10), seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE (seq BETWEEN 65 AND 78 OR seq BETWEEN 3249 AND 3260 OR seq BETWEEN 3394 AND 3405) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, substr(content,2,10) AS date, content FROM current_events WHERE role='user' AND seq<4687 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"got back\" OR \"returned from\" OR \"came back from\" OR \"went to\" OR \"took a trip\" OR \"went on\" OR \"vacationed\" OR \"we visited\"') AND substr(content,2,10) BETWEEN '2023/03/01' AND '2023/06/01' ORDER BY date,seq LIMIT 75"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq<4687 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Muir Woods\" OR \"Big Sur\" OR Monterey OR Yosemite OR Yellowstone OR Moab OR \"Lake Tahoe\" OR \"Eastern Sierra\" OR \"lake house\" OR \"Champs-Élysées\" OR \"Hamptons\" OR \"Pacific Grove\" OR \"John Muir\"') AND substr(content,2,10) BETWEEN '2023/03/01' AND '2023/06/01' ORDER BY substr(content,2,10),seq LIMIT 80"
+      }
+    }
+  ]
+}

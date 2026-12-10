@@ -1,0 +1,34 @@
+{
+  "question_id": "830ce83f",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/08 (Thu) 11:28",
+  "question": "Where did Rachel move to after her recent relocation?",
+  "answer": "the suburbs",
+  "hypothesis": "Rachel moved back to the suburbs. You’d previously mentioned that she moved to Chicago, but you didn’t name the suburb in the later update.",
+  "session_count": 481,
+  "turns": 4910,
+  "ingest_ms": 955,
+  "query_ms": 7484,
+  "totals": {
+    "input": 9,
+    "output": 300,
+    "cacheRead": 8748,
+    "cacheWrite": 9621,
+    "cost": 0.0279453,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',28) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel OR relocat* OR \"moved to\"' AND e.role IN ('user','assistant') ORDER BY bm25(events_fts) LIMIT 70"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('e8a25bbce9063ffc','801206baf957f19f') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rachel* OR Rachael* OR suburb* OR (Chicago AND (mov* OR relocat*)) OR (Boston AND (mov* OR relocat*))')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

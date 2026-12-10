@@ -1,0 +1,40 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:59",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "You have **2 magazine subscriptions**: *The New Yorker* and *Architectural Digest*. You canceled *Forbes* in early March, and you mentioned buying a single issue of *National Geographic*, not subscribing to it.",
+  "session_count": 477,
+  "turns": 5058,
+  "ingest_ms": 1501,
+  "query_ms": 17746,
+  "totals": {
+    "input": 12,
+    "output": 636,
+    "cacheRead": 22637,
+    "cacheWrite": 14811,
+    "cost": 0.0456752,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',24) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'magazin* OR subscrib* OR subscription* OR periodical* OR newsstand' ORDER BY bm25(events_fts) LIMIT 80"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id IN ('3e70ab727048f815','da0115f4e5bee83d','207007ccfa52e08f') OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'magazin* OR subscrib* OR subscription* OR publication* OR newspaper* OR newsletter* OR \"New Yorker\" OR Forbes OR \"Architectural Digest\" OR \"National Geographic\" OR \"The Economist\" OR \"Reader''s Digest\" OR \"New York Times\" OR \"Wall Street Journal\" OR \"The Atlantic\" OR \"Better Homes\" OR \"Bon Appétit\" OR \"Vanity Fair\" OR \"Rolling Stone\" OR Vogue OR \"Wired\" OR \"Popular Science\" OR \"Harvard Business Review\" OR \"Scientific American\" OR Newsweek OR \"The Week\"')) ORDER BY s.started_at,e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.session_id='b4a8438a53adf9f9' OR e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"weekly issues\" OR \"monthly issues\" OR \"latest issue\" OR \"last issue\" OR \"print edition\" OR \"digital edition\" OR \"my subscription\" OR \"my subscriptions\" OR \"Architectural Digest\" OR \"National Geographic\" OR Forbes OR \"New Yorker\" OR \"Consumer Reports\" OR \"Good Housekeeping\" OR \"Food and Wine\" OR \"Real Simple\" OR \"Smithsonian\" OR \"Sports Illustrated\" OR \"Psychology Today\" OR \"Fortune magazine\" OR \"Time magazine\" OR \"New York magazine\" OR \"Elle Decor\" OR \"House Beautiful\"')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

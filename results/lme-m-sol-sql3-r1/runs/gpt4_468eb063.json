@@ -1,0 +1,34 @@
+{
+  "question_id": "gpt4_468eb063",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/20 (Thu) 02:35",
+  "question": "How many days ago did I meet Emma?",
+  "answer": "9 days ago. 10 days (including the last day) is also acceptable.",
+  "hypothesis": "You met up with Emma for lunch 9 days ago, on April 11.",
+  "session_count": 473,
+  "turns": 4977,
+  "ingest_ms": 1455,
+  "query_ms": 7641,
+  "totals": {
+    "input": 9,
+    "output": 249,
+    "cacheRead": 4174,
+    "cacheWrite": 3122,
+    "cost": 0.0107304,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',22) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Emma OR (meet* AND (met OR ago))' AND e.kind='text' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Emma OR (freelanc* AND writ*) OR collaborat* OR (\"catch up\" AND lunch) OR (\"caught up\" AND lunch)' AND e.role='user' AND e.kind='text' ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_fa19884c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/05 (Wed) 22:04",
+  "question": "How many days passed between the day I started playing along to my favorite songs on my old keyboard and the day I discovered a bluegrass band?",
+  "answer": "6 days. 7 days (including the last day) is also acceptable.",
+  "hypothesis": "6 days passed: you started playing along on your old keyboard on March 25 and mentioned discovering the bluegrass band on March 31.",
+  "history_messages": 4766,
+  "history_chars": 4893159,
+  "evidence_seqs": [
+    3473,
+    3748
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4742,
+    "keptFrom": 4714
+  },
+  "build_ms": 3215,
+  "query_ms": 11598,
+  "totals": {
+    "input": 9,
+    "output": 273,
+    "cacheRead": 35018,
+    "cacheWrite": 19271,
+    "cost": 0.0544273,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',18) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bluegrass OR keyboard* OR \"playing along\" OR \"favorite songs\"' ORDER BY e.seq LIMIT 170"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (seq BETWEEN 3467 AND 3477 OR seq BETWEEN 3746 AND 3761 OR id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'banjo* OR \"old keyboard\" OR \"bluegrass band\"')) ORDER BY substr(content,2,10),seq"
+      }
+    }
+  ]
+}
