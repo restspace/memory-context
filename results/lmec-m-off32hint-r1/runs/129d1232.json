@@ -1,0 +1,51 @@
+{
+  "question_id": "129d1232",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:59",
+  "question": "How much money did I raise in total through all the charity events I participated in?",
+  "answer": "$5,850",
+  "hypothesis": "The charity events with stated fundraising totals add up to **$55,850**: $50,000 at the gala, $5,000 raised by your Bike-a-Thon team, $600 from the charity yoga event, and $250 from your charity walk.\n\nThat’s the events’ reported totals—not necessarily the amount you personally raised. I haven’t included the toy drive, since its $100 figure was the value of toys collected, not money raised.",
+  "history_messages": 5110,
+  "history_chars": 5092054,
+  "evidence_seqs": [
+    2673,
+    3576,
+    5064
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5086,
+    "keptFrom": 5064
+  },
+  "build_ms": 5432,
+  "query_ms": 34600,
+  "totals": {
+    "input": 12,
+    "output": 1192,
+    "cacheRead": 68698,
+    "cacheWrite": 31885,
+    "cost": 0.005269805,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charity OR fundrais* OR sponsor* OR raised OR donation* OR event*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charity AND (raised OR rais* OR fundrais* OR donation*)') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND content LIKE '%$%' ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "question_id": "157a136e",
+  "question_type": "multi-session",
+  "question_date": "2024/02/05 (Mon) 23:59",
+  "question": "How many years older is my grandma than me?",
+  "answer": "43",
+  "hypothesis": "Your grandma is 75, but I don’t have your age in the conversation, so I can’t calculate the difference. Tell me your age and I’ll work it out.",
+  "history_messages": 5037,
+  "history_chars": 4866642,
+  "evidence_seqs": [
+    1525,
+    1806,
+    1808
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5009,
+    "keptFrom": 4990
+  },
+  "build_ms": 4599,
+  "query_ms": 18016,
+  "totals": {
+    "input": 15,
+    "output": 812,
+    "cacheRead": 104675,
+    "cacheWrite": 31893,
+    "cost": 0.005440875,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'grandma OR grandmother OR nana OR age* OR older OR birthday' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'grandma AND 75 OR grandmother AND 75 OR \"years old\" OR \"year old\" OR \"I am\" AND age OR \"my age\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%grandma%' OR content LIKE '%grandmother%' OR content LIKE '%my birthday%' OR content LIKE '%years old%' OR content LIKE '%turning %') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content GLOB '*[0-9] years old*' OR content GLOB '*[0-9] year old*' OR content GLOB '*turning [0-9]*' OR content GLOB '*I’m [0-9]*' OR content GLOB '*I am [0-9]*' OR content GLOB '*my [0-9]* birthday*') ORDER BY seq;"
+      }
+    }
+  ]
+}

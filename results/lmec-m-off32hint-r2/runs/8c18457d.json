@@ -1,0 +1,51 @@
+{
+  "question_id": "8c18457d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/29 (Wed) 22:24",
+  "question": "How many days had passed between the day I bought a gift for my brother's graduation ceremony and the day I bought a birthday gift for my best friend?",
+  "answer": "7 days. 8 days (including the last day) is also acceptable.",
+  "hypothesis": "Seven days passed—from March 8, when you got your brother’s graduation gift, to March 15, when you got your best friend’s birthday gift.",
+  "history_messages": 4843,
+  "history_chars": 4775657,
+  "evidence_seqs": [
+    979,
+    985,
+    1797
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4810,
+    "keptFrom": 4779
+  },
+  "build_ms": 4562,
+  "query_ms": 20348,
+  "totals": {
+    "input": 12,
+    "output": 535,
+    "cacheRead": 52758,
+    "cacheWrite": 18999,
+    "cost": 0.0031711549999999997,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'brother graduation gift OR birthday gift best friend OR \"graduation ceremony\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gift* purchas* bought best friend OR brother graduation headphone OR necklace March 15') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"best friend\" AND (gift OR necklace OR birthday OR bought OR March)') ORDER BY seq;"
+      }
+    }
+  ]
+}

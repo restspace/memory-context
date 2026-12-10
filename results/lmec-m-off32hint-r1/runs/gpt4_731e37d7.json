@@ -1,0 +1,58 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:59",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "Based on the workshop dates, you spent **$220** in the four months before February 26: $200 for the November writing workshop and $20 for the December mindfulness workshop.\n\nYou also mentioned paying $500 for a digital-marketing workshop dated March 15–16, but that date is after February 26. If you meant to include it despite the date, the total would be **$720**.",
+  "history_messages": 4806,
+  "history_chars": 4746929,
+  "evidence_seqs": [
+    703,
+    713,
+    1152,
+    2467
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4815,
+    "keptFrom": 4780
+  },
+  "build_ms": 4499,
+  "query_ms": 40503,
+  "totals": {
+    "input": 15,
+    "output": 1492,
+    "cacheRead": 70468,
+    "cacheWrite": 42185,
+    "cost": 0.006725305,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR seminar* OR class* OR training OR conference* OR attended') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'workshop* AND (paid OR cost* OR fee* OR dollar* OR spend* OR $)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* AND (paid OR cost* OR fee* OR dollar* OR spend*)') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* AND (attend* OR paid OR registration OR price OR free OR cost* OR dollar* OR fee*)') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

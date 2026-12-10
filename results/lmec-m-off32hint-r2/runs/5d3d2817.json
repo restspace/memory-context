@@ -1,0 +1,55 @@
+{
+  "question_id": "5d3d2817",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 20:54",
+  "question": "What was my previous occupation?",
+  "answer": "Marketing specialist at a small startup",
+  "hypothesis": "Your previous role was **marketing specialist at a small startup**, where you managed a team of interns. You later described your new role as a senior marketing analyst.",
+  "history_messages": 4658,
+  "history_chars": 4642062,
+  "evidence_seqs": [
+    507
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4663,
+    "keptFrom": 4646
+  },
+  "build_ms": 2166,
+  "query_ms": 21844,
+  "totals": {
+    "input": 15,
+    "output": 538,
+    "cacheRead": 55355,
+    "cacheWrite": 40058,
+    "cost": 0.0058313,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a25f0b-1c8e-70b4-8643-3cec90799741' AND role = 'user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'occupation OR profession* OR career OR job OR work* OR employ* OR \"used to be\" OR \"I was a\"' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'occupation OR profession* OR career OR job OR work* OR employ* OR \"used to be\" OR \"I was a\"') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"senior marketing analyst\" OR \"previous role\" OR \"team of interns\" OR \"startup\"') AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

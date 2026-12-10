@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_468eb064",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 02:09",
+  "question": "Who did I meet with during the lunch last Tuesday?",
+  "answer": "Emma",
+  "hypothesis": "You had lunch with Emma, a freelance writer.",
+  "history_messages": 4724,
+  "history_chars": 4584536,
+  "evidence_seqs": [
+    3973
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4694,
+    "keptFrom": 4670
+  },
+  "build_ms": 4251,
+  "query_ms": 21990,
+  "totals": {
+    "input": 15,
+    "output": 695,
+    "cacheRead": 87124,
+    "cacheWrite": 29556,
+    "cost": 0.00491474,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'lunch Tuesday OR \"last Tuesday\" OR lunch meet* OR lunch meeting' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'lunch OR meet* OR Tuesday OR Tues*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'lunch' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'lunch' AND e.session_id='01a25f1f-0475-70b4-8643-3f0ca767086f' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

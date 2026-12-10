@@ -1,0 +1,56 @@
+{
+  "question_id": "77eafa52",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "How much more did I have to pay for the trip after the initial quote?",
+  "answer": "$300",
+  "hypothesis": "The corrected price was **$2,800**, compared with the initial quote of **$2,500**—so that’s **$300 more**.",
+  "history_messages": 4815,
+  "history_chars": 4847444,
+  "evidence_seqs": [
+    2513,
+    2963
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4822,
+    "keptFrom": 4797
+  },
+  "build_ms": 4839,
+  "query_ms": 36273,
+  "totals": {
+    "input": 15,
+    "output": 605,
+    "cacheRead": 70921,
+    "cacheWrite": 43563,
+    "cost": 0.006458585,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.kind, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1000) END AS content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'trip OR quote OR paid OR payment OR cost OR expense OR travel') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.kind, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(trip OR travel) AND (quote OR quoted OR estimate) AND (pay OR paid OR cost OR extra OR additional)') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"initial quote\" OR \"quoted price\" OR \"original quote\" OR \"trip quote\" OR \"quoted amount\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.seq BETWEEN 2480 AND 2518 OR e.seq BETWEEN 2950 AND 2980 ORDER BY e.seq"
+      }
+    }
+  ]
+}

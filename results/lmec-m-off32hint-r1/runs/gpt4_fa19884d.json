@@ -1,0 +1,73 @@
+{
+  "question_id": "gpt4_fa19884d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/05 (Wed) 04:09",
+  "question": "What is the artist that I started to listen to last Friday?",
+  "answer": "a bluegrass band that features a banjo player",
+  "hypothesis": "You mentioned starting to enjoy a bluegrass band with a banjo player on Friday, but you didn’t say which band it was.",
+  "history_messages": 4889,
+  "history_chars": 4894934,
+  "evidence_seqs": [
+    3049
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4899,
+    "keptFrom": 4867
+  },
+  "build_ms": 4563,
+  "query_ms": 38714,
+  "totals": {
+    "input": 24,
+    "output": 2140,
+    "cacheRead": 148299,
+    "cacheWrite": 45911,
+    "cost": 0.008294265,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'artist OR listen* OR music OR song*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'listen* AND Friday') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Friday OR Fridays') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'started AND listen* OR discovered AND artist OR began AND listen*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"started listening\" OR \"started to listen\" OR \"began listening\" OR \"got into\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"last Friday\" OR \"last friday\" OR \"last week\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2200) AS content FROM current_events WHERE seq BETWEEN 3037 AND 3053 ORDER BY seq;"
+      }
+    }
+  ]
+}

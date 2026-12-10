@@ -1,0 +1,50 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:55",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You spent **3 days** attending these in April: a lecture on **April 10** (1 day) and a workshop on **April 17–18** (2 days).",
+  "history_messages": 4899,
+  "history_chars": 5046967,
+  "evidence_seqs": [
+    1872,
+    3076
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4881,
+    "keptFrom": 4866
+  },
+  "build_ms": 4729,
+  "query_ms": 25331,
+  "totals": {
+    "input": 12,
+    "output": 653,
+    "cacheRead": 67599,
+    "cacheWrite": 28718,
+    "cost": 0.00459344,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR symposium* OR April') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(attend* OR went OR participated OR took OR joined OR present*) AND (workshop* OR lecture* OR conference* OR seminar* OR symposium* OR convention* OR training* OR event*)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'April AND (attend* OR workshop* OR lecture* OR conference* OR seminar* OR symposium*)') ORDER BY seq"
+      }
+    }
+  ]
+}

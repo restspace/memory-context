@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_e414231f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/21 (Tue) 04:29",
+  "question": "Which bike did I fixed or serviced the past weekend?",
+  "answer": "road bike",
+  "hypothesis": "You fixed the flat tire on your **mountain bike**—you replaced the inner tube and cleaned the chain. You’d only been planning a maintenance check for your road bike.",
+  "history_messages": 4962,
+  "history_chars": 5086971,
+  "evidence_seqs": [
+    3003
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4936,
+    "keptFrom": 4922
+  },
+  "build_ms": 3869,
+  "query_ms": 17549,
+  "totals": {
+    "input": 15,
+    "output": 799,
+    "cacheRead": 98421,
+    "cacheWrite": 30701,
+    "cost": 0.0052228349999999995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike OR bicycle OR cycling OR repair* OR servic* OR fixed OR weekend') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"flat tire\" OR \"bike maintenance\" OR \"serviced my bike\" OR \"worked on my bike\" OR \"bike repair\"') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike AND weekend AND (fix* OR servic* OR maintenance OR repair*)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2925 AND 3020 AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

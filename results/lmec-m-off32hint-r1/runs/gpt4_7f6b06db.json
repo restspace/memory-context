@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_7f6b06db",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 22:56",
+  "question": "What is the order of the three trips I took in the past three months, from earliest to latest?",
+  "answer": "I went on a day hike to Muir Woods National Monument with my family, then I went on a road trip with friends to Big Sur and Monterey, and finally I started my solo camping trip to Yosemite National Park.",
+  "hypothesis": "The best-supported order is **Big Sur and Monterey**, then **Moab**, then **Yosemite**. The history doesn’t give an exact date for the Moab trip, so its position relative to Yosemite isn’t certain.",
+  "history_messages": 4685,
+  "history_chars": 4704328,
+  "evidence_seqs": [
+    74,
+    3249,
+    3394
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4689,
+    "keptFrom": 4667
+  },
+  "build_ms": 4553,
+  "query_ms": 61030,
+  "totals": {
+    "input": 12,
+    "output": 3168,
+    "cacheRead": 35581,
+    "cacheWrite": 48938,
+    "cost": 0.00805826,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'trip OR travel OR vacation OR visited OR visiting OR flight OR holiday OR traveled OR weekend') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-03-01' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"got back\" OR \"took a trip\" OR \"recent trip\" OR \"last trip\" OR traveled OR returned OR vacation OR getaway') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-04-01' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"trip\" OR \"road trip\" OR vacation OR getaway OR \"went to\" OR \"got back\"') AND (e.content LIKE '%trip%' OR e.content LIKE '%vacation%' OR e.content LIKE '%getaway%' OR e.content LIKE '%visited%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

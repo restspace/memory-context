@@ -1,0 +1,59 @@
+{
+  "question_id": "f4f1d8a4_abs",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:20",
+  "question": "What did my dad gave me as a birthday gift?",
+  "answer": "You did not mention this information. You mentioned receiving a birthday gift from your sister, but not your dad.",
+  "hypothesis": "I can’t tell from the conversation history—there’s no mention of what your dad gave you for your birthday.",
+  "history_messages": 5011,
+  "history_chars": 4844560,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5016,
+    "keptFrom": 4985
+  },
+  "build_ms": 5149,
+  "query_ms": 35961,
+  "totals": {
+    "input": 18,
+    "output": 997,
+    "cacheRead": 86663,
+    "cacheWrite": 43814,
+    "cost": 0.0068436799999999996,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%dad%' OR e.content LIKE '%father%' OR e.content LIKE '%birthday gift%' OR e.content LIKE '%gave me%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%birthday%' OR e.content LIKE '%present%' OR e.content LIKE '%gift%' OR e.content LIKE '%my dad%' OR e.content LIKE '%father%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(dad OR father OR daddy) AND (birthday OR gift OR present)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'birthday AND (my OR gave OR got OR father OR dad OR present)' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(birthday OR gift OR present) AND (received OR gave OR got OR bought OR gifted OR gave)' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_e061b84f",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/07/01 (Sat) 03:38",
+  "question": "What is the order of the three sports events I participated in during the past month, from earliest to latest?",
+  "answer": "I first completed the Spring Sprint Triathlon, then took part in the Midsummer 5K Run, and finally participated in the company's annual charity soccer tournament.",
+  "hypothesis": "From the dated mentions, the order was:\n\n1. **Midsummer 5K Run** — June 10  \n2. **Walk for Hunger** — June 13  \n3. **Company charity soccer tournament** — June 17  \n\nYou also mentioned a co-ed softball tournament, but didn’t give its date, so I can’t place it reliably.",
+  "history_messages": 4822,
+  "history_chars": 4901482,
+  "evidence_seqs": [
+    1029,
+    2201,
+    3134
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4795,
+    "keptFrom": 4761
+  },
+  "build_ms": 4665,
+  "query_ms": 25950,
+  "totals": {
+    "input": 15,
+    "output": 1477,
+    "cacheRead": 95391,
+    "cacheWrite": 28221,
+    "cost": 0.005221535,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR participat* OR event* OR game* OR race* OR tournament*') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 0 AND 4760 AND (content MATCH 'Midsummer' OR content MATCH 'Walk for Hunger' OR content MATCH 'charity soccer' OR content MATCH 'co-ed tournament' OR content MATCH 'softball' OR content MATCH 'tournament' OR content MATCH '5K') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND e.seq BETWEEN 0 AND 4760 AND events_fts MATCH 'Midsummer OR \"Walk for Hunger\" OR \"charity soccer\" OR \"co-ed tournament\" OR softball OR tournament OR \"5K\"' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND e.seq BETWEEN 0 AND 4760 AND events_fts MATCH '(participat* OR attend* OR played OR walked OR finished OR competed OR ran) AND (sport* OR tournament OR race OR run OR 5K OR golf OR soccer OR softball OR volleyball OR basketball OR charity)' ORDER BY e.seq"
+      }
+    }
+  ]
+}

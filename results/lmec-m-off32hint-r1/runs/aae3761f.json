@@ -1,0 +1,63 @@
+{
+  "question_id": "aae3761f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:34",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "answer": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+  "hypothesis": "You mentioned **6 hours to Washington, D.C., 4 hours to the Outer Banks, and 5 hours to the mountains in Tennessee**—**15 hours total**.",
+  "history_messages": 4911,
+  "history_chars": 4728435,
+  "evidence_seqs": [
+    1949,
+    2211,
+    4806
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4889,
+    "keptFrom": 4871
+  },
+  "build_ms": 4597,
+  "query_ms": 41136,
+  "totals": {
+    "input": 18,
+    "output": 1220,
+    "cacheRead": 121827,
+    "cacheWrite": 32848,
+    "cost": 0.005936070000000001,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'road trip drive driving hours destination*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'trip OR drive OR drove OR driving OR destination* OR route OR travel OR hours OR park*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.content MATCH 'Washington OR \"Outer Banks\" OR Tennessee' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Washington OR \"Outer Banks\" OR Tennessee' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'drive OR drove OR driving OR \"hour drive\" OR \"hours to\"' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

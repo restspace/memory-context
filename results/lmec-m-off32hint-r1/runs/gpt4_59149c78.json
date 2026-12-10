@@ -1,0 +1,67 @@
+{
+  "question_id": "gpt4_59149c78",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/01 (Wed) 06:51",
+  "question": "I mentioned that I participated in an art-related event two weeks ago. Where was that event held at?",
+  "answer": "The Metropolitan Museum of Art.",
+  "hypothesis": "You mentioned attending a painting class at your local community center.",
+  "history_messages": 4940,
+  "history_chars": 4906798,
+  "evidence_seqs": [
+    1439
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4944,
+    "keptFrom": 4924
+  },
+  "build_ms": 4424,
+  "query_ms": 38636,
+  "totals": {
+    "input": 21,
+    "output": 1831,
+    "cacheRead": 105562,
+    "cacheWrite": 50788,
+    "cost": 0.00832172,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'art OR gallery OR exhibition OR museum OR exhibit*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'participat* OR attend* OR workshop OR class OR painting OR art event') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(art OR painting OR gallery OR sculpture OR museum OR exhibition OR exhibit*) AND (\"two weeks\" OR \"last week\" OR recently OR event OR festival)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'art AND (held OR event OR workshop OR exhibition OR center OR studio OR museum OR gallery OR fair)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Gala for the Homeless\" OR \"painting class\" OR \"art in bloom\" OR \"local art studio\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1600) AS content FROM current_events WHERE seq BETWEEN 4545 AND 4565 ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "question_id": "577d4d32",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:18",
+  "question": "What time do I stop checking work emails and messages?",
+  "answer": "7 pm",
+  "hypothesis": "You said you stop checking work emails and messages by **7 p.m.** to separate work from personal time.",
+  "history_messages": 4842,
+  "history_chars": 4899804,
+  "evidence_seqs": [
+    4
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4813,
+    "keptFrom": 4788
+  },
+  "build_ms": 2091,
+  "query_ms": 34605,
+  "totals": {
+    "input": 9,
+    "output": 287,
+    "cacheRead": 40500,
+    "cacheWrite": 25651,
+    "cost": 0.0037557750000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq < 4788 AND (content LIKE '%email%' OR content LIKE '%messages%' OR content LIKE '%work%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"work emails\" OR \"7 pm\" OR worklife OR boundary' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

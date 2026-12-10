@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_7de946e7",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/02/28 (Tue) 12:22",
+  "question": "Which health issue did I deal with first, the persistent cough or the skin tag removal?",
+  "answer": "Persistent cough",
+  "hypothesis": "You dealt with the persistent cough first: you saw your doctor about it on February 10. The skin tag was removed later, on February 22.",
+  "history_messages": 4810,
+  "history_chars": 4814942,
+  "evidence_seqs": [
+    251,
+    4098
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4785,
+    "keptFrom": 4756
+  },
+  "build_ms": 4960,
+  "query_ms": 30530,
+  "totals": {
+    "input": 12,
+    "output": 506,
+    "cacheRead": 64482,
+    "cacheWrite": 27614,
+    "cost": 0.00435077,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cough OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cough OR coughing OR \"skin tag\" OR removal OR excision') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"skin tag\" OR \"skin tags\" OR dermatolog* OR cryotherapy OR excision') ORDER BY e.seq"
+      }
+    }
+  ]
+}

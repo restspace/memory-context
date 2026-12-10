@@ -1,0 +1,64 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:58",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "You mentioned **three distinct bikes** in March:\n\n- **Road bike** — serviced at Pedal Power on March 10; you’d also discussed a maintenance check.\n- **Mountain bike** — you repaired its flat tire.\n- **Commuter/hybrid bike** — you planned to replace its front tire before April.\n\nI counted the road bike only once despite the multiple maintenance mentions.",
+  "history_messages": 4904,
+  "history_chars": 4901786,
+  "evidence_seqs": [
+    1232,
+    2254,
+    2773,
+    2779
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4907,
+    "keptFrom": 4884
+  },
+  "build_ms": 4844,
+  "query_ms": 43059,
+  "totals": {
+    "input": 18,
+    "output": 1811,
+    "cacheRead": 70692,
+    "cacheWrite": 44764,
+    "cost": 0.007209719999999999,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id='01a25f2a-6c01-70b4-8643-4025811b0b90' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bike OR bicycle OR service* OR repair* OR tune*' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bike AND March' AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq IN (329,331,754,2254,2260,2773,2779,4767) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bike AND (repair* OR fix* OR maintenance OR serviced OR service OR replac* OR flat OR tire OR chain)' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

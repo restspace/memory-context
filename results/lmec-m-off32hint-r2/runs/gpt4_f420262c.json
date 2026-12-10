@@ -1,0 +1,47 @@
+{
+  "question_id": "gpt4_f420262c",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/02 (Thu) 23:17",
+  "question": "What is the order of airlines I flew with from earliest to latest before today?",
+  "answer": "JetBlue, Delta, United, American Airlines",
+  "hypothesis": "Based on what you told me, the order was **JetBlue → Delta → United → American Airlines**.\n\n- **JetBlue:** San Francisco–Boston, mentioned on Nov. 17, 2022 (the flight date wasn’t specified).\n- **Delta:** Boston–Atlanta, Jan. 15, 2023.\n- **United:** Boston–Chicago, Jan. 28, 2023.\n- **American Airlines:** New York–Los Angeles on Feb. 10, and later LAX–JFK, mentioned Feb. 14.\n\nI left out Spirit because you described that trip as upcoming, not completed.",
+  "history_messages": 4789,
+  "history_chars": 4961676,
+  "evidence_seqs": [
+    207,
+    1911,
+    2479,
+    3375,
+    3634
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4793,
+    "keptFrom": 4784
+  },
+  "build_ms": 5041,
+  "query_ms": 48464,
+  "totals": {
+    "input": 9,
+    "output": 1286,
+    "cacheRead": 17969,
+    "cacheWrite": 40277,
+    "cost": 0.005858215,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'airline* OR flew OR flight* OR flown OR aviation OR travel* OR airport*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'JetBlue OR Delta OR Spirit OR American OR United OR Qatar OR Southwest OR Alaska OR Frontier OR Allegiant OR Hawaiian OR Emirates OR Lufthansa OR flight* OR flew OR flown' AND e.role = 'user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

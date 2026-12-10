@@ -1,0 +1,56 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:55",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "Based on what you’ve shared, **3 days**: a two-day workshop on April 17–18 and a lecture on April 10. I don’t see an April conference mentioned.",
+  "history_messages": 4899,
+  "history_chars": 5046967,
+  "evidence_seqs": [
+    1872,
+    3076
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4881,
+    "keptFrom": 4866
+  },
+  "build_ms": 4645,
+  "query_ms": 40174,
+  "totals": {
+    "input": 15,
+    "output": 1494,
+    "cacheRead": 72380,
+    "cacheWrite": 27700,
+    "cost": 0.0049348000000000005,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'workshop* OR lecture* OR conference* OR seminar* OR attend* OR symposium*' AND e.role='user' AND e.ts >= '2023-04-01' AND e.ts < '2023-05-01' ORDER BY e.ts, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR attend* OR symposium*') AND e.role='user' AND e.ts >= '2023-04-01' AND e.ts < '2023-05-01' ORDER BY e.ts, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'workshop* OR lecture* OR conference* OR seminar* OR attend* OR symposium* OR convention* OR webinar*' AND e.role='user' ORDER BY e.ts, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND (content LIKE '%April%' OR content LIKE '%April %' OR content LIKE '%4th%' OR content LIKE '%Apr %') ORDER BY ts, seq;"
+      }
+    }
+  ]
+}

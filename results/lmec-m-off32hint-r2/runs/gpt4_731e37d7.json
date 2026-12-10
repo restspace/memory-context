@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:59",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You spent **$220 in known workshop fees** during the last four months: $200 for the November writing workshop and $20 for the December mindfulness workshop. The February photography workshop was free; the January entrepreneurship workshop’s cost wasn’t stated.",
+  "history_messages": 4806,
+  "history_chars": 4746929,
+  "evidence_seqs": [
+    703,
+    713,
+    1152,
+    2467
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4788,
+    "keptFrom": 4757
+  },
+  "build_ms": 4695,
+  "query_ms": 25077,
+  "totals": {
+    "input": 12,
+    "output": 956,
+    "cacheRead": 69954,
+    "cacheWrite": 28508,
+    "cost": 0.00474224,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* OR seminar* OR class* OR conference* OR attend*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* AND (paid OR cost OR spend OR spent OR dollar* OR price OR fee)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop* AND (November OR December OR January OR February)') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

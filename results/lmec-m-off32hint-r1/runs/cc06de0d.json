@@ -1,0 +1,62 @@
+{
+  "question_id": "cc06de0d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:53",
+  "question": "For my daily commute, how much more expensive was the taxi ride compared to the train fare?",
+  "answer": "$6",
+  "hypothesis": "The taxi ride cost **$12**, while your daily train fare is **$6**. So the taxi was **$6 more expensive**—twice the fare, or **100% more**.",
+  "history_messages": 4907,
+  "history_chars": 4973920,
+  "evidence_seqs": [
+    889,
+    1815
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4916,
+    "keptFrom": 4887
+  },
+  "build_ms": 4185,
+  "query_ms": 58550,
+  "totals": {
+    "input": 18,
+    "output": 696,
+    "cacheRead": 94142,
+    "cacheWrite": 44155,
+    "cost": 0.006810595,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'commut* OR taxi OR cab OR train OR fare OR transit') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi AND fare') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'taxi AND train') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 1808 AND 1827 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'train AND (cost OR fare OR price OR dollar)') ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:16",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I can’t calculate the exact hours from what you’ve shared. You said you jog three times a week, but didn’t give the duration of those runs. You also mentioned attending regular yoga classes last week, but not how many or how long they were. Your earlier routine—three 2-hour yoga sessions a week—was from before you’d started slacking off, so I can’t assume you did six hours last week.",
+  "history_messages": 4868,
+  "history_chars": 4841998,
+  "evidence_seqs": [
+    575,
+    2116
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4874,
+    "keptFrom": 4855
+  },
+  "build_ms": 3700,
+  "query_ms": 34293,
+  "totals": {
+    "input": 15,
+    "output": 1013,
+    "cacheRead": 59340,
+    "cacheWrite": 50062,
+    "cost": 0.00735915,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'jog* OR yoga OR run* OR exercise* OR workout* OR fitness') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-05-22' AND e.ts < '2023-05-29' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(jog* OR jog*ging OR run* OR yoga) AND (hour* OR minute* OR duration OR session* OR practice OR did OR attend* OR log)') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM current_events e WHERE e.ts >= '2023-05-22' AND e.ts < '2023-05-30' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'jog* AND (minute* OR hour* OR duration OR time) OR yoga AND (minute* OR hour* OR duration OR time)') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-05-22' AND e.ts < '2023-05-30' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'yoga OR jog* OR running OR run*') ORDER BY e.seq"
+      }
+    }
+  ]
+}

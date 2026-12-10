@@ -1,0 +1,50 @@
+{
+  "question_id": "6613b389",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/07/07 (Fri) 22:06",
+  "question": "How many months before my anniversary did Rachel get engaged?",
+  "answer": "2",
+  "hypothesis": "Rachel got engaged on May 15, and your anniversary is July 22—so she got engaged about **two months before** your anniversary (two months and seven days earlier).",
+  "history_messages": 4930,
+  "history_chars": 4897739,
+  "evidence_seqs": [
+    4156,
+    4312
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4894,
+    "keptFrom": 4870
+  },
+  "build_ms": 4810,
+  "query_ms": 34861,
+  "totals": {
+    "input": 12,
+    "output": 431,
+    "cacheRead": 64710,
+    "cacheWrite": 24995,
+    "cost": 0.003988175,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rachel OR engaged OR engagement OR anniversary') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rachel AND (engag* OR proposal OR fianc*)') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'anniversary AND (date OR month OR celebrate OR wedding OR coming OR planning)') ORDER BY seq;"
+      }
+    }
+  ]
+}

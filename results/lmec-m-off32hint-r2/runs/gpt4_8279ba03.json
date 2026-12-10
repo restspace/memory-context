@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_8279ba03",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/25 (Sat) 23:37",
+  "question": "What kitchen appliance did I buy 10 days ago?",
+  "answer": "a smoker",
+  "hypothesis": "You mentioned buying a kitchen appliance at Target on February 1, but you never said what kind it was—so I can’t identify the specific appliance from our chat history.",
+  "history_messages": 4954,
+  "history_chars": 4949066,
+  "evidence_seqs": [
+    644
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4928,
+    "keptFrom": 4908
+  },
+  "build_ms": 5123,
+  "query_ms": 32664,
+  "totals": {
+    "input": 15,
+    "output": 975,
+    "cacheRead": 91236,
+    "cacheWrite": 31475,
+    "cost": 0.005335735,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'kitchen appliance buy bought purchase') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'kitchen OR appliance* OR buy OR bought OR purchas* OR blender OR toaster OR microwave OR mixer OR fryer OR cooker OR coffee OR refrigerator OR dishwasher' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 1450 AND 1488 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Target AND (Feb OR February OR appliance* OR kitchen OR coupon)' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

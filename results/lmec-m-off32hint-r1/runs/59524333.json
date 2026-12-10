@@ -1,0 +1,56 @@
+{
+  "question_id": "59524333",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/07 (Wed) 05:33",
+  "question": "What time do I usually go to the gym?",
+  "answer": "6:00 pm",
+  "hypothesis": "You usually go to the gym on Mondays, Wednesdays, and Fridays at **6:00 pm**. An older note mentioned 7:00 pm, but the more recent one said 6:00 pm.",
+  "history_messages": 4937,
+  "history_chars": 4941832,
+  "evidence_seqs": [
+    754,
+    4759
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4943,
+    "keptFrom": 4923
+  },
+  "build_ms": 4872,
+  "query_ms": 45630,
+  "totals": {
+    "input": 15,
+    "output": 568,
+    "cacheRead": 61797,
+    "cacheWrite": 42483,
+    "cost": 0.006213845,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'gym OR workout* OR exercise* OR fitness OR train*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gym OR workout* OR exercise* OR fitness OR train*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gym') AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

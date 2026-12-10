@@ -1,0 +1,59 @@
+{
+  "question_id": "gpt4_d6585ce8",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/22 (Sat) 04:33",
+  "question": "What is the order of the concerts and musical events I attended in the past two months, starting from the earliest?",
+  "answer": "The order of the concerts I attended is: 1. Billie Eilish concert at the Wells Fargo Center in Philly, 2. Free outdoor concert series in the park, 3. Music festival in Brooklyn, 4. Jazz night at a local bar, 5. Queen + Adam Lambert concert at the Prudential Center in Newark, NJ.",
+  "hypothesis": "From what you’ve mentioned, the order is:\n\n1. **Feb 17 — Unidentified concert.** You recalled it as a Saturday, at a large venue, with a lively band and an interactive lead singer.\n2. **March 18 — Billie Eilish**, at the Wells Fargo Center in Philadelphia, with your sister.\n3. **March 25 — Free outdoor concert** in a park, where you discovered some new artists.\n4. **Brooklyn indie music festival — date unclear.** You’d been recently when you mentioned it on April 1, but didn’t give the festival date, so I can’t place it exactly among the March events.\n5. **April 8 — Jazz night** at a local bar.\n\nYou also said you’d just finished performing in a community-theater production of *The Sound of Music*; that was a performance you took part in, rather than one you attended as an audience member.",
+  "history_messages": 4859,
+  "history_chars": 4723446,
+  "evidence_seqs": [
+    731,
+    808,
+    1720,
+    3718,
+    4493
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4829,
+    "keptFrom": 4800
+  },
+  "build_ms": 4895,
+  "query_ms": 35596,
+  "totals": {
+    "input": 15,
+    "output": 2209,
+    "cacheRead": 90840,
+    "cacheWrite": 30850,
+    "cost": 0.00587065,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'concert* OR gig* OR festival* OR musical OR music OR attended OR show') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'concert* AND attend*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'concert*') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(music OR jazz OR band OR live) AND (festival OR concert OR show OR night) AND (went OR attended OR seen OR recently OR today OR got)') AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

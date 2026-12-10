@@ -1,0 +1,43 @@
+{
+  "question_id": "b46e15ee",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 13:08",
+  "question": "What charity event did I participate in a month ago?",
+  "answer": "the 'Walk for Hunger' charity event",
+  "hypothesis": "You participated in the **Walk for Hunger**, a 5-kilometer charity walk with your work colleagues to raise money for the local food bank.",
+  "history_messages": 4950,
+  "history_chars": 5051354,
+  "evidence_seqs": [
+    4575
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4926,
+    "keptFrom": 4906
+  },
+  "build_ms": 4962,
+  "query_ms": 25527,
+  "totals": {
+    "input": 9,
+    "output": 413,
+    "cacheRead": 40770,
+    "cacheWrite": 26193,
+    "cost": 0.003889225,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charity OR fundraiser OR charitable OR donation OR volunteer* OR event') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE role='user' AND ts >= '2023-03-01' AND ts < '2023-04-01' AND (content LIKE '%charit%' OR content LIKE '%fundrais%' OR content LIKE '%volunteer%' OR content LIKE '%walk%' OR content LIKE '%participat%' OR content LIKE '%donat%') ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "question_id": "c19f7a0b",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 22:05",
+  "question": "What time do I usually get home from work on weeknights?",
+  "answer": "6:30 pm",
+  "hypothesis": "You usually get home from work around **6:30 p.m. on weekdays**.",
+  "history_messages": 4872,
+  "history_chars": 4888009,
+  "evidence_seqs": [
+    1394
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4842,
+    "keptFrom": 4820
+  },
+  "build_ms": 4793,
+  "query_ms": 39946,
+  "totals": {
+    "input": 9,
+    "output": 256,
+    "cacheRead": 40509,
+    "cacheWrite": 24902,
+    "cost": 0.0036467400000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'home OR work OR weekday* OR weeknight* OR evening* OR commute* OR return*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"get home\" OR \"come home\" OR \"home from work\" OR \"arrive home\" OR \"after work\" OR \"weeknights\" OR \"weeknight\"' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_2f56ae70",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/05/28 (Sun) 17:33",
+  "question": "Which streaming service did I start using most recently?",
+  "answer": "Disney+",
+  "hypothesis": "Disney+—you mentioned starting a free trial last month. You’d been using Apple TV+ for a few months; you considered adding HBO through Prime Video, but didn’t say you’d started it.",
+  "history_messages": 4811,
+  "history_chars": 4952090,
+  "evidence_seqs": [
+    415,
+    3518,
+    3769
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4789,
+    "keptFrom": 4769
+  },
+  "build_ms": 4897,
+  "query_ms": 45463,
+  "totals": {
+    "input": 15,
+    "output": 909,
+    "cacheRead": 91441,
+    "cacheWrite": 28501,
+    "cost": 0.004933035,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'stream* OR Netflix OR Hulu OR Disney OR Prime OR Spotify OR service') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'started OR start* OR began OR subscribe* OR trial') AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Netflix OR Hulu OR Disney OR Apple OR HBO OR Prime OR Peacock OR Paramount OR streaming')) ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Disney+ OR \"Apple TV+\" OR HBO OR \"Prime Video\" OR Netflix OR Hulu OR Peacock OR Paramount+') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Disney OR \"Apple TV\" OR HBO OR \"Prime Video\" OR Netflix OR Hulu OR Peacock OR Paramount') ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "89941a93",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/20 (Fri) 06:25",
+  "question": "How many bikes do I currently own?",
+  "answer": "4",
+  "hypothesis": "You currently have **four bikes**: a road bike, a mountain bike, a commuter bike, and a hybrid bike.",
+  "history_messages": 5133,
+  "history_chars": 5232070,
+  "evidence_seqs": [
+    58,
+    3912
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5108,
+    "keptFrom": 5087
+  },
+  "build_ms": 4868,
+  "query_ms": 25168,
+  "totals": {
+    "input": 9,
+    "output": 375,
+    "cacheRead": 31380,
+    "cacheWrite": 18968,
+    "cost": 0.0028732,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.content MATCH?;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bike OR bikes OR bicycle OR bicycles OR cycling OR cycle*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    }
+  ]
+}

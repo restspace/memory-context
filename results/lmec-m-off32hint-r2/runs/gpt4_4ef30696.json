@@ -1,0 +1,44 @@
+{
+  "question_id": "gpt4_4ef30696",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/05/01 (Sun) 14:57",
+  "question": "How many days passed between the day I finished reading 'The Nightingale' and the day I started reading 'The Hitchhiker's Guide to the Galaxy'?",
+  "answer": "1 day. 2 days (including the last day) is also acceptable.",
+  "hypothesis": "One day passed: you finished *The Nightingale* on January 15 and started *The Hitchhiker’s Guide to the Galaxy* on January 16.",
+  "history_messages": 4709,
+  "history_chars": 4754683,
+  "evidence_seqs": [
+    1115,
+    3655
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4685,
+    "keptFrom": 4671
+  },
+  "build_ms": 4502,
+  "query_ms": 20869,
+  "totals": {
+    "input": 9,
+    "output": 414,
+    "cacheRead": 45320,
+    "cacheWrite": 28822,
+    "cost": 0.00426385,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"The Nightingale\" OR \"Hitchhiker\" OR \"Guide to the Galaxy\" OR reading OR read OR finished OR started' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%Hitchhiker%' OR e.content LIKE '%Guide to the Galaxy%' OR e.content LIKE '%Nightingale%') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

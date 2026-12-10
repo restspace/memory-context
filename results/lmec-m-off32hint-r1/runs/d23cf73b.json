@@ -1,0 +1,52 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:41",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "Based on what you’ve mentioned, **three**: **vegan** (you learned to make vegan lasagna in a class), **Ethiopian** (you tried a restaurant and enjoyed it), and **Indian** (you learned to make chicken tikka masala in a class).\n\nYou’d also talked about trying Sichuanese and Lebanese food, but hadn’t said you’d tried them yet.",
+  "history_messages": 4974,
+  "history_chars": 4939208,
+  "evidence_seqs": [
+    646,
+    981,
+    1308,
+    3835
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4954,
+    "keptFrom": 4938
+  },
+  "build_ms": 5203,
+  "query_ms": 31735,
+  "totals": {
+    "input": 12,
+    "output": 1277,
+    "cacheRead": 72563,
+    "cacheWrite": 29566,
+    "cost": 0.00506108,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisin* OR cook* OR recipe* OR food OR meal OR dish* OR restaurant*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content MATCH 'cuisin*' OR e.content MATCH 'Ethiopian' OR e.content MATCH 'Indian' OR e.content MATCH 'Sichuan*' OR e.content MATCH 'vegan' OR e.content MATCH 'Japanese' OR e.content MATCH 'Mexican' OR e.content MATCH 'Italian' OR e.content MATCH 'Thai' OR e.content MATCH 'Korean' OR e.content MATCH 'Chinese' OR e.content MATCH 'French' OR e.content MATCH 'Spanish' OR e.content MATCH 'German' OR e.content MATCH 'cook*' OR e.content MATCH 'recipe*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%Ethiopian%' OR content LIKE '%Indian cuisine%' OR content LIKE '%Sichuan%' OR content LIKE '%vegan cuisine%' OR content LIKE '%learned how to make%' OR content LIKE '%tried out a new%' OR content LIKE '%cuisine%') ORDER BY seq;"
+      }
+    }
+  ]
+}

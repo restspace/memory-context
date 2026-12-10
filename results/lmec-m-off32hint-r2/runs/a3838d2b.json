@@ -1,0 +1,60 @@
+{
+  "question_id": "a3838d2b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/11/29 (Wed) 18:21",
+  "question": "How many charity events did I participate in before the 'Run for the Cure' event?",
+  "answer": "4",
+  "hypothesis": "You mentioned **five charity events before “Run for the Cure” on October 15**: a charity 5K in April, “Dance for a Cause” on May 1, “Walk for Wildlife” in June, a charity golf tournament on July 17, and the “Food for Thought” gala on September 25.\n\nI didn’t include the soup-kitchen volunteer event or “Run for a Cause,” since you didn’t give dates for those.",
+  "history_messages": 4738,
+  "history_chars": 4815638,
+  "evidence_seqs": [
+    983,
+    1607,
+    1770,
+    2851,
+    3005,
+    4439
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4708,
+    "keptFrom": 4684
+  },
+  "build_ms": 4689,
+  "query_ms": 50600,
+  "totals": {
+    "input": 15,
+    "output": 2238,
+    "cacheRead": 88537,
+    "cacheWrite": 28049,
+    "cost": 0.005511995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charity OR fundraiser OR fundraising OR volunteer* OR event* OR \"Run for the Cure\" OR \"cure run\"') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charity AND (participat* OR volunteer* OR fundraiser OR fundraising OR 5K OR run OR event*)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'donat* OR fundrais* OR \"raised money\" OR \"raised funds\" OR \"support a good cause\" OR \"charity run\" OR \"charity golf\" OR \"charity gala\" OR \"Walk for Wildlife\" OR \"Food for Thought\" OR \"Dance for a Cause\" OR \"Bike-a-Thon\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE seq IN (3797, 3005, 1770, 2522, 2851, 4439, 2730, 1607);"
+      }
+    }
+  ]
+}

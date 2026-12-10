@@ -1,0 +1,53 @@
+{
+  "question_id": "2698e78f_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/07 (Wed) 05:10",
+  "question": "How often do I see Dr. Johnson?",
+  "answer": "The information provided is not enough. You mentioned seeing Dr. Smith but not Dr. Johnson.",
+  "hypothesis": "I don’t see a Dr. Johnson mentioned in your history. You said you see **Dr. Smith every week**; you also mentioned a therapy session with Dr. Smith **every two weeks**.",
+  "history_messages": 5011,
+  "history_chars": 4899041,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5017,
+    "keptFrom": 4978
+  },
+  "build_ms": 4778,
+  "query_ms": 27266,
+  "totals": {
+    "input": 15,
+    "output": 802,
+    "cacheRead": 59609,
+    "cacheWrite": 45890,
+    "cost": 0.00673484,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Dr. Johnson\" OR doctor OR physician OR appointment OR visit*') AND e.role='user' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Johnson OR \"Dr Johnson\" OR \"Dr. Johnson\" OR checkup OR appointment* OR medical OR doctor*') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"see Dr\" OR \"see doctor\" OR \"Dr.\" OR \"primary care\" OR \"regular checkup\" OR \"every month\" OR \"twice a year\" OR \"once a year\" OR \"annual exam\"') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Johnson') ORDER BY seq"
+      }
+    }
+  ]
+}

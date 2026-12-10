@@ -1,0 +1,53 @@
+{
+  "question_id": "6aeb4375_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/28 (Wed) 15:17",
+  "question": "How many Italian restaurants have I tried in my city?",
+  "answer": "The information provided is not enough. You mentioned trying Korean restaurants but not Italian restaurants.",
+  "hypothesis": "I don’t see a number for Italian restaurants in your history. You mentioned trying **four Korean restaurants** in your city, but not how many Italian ones.",
+  "history_messages": 4893,
+  "history_chars": 5030670,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4865,
+    "keptFrom": 4841
+  },
+  "build_ms": 4703,
+  "query_ms": 29589,
+  "totals": {
+    "input": 15,
+    "output": 1103,
+    "cacheRead": 93917,
+    "cacheWrite": 26818,
+    "cost": 0.00484442,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Italian OR pizza OR trattoria OR cuisine OR restaurant* OR eatery OR dined OR tried' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%Italian%' OR e.content LIKE '%italian%' OR e.content LIKE '%trattoria%' OR e.content LIKE '%pizzeria%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Italian AND tried' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'restaurant* AND four' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

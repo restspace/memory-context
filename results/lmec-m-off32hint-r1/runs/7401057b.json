@@ -1,0 +1,50 @@
+{
+  "question_id": "7401057b",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/04 (Sun) 06:12",
+  "question": "How many free night's stays can I redeem at any Hilton property with my accumulated points?",
+  "answer": "Two",
+  "hypothesis": "Based on what you said earlier, you have enough Hilton points for **one free night** at any Hilton property. The points required vary by property and date, so check the specific redemption price when booking.",
+  "history_messages": 4887,
+  "history_chars": 4856122,
+  "evidence_seqs": [
+    3763,
+    4774
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4894,
+    "keptFrom": 4848
+  },
+  "build_ms": 4806,
+  "query_ms": 42596,
+  "totals": {
+    "input": 12,
+    "output": 421,
+    "cacheRead": 48162,
+    "cacheWrite": 48521,
+    "cost": 0.006758445,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'Hilton OR points OR redemption OR \"free night\" OR stays OR hotel' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Hilton Honors\" OR \"Hilton points\" OR \"Hilton account\" OR \"Hilton HHonors\" OR \"Hilton reward\"') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2000) AS content FROM current_events WHERE seq BETWEEN 3735 AND 3785 ORDER BY seq;"
+      }
+    }
+  ]
+}

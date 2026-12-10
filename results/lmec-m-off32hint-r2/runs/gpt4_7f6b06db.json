@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_7f6b06db",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/01 (Thu) 22:56",
+  "question": "What is the order of the three trips I took in the past three months, from earliest to latest?",
+  "answer": "I went on a day hike to Muir Woods National Monument with my family, then I went on a road trip with friends to Big Sur and Monterey, and finally I started my solo camping trip to Yosemite National Park.",
+  "hypothesis": "The three most recently mentioned trips, from earliest to latest, were:\n\n1. A solo camping trip to Yosemite  \n2. A road trip with friends to Big Sur and Monterey  \n3. A four-day mountain-biking trip with friends in Moab, Utah",
+  "history_messages": 4685,
+  "history_chars": 4704328,
+  "evidence_seqs": [
+    74,
+    3249,
+    3394
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4691,
+    "keptFrom": 4657
+  },
+  "build_ms": 4159,
+  "query_ms": 58898,
+  "totals": {
+    "input": 15,
+    "output": 2102,
+    "cacheRead": 70884,
+    "cacheWrite": 43462,
+    "cost": 0.00719409,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'trip* OR travel OR vacation OR visit* OR flight OR holiday') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"just got back\"') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"three trips\" OR \"past three months\" OR \"last three months\" OR \"order\" AND trip*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"road trip\" OR \"went on\" OR \"trip to\" OR \"trip in\" OR \"trip with\"') AND role='user' AND seq BETWEEN 0 AND 4638 ORDER BY seq;"
+      }
+    }
+  ]
+}

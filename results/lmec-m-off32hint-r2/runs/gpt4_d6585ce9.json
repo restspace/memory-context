@@ -1,0 +1,49 @@
+{
+  "question_id": "gpt4_d6585ce9",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/22 (Sat) 08:29",
+  "question": "Who did I go with to the music event last Saturday?",
+  "answer": "my parents",
+  "hypothesis": "You went with your parents to see Queen with Adam Lambert at the Prudential Center in Newark.",
+  "history_messages": 4974,
+  "history_chars": 4868890,
+  "evidence_seqs": [
+    4441
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4979,
+    "keptFrom": 4966
+  },
+  "build_ms": 4966,
+  "query_ms": 27496,
+  "totals": {
+    "input": 12,
+    "output": 808,
+    "cacheRead": 41891,
+    "cacheWrite": 40254,
+    "cost": 0.005855859999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a25f1e-8539-70b4-8643-3f01df4328d6' AND role = 'user' AND (content LIKE '%concert%' OR content LIKE '%music event%' OR content LIKE '%music festival%' OR content LIKE '%show%' OR content LIKE '%live music%' OR content LIKE '%Saturday%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'music AND (concert OR festival OR event OR show) AND (sister OR friend OR family OR attended OR went OR Saturday)') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 4430 AND 4460 ORDER BY seq;"
+      }
+    }
+  ]
+}

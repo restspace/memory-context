@@ -1,0 +1,67 @@
+{
+  "question_id": "edced276_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "How many days did I spend in total traveling in Hawaii and in Seattle?",
+  "answer": "The information provided is not enough. You mentioned traveling for 10 days in Hawaii but did not mention abything about the trip to Seattle.",
+  "hypothesis": "You spent **10 days in Hawaii**. I can’t calculate the total because I don’t see a duration for a trip to Seattle in the conversation.",
+  "history_messages": 5016,
+  "history_chars": 5202512,
+  "evidence_seqs": [
+    4898
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5024,
+    "keptFrom": 4990
+  },
+  "build_ms": 4296,
+  "query_ms": 26668,
+  "totals": {
+    "input": 21,
+    "output": 1648,
+    "cacheRead": 91930,
+    "cacheWrite": 54416,
+    "cost": 0.0085474,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND e.content LIKE '%Hawaii%' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%Seattle%' OR e.content LIKE '%Hawaii%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Hawaii OR Seattle OR trip* OR vacation* OR travel*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 1435 AND 1455 OR seq BETWEEN 2218 AND 2238 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND (content LIKE '%day%' OR content LIKE '%night%' OR content LIKE '%Seattle%' OR content LIKE '%Hawaii%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE content LIKE '%Seattle%' ORDER BY seq;"
+      }
+    }
+  ]
+}

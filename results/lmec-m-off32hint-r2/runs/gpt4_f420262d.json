@@ -1,0 +1,75 @@
+{
+  "question_id": "gpt4_f420262d",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/02 (Thu) 16:49",
+  "question": "What was the airline that I flied with on Valentine's day?",
+  "answer": "American Airlines",
+  "hypothesis": "It was **American Airlines**—you mentioned your LAX-to-JFK flight was delayed by two hours because of bad weather.",
+  "history_messages": 4956,
+  "history_chars": 4947075,
+  "evidence_seqs": [
+    1735,
+    2584,
+    2588
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4934,
+    "keptFrom": 4900
+  },
+  "build_ms": 4929,
+  "query_ms": 48861,
+  "totals": {
+    "input": 24,
+    "output": 2272,
+    "cacheRead": 146661,
+    "cacheWrite": 33645,
+    "cost": 0.006810635,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Valentine* OR airline* OR flight* OR flew OR flied') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content LIKE '%Valentine%' OR content LIKE '%February 14%' OR content LIKE '%Feb 14%' OR content LIKE '%14th%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Valentine* OR \"Valentine day\" OR \"Valentine's\"' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Valentine* OR valentine' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%February 14%' OR e.content LIKE '%Feb. 14%' OR e.content LIKE '%Feb 14%' OR e.content LIKE '%Valentine%') ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%February%' OR e.content LIKE '%Februar%' OR e.content LIKE '%Feb %' OR e.content LIKE '%2/14%' OR e.content LIKE '%Valentine%') ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 1725 AND 1745 AND role='user' ORDER BY seq"
+      }
+    }
+  ]
+}

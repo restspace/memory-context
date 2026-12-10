@@ -1,0 +1,49 @@
+{
+  "question_id": "8ebdbe50",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:06",
+  "question": "What certification did I complete last month?",
+  "answer": "Data Science",
+  "hypothesis": "You completed a **Data Science certification** last month. You didn’t mention the certification’s specific name or issuing organization.",
+  "history_messages": 5037,
+  "history_chars": 4934379,
+  "evidence_seqs": [
+    716
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5043,
+    "keptFrom": 5007
+  },
+  "build_ms": 2057,
+  "query_ms": 28078,
+  "totals": {
+    "input": 12,
+    "output": 470,
+    "cacheRead": 43065,
+    "cacheWrite": 46645,
+    "cost": 0.006497475000000001,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.session_id = '01a25f0b-8440-70b4-8643-3d02a4321b2d' AND e.role = 'user' AND e.seq BETWEEN 0 AND 4984 ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE e.session_id = '01a25f0b-8440-70b4-8643-3d02a4321b2d' AND e.role = 'user' AND events_fts MATCH 'certification* OR certificate* OR credential* OR certified OR course OR training OR completed' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2500) AS content FROM current_events WHERE session_id='01a25f0b-8440-70b4-8643-3d02a4321b2d' AND seq BETWEEN 708 AND 726 ORDER BY seq"
+      }
+    }
+  ]
+}

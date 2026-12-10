@@ -1,0 +1,97 @@
+{
+  "question_id": "gpt4_fe651585_abs",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/17 (Fri) 18:11",
+  "question": "Who became a parent first, Tom or Alex?",
+  "answer": "The information provided is not enough. You mentioned Alex becoming a parent in January, but you didn't mention anything about Tom.",
+  "hypothesis": "Which Tom and Alex do you mean? I don’t have enough context to tell who became a parent first.",
+  "history_messages": 4793,
+  "history_chars": 4702175,
+  "evidence_seqs": [
+    2969
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4804,
+    "keptFrom": 4784
+  },
+  "build_ms": 4350,
+  "query_ms": 38722,
+  "totals": {
+    "input": 36,
+    "output": 2336,
+    "cacheRead": 194921,
+    "cacheWrite": 45361,
+    "cost": 0.008790935000000001,
+    "modelCalls": 12
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom Alex parent* OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom OR Alex OR parent* OR child* OR baby') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"became a parent\" OR parenthood OR \"had a baby\" OR \"became parents\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom AND Alex AND (child* OR parent* OR birth OR baby)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Tom AND Alex AND (child* OR parent* OR birth OR baby)' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE substr(e.content,1,1000) END AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Tom OR Alex OR parent* OR baby OR child*' AND (e.content LIKE '%Tom%' OR e.content LIKE '%Alex%') ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom AND (parent* OR baby OR child* OR son OR daughter OR pregnant OR birth OR adopt*)') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 4750 AND 4793 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Tom\" AND \"Alex\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom AND (father OR mother OR son OR daughter OR children OR baby OR birth OR parent* OR adopt* OR family)') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Tom AND (father OR mother OR son OR daughter OR children OR baby OR birth OR parent* OR adopt* OR family)') ORDER BY e.seq"
+      }
+    }
+  ]
+}

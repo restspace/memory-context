@@ -1,0 +1,50 @@
+{
+  "question_id": "efc3f7c2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:19",
+  "question": "How much earlier do I wake up on Fridays compared to other weekdays?",
+  "answer": "30 minutes",
+  "hypothesis": "You’ve said you usually wake at **6:30 AM on weekdays** and at **6:00 AM on Fridays**, so Friday is **30 minutes earlier**. You also mentioned waking at **7:30 AM on Mondays, Tuesdays, and Thursdays** for a jog—compared with those days, Friday is **1½ hours earlier**.",
+  "history_messages": 4863,
+  "history_chars": 4855615,
+  "evidence_seqs": [
+    1710,
+    2707
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4841,
+    "keptFrom": 4825
+  },
+  "build_ms": 4640,
+  "query_ms": 27991,
+  "totals": {
+    "input": 12,
+    "output": 701,
+    "cacheRead": 58705,
+    "cacheWrite": 33993,
+    "cost": 0.005187875,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Friday Fridays weekday weekdays wake* alarm* morning*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Friday OR Fridays OR weekday* OR \"wake up\" OR awoke OR waking OR alarm OR schedule OR routine OR morning' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,3000) AS content FROM current_events WHERE seq BETWEEN 54 AND 66 OR seq BETWEEN 1698 AND 1704 OR seq BETWEEN 2705 AND 2710 ORDER BY seq;"
+      }
+    }
+  ]
+}

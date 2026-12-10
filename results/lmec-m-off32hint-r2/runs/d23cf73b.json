@@ -1,0 +1,52 @@
+{
+  "question_id": "d23cf73b",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:41",
+  "question": "How many different cuisines have I learned to cook or tried out in the past few months?",
+  "answer": 4,
+  "hypothesis": "You’ve clearly mentioned **four**: vegan/plant-based cooking, Ethiopian food, Indian cooking, and Korean food. You also planned to try chicken fajitas and made a pasta recipe, which could add Mexican-inspired and Italian-style cooking—but those weren’t as clearly described as cuisines you’d already tried.",
+  "history_messages": 4974,
+  "history_chars": 4939208,
+  "evidence_seqs": [
+    646,
+    981,
+    1308,
+    3835
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4977,
+    "keptFrom": 4962
+  },
+  "build_ms": 4979,
+  "query_ms": 40316,
+  "totals": {
+    "input": 12,
+    "output": 2259,
+    "cacheRead": 35362,
+    "cacheWrite": 53614,
+    "cost": 0.00818607,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'cuisin* OR cook* OR recipe* OR food OR dish* OR bake* OR meal*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'cuisin* OR Sichuanese OR Ethiopian OR Indian OR vegan OR Italian OR Japanese OR Mexican OR German OR Thai OR Korean OR Chinese OR French OR Spanish OR Mediterranean OR Greek OR Persian OR Vietnamese OR Turkish OR Moroccan OR Cajun OR Caribbean OR barbecue OR BBQ OR pasta OR curry OR gyoza OR lasagna OR injera OR tikka OR naan OR kimchi OR sauerkraut OR fajita*' AND e.role='user' ORDER BY e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"learned how to make\" OR \"cooking class\" OR \"tried out\" OR \"tried\" OR \"made\" OR \"experimenting\" OR \"cooked\"' AND e.role='user' ORDER BY e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

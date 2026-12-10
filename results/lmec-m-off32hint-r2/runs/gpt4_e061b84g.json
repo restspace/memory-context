@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_e061b84g",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/07/01 (Sat) 06:23",
+  "question": "I mentioned participating in a sports event two weeks ago. What was the event?",
+  "answer": "The company's annual charity soccer tournament.",
+  "hypothesis": "You mentioned the **Turbocharged event**, where you competed in the amateur drift competition and placed third.",
+  "history_messages": 4816,
+  "history_chars": 4874293,
+  "evidence_seqs": [
+    883
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4824,
+    "keptFrom": 4790
+  },
+  "build_ms": 4721,
+  "query_ms": 26185,
+  "totals": {
+    "input": 15,
+    "output": 1120,
+    "cacheRead": 67889,
+    "cacheWrite": 42095,
+    "cost": 0.006502265,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR event* OR race OR tournament OR marathon OR match OR game OR participat*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"two weeks\" AND (sport* OR event* OR run OR game OR tournament OR race OR cycling OR soccer OR volleyball)') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"weeks ago\" OR \"two week\" OR \"last two weeks\"') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1500) AS content FROM current_events WHERE seq BETWEEN 3318 AND 3340 ORDER BY seq;"
+      }
+    }
+  ]
+}

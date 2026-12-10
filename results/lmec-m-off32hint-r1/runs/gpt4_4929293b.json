@@ -1,0 +1,49 @@
+{
+  "question_id": "gpt4_4929293b",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/06/22 (Thu) 20:10",
+  "question": "What was the the life event of one of my relatives that I participated in a week ago?",
+  "answer": "my cousin's wedding",
+  "hypothesis": "You were a bridesmaid at your cousin’s wedding.",
+  "history_messages": 4709,
+  "history_chars": 4743648,
+  "evidence_seqs": [
+    3685
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4715,
+    "keptFrom": 4701
+  },
+  "build_ms": 4118,
+  "query_ms": 25105,
+  "totals": {
+    "input": 12,
+    "output": 698,
+    "cacheRead": 45233,
+    "cacheWrite": 42997,
+    "cost": 0.006177155,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events_fts JOIN current_events e ON e.id = events_fts.rowid WHERE events_fts MATCH 'relativ* OR famil* OR wedding OR funeral OR graduat* OR birth OR anniversary OR baptism OR retirement OR celebrate OR attended OR participat*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-06-08' AND e.ts < '2023-06-17' AND (e.content MATCH 'wedding OR wedding* OR graduat* OR birth* OR annivers* OR retire* OR engagement OR engaged OR baby OR shower OR relative OR cousin OR aunt OR uncle OR sibling OR sister OR brother OR mom OR dad OR family OR funeral OR birthday OR ceremony OR party OR life event') ORDER BY e.ts, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'wedding OR graduat* OR birth* OR annivers* OR retire* OR engagement OR engaged OR baby OR shower OR relative OR cousin OR aunt OR uncle OR sibling OR sister OR brother OR mom OR dad OR family OR funeral OR birthday OR ceremony OR party OR celebration' AND e.role='user' AND e.ts >= '2023-06-08' AND e.ts < '2023-06-17' ORDER BY e.ts, e.seq;"
+      }
+    }
+  ]
+}

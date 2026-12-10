@@ -1,0 +1,50 @@
+{
+  "question_id": "09ba9854",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How much will I save by taking the train from the airport to my hotel instead of a taxi?",
+  "answer": "$50",
+  "hypothesis": "If you mean **Charles de Gaulle (CDG) to central Paris**, the RER B train cost about **€11.45 per person** in 2023. A taxi had a fixed fare of **€55 to the Right Bank** or **€62 to the Left Bank**.\n\nSo, traveling alone, you’d save roughly **€44–€51** by train, before accounting for any extra transit from the station to your hotel. If you share a taxi, the savings are smaller per person.",
+  "history_messages": 4938,
+  "history_chars": 4941002,
+  "evidence_seqs": [
+    465,
+    1307
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4908,
+    "keptFrom": 4892
+  },
+  "build_ms": 4528,
+  "query_ms": 38687,
+  "totals": {
+    "input": 12,
+    "output": 1440,
+    "cacheRead": 66290,
+    "cacheWrite": 27609,
+    "cost": 0.004835225,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airport OR train OR taxi OR hotel OR Paris OR trip OR flight') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Paris AND (hotel OR airport OR taxi OR train OR fare OR cost)') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'CDG OR Charles OR Gaulle OR fare OR Paris OR hotel') AND role='user' ORDER BY seq DESC LIMIT 30;"
+      }
+    }
+  ]
+}

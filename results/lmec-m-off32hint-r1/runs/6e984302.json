@@ -1,0 +1,61 @@
+{
+  "question_id": "6e984302",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/01 (Sat) 06:39",
+  "question": "I mentioned an investment for a competition four weeks ago? What did I buy?",
+  "answer": "I got my own set of sculpting tools.",
+  "hypothesis": "You bought a sculpting tool set for the local art competition: a modeling tool set, a wire cutter, and a sculpting mat.",
+  "history_messages": 4885,
+  "history_chars": 4994846,
+  "evidence_seqs": [
+    4228
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4894,
+    "keptFrom": 4869
+  },
+  "build_ms": 4673,
+  "query_ms": 32263,
+  "totals": {
+    "input": 18,
+    "output": 1608,
+    "cacheRead": 102173,
+    "cacheWrite": 46247,
+    "cost": 0.007608405,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'invest* OR competition OR contest OR tournament OR bought OR purchas*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%[2023/03/04%' OR content LIKE '%[2023/02/25%' OR content LIKE '%[2023/02/26%' OR content LIKE '%[2023/02/27%' OR content LIKE '%[2023/02/28%' OR content LIKE '%[2023/03/01%' OR content LIKE '%[2023/03/02%' OR content LIKE '%[2023/03/03%') AND (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'competition OR contest OR tournament OR race OR championship OR bought OR purchase OR investment OR invested')) ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'competition OR contest OR tournament OR championship OR competing OR race') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'invest* AND competition');"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1200) AS content FROM current_events WHERE seq BETWEEN 4200 AND 4240 ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "question_id": "9a707b82",
+  "question_type": "temporal-reasoning",
+  "question_date": "2022/04/12 (Tue) 23:10",
+  "question": "I mentioned cooking something for my friend a couple of days ago. What was it?",
+  "answer": "a chocolate cake",
+  "hypothesis": "You mentioned baking a chocolate cake for your friend’s birthday party. The recipe used espresso powder to deepen the chocolate flavor.",
+  "history_messages": 4971,
+  "history_chars": 4970566,
+  "evidence_seqs": [
+    1196
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4939,
+    "keptFrom": 4914
+  },
+  "build_ms": 4834,
+  "query_ms": 17453,
+  "totals": {
+    "input": 12,
+    "output": 704,
+    "cacheRead": 70236,
+    "cacheWrite": 28860,
+    "cost": 0.00466306,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cook* OR friend OR meal OR dinner OR recipe') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND ts >= '2022-04-10' AND ts < '2022-04-12' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cook* AND friend') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND ts >= '2022-04-10' AND ts < '2022-04-12' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(bake* OR cake OR cook* OR prepare*) AND (friend OR birthday)') ORDER BY seq"
+      }
+    }
+  ]
+}

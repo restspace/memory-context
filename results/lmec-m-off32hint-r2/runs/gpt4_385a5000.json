@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_385a5000",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/10 (Fri) 18:17",
+  "question": "Which seeds were started first, the tomatoes or the marigolds?",
+  "answer": "Tomatoes",
+  "hypothesis": "The tomatoes were started first—indoors on February 20. You started the marigolds on March 3.",
+  "history_messages": 5026,
+  "history_chars": 4875516,
+  "evidence_seqs": [
+    1287,
+    4635
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5001,
+    "keptFrom": 4973
+  },
+  "build_ms": 5159,
+  "query_ms": 33843,
+  "totals": {
+    "input": 12,
+    "output": 506,
+    "cacheRead": 70062,
+    "cacheWrite": 28579,
+    "cost": 0.004527195,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato* OR marigold* OR seed*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'marigold*') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'tomato* AND seed*') AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

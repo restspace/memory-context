@@ -1,0 +1,55 @@
+{
+  "question_id": "86f00804",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "What book am I currently reading?",
+  "answer": "The Seven Husbands of Evelyn Hugo",
+  "hypothesis": "The last book you said you were currently reading was *The Seven Husbands of Evelyn Hugo*. You later mentioned finishing *The Silent Patient*, so I can’t tell what you’re reading right now.",
+  "history_messages": 4806,
+  "history_chars": 4889899,
+  "evidence_seqs": [
+    2239
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4811,
+    "keptFrom": 4790
+  },
+  "build_ms": 4778,
+  "query_ms": 35648,
+  "totals": {
+    "input": 15,
+    "output": 1202,
+    "cacheRead": 58941,
+    "cacheWrite": 47670,
+    "cost": 0.00715066,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book OR read* OR chapter*') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"currently reading\" OR \"reading now\" OR \"currently on\" OR \"I am reading\" OR \"I\\'m reading\"') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"currently reading\" OR \"reading now\" OR \"currently on\" OR read*') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE seq > 2239 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book OR novel OR pages OR chapter* OR read*') ORDER BY seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "question_id": "86f00804",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:35",
+  "question": "What book am I currently reading?",
+  "answer": "The Seven Husbands of Evelyn Hugo",
+  "hypothesis": "The last book you explicitly said you were reading was *The Seven Husbands of Evelyn Hugo*. You later mentioned reading *The Economist* on your commute, but didn’t say whether you’d finished the novel.",
+  "history_messages": 4806,
+  "history_chars": 4889899,
+  "evidence_seqs": [
+    2239
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4819,
+    "keptFrom": 4772
+  },
+  "build_ms": 4688,
+  "query_ms": 55475,
+  "totals": {
+    "input": 24,
+    "output": 1882,
+    "cacheRead": 136781,
+    "cacheWrite": 49828,
+    "cost": 0.00853971,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book OR read* OR reading OR chapter*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE seq > 3500 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"currently reading\" OR \"reading now\" OR \"currently on\" OR \"reading\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"currently reading\" OR \"I am reading\" OR \"I\\'m reading\" OR \"reading right now\" OR \"reading at the moment\" OR \"on page\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"currently reading\" OR \"reading right now\" OR \"on page\" OR \"reading at the moment\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE seq > 2700 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book OR reading OR read* OR novel OR audiobook*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE seq BETWEEN 2000 AND 2600 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'read* OR book OR novel OR page OR finish*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE seq > 2600 AND role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'book OR novel OR read* OR audiobook*') ORDER BY seq;"
+      }
+    }
+  ]
+}

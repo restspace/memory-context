@@ -1,0 +1,57 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:58",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 total** from the market sales mentioned: $225 from jam, $120 from herbs, and $150 from 20 potted plants ($7.50 each). That’s gross sales, before expenses.",
+  "history_messages": 4848,
+  "history_chars": 4871341,
+  "evidence_seqs": [
+    1122,
+    1976,
+    2580
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4831,
+    "keptFrom": 4813
+  },
+  "build_ms": 4030,
+  "query_ms": 35845,
+  "totals": {
+    "input": 15,
+    "output": 748,
+    "cacheRead": 101268,
+    "cacheWrite": 30971,
+    "cost": 0.005259554999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'market* OR sell* OR product* OR earn* OR revenue OR sales OR profit* OR vendor*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(market* OR fair* OR bazaar*) AND (sold OR earn* OR made OR sales OR revenue OR $)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(market* OR fair* OR bazaar*) AND (sold OR earn* OR made OR sales OR revenue)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(market* OR fair* OR bazaar*) AND (price OR total OR sold OR sell* OR purchas* OR amount OR dollar*)' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

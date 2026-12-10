@@ -1,0 +1,53 @@
+{
+  "question_id": "b46e15ed",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/18 (Tue) 21:43",
+  "question": "How many months have passed since I participated in two charity events in a row, on consecutive days?",
+  "answer": 2,
+  "hypothesis": "You participated in the “24-Hour Bike Ride” on February 14 and the “Books for Kids” book drive on February 15. As of April 18, **2 months and 3 days** had passed since the second event.",
+  "history_messages": 4955,
+  "history_chars": 4869179,
+  "evidence_seqs": [
+    315,
+    2445,
+    3609,
+    4209,
+    4215
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4921,
+    "keptFrom": 4878
+  },
+  "build_ms": 4831,
+  "query_ms": 29765,
+  "totals": {
+    "input": 12,
+    "output": 929,
+    "cacheRead": 68815,
+    "cacheWrite": 28265,
+    "cost": 0.004686975,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charity AND event*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charity AND (consecutive OR \"in a row\" OR yesterday OR \"two days\")') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'charity OR fundraiser OR volunteer') ORDER BY seq;"
+      }
+    }
+  ]
+}

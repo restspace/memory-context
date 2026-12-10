@@ -1,0 +1,51 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:59",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "You currently have **one magazine subscription**: *The New Yorker*. You canceled *Forbes* in early March.",
+  "history_messages": 5058,
+  "history_chars": 4945134,
+  "evidence_seqs": [
+    133,
+    330,
+    1432
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 5032,
+    "keptFrom": 4995
+  },
+  "build_ms": 5639,
+  "query_ms": 18730,
+  "totals": {
+    "input": 12,
+    "output": 433,
+    "cacheRead": 57740,
+    "cacheWrite": 24330,
+    "cost": 0.00383635,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'magazine OR subscription* OR subscribe*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'magazine* OR periodical* OR publication*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%subscri%' OR content LIKE '%magazine%' OR content LIKE '%periodical%' OR content LIKE '%cancel%') ORDER BY seq;"
+      }
+    }
+  ]
+}

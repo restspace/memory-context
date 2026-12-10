@@ -1,0 +1,45 @@
+{
+  "question_id": "0bc8ad92",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/03/25 (Sat) 12:56",
+  "question": "How many months have passed since I last visited a museum with a friend?",
+  "answer": 5,
+  "hypothesis": "Your last recorded museum visit with a friend was the Science Museum visit on October 22, 2022. As of March 25, 2023, that was about **five months ago**.",
+  "history_messages": 4875,
+  "history_chars": 5020785,
+  "evidence_seqs": [
+    2021,
+    3170,
+    4813
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4859,
+    "keptFrom": 4843
+  },
+  "build_ms": 4710,
+  "query_ms": 19742,
+  "totals": {
+    "input": 9,
+    "output": 519,
+    "cacheRead": 33539,
+    "cacheWrite": 18481,
+    "cost": 0.002905915,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%museum%' OR e.content LIKE '%Museums%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'museum AND friend* OR museum AND visit* OR gallery AND friend* OR exhibit* AND friend*' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

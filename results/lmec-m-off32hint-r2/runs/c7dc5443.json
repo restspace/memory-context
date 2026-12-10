@@ -1,0 +1,50 @@
+{
+  "question_id": "c7dc5443",
+  "question_type": "knowledge-update",
+  "question_date": "2023/07/13 (Thu) 08:09",
+  "question": "What is my current record in the recreational volleyball league?",
+  "answer": "5-2",
+  "hypothesis": "Your volleyball team, the **Net Ninjas**, was last reported at **5–2**.",
+  "history_messages": 4863,
+  "history_chars": 4900166,
+  "evidence_seqs": [
+    955,
+    1414
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4840,
+    "keptFrom": 4819
+  },
+  "build_ms": 4593,
+  "query_ms": 14917,
+  "totals": {
+    "input": 12,
+    "output": 534,
+    "cacheRead": 62666,
+    "cacheWrite": 24148,
+    "cost": 0.00391336,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'volleyball OR volleyball* OR league OR recreational OR standings OR wins OR record OR match*' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'volleyball AND (record OR league OR Net OR Ninjas OR 5-2 OR 3-2)') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"volleyball\" AND (record OR league OR \"Net Ninjas\" OR \"5-2\" OR \"3-2\")' AND e.session_id='01a25f18-89b3-70b4-8643-3e67d0a69ae6' AND e.role='user' ORDER BY e.seq"
+      }
+    }
+  ]
+}

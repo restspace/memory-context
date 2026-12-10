@@ -1,0 +1,50 @@
+{
+  "question_id": "gpt4_4cd9eba1",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/19 (Wed) 17:49",
+  "question": "How many weeks have I been accepted into the exchange program when I started attending the pre-departure orientation sessions?",
+  "answer": "one week",
+  "hypothesis": "You were accepted on March 20 and started pre-departure orientations on March 27, so you’d been accepted for **one week** when the sessions began.",
+  "history_messages": 4930,
+  "history_chars": 4869329,
+  "evidence_seqs": [
+    471,
+    3336
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4896,
+    "keptFrom": 4872
+  },
+  "build_ms": 4941,
+  "query_ms": 35417,
+  "totals": {
+    "input": 12,
+    "output": 609,
+    "cacheRead": 66611,
+    "cacheWrite": 25968,
+    "cost": 0.00421781,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'exchange OR orientation OR \"pre-departure\" OR abroad OR accepted') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"pre-departure\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(exchange OR abroad) AND (accepted OR acceptance OR orientation)') ORDER BY seq;"
+      }
+    }
+  ]
+}

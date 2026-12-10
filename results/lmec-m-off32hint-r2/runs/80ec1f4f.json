@@ -1,0 +1,56 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:57",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "You mentioned visiting **two** different museums or galleries in February: the **Natural History Museum** on February 8 and **The Art Cube** on February 15. I didn’t count the Art Institute of Chicago because you didn’t specify that visit was in February.",
+  "history_messages": 4934,
+  "history_chars": 4958382,
+  "evidence_seqs": [
+    3453,
+    4181
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4914,
+    "keptFrom": 4890
+  },
+  "build_ms": 4969,
+  "query_ms": 31616,
+  "totals": {
+    "input": 15,
+    "output": 1541,
+    "cacheRead": 87311,
+    "cacheWrite": 29670,
+    "cost": 0.00535386,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum OR museums OR gallery OR galleries OR visited OR visit* OR exhibition*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'museum* OR gallery OR galleries OR art museum OR exhibition* OR exhibit*') AND role='user' AND (content MATCH 'February' OR content MATCH 'Feb*' OR content MATCH '2/ *' OR content MATCH 'on 2*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'February OR Feb* OR \"2/8\" OR \"2/15\" OR \"February 15\" OR \"February 8\"') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1500) AS content FROM current_events WHERE seq BETWEEN 4198 AND 4218 ORDER BY seq;"
+      }
+    }
+  ]
+}

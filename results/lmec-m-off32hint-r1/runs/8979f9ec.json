@@ -1,0 +1,80 @@
+{
+  "question_id": "8979f9ec",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:14",
+  "question": "What is the total number of lunch meals I got from the chicken fajitas and lentil soup?",
+  "answer": "8 meals",
+  "hypothesis": "You got **8 lunch meals total**: 3 from the chicken fajitas and 5 from the lentil soup.",
+  "history_messages": 5000,
+  "history_chars": 5041878,
+  "evidence_seqs": [
+    3901,
+    4399
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 5017,
+    "keptFrom": 4964
+  },
+  "build_ms": 4939,
+  "query_ms": 54046,
+  "totals": {
+    "input": 27,
+    "output": 1164,
+    "cacheRead": 169330,
+    "cacheWrite": 51808,
+    "cost": 0.008754,
+    "modelCalls": 9
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"chicken fajitas\" OR \"lentil soup\" OR lunch OR meals OR fajita* OR lentil*') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"chicken fajitas\" AND \"lentil soup\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(fajita* OR \"chicken fajitas\") AND (lentil* OR soup) AND (lunch* OR portion* OR serving* OR meal*)') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(\"chicken fajitas\" OR fajita*) AND (\"lentil soup\" OR lentil*)') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'chicken AND fajita* AND lentil*') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE substr(content,1,900) END AS content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"lunch meals\" OR \"lunch portions\" OR \"meal prep\" OR \"meal preparation\"') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 4397 AND 4407 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'fajita*') ORDER BY seq"
+      }
+    }
+  ]
+}

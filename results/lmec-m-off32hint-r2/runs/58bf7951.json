@@ -1,0 +1,55 @@
+{
+  "question_id": "58bf7951",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:55",
+  "question": "What play did I attend at the local community theater?",
+  "answer": "The Glass Menagerie",
+  "hypothesis": "You attended a production of **_The Glass Menagerie_** at the local community theater.",
+  "history_messages": 4810,
+  "history_chars": 4748509,
+  "evidence_seqs": [
+    4455
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4742,
+    "keptFrom": 4714
+  },
+  "build_ms": 2155,
+  "query_ms": 20537,
+  "totals": {
+    "input": 15,
+    "output": 344,
+    "cacheRead": 94534,
+    "cacheWrite": 28855,
+    "cost": 0.004725715000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'theater OR theatre OR play OR attended OR community') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e JOIN events_fts f ON f.rowid=e.id WHERE f MATCH 'theater play' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'theater play') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 4445 AND 4458 ORDER BY seq;"
+      }
+    }
+  ]
+}

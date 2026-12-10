@@ -1,0 +1,59 @@
+{
+  "question_id": "gpt4_15e38248",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:21",
+  "question": "How many pieces of furniture did I buy, assemble, sell, or fix in the past few months?",
+  "answer": "4",
+  "hypothesis": "You mentioned **3 pieces of furniture**: a new coffee table, an IKEA bookshelf you assembled, and your kitchen table, which you fixed by tightening a wobbly leg. I didn’t find a mention of selling any furniture.",
+  "history_messages": 4903,
+  "history_chars": 4902923,
+  "evidence_seqs": [
+    391,
+    1000,
+    3145,
+    3147,
+    3169
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4908,
+    "keptFrom": 4852
+  },
+  "build_ms": 4947,
+  "query_ms": 28418,
+  "totals": {
+    "input": 15,
+    "output": 1301,
+    "cacheRead": 74606,
+    "cacheWrite": 46445,
+    "cost": 0.007203685,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'furniture OR furnitur* OR assemble* OR assembled OR bought OR purchas* OR sell OR sold OR fix OR repair* OR chair OR desk OR table OR couch OR sofa OR cabinet OR dresser OR bookshelf OR bed') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'furniture OR furnitur* OR assemble* OR assembled OR disassembl* OR furniture OR dresser OR bookcase OR bookshelf OR nightstand OR bedframe OR loveseat OR sofa OR couch OR ottoman OR wardrobe OR filing OR cabinet OR desk OR dining table OR coffee table') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bought OR purchased OR assembled OR sold OR fixed OR repaired OR bought OR got') AND e.content MATCH 'x' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sold OR sell* OR resale OR marketplace OR furnished OR furniture OR furnitur* OR assembled OR assemble* OR repair* OR repaired OR fixed') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_2ba83207",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:47",
+  "question": "Which grocery store did I spend the most money at in the past month?",
+  "answer": "Thrive Market",
+  "hypothesis": "Based on what you’ve mentioned, you spent the most at **Thrive Market—about $150**. If you mean a physical grocery store, **Walmart** was highest, at about **$120**.",
+  "history_messages": 4840,
+  "history_chars": 4732991,
+  "evidence_seqs": [
+    470,
+    2240,
+    2283,
+    3902
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4816,
+    "keptFrom": 4789
+  },
+  "build_ms": 4644,
+  "query_ms": 34311,
+  "totals": {
+    "input": 12,
+    "output": 932,
+    "cacheRead": 62837,
+    "cacheWrite": 28589,
+    "cost": 0.004669195,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%grocery%' OR e.content LIKE '%store%' OR e.content LIKE '%spent%' OR e.content LIKE '%money%' OR e.content LIKE '%shopping%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND (e.content MATCH 'Walmart OR Publix OR \"Trader Joe\" OR \"Thrive Market\" OR Aldi OR Kroger OR Safeway OR Costco OR Whole Foods OR Instacart OR groceries OR grocery') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Walmart OR Publix OR \"Trader Joe\" OR \"Thrive Market\" OR Aldi OR Kroger OR Safeway OR Costco OR \"Whole Foods\" OR Instacart OR groceries OR grocery' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

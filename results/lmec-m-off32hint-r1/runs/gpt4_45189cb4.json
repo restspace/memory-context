@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_45189cb4",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/01/30 (Mon) 11:53",
+  "question": "What is the order of the sports events I watched in January?",
+  "answer": "First, I attended a NBA game at the Staples Center, then I watched the College Football National Championship game, and finally, I watched the NFL playoffs.",
+  "hypothesis": "In the order you mentioned watching them:\n\n1. **Lakers vs. Chicago Bulls** — an NBA game at Staples Center.\n2. **College Football National Championship** — Georgia defeated Alabama.\n3. **1970 FIFA World Cup Final** — you watched it the following night.\n4. **Kansas City Chiefs vs. Buffalo Bills** — the NFL Divisional Round game at Mike’s place.",
+  "history_messages": 4944,
+  "history_chars": 4934180,
+  "evidence_seqs": [
+    3015,
+    3073,
+    4920
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4947,
+    "keptFrom": 4926
+  },
+  "build_ms": 4858,
+  "query_ms": 40744,
+  "totals": {
+    "input": 12,
+    "output": 1529,
+    "cacheRead": 35268,
+    "cacheWrite": 44981,
+    "cost": 0.0067410050000000004,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR watch* OR game OR playoff* OR match* OR football OR basketball OR hockey OR event*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND content LIKE '[2023/01%' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR watched OR watch* OR game OR football OR NFL OR NBA OR NHL OR baseball OR basketball OR hockey OR Chiefs OR Bills OR Lakers OR Celtics OR Warriors OR playoff* OR championship') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND content LIKE '[2023/01%' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'watched OR \"watching\" OR \"watched game\" OR \"attended game\" OR \"went to game\" OR \"game with\" OR \"game I\" OR \"sports event\"') ORDER BY seq"
+      }
+    }
+  ]
+}

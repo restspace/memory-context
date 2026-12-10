@@ -1,0 +1,55 @@
+{
+  "question_id": "gpt4_d6585ce9",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/22 (Sat) 08:29",
+  "question": "Who did I go with to the music event last Saturday?",
+  "answer": "my parents",
+  "hypothesis": "You went with a group of friends to the music festival in Brooklyn.",
+  "history_messages": 4974,
+  "history_chars": 4868890,
+  "evidence_seqs": [
+    4441
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4982,
+    "keptFrom": 4962
+  },
+  "build_ms": 5172,
+  "query_ms": 24529,
+  "totals": {
+    "input": 15,
+    "output": 1282,
+    "cacheRead": 70205,
+    "cacheWrite": 43963,
+    "cost": 0.006839925000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'music OR concert OR festival OR show OR event OR band OR performance') AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"last Saturday\" OR \"last weekend\" OR \"Saturday\"') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(concert OR \"live music\" OR \"music event\" OR festival) AND (sister OR brother OR friend OR mom OR dad OR family OR girlfriend OR boyfriend OR wife OR husband OR cousin)') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(concert OR festival OR \"live music\" OR gig OR show) AND (attend* OR went OR go OR \"got back\" OR \"with\")') ORDER BY seq;"
+      }
+    }
+  ]
+}

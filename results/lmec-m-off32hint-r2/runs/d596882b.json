@@ -1,0 +1,49 @@
+{
+  "question_id": "d596882b",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:54",
+  "question": "I'm planning another trip to New York City and I was wondering if you could remind me of that vegan eatery you recommended last time, the one with multiple locations throughout the city?",
+  "answer": "By Chloe",
+  "hypothesis": "The place I mentioned was **By Chloe**, a plant-based eatery with multiple locations around New York City. Note that restaurant names and locations can change, so check what’s currently open before you go.",
+  "history_messages": 4944,
+  "history_chars": 4832563,
+  "evidence_seqs": [
+    3073
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4915,
+    "keptFrom": 4873
+  },
+  "build_ms": 2219,
+  "query_ms": 10072,
+  "totals": {
+    "input": 12,
+    "output": 357,
+    "cacheRead": 68145,
+    "cacheWrite": 28333,
+    "cost": 0.004402774999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'vegan OR vegetarian OR plantbased OR eatery OR restaurant' AND e.role='assistant' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'New York OR NYC OR Manhattan' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 3068 AND 3075 ORDER BY seq;"
+      }
+    }
+  ]
+}

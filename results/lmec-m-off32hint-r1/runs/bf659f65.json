@@ -1,0 +1,51 @@
+{
+  "question_id": "bf659f65",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:20",
+  "question": "How many music albums or EPs have I purchased or downloaded?",
+  "answer": 3,
+  "hypothesis": "You’ve mentioned **2** music releases:\n\n- **The Whiskey Wanderers — *Midnight Sky*** (EP), which you bought at a festival.\n- **Billie Eilish — *Happier Than Ever*** (album), which you downloaded on Spotify.",
+  "history_messages": 4894,
+  "history_chars": 4962502,
+  "evidence_seqs": [
+    1351,
+    1840,
+    3878
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4860,
+    "keptFrom": 4835
+  },
+  "build_ms": 4628,
+  "query_ms": 26292,
+  "totals": {
+    "input": 12,
+    "output": 672,
+    "cacheRead": 69522,
+    "cacheWrite": 29455,
+    "cost": 0.004714294999999999,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '(music OR album* OR EP OR download* OR purchas* OR bought OR bought OR artist* OR record*)' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(album* OR EP) AND (purchas* OR bought OR download* OR own*)' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH '(purchas* OR bought OR download* OR own*) AND (music OR song* OR band* OR artist* OR vinyl OR record* OR album* OR EP)' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

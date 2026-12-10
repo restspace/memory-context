@@ -1,0 +1,53 @@
+{
+  "question_id": "a96c20ee_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "At which university did I present a poster for my undergrad course research project?",
+  "answer": "The information provided is not enough. You did not mention presenting a poster for your undergrad course research project.",
+  "hypothesis": "You mentioned presenting your poster at your first research conference at **Harvard University**.",
+  "history_messages": 4960,
+  "history_chars": 5016460,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4937,
+    "keptFrom": 4914
+  },
+  "build_ms": 4972,
+  "query_ms": 24928,
+  "totals": {
+    "input": 15,
+    "output": 993,
+    "cacheRead": 74370,
+    "cacheWrite": 27193,
+    "cost": 0.004640825,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster OR university OR undergraduate OR undergrad OR \"research project\" OR \"course research\"') AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'poster AND (undergrad* OR course OR project OR present* OR present*)') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'undergraduate OR undergrad OR \"course project\" OR \"course research\" OR \"class project\" OR \"poster presentation\" OR \"presented a poster\" OR \"poster session\" OR \"research poster\"') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,1800) AS content FROM current_events WHERE seq BETWEEN 0 AND 12 OR seq BETWEEN 920 AND 940 ORDER BY seq;"
+      }
+    }
+  ]
+}

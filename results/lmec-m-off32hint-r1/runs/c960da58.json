@@ -1,0 +1,43 @@
+{
+  "question_id": "c960da58",
+  "question_type": "single-session-user",
+  "question_date": "2023/05/30 (Tue) 23:27",
+  "question": "How many playlists do I have on Spotify?",
+  "answer": "20",
+  "hypothesis": "You mentioned having **20 playlists on Spotify**.",
+  "history_messages": 4941,
+  "history_chars": 4864668,
+  "evidence_seqs": [
+    3304
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4905,
+    "keptFrom": 4878
+  },
+  "build_ms": 2019,
+  "query_ms": 14289,
+  "totals": {
+    "input": 9,
+    "output": 351,
+    "cacheRead": 32028,
+    "cacheWrite": 24028,
+    "cost": 0.00350018,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Spotify OR playlist* OR "
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Spotify OR playlist* OR music OR saved' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    }
+  ]
+}

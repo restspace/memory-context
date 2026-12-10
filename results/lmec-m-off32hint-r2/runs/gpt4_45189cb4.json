@@ -1,0 +1,57 @@
+{
+  "question_id": "gpt4_45189cb4",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/01/30 (Mon) 11:53",
+  "question": "What is the order of the sports events I watched in January?",
+  "answer": "First, I attended a NBA game at the Staples Center, then I watched the College Football National Championship game, and finally, I watched the NFL playoffs.",
+  "hypothesis": "In the order you mentioned watching them:\n\n1. **Lakers vs. Chicago Bulls** — at the game on Jan. 5.\n2. **College Football National Championship** — Georgia beat Alabama; you watched it with your family on Jan. 14.\n3. **1970 FIFA World Cup Final** — you watched it the night before Jan. 16.\n4. **Chiefs vs. Bills, NFL Divisional Round** — the game you watched at Mike’s place the weekend before Jan. 22.",
+  "history_messages": 4944,
+  "history_chars": 4934180,
+  "evidence_seqs": [
+    3015,
+    3073,
+    4920
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4950,
+    "keptFrom": 4902
+  },
+  "build_ms": 4831,
+  "query_ms": 30653,
+  "totals": {
+    "input": 15,
+    "output": 2034,
+    "cacheRead": 62255,
+    "cacheWrite": 49929,
+    "cost": 0.007882175,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'sport* OR watch* OR game OR match OR playoff* OR event* OR championship OR tournament') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-01-01' AND e.ts < '2023-01-23' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'football OR NFL OR NBA OR NHL OR soccer OR baseball OR basketball OR hockey OR tennis OR golf OR rugby OR cricket OR Chiefs OR Bills OR game OR match OR sport* OR watched OR watching') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-01-01' AND e.ts < '2023-01-23' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'watch* AND (sport* OR football OR basketball OR soccer OR hockey OR game OR match OR NBA OR NFL OR team OR championship OR playoff*)') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Chiefs Bills \"Divisional Round\"') ORDER BY seq"
+      }
+    }
+  ]
+}

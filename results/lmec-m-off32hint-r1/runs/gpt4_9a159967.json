@@ -1,0 +1,63 @@
+{
+  "question_id": "gpt4_9a159967",
+  "question_type": "temporal-reasoning",
+  "question_date": "2023/04/27 (Thu) 15:51",
+  "question": "Which airline did I fly with the most in March and April?",
+  "answer": "United Airlines",
+  "hypothesis": "You flew with **United Airlines** the most: your March Chicago trip included **two flights each way (four flight segments)**. By comparison, your Southwest Las Vegas trip was direct, and your American Airlines trip in April included a connection to Maui.",
+  "history_messages": 4809,
+  "history_chars": 4674282,
+  "evidence_seqs": [
+    1153,
+    1367,
+    1634
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4815,
+    "keptFrom": 4795
+  },
+  "build_ms": 4498,
+  "query_ms": 45878,
+  "totals": {
+    "input": 18,
+    "output": 1573,
+    "cacheRead": 84481,
+    "cacheWrite": 52220,
+    "cost": 0.00816061,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airline OR flight OR flew OR travel OR March OR April') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airline OR airlines OR flew OR flight* OR airport') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2145 AND 2172 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'airline OR airlines OR flew OR flight* OR airport OR Delta OR United OR JetBlue OR Southwest OR American OR Spirit') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'March AND (airline OR Airlines OR Southwest OR United OR American OR Delta OR JetBlue OR Spirit) OR April AND (airline OR Airlines OR Southwest OR United OR American OR Delta OR JetBlue OR Spirit)') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

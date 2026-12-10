@@ -1,0 +1,50 @@
+{
+  "question_id": "60bf93ed",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:51",
+  "question": "How many days did it take for my laptop backpack to arrive after I bought it?",
+  "answer": "5 days. 6 days (including the last day) is also acceptable.",
+  "hypothesis": "It took **5 days**: you bought the backpack on January 15, and it arrived on January 20.",
+  "history_messages": 4805,
+  "history_chars": 4910228,
+  "evidence_seqs": [
+    3273,
+    3848
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4789,
+    "keptFrom": 4765
+  },
+  "build_ms": 4032,
+  "query_ms": 26135,
+  "totals": {
+    "input": 12,
+    "output": 382,
+    "cacheRead": 64863,
+    "cacheWrite": 25065,
+    "cost": 0.003973955,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'backpack OR laptop OR arrived OR bought') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'backpack AND deliver*' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'backpack AND (arriv* OR purchas* OR order* OR receiv* OR bought)' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

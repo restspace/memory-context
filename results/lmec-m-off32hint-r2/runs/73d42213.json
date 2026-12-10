@@ -1,0 +1,68 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:48",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "You left home at 7:00 AM, and said the trip took about two hours, so you likely reached the clinic around 9:00 AM. You didn’t state the exact arrival time. Want me to continue?",
+  "history_messages": 4941,
+  "history_chars": 4839532,
+  "evidence_seqs": [
+    512,
+    2330
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 2,
+    "horizon": 4952,
+    "keptFrom": 4908
+  },
+  "build_ms": 5089,
+  "query_ms": 47681,
+  "totals": {
+    "input": 21,
+    "output": 1203,
+    "cacheRead": 107247,
+    "cacheWrite": 46846,
+    "cost": 0.00753182,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content,s.started_at FROM events_fts JOIN current_events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'clinic OR hospital OR doctor OR Monday OR arrived OR reach*' AND e.role='user' ORDER BY e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'clinic AND Monday' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'doctor AND Monday' AND e.role='user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 2318 AND 2340 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 500 AND 522 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM current_events WHERE seq BETWEEN 2310 AND 2342 ORDER BY seq;"
+      }
+    }
+  ]
+}

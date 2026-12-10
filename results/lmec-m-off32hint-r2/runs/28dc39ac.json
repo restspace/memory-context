@@ -1,0 +1,59 @@
+{
+  "question_id": "28dc39ac",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:11",
+  "question": "How many hours have I spent playing games in total?",
+  "answer": "140 hours",
+  "hypothesis": "Based on the playtimes you mentioned, it’s roughly **150–160 hours**. That counts *The Last of Us Part II*’s normal and hard runs separately, plus *Assassin’s Creed Odyssey*, *Celeste*, *Hyper Light Drifter*, and *Overwatch*. The range allows for the five recent gaming sessions, since the 5-hour *Overwatch* session may overlap with them.",
+  "history_messages": 4948,
+  "history_chars": 4989648,
+  "evidence_seqs": [
+    114,
+    182,
+    2113,
+    2309,
+    3428
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4924,
+    "keptFrom": 4888
+  },
+  "build_ms": 5212,
+  "query_ms": 38457,
+  "totals": {
+    "input": 15,
+    "output": 2115,
+    "cacheRead": 99421,
+    "cacheWrite": 30333,
+    "cost": 0.0058448350000000005,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'game* OR play* OR hour* OR gaming OR videogame* OR \"video game\"') AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'game* AND hour*') AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'hour* AND (play* OR finish* OR complete* OR gaming)') AND e.role = 'user' ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '(play* OR gaming) AND (hour* OR session* OR minut*)') AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}
