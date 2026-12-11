@@ -12,6 +12,12 @@
 //   off32 / compact32  the same at 32k (cut to 16k)
 //   mask10    observation masking: all but the last 10 tool outputs replaced by a placeholder
 //
+// No peeking at the answer: the task images keep the repo's whole git history, future releases and fixes
+// included (agents found and copied them with git log --all / git diff A..B). Before the agent starts, every
+// ref but HEAD is deleted and unreachable objects are pruned (checked: nothing outside HEAD's ancestry is left,
+// and a SWE-EVO task's end_version_commit is gone), and the container has no network (no pip install of the
+// next release). Grading uses a fresh container from the same image, so it is unaffected.
+//
 // Disk guard: a watchdog checks every 10 s and stops the run (removing its containers) if C: has under
 // SWE_MIN_FREE_GB (default 4) free or Docker's disk file has grown more than SWE_MAX_VHDX_GROWTH_GB (default 2).
 //
@@ -133,13 +139,35 @@ const MEMORY_PROMPT = [
 	"Nothing is lost: every earlier tool call and result is stored in full. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events to look up file contents, command output or findings you no longer see, instead of re-running long commands.",
 ].join("\n");
 
-const minFreeGb = Number(process.env.SWE_MIN_FREE_GB ?? 4);
+// Leave only HEAD (the task's base commit) and its ancestors in /testbed's git; fail if anything else survives.
+const SANITIZE_GIT = (t: any) =>
+	[
+		"set -e",
+		"cd /testbed",
+		`git merge-base --is-ancestor ${t.base_commit} HEAD`, // SWE-bench images add a "SWE-bench" commit on top
+		"git checkout -q --detach",
+		"git remote | xargs -r -n1 git remote remove",
+		"git for-each-ref --format='%(refname)' | xargs -r -n1 git update-ref -d",
+		"rm -f .git/FETCH_HEAD .git/ORIG_HEAD .git/MERGE_HEAD .git/CHERRY_PICK_HEAD",
+		"rm -f .git/objects/pack/*.keep",
+		"git reflog expire --expire=now --all",
+		"git gc -q --prune=now",
+		`test "$(git rev-list --all | wc -l)" = "$(git rev-list HEAD | wc -l)"`,
+		`test -z "$(git rev-list --all --not HEAD)"`,
+		...(t.end_version_commit ? [`! git cat-file -e ${t.end_version_commit}^{commit} 2>/dev/null`] : []),
+		"echo sanitized",
+	].join("\n");
+
+const minFreeGb =Number(process.env.SWE_MIN_FREE_GB ?? 4);
 const freeGb = () => {
 	const s = statfsSync("C:\\");
 	return (s.bavail * s.bsize) / 1024 ** 3;
 };
 
-const VHDX = join(process.env.LOCALAPPDATA ?? "", "Docker", "wsl", "data", "ext4.vhdx");
+// Docker Desktop's data disk: wsl/disk/docker_data.vhdx in recent versions, wsl/data/ext4.vhdx before.
+const VHDX = [join("disk", "docker_data.vhdx"), join("data", "ext4.vhdx")]
+	.map((p) => join(process.env.LOCALAPPDATA ?? "", "Docker", "wsl", p))
+	.find((p) => existsSync(p)) ?? "";
 const vhdxGb = () => (existsSync(VHDX) ? statSync(VHDX).size / 1024 **3 : 0);
 const vhdxStart = vhdxGb();
 const maxGrowth = Number(process.env.SWE_MAX_VHDX_GROWTH_GB ?? 2);
@@ -192,9 +220,10 @@ const records = await pool(tasks, Number(args.concurrency), async (t: any) => {
 	const t0 = Date.now();
 	await ensureImage(t.image);
 	if (stopped) return null;
-	await exec("docker", ["run", "-d", "--name", container, "-w", "/testbed", t.image, "sleep", "infinity"]);
+	await exec("docker", ["run", "-d", "--network", "none", "--name", container, "-w", "/testbed", t.image, "sleep", "infinity"]);
 	active.add(container);
 	try {
+		await exec("docker", ["exec", container, "bash", "-c", SANITIZE_GIT(t)], { maxBuffer: 1 << 26 });
 		const run = await runPi({
 			prompts: [TASK_PROMPT(t)],
 			model: args.model!,
