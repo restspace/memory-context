@@ -9,6 +9,7 @@
 //   off8      offload: conversation cut to ~4k tokens whenever it passes 8k; the task message stays pinned,
 //             old exchanges go to the event log, searchable with sessions_query
 //   compact8  pi's own compaction at an 8k threshold, keeping ~4k recent tokens
+//   off32 / compact32  the same at 32k (cut to 16k)
 //   mask10    observation masking: all but the last 10 tool outputs replaced by a placeholder
 //
 // Disk guard: a watchdog checks every 10 s and stops the run (removing its containers) if C: has under
@@ -47,7 +48,19 @@ const ARMS: Record<string, Arm> = {
 		},
 		memoryPrompt: true,
 	},
+	off32: {
+		tools: [...CODE_TOOLS, "sessions_query"],
+		env: {
+			PI_MEMORY_OFFLOAD: "1",
+			PI_MEMORY_OFFLOAD_HIGH: "32000",
+			PI_MEMORY_OFFLOAD_LOW: "16000",
+			PI_MEMORY_OFFLOAD_RECENT: "6400",
+			PI_MEMORY_OFFLOAD_HINT: "0",
+		},
+		memoryPrompt: true,
+	},
 	compact8: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 8000, keepRecent: 4000 } },
+	compact32: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 32000, keepRecent: 16000 } },
 	mask10: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0", SWE_MASK_KEEP: "10" } },
 };
 
