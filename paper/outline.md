@@ -225,7 +225,11 @@ Full notes are in `paper/related-work-notes.md`; Scroll, GrepMem and Context Boo
 
 ## Gaps before submission
 1. **Second model and second family: done 2026-12-10.** GPT-6.2 Sol ($151.58, see 5.5b) and Claude Haiku 5.5 ($32.27, see 5.5c). Optional: Claude Sonnet 5.5 (about $98, same price as Sol) for a mid-tier Claude point; second runs of single-run arms.
-8. **Coding (SWE-bench Verified), in progress.** Harness in scripts/swe (pi on the host, tools routed into the task's container; arms full / off8 / compact8 / mask10; official grader via scripts/swe/grade.py, which fixes CRLF on Windows). Smoke task resolved; 10-task pilot blocked on disk space (Docker plus a growing pagefile on a nearly full C:).
+8. **Coding (SWE-bench Verified): done for short sessions; needs a long-horizon design.** Harness in scripts/swe (pi on the host, tools routed into the task's container; official grader via scripts/swe/grade.py, which fixes CRLF and cp1252 issues on Windows; mode-only diff entries stripped). Luna, high thinking.
+   - Pilot, 10 Django "15 min-1 h" tasks: full 9, compact8 9, mask10 9, off8 8 ($0.05 / $0.22 / $0.14 / $0.45). off8's miss is a thrash: on django-12754 the needed working set (three regions of autodetector.py, ~15k tokens) exceeded the 8k window; it re-read the same regions for 1,442 tool calls (190 memory queries) and timed out. compact8 got through (83 compactions). Lesson: the window must hold the task's working set, which for coding is the code being edited, not the history.
+   - Hard 30 ("1-4 h": 22 Django, 3 sympy, 3 pytest, 2 sphinx): full 15/30, compact32 16, off32 13, mask10 12 (paired: off32 vs full 1/3, compact32 vs full 2/1, off32 vs compact32 1/4; none significant). Cost: full $0.35, off32 $0.36, compact32 $0.42, mask10 $1.38 (masking rewrites history, so the prompt cache misses).
+   - Caveat that decides the reading: off32 never cut (0/30 runs; median ~15k input tokens per call, max 45k in full). So off32 = full + memory prompt and tool, and its gap to full is run-to-run noise. compact32 compacted in only 8 runs. These tasks do not create context pressure for this model.
+   - Next (unrun): a continuous coding session, several tasks back to back in one session (as continuous LongMemEval does for chat), so the history outgrows the window while each task's working set stays small. That is the design that tests the thesis for coding.
 2. **Preference fix (recommended).**
    - Test an end-of-context or system-prompt cue plus read-around-a-hit guidance on S preference.
    - Then confirm on M. About $4.50.

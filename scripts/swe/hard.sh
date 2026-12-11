@@ -41,5 +41,5 @@ one() {
 export -f one spent
 export V ARMS CAP
 
-cat data/swe/hard30.txt | tr -d '\r' | xargs -P 2 -I{} bash -c 'one {}'
+cat ${LIST:-data/swe/hard30.txt} | tr -d '\r' | xargs -P 2 -I{} bash -c 'one {}'
 echo "HARD DONE spent \$$(spent)"
