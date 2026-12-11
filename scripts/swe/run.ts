@@ -103,8 +103,21 @@ if (arm.compaction) {
 	compactionSettings = { enabled: true, reserveTokens: window - arm.compaction.threshold, keepRecentTokens: arm.compaction.keepRecent };
 }
 
-const TASK_PROMPT = (t: any) =>
+// SWE-EVO tasks (rows with start_version/end_version) are a whole release: the statement is its release notes.
+const EVO_PROMPT = (t: any) =>
 	[
+		`You are working in the ${t.repo} repository at /testbed (a Linux container; your tools act there), checked out at release ${t.start_version}.`,
+		`Evolve it to release ${t.end_version}: implement every change described in the release notes below in the repository's source code. Do not modify or add test files; hidden tests will check your changes.`,
+		"Explore the code, plan the changes, implement them one by one (python is set up for this repo), and check them.",
+		"When you are done, reply with a one-paragraph summary of what you changed.",
+		"",
+		"<release_notes>",
+		t.problem_statement.trim(),
+		"</release_notes>",
+	].join("\n");
+
+const TASK_PROMPT = (t: any) =>
+	t.start_version ? EVO_PROMPT(t) : [
 		"You are working in a Python repository at /testbed (a Linux container; your tools act there).",
 		"Resolve the GitHub issue below by editing the repository's source code. Do not modify or add test files; hidden tests will check your change.",
 		"Explore the code, reproduce the problem if useful (python is set up for this repo), make a minimal, correct fix, and check it.",
@@ -240,6 +253,6 @@ writeFileSync(
 const cost = ok.reduce((s, r) => s + r.totals.cost, 0);
 writeFileSync(
 	join(outDir, "summary.json"),
-	JSON.stringify({ benchmark: "swe-bench-verified", arm: args.arm, armSpec: arm, model: args.model, thinking: args.thinking, compactionSettings, tasks: tasks.length, completed: ok.length, errors: ok.filter((r) => r.error).length, cost }, null, 2),
+	JSON.stringify({ benchmark: tasks[0]?.start_version ? "swe-evo" : "swe-bench-verified", arm: args.arm, armSpec: arm, model: args.model, thinking: args.thinking, compactionSettings, tasks: tasks.length, completed: ok.length, errors: ok.filter((r) => r.error).length, cost }, null, 2),
 );
 console.log(`done: ${ok.length}/${tasks.length} completed, $${cost.toFixed(2)}`);
