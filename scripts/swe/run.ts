@@ -16,6 +16,7 @@
 //
 // Usage: node scripts/swe/run.ts --arm off8 --ids-file data/swe/pilot.txt --out results/swe-pilot-off8
 
+import { stripModes } from "./strip-modes.ts";
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -181,8 +182,8 @@ const records = await pool(tasks, Number(args.concurrency), async (t: any) => {
 			logFile: join(dir, "trajectory.jsonl"),
 			timeoutMs: Number(args.timeout) * 1000,
 		});
-		const diff = await exec("docker", ["exec", container, "bash", "-c", `cd /testbed && git add -A && git -c core.fileMode=false diff --cached ${t.base_commit}`], { maxBuffer: 1 << 26 });
-		patch = diff.stdout;
+		const diff = await exec("docker", ["exec", container, "bash", "-c", `cd /testbed && git config core.fileMode false && git add -A && git diff --cached ${t.base_commit}`], { maxBuffer: 1 << 26 });
+		patch = stripModes(diff.stdout);
 		if (stopped) error = "stopped by disk watchdog";
 		else if (run.runaway) error = "runaway";
 		else if (run.timedOut) error = "timeout";
