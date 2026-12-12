@@ -10,6 +10,8 @@
 //             old exchanges go to the event log, searchable with sessions_query
 //   compact8  pi's own compaction at an 8k threshold, keeping ~4k recent tokens
 //   off32 / compact32  the same at 32k (cut to 16k)
+//   oline32 / oline64  offload with middle "outline": old turns dropped whole (no stubs), the marker carries a
+//             one-line-per-step outline capped at 1.5k tokens; cut at 32k to 16k / at 64k to 32k
 //   mask10    observation masking: all but the last 10 tool outputs replaced by a placeholder
 //
 // No peeking at the answer: the task images keep the repo's whole git history, future releases and fixes
@@ -63,6 +65,16 @@ const ARMS: Record<string, Arm> = {
 			PI_MEMORY_OFFLOAD_RECENT: "6400",
 			PI_MEMORY_OFFLOAD_HINT: "0",
 		},
+		memoryPrompt: true,
+	},
+	oline32: {
+		tools: [...CODE_TOOLS, "sessions_query"],
+		env: { PI_MEMORY_OFFLOAD: "1", PI_MEMORY_OFFLOAD_HIGH: "32000", PI_MEMORY_OFFLOAD_LOW: "16000", PI_MEMORY_OFFLOAD_HINT: "0", PI_MEMORY_OFFLOAD_MIDDLE: "outline", PI_MEMORY_OFFLOAD_OUTLINE: "1500" },
+		memoryPrompt: true,
+	},
+	oline64: {
+		tools: [...CODE_TOOLS, "sessions_query"],
+		env: { PI_MEMORY_OFFLOAD: "1", PI_MEMORY_OFFLOAD_HIGH: "64000", PI_MEMORY_OFFLOAD_LOW: "32000", PI_MEMORY_OFFLOAD_HINT: "0", PI_MEMORY_OFFLOAD_MIDDLE: "outline", PI_MEMORY_OFFLOAD_OUTLINE: "1500" },
 		memoryPrompt: true,
 	},
 	compact8: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 8000, keepRecent: 4000 } },

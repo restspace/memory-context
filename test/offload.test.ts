@@ -148,3 +148,72 @@ test("queries see the current session's offloaded events only", () => {
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+// ---- middle: "outline" ------------------------------------------------------------------------------
+
+const ocfg: OffloadConfig = { ...cfg, middle: "outline", outlineBudget: 300 };
+
+/** A coding session with reads, edits and commands, so the outline has every kind of step. */
+function codingSession(n: number) {
+	const msgs: any[] = [{ role: "user", content: "Task: implement the release notes.", timestamp: T0 }];
+	let t = T0;
+	for (let i = 0; i < n; i++) {
+		const r = `r${i}`, e = `e${i}`, b = `b${i}`;
+		msgs.push({ role: "assistant", content: [{ type: "toolCall", id: r, name: "read", arguments: { path: `src/f${i}.py`, offset: 10, limit: 200 } }], timestamp: (t += 1000) });
+		msgs.push({ role: "toolResult", toolCallId: r, toolName: "read", content: [{ type: "text", text: Array.from({ length: 200 }, (_, k) => `line ${k} ` + "y".repeat(30)).join("\n") }], timestamp: (t += 1000) });
+		msgs.push({ role: "assistant", content: [{ type: "text", text: `Fixing item ${i}.` }, { type: "toolCall", id: e, name: "edit", arguments: { path: `src/f${i}.py`, edits: [{ oldText: "a", newText: "b" }] } }], timestamp: (t += 1000) });
+		msgs.push({ role: "toolResult", toolCallId: e, toolName: "edit", content: [{ type: "text", text: "Successfully replaced 1 block(s)." }], details: { diff: "   40 x\n- 41 old\n+ 41 new\n+ 42 more\n   43 y" }, timestamp: (t += 1000) });
+		msgs.push({ role: "assistant", content: [{ type: "toolCall", id: b, name: "bash", arguments: { command: `pytest tests/test_f${i}.py -q` } }], timestamp: (t += 1000) });
+		msgs.push({ role: "toolResult", toolCallId: b, toolName: "bash", content: [{ type: "text", text: `....\n${i} passed in 0.1s` }], timestamp: (t += 1000) });
+	}
+	return msgs;
+}
+
+test("outline mode: a cut drops old turns whole (no stubs), lands under low and keeps recent work verbatim", () => {
+	const msgs = codingSession(40);
+	const r = applyOffload(msgs, emptyState(), ocfg);
+	assert.equal(r.cut, true);
+	assert.ok(r.tokens <= ocfg.low, `tokens ${r.tokens}`);
+	assert.equal(r.messages[0], msgs[0]);
+	const rest = r.messages.slice(2);
+	assert.ok(rest.every((m: any) => !JSON.stringify(m.content).includes("[offloaded to memory")), "no stubs");
+	assert.ok(rest.every((m: any) => msgs.includes(m)), "kept messages are the originals");
+	assert.equal(r.messages.at(-1), msgs.at(-1));
+	assertPaired(r.messages);
+});
+
+test("outline mode: the marker lists steps one per line, newest kept within the budget", () => {
+	const msgs = codingSession(40);
+	const r = applyOffload(msgs, emptyState(), ocfg);
+	const marker = r.messages[1].content[0].text as string;
+	assert.match(marker, /one line per step/);
+	assert.match(marker, /read src\/f\d+\.py lines 10-209/);
+	assert.match(marker, /edit src\/f\d+\.py lines 41-42 \(\+2\/-1\)/);
+	assert.match(marker, /\$ pytest tests\/test_f\d+\.py -q -> 2 lines, last: \d+ passed in 0\.1s/);
+	assert.match(marker, /note: Fixing item \d+\./);
+	assert.match(marker, /steps before these are in memory only/);
+	const outline = marker.split("\n").filter((l) => /^(read|edit|\$|note:)/.test(l));
+	assert.ok(outline.reduce((n, l) => n + Math.ceil(l.length / 4) + 1, 0) <= ocfg.outlineBudget!);
+	assert.doesNotMatch(marker, /Tools used:/);
+});
+
+test("outline mode: history costs a bounded amount however long the session runs", () => {
+	let state = emptyState();
+	let msgs = codingSession(400);
+	// apply at growing lengths, as pi does before each model call
+	let last: any;
+	for (let n = 50; n <= msgs.length; n += 50) {
+		last = applyOffload(msgs.slice(0, n), state, ocfg);
+		state = last.state;
+	}
+	const marker = last.messages[1].content[0].text as string;
+	assert.ok(Math.ceil(marker.length / 4) < ocfg.outlineBudget! + 600, `marker ${marker.length} chars`);
+	assert.ok(last.tokens <= ocfg.high);
+});
+
+test("offloadConfigFromEnv reads the middle mode and outline budget", () => {
+	const c = offloadConfigFromEnv({ PI_MEMORY_OFFLOAD_MIDDLE: "outline", PI_MEMORY_OFFLOAD_OUTLINE: "1800" });
+	assert.equal(c.middle, "outline");
+	assert.equal(c.outlineBudget, 1800);
+	assert.equal(offloadConfigFromEnv({}).middle, "stub");
+});
