@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyOffload, emptyState, messageKeys, offloadConfigFromEnv, type OffloadConfig } from "../extensions/memory/offload.ts";
+import { applyOffload, autoHigh, emptyState, messageKeys, offloadConfigFromEnv, type OffloadConfig } from "../extensions/memory/offload.ts";
 import { MemoryStore } from "../extensions/memory/store.ts";
 
 const T0 = Date.UTC(2026, 11, 1, 9, 0, 0);
@@ -216,4 +216,54 @@ test("offloadConfigFromEnv reads the middle mode and outline budget", () => {
 	assert.equal(c.middle, "outline");
 	assert.equal(c.outlineBudget, 1800);
 	assert.equal(offloadConfigFromEnv({}).middle, "stub");
+});
+
+// ---- outline mode: trimming, progress, auto trigger ---------------------------------------------------
+
+test("outline mode: long old command output is trimmed to head and tail; reads stay verbatim", () => {
+	const msgs = codingSession(40).map((m: any) =>
+		m.role === "toolResult" && m.toolName === "bash" ? { ...m, content: [{ type: "text", text: Array.from({ length: 300 }, (_, k) => `out ${k}`).join("\n") }] } : m,
+	);
+	const r = applyOffload(msgs, emptyState(), { ...ocfg, trimChars: 1_000 });
+	assert.ok(r.cut);
+	const bash = r.messages.filter((m: any) => m.toolName === "bash");
+	const trimmed = bash.filter((m: any) => /lines \(\d+ chars in all\) trimmed/.test(m.content[0].text));
+	assert.ok(trimmed.length > 0, "some old bash output trimmed");
+	assert.match(trimmed[0].content[0].text, /^out 0\n/);
+	assert.match(trimmed[0].content[0].text, /out 299$/);
+	assert.equal(bash.at(-1), msgs.filter((m: any) => m.toolName === "bash").at(-1), "the newest output is untouched");
+	assert.ok(r.messages.filter((m: any) => m.toolName === "read").every((m: any) => msgs.includes(m)), "reads verbatim");
+	assertPaired(r.messages);
+});
+
+test("outline mode: the marker lists every file changed in the moved-out part, and pins come first", () => {
+	const msgs = codingSession(400);
+	const state = { ...emptyState(), pins: [{ id: 1, note: "done: items 1-3; next: 4" }], nextPinId: 2 };
+	const r = applyOffload(msgs, state, ocfg);
+	const marker = r.messages[1].content[0].text as string;
+	assert.match(marker, /Files you changed in that part/);
+	assert.match(marker, /src\/f0\.py \(1 edit, lines 41-42\)/); // the oldest edit, long gone from the capped outline
+	assert.match(marker, /and \d+ more files/);
+	assert.ok(marker.indexOf("[pin 1] done: items 1-3") < marker.indexOf("one line per step"));
+});
+
+test("auto trigger: the next cut point follows sqrt(2 * ratio * growth * (low - fixed))", () => {
+	const acfg: OffloadConfig = { ...ocfg, auto: { ratio: 12.5, max: 128_000 } };
+	assert.equal(autoHigh(acfg, emptyState(), 30_000, 1_000), acfg.high); // no growth rate seen yet
+	const st = { ...emptyState(), calls: 40, afterCut: 8_000 };
+	const h = autoHigh(acfg, st, 28_000, 1_000); // g = 500 tokens/call
+	assert.equal(h, Math.round(acfg.low + Math.sqrt(2 * 12.5 * 500 * (acfg.low - 1_000))));
+	assert.equal(autoHigh({ ...acfg, auto: { ratio: 12.5, max: 12_000 } }, st, 28_000, 1_000), 12_500); // floor 1.25 * low wins over max
+	// in a session: calls are counted between cuts and the trigger moves after the second cut
+	let s = emptyState();
+	const msgs = codingSession(400);
+	const highs: number[] = [];
+	for (let n = 10; n <= msgs.length; n += 6) {
+		const r = applyOffload(msgs.slice(0, n), s, acfg);
+		s = r.state;
+		if (r.cut) highs.push(s.high!);
+	}
+	assert.ok(highs.length >= 3);
+	assert.equal(highs[0], acfg.high);
+	assert.notEqual(highs[1], acfg.high);
 });

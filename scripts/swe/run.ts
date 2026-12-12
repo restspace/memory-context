@@ -10,6 +10,8 @@
 //             old exchanges go to the event log, searchable with sessions_query
 //   compact8  pi's own compaction at an 8k threshold, keeping ~4k recent tokens
 //   off32 / compact32  the same at 32k (cut to 16k)
+//   olplus    oline64 + work-item prompt with a pinned progress note, files-changed list in the marker,
+//             old command output trimmed, cut trigger set from cost (auto)
 //   oline32 / oline64  offload with middle "outline": old turns dropped whole (no stubs), the marker carries a
 //             one-line-per-step outline capped at 1.5k tokens; cut at 32k to 16k / at 64k to 32k
 //   mask10    observation masking: all but the last 10 tool outputs replaced by a placeholder
@@ -41,6 +43,8 @@ interface Arm {
 	env: Record<string, string>;
 	compaction?: { threshold: number; keepRecent: number };
 	memoryPrompt?: boolean;
+	/** System-prompt addition replacing MEMORY_PROMPT. */
+	prompt?: string;
 }
 const CODE_TOOLS = ["read", "bash", "edit", "write"];
 const ARMS: Record<string, Arm> = {
@@ -76,6 +80,17 @@ const ARMS: Record<string, Arm> = {
 		tools: [...CODE_TOOLS, "sessions_query"],
 		env: { PI_MEMORY_OFFLOAD: "1", PI_MEMORY_OFFLOAD_HIGH: "64000", PI_MEMORY_OFFLOAD_LOW: "32000", PI_MEMORY_OFFLOAD_HINT: "0", PI_MEMORY_OFFLOAD_MIDDLE: "outline", PI_MEMORY_OFFLOAD_OUTLINE: "1500" },
 		memoryPrompt: true,
+	},
+	// oline64 plus: work-item instruction and pinned progress note, files-changed section in the marker,
+	// long old command output trimmed, cut trigger set from cost (auto, from 64k), floor 32k.
+	olplus: {
+		tools: [...CODE_TOOLS, "sessions_query", "memory_pin", "memory_unpin"],
+		env: {
+			PI_MEMORY_OFFLOAD: "1", PI_MEMORY_OFFLOAD_HIGH: "64000", PI_MEMORY_OFFLOAD_LOW: "32000", PI_MEMORY_OFFLOAD_HINT: "0",
+			PI_MEMORY_OFFLOAD_MIDDLE: "outline", PI_MEMORY_OFFLOAD_OUTLINE: "1500", PI_MEMORY_OFFLOAD_TRIM: "4000",
+			PI_MEMORY_OFFLOAD_AUTO: "1", PI_MEMORY_OFFLOAD_PRICE_RATIO: "12.5", PI_MEMORY_OFFLOAD_MAX: "128000",
+		},
+		prompt: "WORK_PROMPT",
 	},
 	compact8: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 8000, keepRecent: 4000 } },
 	compact32: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 32000, keepRecent: 16000 } },
@@ -149,6 +164,15 @@ const TASK_PROMPT = (t: any) =>
 const MEMORY_PROMPT = [
 	"Your context is kept small: once the conversation grows past a few thousand tokens, older exchanges are moved out of context into memory (see the [Memory: ...] note).",
 	"Nothing is lost: every earlier tool call and result is stored in full. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events to look up file contents, command output or findings you no longer see, instead of re-running long commands.",
+].join("\n");
+
+// For outline-mode offload: how to work so that cuts don't cost the agent its progress (olplus).
+const WORK_PROMPT = [
+	"Your context is managed: when it grows large, older turns are moved out of context into memory and replaced by a note that lists what you did (files read, edits, commands) and the files you changed. The task message and your pinned notes always stay in view.",
+	"Work so that this costs you nothing:",
+	"- Do the work one item at a time. For each change the task asks for, read only the code that change needs, make the edit, run the relevant tests, then move on to the next item. Do not survey the whole codebase first: what you read early is moved out before you get to use it.",
+	"- Keep one progress note pinned with memory_pin: the items done, the item in progress, the ones left, and any decision you will need later. Update it after each item by passing its id as `replace`.",
+	"- When you need code again, read it from disk: files change as you edit. Use sessions_query for earlier command output, errors and findings that you no longer see.",
 ].join("\n");
 
 // Leave only HEAD (the task's base commit) and its ancestors in /testbed's git; fail if anything else survives.
@@ -241,7 +265,7 @@ const records = await pool(tasks, Number(args.concurrency), async (t: any) => {
 			model: args.model!,
 			tools: arm.tools,
 			thinking: args.thinking,
-			appendSystemPrompt: arm.memoryPrompt ? MEMORY_PROMPT : undefined,
+			appendSystemPrompt: arm.prompt === "WORK_PROMPT" ? WORK_PROMPT : arm.memoryPrompt ? MEMORY_PROMPT : undefined,
 			approve: true,
 			cwd,
 			extensions: [join(ROOT, "scripts", "swe", "docker-tools.ts"), join(ROOT, "scripts", "swe", "mask.ts")],

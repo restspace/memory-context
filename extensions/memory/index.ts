@@ -133,8 +133,8 @@ export default function memoryExtension(pi: ExtensionAPI) {
 		pi.on("context", async (event, ctx) => {
 			try {
 				const res = applyOffload(event.messages, offloadState, offloadCfg!, { sessionId, estimate: estimateTokens, seqOf });
+				offloadState = res.state; // also between cuts: it counts model calls (for the auto trigger)
 				if (res.cut) {
-					offloadState = res.state;
 					saveOffload();
 					if (ctx.hasUI) ctx.ui.notify(`memory: offloaded older context (cut ${res.state.cuts}, now ~${res.tokens} tokens)`, "info");
 				}
@@ -329,11 +329,20 @@ export default function memoryExtension(pi: ExtensionAPI) {
 			name: "memory_pin",
 			label: "Memory: pin a note",
 			description:
-				"Pin a short note (the current plan, a decision, a constraint) so it stays in view when older parts of the conversation are moved into memory. Returns the pin id.",
+				"Pin a short note (the current plan, progress, a decision, a constraint) so it stays in view when older parts of the conversation are moved into memory. Pass `replace` with an earlier pin's id to update that note instead of adding one. Returns the pin id.",
 			promptSnippet: "Pin a note that stays in context",
-			parameters: Type.Object({ note: Type.String({ description: "The note, at most 500 characters" }) }),
+			parameters: Type.Object({
+				note: Type.String({ description: "The note, at most 500 characters" }),
+				replace: Type.Optional(Type.Number({ description: "Id of a pin to replace with this note" })),
+			}),
 			async execute(_id, params) {
-				const pin = { id: offloadState.nextPinId, note: params.note.slice(0, 500) };
+				const note = params.note.slice(0, 500);
+				if (params.replace !== undefined && offloadState.pins.some((p) => p.id === params.replace)) {
+					offloadState = { ...offloadState, pins: offloadState.pins.map((p) => (p.id === params.replace ? { ...p, note } : p)) };
+					saveOffload();
+					return text(`Pin ${params.replace} updated.`, { pin: params.replace });
+				}
+				const pin = { id: offloadState.nextPinId, note };
 				offloadState = { ...offloadState, pins: [...offloadState.pins, pin], nextPinId: pin.id + 1 };
 				saveOffload();
 				return text(`Pinned as ${pin.id}.`, { pin: pin.id });

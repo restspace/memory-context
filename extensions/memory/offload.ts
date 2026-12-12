@@ -44,6 +44,20 @@ export interface OffloadConfig {
 	middle?: "stub" | "outline";
 	/** Token cap for the marker's outline of dropped steps (middle: "outline"). */
 	outlineBudget?: number;
+	/**
+	 * Outline mode: command output and memory-query results longer than this (chars) that are older than the
+	 * recent window are trimmed to their first and last lines, with a pointer to the full text in memory.
+	 * They are mostly read once (grep listings, test logs) and crowd out code. 0 turns trimming off.
+	 */
+	trimChars?: number;
+	/**
+	 * Set the cut trigger from cost instead of a fixed `high`: after each cut the next trigger is
+	 * low + D*, D* = sqrt(2 * ratio * g * (low - P)), where ratio is the price of writing a token to the prompt
+	 * cache over the price of reading one, g the context's growth per model call since the previous cut
+	 * (re-fetches included), and P the part of the context a cut never changes (task and marker). This minimises
+	 * reads plus cache rewrites per call (the economic-order-quantity trade-off). Clamped to [1.25 * low, max].
+	 */
+	auto?: { ratio: number; max: number };
 }
 
 export const RECALL_HINT =
@@ -82,6 +96,11 @@ export interface OffloadState {
 	cuts: number;
 	pins: Pin[];
 	nextPinId: number;
+	/** Current cut trigger when `auto` is on (else cfg.high). */
+	high?: number;
+	/** Model calls since the last cut, and context tokens right after it (for the growth rate `auto` needs). */
+	calls?: number;
+	afterCut?: number;
 }
 
 export const emptyState = (): OffloadState => ({ version: 1, horizon: 0, cuts: 0, pins: [], nextPinId: 1 });
@@ -198,6 +217,24 @@ export function stubMessage(m: any, cfg: OffloadConfig, seq?: { first: number; l
 	return m;
 }
 
+const TRIM_TOOLS = new Set(["bash", "sessions_query"]);
+
+/** Outline mode's middle tier: trim long command output and memory-query results to their head and tail. */
+export function trimMessage(m: any, cfg: OffloadConfig, seq?: { first: number; last: number }): any {
+	const limit = cfg.trimChars ?? 4_000;
+	if (!limit || m?.role !== "toolResult" || !TRIM_TOOLS.has(m.toolName)) return m;
+	const text = textOf(m.content);
+	if (text.length <= limit) return m;
+	const lines = text.split("\n");
+	const cap = (l: string) => (l.length > 300 ? `${l.slice(0, 300)}…` : l);
+	const head = lines.slice(0, 15).map(cap);
+	const tail = lines.length > 25 ? lines.slice(-10).map(cap) : [];
+	const cut = lines.length - head.length - tail.length;
+	const where = seq ? ` Full output in memory: SELECT content FROM current_events WHERE seq = ${seq.first}` : " Full output is in memory.";
+	const note = `[... ${cut > 0 ? `${cut} lines` : "part"} (${text.length} chars in all) trimmed.${where}]`;
+	return { ...m, content: [{ type: "text", text: [...head, note, ...tail].join("\n") }] };
+}
+
 // ---- marker --------------------------------------------------------------------------------------
 
 const count = (xs: string[]) => {
@@ -264,6 +301,35 @@ export function buildOutline(messages: any[], from: number, to: number, budget: 
 	return { lines: kept, omitted: steps.length - kept.length };
 }
 
+/** Files changed by edit/write calls in messages[from, to), in order of first change, with counts and line span. */
+export function buildProgress(messages: any[], from: number, to: number, maxFiles = 40): string[] {
+	const results = new Map<string, any>();
+	for (let i = from; i < to; i++) if (messages[i]?.role === "toolResult") results.set(messages[i].toolCallId, messages[i]);
+	const files = new Map<string, { n: number; lo: number; hi: number; written: boolean }>();
+	for (let i = from; i < to; i++) {
+		const m = messages[i];
+		if (m?.role !== "assistant" || !Array.isArray(m.content)) continue;
+		for (const b of m.content) {
+			if (b?.type !== "toolCall" || (b.name !== "edit" && b.name !== "write")) continue;
+			const r = results.get(b.id);
+			if (!r || r.isError) continue;
+			const path = String(b.arguments?.path ?? b.arguments?.file_path ?? "");
+			if (!path) continue;
+			const f = files.get(path) ?? { n: 0, lo: Infinity, hi: 0, written: false };
+			f.n++;
+			if (b.name === "write") f.written = true;
+			for (const x of String(r.details?.diff ?? "").matchAll(/^[+-]\s*(\d+) /gm)) {
+				f.lo = Math.min(f.lo, Number(x[1]));
+				f.hi = Math.max(f.hi, Number(x[1]));
+			}
+			files.set(path, f);
+		}
+	}
+	const out = [...files].slice(0, maxFiles).map(([p, f]) => `${p} (${f.written ? "written" : `${f.n} edit${f.n > 1 ? "s" : ""}`}${f.hi ? `, lines ${f.lo}-${f.hi}` : ""})`);
+	if (files.size > maxFiles) out.push(`and ${files.size - maxFiles} more files`);
+	return out;
+}
+
 /** The marker that replaces messages[from, to): written by code from the messages themselves. */
 export function buildMarker(
 	messages: any[],
@@ -304,6 +370,14 @@ export function buildMarker(
 	);
 	if (cfg.recallHint) lines.push(RECALL_HINT);
 	const outline = cfg.middle === "outline";
+	if (outline && pins.length) {
+		lines.push("Pinned notes (yours; keep the progress note current with memory_pin):");
+		for (const p of pins) lines.push(`  [pin ${p.id}] ${p.note}`);
+	}
+	if (outline) {
+		const changed = buildProgress(messages, 0, to);
+		if (changed.length) lines.push(`Files you changed in that part (all of it, not just the steps below): ${changed.join("; ")}.`);
+	}
 	if (outline) {
 		const o = buildOutline(messages, from, to, cfg.outlineBudget ?? 2_500, env);
 		if (o.lines.length) {
@@ -323,7 +397,7 @@ export function buildMarker(
 		const c = count(commands).map(([x]) => x);
 		lines.push(`Commands: ${c.slice(0, 10).join(" | ")}${c.length > 10 ? ` and ${c.length - 10} more` : ""}.`);
 	}
-	if (pins.length) {
+	if (!outline && pins.length) {
 		lines.push("Pinned notes:");
 		for (const p of pins) lines.push(`  [pin ${p.id}] ${p.note}`);
 	}
@@ -376,7 +450,8 @@ function render(messages: any[], plan: Plan, cfg: OffloadConfig, env: OffloadEnv
 		out.push(markerMessage(plan.marker ?? "", messages[plan.drop - 1]?.timestamp ?? 0));
 	}
 	for (let i = plan.drop; i < messages.length; i++) {
-		out.push(i < plan.stub ? stubMessage(messages[i], cfg, env.seqOf?.(messages[i])) : messages[i]);
+		const older = cfg.middle === "outline" ? trimMessage : stubMessage;
+		out.push(i < plan.stub ? older(messages[i], cfg, env.seqOf?.(messages[i])) : messages[i]);
 	}
 	return out;
 }
@@ -397,7 +472,9 @@ export function applyOffload(messages: any[], state: OffloadState, cfg: OffloadC
 	if (plan.drop > 0 && plan.marker === undefined) plan.drop = 0;
 	const total = (p: Plan) => render(messages, p, cfg, env, firstUser).reduce((n, m) => n + sizeOf(m), 0);
 	let tokens = total(plan);
-	if (tokens <= cfg.high) return { messages: render(messages, plan, cfg, env, firstUser), state, cut: false, tokens };
+	const high = (cfg.auto && state.high) || cfg.high;
+	if (tokens <= high) return { messages: render(messages, plan, cfg, env, firstUser), state: { ...state, calls: (state.calls ?? 0) + 1 }, cut: false, tokens };
+	const before = tokens;
 
 	// ---- cut ----
 	const starts = unitStarts(messages);
@@ -424,18 +501,20 @@ export function applyOffload(messages: any[], state: OffloadState, cfg: OffloadC
 	if (cfg.middle === "outline") {
 		// No stub tier: drop whole units, the fewest that make the context fit in `low` (the marker's outline is capped,
 		// so what remains is recent work, verbatim). If even the last unit alone doesn't fit, stub it.
+		// Turns before the recent window keep code verbatim but have long command output trimmed (trimMessage).
+		const tier = (d: number) => Math.max(d, recentStart);
 		const candidates = starts.filter((s) => s > plan.drop && s <= lastStart);
 		let best = candidates[candidates.length - 1] ?? plan.drop;
 		let lo = 0;
 		let hi = candidates.length - 1;
 		while (lo <= hi) {
 			const mid = (lo + hi) >> 1;
-			if (total(withMarker(candidates[mid], candidates[mid])) <= cfg.low) {
+			if (total(withMarker(candidates[mid], tier(candidates[mid]))) <= cfg.low) {
 				best = candidates[mid];
 				hi = mid - 1;
 			} else lo = mid + 1;
 		}
-		plan = withMarker(best, best);
+		plan = withMarker(best, tier(best));
 		tokens = total(plan);
 		if (tokens > cfg.low) {
 			plan = withMarker(best, messages.length);
@@ -488,8 +567,23 @@ export function applyOffload(messages: any[], state: OffloadState, cfg: OffloadC
 		horizon,
 		keptFrom,
 		cuts: state.cuts + 1,
+		calls: 0,
+		afterCut: tokens,
 	};
+	if (cfg.auto) {
+		const rendered = render(messages, plan, cfg, env, firstUser);
+		const fixed = plan.drop > 0 ? sizeOf(rendered[0]) + sizeOf(rendered[1]) : 0;
+		next.high = autoHigh(cfg, state, before, fixed);
+	}
 	return { messages: render(messages, plan, cfg, env, firstUser), state: next, cut: true, tokens };
+}
+
+/** The next cut trigger under `auto` (see OffloadConfig.auto); cfg.high until a growth rate has been seen. */
+export function autoHigh(cfg: OffloadConfig, state: OffloadState, tokensAtCut: number, fixed: number): number {
+	if (!cfg.auto || !state.calls || state.afterCut === undefined) return cfg.high;
+	const g = Math.max(1, (tokensAtCut - state.afterCut) / state.calls);
+	const d = Math.sqrt(2 * cfg.auto.ratio * g * Math.max(1, cfg.low - fixed));
+	return Math.round(Math.max(1.25 * cfg.low, Math.min(cfg.auto.max, cfg.low + d)));
 }
 
 export function offloadConfigFromEnv(env: Record<string, string | undefined> = process.env): OffloadConfig {
@@ -510,5 +604,7 @@ export function offloadConfigFromEnv(env: Record<string, string | undefined> = p
 		recallHint: env.PI_MEMORY_OFFLOAD_HINT !== "0",
 		middle: env.PI_MEMORY_OFFLOAD_MIDDLE === "outline" ? "outline" : "stub",
 		outlineBudget: num("PI_MEMORY_OFFLOAD_OUTLINE", DEFAULT_OFFLOAD.outlineBudget!),
+		trimChars: env.PI_MEMORY_OFFLOAD_TRIM === "0" ? 0 : num("PI_MEMORY_OFFLOAD_TRIM", 4_000),
+		auto: env.PI_MEMORY_OFFLOAD_AUTO === "1" ? { ratio: num("PI_MEMORY_OFFLOAD_PRICE_RATIO", 12.5), max: num("PI_MEMORY_OFFLOAD_MAX", 128_000) } : undefined,
 	};
 }
