@@ -12,6 +12,8 @@
 //   off32 / compact32  the same at 32k (cut to 16k)
 //   compact32mem  compact32 plus memory: every message stays in the event log and sessions_query can search it
 //             (compaction + a memory system, as Hermes does it)
+//   compact64mem  the fair version: 64k keeping 32k (olplus's budget), task kept verbatim after each summary
+//             (PI_MEMORY_KEEP_TASK), work-item instruction
 //   olplus    oline64 + work-item prompt with a pinned progress note, files-changed list in the marker,
 //             old command output trimmed, cut trigger set from cost (auto)
 //   oline32 / oline64  offload with middle "outline": old turns dropped whole (no stubs), the marker carries a
@@ -97,6 +99,15 @@ const ARMS: Record<string, Arm> = {
 	compact8: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 8000, keepRecent: 4000 } },
 	compact32: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 32000, keepRecent: 16000 } },
 	compact32mem: { tools: [...CODE_TOOLS, "sessions_query"], env: { PI_MEMORY_SQL_GUIDE: "3" }, compaction: { threshold: 32000, keepRecent: 16000 }, prompt: "COMPACT_MEM_PROMPT" },
+	// Fair compaction+memory: olplus's budget (64k, keep 32k), the task kept verbatim after each summary
+	// (Belcak et al.), and the work-item instruction. No pin: pins live in the offload marker; pi's summary
+	// carries a Goal/Progress/Next steps section that does the same job.
+	compact64mem: {
+		tools: [...CODE_TOOLS, "sessions_query"],
+		env: { PI_MEMORY_SQL_GUIDE: "3", PI_MEMORY_KEEP_TASK: "1" },
+		compaction: { threshold: 64000, keepRecent: 32000 },
+		prompt: "COMPACT_WORK_PROMPT",
+	},
 	mask10: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0", SWE_MASK_KEEP: "10" } },
 };
 
@@ -173,6 +184,15 @@ const MEMORY_PROMPT = [
 const COMPACT_MEM_PROMPT = [
 	"When your context grows large, older turns are replaced by a summary (compaction).",
 	"Nothing is lost: every earlier message, tool call and result, the task message included, is stored in full in memory. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events to look up anything the summary no longer shows: the task's exact wording, file contents, command output, findings.",
+].join("\n");
+
+// compact64mem: compaction keeps the task message and the summary tracks progress; work item by item.
+const COMPACT_WORK_PROMPT = [
+	"Your context is managed: when it grows large, older turns are replaced by a summary of your goal, progress and next steps (compaction). The task message always stays in view, right after the summary.",
+	"Nothing is lost: every earlier tool call and result is stored in full in memory. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events for earlier command output, errors and findings that the summary no longer shows.",
+	"Work so that this costs you nothing:",
+	"- Do the work one item at a time. For each change the task asks for, read only the code that change needs, make the edit, run the relevant tests, then move on to the next item. Do not survey the whole codebase first: what you read early is summarised away before you get to use it.",
+	"- When you need code again, read it from disk: files change as you edit.",
 ].join("\n");
 
 // For outline-mode offload: how to work so that cuts don't cost the agent its progress (olplus).
@@ -274,7 +294,7 @@ const records = await pool(tasks, Number(args.concurrency), async (t: any) => {
 			model: args.model!,
 			tools: arm.tools,
 			thinking: args.thinking,
-			appendSystemPrompt: arm.prompt === "WORK_PROMPT" ? WORK_PROMPT : arm.prompt === "COMPACT_MEM_PROMPT" ? COMPACT_MEM_PROMPT : arm.memoryPrompt ? MEMORY_PROMPT : undefined,
+			appendSystemPrompt: arm.prompt === "WORK_PROMPT" ? WORK_PROMPT : arm.prompt === "COMPACT_MEM_PROMPT" ? COMPACT_MEM_PROMPT : arm.prompt === "COMPACT_WORK_PROMPT" ? COMPACT_WORK_PROMPT : arm.memoryPrompt ? MEMORY_PROMPT : undefined,
 			approve: true,
 			cwd,
 			extensions: [join(ROOT, "scripts", "swe", "docker-tools.ts"), join(ROOT, "scripts", "swe", "mask.ts")],

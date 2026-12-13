@@ -130,6 +130,26 @@ export default function memoryExtension(pi: ExtensionAPI) {
 		}
 	});
 
+	// Compaction (not offload) that keeps the task verbatim, as Belcak et al. propose: pi's own compaction
+	// summarises the first user message away with the rest; this puts it back right after the summary.
+	if (!offload && process.env.PI_MEMORY_KEEP_TASK === "1") {
+		let task: unknown;
+		let keptLogged = false;
+		pi.on("context", async (event) => {
+			const msgs = event.messages as any[];
+			const s = msgs.findIndex((m) => m?.role === "compactionSummary");
+			if (s < 0) {
+				task ??= msgs.find((m) => m?.role === "user");
+				return undefined;
+			}
+			const key = JSON.stringify((task as any)?.content);
+			if (!task || msgs.some((m) => m?.role === "user" && JSON.stringify(m.content) === key)) return undefined;
+			if (!keptLogged) console.error("memory: task message kept after compaction summary");
+			keptLogged = true;
+			return { messages: [...msgs.slice(0, s + 1), task, ...msgs.slice(s + 1)] as typeof event.messages };
+		});
+	}
+
 	if (offload) {
 		// Before every model call: show the offloaded view of the conversation, cutting first if it is over the high limit.
 		pi.on("context", async (event, ctx) => {
