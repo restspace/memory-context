@@ -8,6 +8,9 @@
 //               compacted many times as the session grew, summarizing summaries). S only.
 //   off64/off32/off16   offloading (PI_MEMORY_OFFLOAD) with that high limit (low = half), recall with sessions_query
 //   off32-nouser        off32 without the user messages in the marker
+//   oline32     off32 with the coding runs' outline mode: old turns dropped whole (no stubs), the marker lists
+//               them one line per message (user and assistant, cut to 160 chars, with seq) within 1.5k tokens
+//               instead of quoting the user's messages in full
 //   roll32      fair compaction: a rolling fact-preserving summary updated every ~20k tokens of history (as
 //               repeated compaction at a 32k threshold would), then summary + 12k recent tokens, no tools.
 //               See rolling-summary.ts. S only.
@@ -61,6 +64,7 @@ export const ARMS: Record<string, Arm> = {
 	off32: offload(32_000),
 	off16: offload(16_000),
 	"off32-nouser": offload(32_000, { PI_MEMORY_OFFLOAD_USER: "none" }),
+	oline32: offload(32_000, { PI_MEMORY_OFFLOAD_MIDDLE: "outline", PI_MEMORY_OFFLOAD_OUTLINE: "1500", PI_MEMORY_OFFLOAD_USER: "none" }),
 	off0: offload(32_000, { PI_MEMORY_OFFLOAD_LOW: "1000", PI_MEMORY_OFFLOAD_USER: "none" }),
 	"off32-mix": { ...offload(32_000), mix: true },
 	"off32-map": { ...offload(32_000, { PI_MEMORY_MAP: "1" }), tools: ["sessions_query", "memory_map"], prompt: "offloadMap" },

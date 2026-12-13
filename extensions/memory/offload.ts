@@ -253,12 +253,26 @@ const one = (s: string, n: number) => {
  * calls are paired with their results: reads give the file and lines (no pointer: the file on disk is current,
  * a stored copy may be stale), edits the file and lines changed, commands the output's size, last line and seq.
  */
-export function buildOutline(messages: any[], from: number, to: number, budget: number, env: OffloadEnv): { lines: string[]; omitted: number } {
+export function buildOutline(
+	messages: any[],
+	from: number,
+	to: number,
+	budget: number,
+	env: OffloadEnv,
+	skip?: number,
+): { lines: string[]; omitted: number } {
 	const results = new Map<string, any>();
 	for (let i = from; i < to; i++) if (messages[i]?.role === "toolResult") results.set(messages[i].toolCallId, messages[i]);
 	const steps: string[] = [];
 	for (let i = from; i < to; i++) {
 		const m = messages[i];
+		if (m?.role === "user" && i !== skip) {
+			// User messages: one line each with where to read it (chat: the user's words are most of what matters).
+			const text = textOf(m.content);
+			const seq = env.seqOf?.(m);
+			if (text.trim()) steps.push(`user${seq ? ` (${seqNote(seq)})` : ""}: ${one(text, 160)}`);
+			continue;
+		}
 		if (m?.role !== "assistant" || !Array.isArray(m.content)) continue;
 		for (const b of m.content) {
 			if (b?.type === "text" && String(b.text ?? "").trim()) steps.push(`note: ${one(String(b.text), 160)}`);
@@ -379,11 +393,14 @@ export function buildMarker(
 		if (changed.length) lines.push(`Files you changed in that part (all of it, not just the steps below): ${changed.join("; ")}.`);
 	}
 	if (outline) {
-		const o = buildOutline(messages, from, to, cfg.outlineBudget ?? 2_500, env);
+		const o = buildOutline(messages, from, to, cfg.outlineBudget ?? 2_500, env, skip);
 		if (o.lines.length) {
 			lines.push(
-				`What was done in that part, one line per step, oldest first${o.omitted ? ` (the ${o.omitted} steps before these are in memory only)` : ""}. ` +
-					"Files may have changed since: read code from disk, not from memory.",
+				tools.length
+					? `What was done in that part, one line per step, oldest first${o.omitted ? ` (the ${o.omitted} steps before these are in memory only)` : ""}. ` +
+							"Files may have changed since: read code from disk, not from memory."
+					: `What was said in that part, one line per message, oldest first${o.omitted ? ` (the ${o.omitted} messages before these are in memory only)` : ""}. ` +
+							"Lines are cut short: read the full messages from memory before relying on them.",
 			);
 			lines.push(...o.lines);
 		}

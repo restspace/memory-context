@@ -211,6 +211,25 @@ test("outline mode: history costs a bounded amount however long the session runs
 	assert.ok(last.tokens <= ocfg.high);
 });
 
+test("outline mode in a chat: one line per user and assistant message, no quoted user messages", () => {
+	const msgs: any[] = [];
+	let t = T0;
+	for (let i = 0; i < 120; i++) {
+		msgs.push({ role: "user", content: `[2023/05/${String((i % 28) + 1).padStart(2, "0")} (Mon) 10:00] I adopted cat number ${i}. ` + "Some detail. ".repeat(60), timestamp: (t += 1000) });
+		msgs.push({ role: "assistant", content: [{ type: "text", text: `Congratulations on cat ${i}! ` + "Advice. ".repeat(150) }], timestamp: (t += 1000) });
+	}
+	const chat: OffloadConfig = { ...ocfg, markerUser: "none", pinFirst: false };
+	const r = applyOffload(msgs, emptyState(), chat);
+	assert.equal(r.cut, true);
+	const marker = r.messages[0].content[0].text as string;
+	assert.match(marker, /What was said in that part, one line per message/);
+	assert.match(marker, /^user: \[2023\/05\/\d+ \(Mon\) 10:00\] I adopted cat number \d+\./m);
+	assert.match(marker, /^note: Congratulations on cat \d+!/m);
+	assert.doesNotMatch(marker, /read code from disk/);
+	assert.doesNotMatch(marker, /The user's (last|messages)/);
+	assert.ok(r.tokens <= chat.low);
+});
+
 test("offloadConfigFromEnv reads the middle mode and outline budget", () => {
 	const c = offloadConfigFromEnv({ PI_MEMORY_OFFLOAD_MIDDLE: "outline", PI_MEMORY_OFFLOAD_OUTLINE: "1800" });
 	assert.equal(c.middle, "outline");
