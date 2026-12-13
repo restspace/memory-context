@@ -277,3 +277,25 @@ Ranked by closeness.
   - Relation: our failure (not searching when the dependence is implicit) is a retrieval-trigger variant of the same utilization gap.
 - **Scroll (arXiv:2608.21690)** reports the same pattern: preference accuracy on LongMemEval drops from S to M (100 to 83.3), and BEAM preference-following trails ingestion-heavy systems, which precompute profiles. It attributes this to query-formulation errors.
 - **Self-RAG (arXiv:2310.11511)** is the standard citation for learning when to retrieve.
+
+---
+
+## Cost check (2026-12-13): who compares against full context with prompt caching priced in?
+
+Question per paper: (1) same-model full-context baseline, (2) billed cost, (3) prompt caching priced, (4) cost model / break-even. Read from arXiv HTML by sub-agents; later sections of most papers came from model summaries, so re-check tables before citing.
+
+| Work | Full-context baseline | Cost reported | Caching priced | Cost model |
+|---|---|---|---|---|
+| Folio 2611.16627 | No (vs same runtime with model compaction, Claude Code, Codex, SoL-Pi) | Normalized tokens (cached-read equivalents), 2.4x below model compaction | **Yes**: Eq. 1 prices cached input, uncached input, cache creation, output; hit rate 90-94% | **Yes**: cache-aware fold trigger, rent-or-buy break-even (fold when excess cached reads >= lambda x rebuild cost), after Cheng 2026 "Context Is Inventory"; landing-budget sweep, cheapest at 30K |
+| PRO-LONG 2607.20064 | No (no-log baseline) | Billed tokens with cache weights; $ totals | Yes (App. A, per summary) | No; notes a lower compaction threshold halves input but leaves billed cost about the same |
+| Context Bookmarking 2612.12493 | Yes for accuracy (ReAct 200K) | $ per instance for 32K methods only; none for 200K ReAct | No (one config mention, per summary) | No |
+| CarryOn 2611.17808 | Yes (Full History) | Tokens and calls (NCS); not uniformly lower | No | No |
+| ACM 2607.23809 | Yes-ish (ReAct, no compression) | Peak tokens only | No (KV-cache overhead, qualitative) | No |
+| ARC 2607.25066 | Capped at the same window (fails on overflow) | Roofline serving time / HBM | No | No |
+| GrepMem 2611.25123 | No (ReAct stops when full) | Total tokens | No | No |
+| Scroll 2608.21690 | No | Token counts only, no baseline comparison ("rather than ... dollar cost") | No | No |
+| LCM 2605.04050 | No (raw model degrades) | None | KV regeneration for latency only | No |
+| kimseungdae repo | Yes, 50 questions (Sonnet, Haiku) | List-price $/question: $0.086 vs $0.744 (Sonnet) | Not mentioned | No; fresh prompt per question, no live eviction |
+
+Reading: no work checked compares a bounded, log-backed context against a same-model full-context run with prompt caching priced into both. Folio is the closest on cost (cache-aware pricing and a break-even fold trigger) but its baseline is compaction. Our cut-point formula is not new in kind: cite Folio and Cheng 2026 (Context Is Inventory) and SoL-Pi's Online Context Compact, and present ours as the same rent-or-buy reasoning applied to offload, with the measured finding that the naive policy loses to the cache.
+To fetch: Cheng 2026, SoL-Pi Online Context Compact.
