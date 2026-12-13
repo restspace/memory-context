@@ -11,6 +11,8 @@
 //   oline32     off32 with the coding runs' outline mode: old turns dropped whole (no stubs), the marker lists
 //               them one line per message (user and assistant, cut to 160 chars, with seq) within 1.5k tokens
 //               instead of quoting the user's messages in full
+//   compact32-mem  compact32 plus memory: the history stays in the event log and sessions_query searches it
+//               (compaction + a memory system, as Hermes does it); same recall cue as offload's marker
 //   roll32      fair compaction: a rolling fact-preserving summary updated every ~20k tokens of history (as
 //               repeated compaction at a 32k threshold would), then summary + 12k recent tokens, no tools.
 //               See rolling-summary.ts. S only.
@@ -38,6 +40,7 @@ import { ROOT, addUsage, emptyUsage, type PiRun, pool, runPi } from "../lib/pi.t
 import { buildContinuous, continuousMessages, type PresetCompaction } from "./continuous-session.ts";
 import { planRolling, rollingPrompt, serializeChunk } from "./rolling-summary.ts";
 import type { Item } from "./ingest.ts";
+import { RECALL_HINT } from "../../extensions/memory/offload.ts";
 
 interface Arm {
 	tools: string[];
@@ -46,7 +49,7 @@ interface Arm {
 	compaction?: { threshold: number; keepRecent: number };
 	/** Rolling summary written by the harness before pi resumes (fair compaction baseline). */
 	rolling?: { chunk: number; keepRecent: number; thinking: string };
-	prompt: "plain" | "offload" | "offloadAll" | "offloadMap" | "offloadMapOnly";
+	prompt: "plain" | "offload" | "offloadAll" | "offloadMap" | "offloadMapOnly" | "compactMem";
 	/** Add another workstream's history to the memory DB (see OtherStream). */
 	mix?: boolean;
 }
@@ -60,6 +63,7 @@ const offload = (high: number, extra: Record<string, string> = {}): Arm => ({
 export const ARMS: Record<string, Arm> = {
 	full: { tools: [], env: { PI_MEMORY_TOOLS: "0" }, prompt: "plain" },
 	compact32: { tools: [], env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 32_000, keepRecent: 12_000 }, prompt: "plain" },
+	"compact32-mem": { tools: ["sessions_query"], env: {}, compaction: { threshold: 32_000, keepRecent: 12_000 }, prompt: "compactMem" },
 	off64: offload(64_000),
 	off32: offload(32_000),
 	off16: offload(16_000),
@@ -86,6 +90,16 @@ const PROMPTS: Record<string, string[]> = {
 		"Answer the question at the end concisely and directly. If memory does not contain enough information to answer, say so clearly.",
 	],
 };
+
+// Compaction plus a memory system: the summary replaces the old part, and the whole history stays searchable.
+// Carries the same recall cue the offload marker gives (RECALL_HINT), so the two arms differ only in what
+// replaces the old part of the context.
+PROMPTS.compactMem = [
+	PROMPTS.offload[0],
+	"Most of it no longer fits in your context: the older part was replaced by a summary. The full history is stored verbatim in memory: use sessions_query (read-only SQL with FTS5 full-text search) on current_events to find the exact evidence there before answering.",
+	RECALL_HINT,
+	...PROMPTS.offload.slice(2),
+];
 
 PROMPTS.offloadAll = [
 	PROMPTS.offload[0],

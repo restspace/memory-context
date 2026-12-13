@@ -10,6 +10,8 @@
 //             old exchanges go to the event log, searchable with sessions_query
 //   compact8  pi's own compaction at an 8k threshold, keeping ~4k recent tokens
 //   off32 / compact32  the same at 32k (cut to 16k)
+//   compact32mem  compact32 plus memory: every message stays in the event log and sessions_query can search it
+//             (compaction + a memory system, as Hermes does it)
 //   olplus    oline64 + work-item prompt with a pinned progress note, files-changed list in the marker,
 //             old command output trimmed, cut trigger set from cost (auto)
 //   oline32 / oline64  offload with middle "outline": old turns dropped whole (no stubs), the marker carries a
@@ -94,6 +96,7 @@ const ARMS: Record<string, Arm> = {
 	},
 	compact8: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 8000, keepRecent: 4000 } },
 	compact32: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 32000, keepRecent: 16000 } },
+	compact32mem: { tools: [...CODE_TOOLS, "sessions_query"], env: {}, compaction: { threshold: 32000, keepRecent: 16000 }, prompt: "COMPACT_MEM_PROMPT" },
 	mask10: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0", SWE_MASK_KEEP: "10" } },
 };
 
@@ -164,6 +167,12 @@ const TASK_PROMPT = (t: any) =>
 const MEMORY_PROMPT = [
 	"Your context is kept small: once the conversation grows past a few thousand tokens, older exchanges are moved out of context into memory (see the [Memory: ...] note).",
 	"Nothing is lost: every earlier tool call and result is stored in full. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events to look up file contents, command output or findings you no longer see, instead of re-running long commands.",
+].join("\n");
+
+// Compaction plus a memory system (Hermes-style): pi compacts as usual, and the whole session stays searchable.
+const COMPACT_MEM_PROMPT = [
+	"When your context grows large, older turns are replaced by a summary (compaction).",
+	"Nothing is lost: every earlier message, tool call and result, the task message included, is stored in full in memory. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events to look up anything the summary no longer shows: the task's exact wording, file contents, command output, findings.",
 ].join("\n");
 
 // For outline-mode offload: how to work so that cuts don't cost the agent its progress (olplus).
@@ -265,7 +274,7 @@ const records = await pool(tasks, Number(args.concurrency), async (t: any) => {
 			model: args.model!,
 			tools: arm.tools,
 			thinking: args.thinking,
-			appendSystemPrompt: arm.prompt === "WORK_PROMPT" ? WORK_PROMPT : arm.memoryPrompt ? MEMORY_PROMPT : undefined,
+			appendSystemPrompt: arm.prompt === "WORK_PROMPT" ? WORK_PROMPT : arm.prompt === "COMPACT_MEM_PROMPT" ? COMPACT_MEM_PROMPT : arm.memoryPrompt ? MEMORY_PROMPT : undefined,
 			approve: true,
 			cwd,
 			extensions: [join(ROOT, "scripts", "swe", "docker-tools.ts"), join(ROOT, "scripts", "swe", "mask.ts")],
