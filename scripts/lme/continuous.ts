@@ -63,7 +63,7 @@ const offload = (high: number, extra: Record<string, string> = {}): Arm => ({
 export const ARMS: Record<string, Arm> = {
 	full: { tools: [], env: { PI_MEMORY_TOOLS: "0" }, prompt: "plain" },
 	compact32: { tools: [], env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 32_000, keepRecent: 12_000 }, prompt: "plain" },
-	"compact32-mem": { tools: ["sessions_query"], env: {}, compaction: { threshold: 32_000, keepRecent: 12_000 }, prompt: "compactMem" },
+	"compact32-mem": { tools: ["sessions_query"], env: { PI_MEMORY_SQL_GUIDE: "3" }, compaction: { threshold: 32_000, keepRecent: 12_000 }, prompt: "compactMem" },
 	off64: offload(64_000),
 	off32: offload(32_000),
 	off16: offload(16_000),

@@ -58,6 +58,8 @@ export default function memoryExtension(pi: ExtensionAPI) {
 	const offload = process.env.PI_MEMORY_OFFLOAD === "1";
 	const offloadCfg = offload ? offloadConfigFromEnv() : undefined;
 	let offloadState: OffloadState = emptyState();
+	// Without a guide, sessions_query cuts every cell to 500 characters with no notice (the original Stage 1 tool):
+	// pass PI_MEMORY_SQL_GUIDE=3 to any arm that relies on memory, as offload does by default.
 	const sqlGuideVersion = process.env.PI_MEMORY_SQL_GUIDE || (offload ? "3" : "");
 	const sqlGuide = ["1", "2", "3"].includes(sqlGuideVersion);
 	const sqlText = sqlGuide ? sqlGuideText(sqlGuideVersion, offload) : undefined;

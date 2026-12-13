@@ -96,7 +96,7 @@ const ARMS: Record<string, Arm> = {
 	},
 	compact8: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 8000, keepRecent: 4000 } },
 	compact32: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0" }, compaction: { threshold: 32000, keepRecent: 16000 } },
-	compact32mem: { tools: [...CODE_TOOLS, "sessions_query"], env: {}, compaction: { threshold: 32000, keepRecent: 16000 }, prompt: "COMPACT_MEM_PROMPT" },
+	compact32mem: { tools: [...CODE_TOOLS, "sessions_query"], env: { PI_MEMORY_SQL_GUIDE: "3" }, compaction: { threshold: 32000, keepRecent: 16000 }, prompt: "COMPACT_MEM_PROMPT" },
 	mask10: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0", SWE_MASK_KEEP: "10" } },
 };
 
