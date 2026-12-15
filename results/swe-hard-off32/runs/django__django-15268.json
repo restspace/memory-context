@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-15268",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py\nindex c120f5d32d..b74ff6828d 100644\n--- a/django/db/migrations/operations/models.py\n+++ b/django/db/migrations/operations/models.py\n@@ -512,6 +512,15 @@ class AlterTogetherOptionOperation(ModelOptionOperation):\n     def database_backwards(self, app_label, schema_editor, from_state, to_state):\n         return self.database_forwards(app_label, schema_editor, from_state, to_state)\n \n+    def reduce(self, operation, app_label):\n+        if (\n+            isinstance(operation, AlterTogetherOptionOperation) and\n+            self.name_lower == operation.name_lower and\n+            self.option_name != operation.option_name\n+        ):\n+            return True\n+        return super().reduce(operation, app_label)\n+\n     def references_field(self, model_name, name, app_label):\n         return (\n             self.references_model(model_name, app_label) and\n",
+  "patch_lines": 21,
+  "summary": "Updated `AlterTogetherOptionOperation.reduce()` in `django/db/migrations/operations/models.py` so `AlterUniqueTogether` and `AlterIndexTogether` operations on the same model can be optimized through one another, allowing redundant remove-and-readd operations to collapse. Verified the issue’s example produces the two requested operations, and all 35 migration optimizer tests pass.",
+  "totals": {
+    "input": 63,
+    "output": 3350,
+    "cacheRead": 188220,
+    "cacheWrite": 15882,
+    "cost": 0.005548749999999999,
+    "modelCalls": 21
+  },
+  "tool_calls": 20,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 132032
+}

@@ -1,0 +1,50 @@
+{
+  "question_id": "4b24c848",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/20 (Fri) 08:09",
+  "question": "How many tops have I bought from H&M so far?",
+  "answer": "five",
+  "hypothesis": "You said you had five tops from H&M so far, as of September 30.",
+  "history_messages": 514,
+  "history_chars": 498715,
+  "evidence_seqs": [
+    70,
+    466
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124867,
+      "summaryChars": 1875
+    }
+  ],
+  "build_ms": 1346,
+  "query_ms": 22591,
+  "totals": {
+    "input": 257,
+    "output": 1501,
+    "cacheRead": 34772,
+    "cacheWrite": 109616,
+    "cost": 0.014825920000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH '\"H&M\" AND (tops OR top OR bought OR purchased)' AND events_fts.rowid=e.id ORDER BY s.started_at DESC LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT rowid, content FROM events_fts WHERE events_fts MATCH 'H&M' LIMIT 10"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.content LIKE '%H&M%' ORDER BY s.started_at LIMIT 50"
+      }
+    }
+  ]
+}

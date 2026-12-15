@@ -1,0 +1,57 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:50",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "You mentioned **two pickups**: your replacement pair of boots from Zara and your navy blue blazer from the dry cleaner. Only the boots are from a retail store, and you didn’t mention any pending returns.",
+  "history_messages": 484,
+  "history_chars": 503163,
+  "evidence_seqs": [
+    130,
+    218,
+    350
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 469,
+    "keptFrom": 438
+  },
+  "build_ms": 429,
+  "query_ms": 20437,
+  "totals": {
+    "input": 15,
+    "output": 646,
+    "cacheRead": 73482,
+    "cacheWrite": 21502,
+    "cost": 0.0675932,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'return* OR exchang* OR refund* OR pickup OR \"pick up\" OR \"picked up\" OR \"drop off\" OR \"take back\" OR \"bring back\" OR \"store credit\" OR \"collect from\"') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.content FROM current_events e WHERE e.role='user' AND e.seq<438 AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'zara OR boot* OR blazer OR \"dry cleaning\" OR levi* OR jean* OR sweater* OR scarf OR coat* OR jacket* OR pant* OR dress* OR shirt* OR shoe* OR sneaker* OR sandal* OR cloth* OR boutique* OR tailor* OR alterat* OR receipt* OR \"wrong size\" OR \"did not fit\" OR \"too small\" OR \"too big\" OR \"in store\" OR collect*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq<438 AND (seq BETWEEN 120 AND 132 OR seq BETWEEN 212 AND 222 OR seq BETWEEN 346 AND 354 OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'h&m OR decathlon OR uniqlo OR nordstrom OR macy* OR target OR gap OR \"ready for\" OR \"got it back\" OR \"got them back\" OR \"went back\" OR \"collected it\" OR \"grabbed\" OR \"needs picking\"'))) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,content FROM current_events WHERE role='user' AND seq<438 AND (seq BETWEEN 120 AND 132 OR seq BETWEEN 212 AND 222 OR seq BETWEEN 346 AND 354 OR (id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"h&m\" OR decathlon OR uniqlo OR nordstrom OR macy* OR target OR gap OR \"ready for\" OR \"got it back\" OR \"got them back\" OR \"went back\" OR \"collected it\" OR \"grabbed\" OR \"needs picking\"'))) ORDER BY seq"
+      }
+    }
+  ]
+}

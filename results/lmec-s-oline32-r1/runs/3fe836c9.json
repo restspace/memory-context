@@ -1,0 +1,44 @@
+{
+  "question_id": "3fe836c9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 18:41",
+  "question": "How much more was the pre-approval amount than the final sale price of the house?",
+  "answer": "$25,000",
+  "hypothesis": "The $350,000 pre-approval was **$25,000 more** than the house’s $325,000 final sale price.",
+  "history_messages": 449,
+  "history_chars": 499844,
+  "evidence_seqs": [
+    159,
+    399
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 431,
+    "keptFrom": 399
+  },
+  "build_ms": 211,
+  "query_ms": 7766,
+  "totals": {
+    "input": 9,
+    "output": 352,
+    "cacheRead": 32253,
+    "cacheWrite": 17454,
+    "cost": 0.00268118,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'pre-approv* OR sale OR house OR purchas* OR real estate') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'mortgage OR house OR price OR sale OR \"pre-approved\" OR purchas*' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

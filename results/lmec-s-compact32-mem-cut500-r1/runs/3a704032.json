@@ -1,0 +1,50 @@
+{
+  "question_id": "3a704032",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:51",
+  "question": "How many plants did I acquire in the last month?",
+  "answer": 3,
+  "hypothesis": "You mentioned **three plants**: a peace lily and a succulent from the nursery about two weeks before May 20, plus a snake plant from your sister last month. The snake plant’s exact date wasn’t specified.",
+  "history_messages": 479,
+  "history_chars": 497333,
+  "evidence_seqs": [
+    8,
+    167
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124511,
+      "summaryChars": 1813
+    }
+  ],
+  "build_ms": 2355,
+  "query_ms": 24422,
+  "totals": {
+    "input": 15,
+    "output": 1703,
+    "cacheRead": 37083,
+    "cacheWrite": 114007,
+    "cost": 0.015474705000000002,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.content, s.name, s.session_file FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.ts >= '2023-04-30' AND e.ts < '2023-05-31' AND events_fts MATCH 'plant*' ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.content, s.name, s.session_file FROM events e JOIN sessions s ON s.id=e.session_id JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND e.ts >= '2023-04-30' AND e.ts < '2023-05-31' AND events_fts MATCH 'plant*' ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND e.ts >= '2023-04-30' AND e.ts < '2023-05-31' AND events_fts MATCH 'bought OR acquired OR got OR purchased OR received' ORDER BY e.ts LIMIT 200"
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-14007",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex f02199d97c..812aff6e5f 100644\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -1412,13 +1412,20 @@ class SQLInsertCompiler(SQLCompiler):\n             if not self.returning_fields:\n                 return []\n             if self.connection.features.can_return_rows_from_bulk_insert and len(self.query.objs) > 1:\n-                return self.connection.ops.fetch_returned_insert_rows(cursor)\n-            if self.connection.features.can_return_columns_from_insert:\n+                rows = self.connection.ops.fetch_returned_insert_rows(cursor)\n+            elif self.connection.features.can_return_columns_from_insert:\n                 assert len(self.query.objs) == 1\n-                return [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]\n-            return [(self.connection.ops.last_insert_id(\n-                cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column\n-            ),)]\n+                rows = [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]\n+            else:\n+                rows = [(self.connection.ops.last_insert_id(\n+                    cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column\n+                ),)]\n+            converters = self.get_converters([\n+                field.get_col(field.model._meta.db_table) for field in self.returning_fields\n+            ])\n+            if converters:\n+                rows = list(self.apply_converters(rows, converters))\n+            return rows\n \n \n class SQLDeleteCompiler(SQLCompiler):\n",
+  "patch_lines": 32,
+  "summary": "Updated `SQLInsertCompiler.execute_sql()` to run returned insert rows through the normal database converter pipeline before returning them, covering single inserts, bulk inserts with returned rows, and the last-insert-ID fallback. A SQLite smoke check confirmed `objects.create()` now returns the wrapped primary-key value; `model_fields` passed (422 tests, 10 skipped), and compile and diff checks passed.",
+  "totals": {
+    "input": 90,
+    "output": 5770,
+    "cacheRead": 52987,
+    "cacheWrite": 236842,
+    "cost": 0.03302912,
+    "modelCalls": 30
+  },
+  "tool_calls": 39,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 262301
+}

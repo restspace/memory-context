@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13401",
+  "arm": "compact8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py\nindex 28374272f4..ea46088761\n--- a/django/db/models/fields/__init__.py\n+++ b/django/db/models/fields/__init__.py\n@@ -516,13 +516,18 @@ class Field(RegisterLookupMixin):\n     def __eq__(self, other):\n         # Needed for @total_ordering\n         if isinstance(other, Field):\n-            return self.creation_counter == other.creation_counter\n+            return (\n+                self.creation_counter == other.creation_counter and\n+                getattr(self, 'model', None) == getattr(other, 'model', None)\n+            )\n         return NotImplemented\n \n     def __lt__(self, other):\n         # This is needed because bisect does not take a comparison function.\n         if isinstance(other, Field):\n-            return self.creation_counter < other.creation_counter\n+            return (self.creation_counter, id(getattr(self, 'model', None))) < (\n+                other.creation_counter, id(getattr(other, 'model', None))\n+            )\n         return NotImplemented\n \n     def __hash__(self):\n",
+  "patch_lines": 26,
+  "summary": "Updated `Field` comparisons in `django/db/models/fields/__init__.py` so fields from different owning models no longer compare equal; ordering still prioritizes `creation_counter`, with model identity breaking ties, while hashing remains stable. The change passed `git diff --check` and 58 existing tests across `model_inheritance_regress`, `model_meta`, and `field_subclassing` (one expected failure); no tests were modified or added.",
+  "totals": {
+    "input": 69,
+    "output": 8410,
+    "cacheRead": 79601,
+    "cacheWrite": 39666,
+    "cost": 0.009966160000000002,
+    "modelCalls": 23
+  },
+  "tool_calls": 21,
+  "memory_calls": 0,
+  "compactions": 4,
+  "ms": 95414
+}

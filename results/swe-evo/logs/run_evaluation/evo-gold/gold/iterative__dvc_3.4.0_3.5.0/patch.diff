@@ -1,0 +1,823 @@
+diff --git a/tests/func/api/test_data.py b/tests/func/api/test_data.py
+index dec5d4183..09267e8a8 100644
+--- a/tests/func/api/test_data.py
++++ b/tests/func/api/test_data.py
+@@ -198,11 +198,13 @@ def test_get_url_subrepos(tmp_dir, scm, local_cloud):
+         local_cloud / "files" / "md5" / "ac" / "bd18db4cc2f85cedef654fccc4a4d8"
+     )
+     assert api.get_url(os.path.join("subrepo", "dir", "foo")) == expected_url
++    assert api.get_url(os.path.join("subrepo", "dir", "foo"), repo=".") == expected_url
+ 
+     expected_url = os.fspath(
+         local_cloud / "files" / "md5" / "37" / "b51d194a7513e45b56f6524f2d51f2"
+     )
+     assert api.get_url("subrepo/bar") == expected_url
++    assert api.get_url("subrepo/bar", repo=".") == expected_url
+ 
+ 
+ def test_open_from_remote(tmp_dir, erepo_dir, cloud, local_cloud):
+diff --git a/tests/unit/command/test_data_sync.py b/tests/unit/command/test_data_sync.py
+index 9af90c529..13f180c88 100644
+--- a/tests/unit/command/test_data_sync.py
++++ b/tests/unit/command/test_data_sync.py
+@@ -20,6 +20,10 @@ def test_fetch(mocker, dvc):
+             "--run-cache",
+             "--max-size",
+             "10",
++            "--type",
++            "plots",
++            "--type",
++            "metrics",
+         ]
+     )
+     assert cli_args.func == CmdDataFetch
+@@ -40,6 +44,7 @@ def test_fetch(mocker, dvc):
+         recursive=True,
+         run_cache=True,
+         max_size=10,
++        types=["plots", "metrics"],
+     )
+ 
+ 
+diff --git a/tests/unit/repo/test_graph.py b/tests/unit/repo/test_graph.py
+index 380ffa3c7..5aa1988b3 100644
+--- a/tests/unit/repo/test_graph.py
++++ b/tests/unit/repo/test_graph.py
+@@ -2,7 +2,7 @@ import pytest
+ from networkx import DiGraph
+ from networkx.utils import graphs_equal
+ 
+-from dvc.repo.graph import get_steps, get_subgraph_of_nodes
++from dvc.repo.graph import get_subgraph_of_nodes
+ 
+ 
+ @pytest.mark.parametrize(
+@@ -36,34 +36,3 @@ def test_subgraph_of_nodes(nodes, downstream, expected_edges):
+     subgraph = get_subgraph_of_nodes(graph, nodes, downstream=downstream)
+     expected = DiGraph(expected_edges)
+     assert graphs_equal(expected, subgraph)
+-
+-
+-@pytest.mark.parametrize(
+-    "nodes,downstream,expected_steps",
+-    [
+-        ([], False, [4, 5, 2, 6, 7, 3, 1, 9, 8]),
+-        ([1], False, [4, 5, 2, 6, 7, 3, 1]),
+-        ([2], False, [4, 5, 2]),
+-        ([3], False, [6, 7, 3]),
+-        ([8], False, [9, 8]),
+-        ([2, 3, 8], False, [4, 5, 2, 6, 7, 3, 9, 8]),
+-        ([4], False, [4]),
+-        ([], True, [4, 5, 2, 6, 7, 3, 1, 9, 8]),
+-        ([1], True, [1]),
+-        ([9], True, [9, 8]),
+-        ([2], True, [2, 1]),
+-        ([6], True, [6, 3, 1]),
+-        ([2, 3, 8], True, [8, 2, 3, 1]),
+-        ([4, 7], True, [4, 2, 7, 3, 1]),
+-    ],
+-)
+-def test_steps(nodes, downstream, expected_steps):
+-    r"""
+-             1
+-           /   \
+-          2     3      8
+-         / \   / \     |
+-        4   5 6   7    9
+-    """
+-    graph = DiGraph({1: [2, 3], 2: [4, 5], 3: [6, 7], 8: [9]})
+-    assert get_steps(graph, nodes, downstream=downstream) == expected_steps
+diff --git a/README.rst b/README.rst
+index 699df962c..05afbf384 100644
+--- a/README.rst
++++ b/README.rst
+@@ -280,8 +280,8 @@ Barrak, A., Eghan, E.E. and Adams, B. `On the Co-evolution of ML Pipelines and S
+    :target: https://pypi.org/project/dvc
+    :alt: PyPI Downloads
+ 
+-.. |Packages| image:: https://img.shields.io/github/v/release/iterative/dvc?label=deb|pkg|rpm|exe&logo=GitHub
+-   :target: https://github.com/iterative/dvc/releases/latest
++.. |Packages| image:: https://img.shields.io/badge/deb|pkg|rpm|exe-blue
++   :target: https://dvc.org/doc/install
+    :alt: deb|pkg|rpm|exe
+ 
+ .. |DOI| image:: https://img.shields.io/badge/DOI-10.5281/zenodo.3677553-blue.svg
+diff --git a/dvc/api/data.py b/dvc/api/data.py
+index 3069ce5b5..51c5437b7 100644
+--- a/dvc/api/data.py
++++ b/dvc/api/data.py
+@@ -36,21 +36,31 @@ def get_url(path, repo=None, rev=None, remote=None):
+     NOTE: This function does not check for the actual existence of the file or
+     directory in the remote storage.
+     """
+-    with Repo.open(repo, rev=rev, subrepos=True, uninitialized=True) as _repo:
++    from dvc.config import NoRemoteError
++    from dvc_data.index import StorageKeyError
++
++    repo_kwargs: Dict[str, Any] = {}
++    if remote:
++        repo_kwargs["config"] = {"core": {"remote": remote}}
++    with Repo.open(
++        repo, rev=rev, subrepos=True, uninitialized=True, **repo_kwargs
++    ) as _repo:
+         with _wrap_exceptions(_repo, path):
+             fs_path = _repo.dvcfs.from_os_path(path)
+-
+-            with reraise(FileNotFoundError, PathMissingError(path, repo)):
+-                info = _repo.dvcfs.info(fs_path)
+-
+-            dvc_info = info.get("dvc_info")
+-            if not dvc_info:
+-                raise OutputNotFoundError(path, repo)
+-
+-            dvc_repo = info["repo"]  # pylint: disable=unsubscriptable-object
+-            md5 = dvc_info["md5"]
+-
+-            return dvc_repo.cloud.get_url_for(remote, checksum=md5)
++            fs = _repo.dvcfs.fs
++            # pylint: disable-next=protected-access
++            key = fs._get_key_from_relative(fs_path)
++            # pylint: disable-next=protected-access
++            subrepo, _, subkey = fs._get_subrepo_info(key)
++            index = subrepo.index.data["repo"]
++            with reraise(KeyError, OutputNotFoundError(path, repo)):
++                entry = index[subkey]
++            with reraise(
++                (StorageKeyError, ValueError),
++                NoRemoteError(f"no remote specified in {_repo}"),
++            ):
++                remote_fs, remote_path = index.storage_map.get_remote(entry)
++                return remote_fs.unstrip_protocol(remote_path)
+ 
+ 
+ class _OpenContextManager(GCM):
+diff --git a/dvc/commands/data_sync.py b/dvc/commands/data_sync.py
+index 117684afd..6c2f92489 100644
+--- a/dvc/commands/data_sync.py
++++ b/dvc/commands/data_sync.py
+@@ -92,6 +92,7 @@ class CmdDataFetch(CmdDataBase):
+                 recursive=self.args.recursive,
+                 run_cache=self.args.run_cache,
+                 max_size=self.args.max_size,
++                types=self.args.types,
+             )
+             self.log_summary({"fetched": processed_files_count})
+         except DvcException:
+@@ -328,6 +329,17 @@ def add_parser(subparsers, _parent_parser):
+         type=int,
+         help="Fetch data files/directories that are each below specified size (bytes).",
+     )
++    fetch_parser.add_argument(
++        "--type",
++        dest="types",
++        action="append",
++        default=[],
++        help=(
++            "Only fetch data files/directories that are of a particular "
++            "type (metrics, plots)."
++        ),
++        choices=["metrics", "plots"],
++    )
+     fetch_parser.set_defaults(func=CmdDataFetch)
+ 
+     # Status
+diff --git a/dvc/fs/dvc.py b/dvc/fs/dvc.py
+index 188ccee0a..8117b019f 100644
+--- a/dvc/fs/dvc.py
++++ b/dvc/fs/dvc.py
+@@ -5,7 +5,7 @@ import ntpath
+ import os
+ import posixpath
+ import threading
+-from contextlib import suppress
++from contextlib import ExitStack, suppress
+ from typing import TYPE_CHECKING, Any, Callable, Dict, Optional, Tuple, Type, Union
+ 
+ from fsspec.spec import AbstractFileSystem
+@@ -54,6 +54,8 @@ def _merge_info(repo, key, fs_info, dvc_info):
+         ret["size"] = dvc_info["size"]
+         if not fs_info and "md5" in dvc_info:
+             ret["md5"] = dvc_info["md5"]
++        if not fs_info and "md5-dos2unix" in dvc_info:
++            ret["md5-dos2unix"] = dvc_info["md5-dos2unix"]
+ 
+     if fs_info:
+         ret["type"] = fs_info["type"]
+@@ -121,11 +123,13 @@ class _DVCFileSystem(AbstractFileSystem):  # pylint:disable=abstract-method
+         from pygtrie import Trie
+ 
+         super().__init__()
++        self._repo_stack = ExitStack()
+         if repo is None:
+             repo = self._make_repo(url=url, rev=rev, subrepos=subrepos, **repo_kwargs)
+             assert repo is not None
+             # pylint: disable=protected-access
+             repo_factory = repo._fs_conf["repo_factory"]
++            self._repo_stack.enter_context(repo)
+ 
+         if not repo_factory:
+             from dvc.repo import Repo
+@@ -214,6 +218,7 @@ class _DVCFileSystem(AbstractFileSystem):  # pylint:disable=abstract-method
+                     scm=self.repo.scm,
+                     repo_factory=self.repo_factory,
+                 )
++                self._repo_stack.enter_context(repo)
+                 self._datafss[key] = DataFileSystem(index=repo.index.data["repo"])
+             self._subrepos_trie[key] = repo
+ 
+@@ -394,6 +399,9 @@ class _DVCFileSystem(AbstractFileSystem):  # pylint:disable=abstract-method
+         dvc_path = _get_dvc_path(dvc_fs, subkey)
+         return dvc_fs.get_file(dvc_path, lpath, **kwargs)
+ 
++    def close(self):
++        self._repo_stack.close()
++
+ 
+ class DVCFileSystem(FileSystem):
+     protocol = "local"
+@@ -427,3 +435,7 @@ class DVCFileSystem(FileSystem):
+             path = os.path.relpath(path, self.repo.root_dir)
+ 
+         return as_posix(path)
++
++    def close(self):
++        if "fs" in self.__dict__:
++            self.fs.close()
+diff --git a/dvc/output.py b/dvc/output.py
+index 3ceefbd4f..0cbb52115 100644
+--- a/dvc/output.py
++++ b/dvc/output.py
+@@ -548,12 +548,24 @@ class Output:
+         _, hash_info = self._get_hash_meta()
+         return hash_info
+ 
++    def _build(
++        self, *args, no_progress_bar=False, **kwargs
++    ) -> Tuple["HashFileDB", "Meta", "HashFile"]:
++        from dvc.ui import ui
++
++        with ui.progress(
++            unit="file",
++            desc=f"Collecting files and computing hashes in {self}",
++            disable=no_progress_bar,
++        ) as pb:
++            return build(*args, callback=pb.as_callback(), **kwargs)
++
+     def _get_hash_meta(self):
+         if self.use_cache:
+             odb = self.cache
+         else:
+             odb = self.local_cache
+-        _, meta, obj = build(
++        _, meta, obj = self._build(
+             odb,
+             self.fs_path,
+             self.fs,
+@@ -703,7 +715,7 @@ class Output:
+ 
+         self._update_legacy_hash_name()
+         if self.use_cache:
+-            _, self.meta, self.obj = build(
++            _, self.meta, self.obj = self._build(
+                 self.cache,
+                 self.fs_path,
+                 self.fs,
+@@ -711,7 +723,7 @@ class Output:
+                 ignore=self.dvcignore,
+             )
+         else:
+-            _, self.meta, self.obj = build(
++            _, self.meta, self.obj = self._build(
+                 self.local_cache,
+                 self.fs_path,
+                 self.fs,
+@@ -763,7 +775,7 @@ class Output:
+             if granular:
+                 obj = self._commit_granular_dir(filter_info, hardlink)
+             else:
+-                staging, _, obj = build(
++                staging, _, obj = self._build(
+                     self.cache,
+                     filter_info or self.fs_path,
+                     self.fs,
+@@ -794,7 +806,7 @@ class Output:
+ 
+     def _commit_granular_dir(self, filter_info, hardlink) -> Optional["HashFile"]:
+         prefix = self.fs.path.parts(self.fs.path.relpath(filter_info, self.fs_path))
+-        staging, _, obj = build(
++        staging, _, obj = self._build(
+             self.cache,
+             self.fs_path,
+             self.fs,
+@@ -1021,7 +1033,7 @@ class Output:
+ 
+         upload = not (update and from_fs.isdir(from_info))
+         jobs = jobs or min((from_fs.jobs, odb.fs.jobs))
+-        staging, self.meta, obj = build(
++        staging, self.meta, obj = self._build(
+             odb,
+             from_info,
+             from_fs,
+@@ -1357,7 +1369,7 @@ class Output:
+         new: "HashFile"
+         try:
+             assert self.hash_name
+-            staging, meta, obj = build(
++            staging, meta, obj = self._build(
+                 cache,
+                 path,
+                 self.fs,
+@@ -1402,7 +1414,9 @@ class Output:
+         otransfer(staging, self.cache, {obj.hash_info}, hardlink=relink, shallow=False)
+ 
+         if relink:
+-            with CheckoutCallback(desc="Checking out {path}", unit="files") as callback:
++            with CheckoutCallback(
++                desc=f"Checking out {path}", unit="files"
++            ) as callback:
+                 self._checkout(
+                     path,
+                     self.fs,
+diff --git a/dvc/repo/__init__.py b/dvc/repo/__init__.py
+index 5d36b049a..544fd1f69 100644
+--- a/dvc/repo/__init__.py
++++ b/dvc/repo/__init__.py
+@@ -557,6 +557,7 @@ class Repo:
+ 
+         from dvc.dirs import site_cache_dir
+         from dvc.fs import GitFileSystem
++        from dvc.version import version_tuple
+ 
+         cache_dir = self.config["core"].get("site_cache_dir") or site_cache_dir()
+ 
+@@ -578,7 +579,13 @@ class Repo:
+             os.umask(umask)
+ 
+         md5 = hashlib.md5(  # noqa: S324  # nosec B324, B303
+-            str((root_dir, getpass.getuser())).encode()
++            str(
++                (
++                    root_dir,
++                    getpass.getuser(),
++                    version_tuple[0],
++                )
++            ).encode()
+         )
+         repo_token = md5.hexdigest()
+         return os.path.join(repos_dir, repo_token)
+@@ -586,12 +593,16 @@ class Repo:
+     def close(self):
+         self.scm.close()
+         self.state.close()
++        if "dvcfs" in self.__dict__:
++            self.dvcfs.close()
+         if self._data_index is not None:
+             self._data_index.close()
+ 
+     def _reset(self):
+         self.scm._reset()  # pylint: disable=protected-access
+         self.state.close()
++        if "dvcfs" in self.__dict__:
++            self.dvcfs.close()
+         self.__dict__.pop("index", None)
+         self.__dict__.pop("dvcignore", None)
+         self.__dict__.pop("dvcfs", None)
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index 5df04e6de..51e8634a8 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -1,5 +1,5 @@
+ import logging
+-from typing import Dict, List, Tuple
++from typing import List, Tuple
+ 
+ from dvc.exceptions import DownloadError
+ from dvc_data.index import DataIndex, FileStorage
+@@ -23,6 +23,7 @@ def fetch(  # noqa: C901, PLR0913
+     run_cache=False,
+     revs=None,
+     max_size=None,
++    types=None,
+ ) -> int:
+     """Download data items from a cloud and imported repositories
+ 
+@@ -72,6 +73,7 @@ def fetch(  # noqa: C901, PLR0913
+                 with_deps=with_deps,
+                 recursive=recursive,
+                 max_size=max_size,
++                types=types,
+             )
+             index_keys.add(idx.data_tree.hash_info.value)
+             indexes.append(idx.data["repo"])
+@@ -86,9 +88,14 @@ def fetch(  # noqa: C901, PLR0913
+         unit="entry",
+     ) as cb:
+         data = collect(
+-            indexes, cache_index=self.data_index, cache_key=cache_key, callback=cb
++            indexes,
++            "remote",
++            cache_index=self.data_index,
++            cache_key=cache_key,
++            callback=cb,
+         )
+-    failed_count += _log_unversioned(data)
++    data, unversioned_count = _log_unversioned(data)
++    failed_count += unversioned_count
+ 
+     with Callback.as_tqdm_callback(
+         desc="Fetching",
+@@ -101,7 +108,7 @@ def fetch(  # noqa: C901, PLR0913
+                 callback=cb,
+             )  # pylint: disable=assignment-from-no-return
+         finally:
+-            for fs_index in data.values():
++            for fs_index in data:
+                 fs_index.close()
+ 
+     if fetch_transferred:
+@@ -116,11 +123,13 @@ def fetch(  # noqa: C901, PLR0913
+     return transferred_count
+ 
+ 
+-def _log_unversioned(data: Dict[Tuple[str, str], "DataIndex"]) -> int:
++def _log_unversioned(data: List["DataIndex"]) -> Tuple[List["DataIndex"], int]:
++    ret: List["DataIndex"] = []
+     unversioned: List[str] = []
+-    for by_fs, fs_index in data.items():
++    for fs_index in data:
+         remote = fs_index.storage_map[()].remote
+         if not isinstance(remote, FileStorage) or not remote.fs.version_aware:
++            ret.append(fs_index)
+             continue
+ 
+         fs = remote.fs
+@@ -132,7 +141,8 @@ def _log_unversioned(data: Dict[Tuple[str, str], "DataIndex"]) -> int:
+             else:
+                 index[key] = entry
+         fs_index.close()
+-        data[by_fs] = index
++        ret.append(index)
++
+     if unversioned:
+         logger.warning(
+             (
+@@ -141,4 +151,4 @@ def _log_unversioned(data: Dict[Tuple[str, str], "DataIndex"]) -> int:
+             ),
+             "\n".join(unversioned),
+         )
+-    return len(unversioned)
++    return ret, len(unversioned)
+diff --git a/dvc/repo/graph.py b/dvc/repo/graph.py
+index 83f6c99b9..56ea1e0ed 100644
+--- a/dvc/repo/graph.py
++++ b/dvc/repo/graph.py
+@@ -56,15 +56,6 @@ def get_subgraph_of_nodes(
+     return graph.subgraph(nodes)
+ 
+ 
+-def get_steps(
+-    graph: "DiGraph", sources: Optional[List[T]] = None, downstream: bool = False
+-) -> List[T]:
+-    from networkx import dfs_postorder_nodes
+-
+-    sub = get_subgraph_of_nodes(graph, sources, downstream=downstream)
+-    return list(dfs_postorder_nodes(sub))
+-
+-
+ def collect_pipeline(stage: "Stage", graph: "DiGraph") -> Iterator["Stage"]:
+     import networkx as nx
+ 
+diff --git a/dvc/repo/index.py b/dvc/repo/index.py
+index bb9a704ee..833c4496a 100644
+--- a/dvc/repo/index.py
++++ b/dvc/repo/index.py
+@@ -374,6 +374,50 @@ class Index:
+ 
+         return dict(by_workspace)
+ 
++    @cached_property
++    def metric_keys(self) -> Dict[str, Set["DataIndexKey"]]:
++        from collections import defaultdict
++
++        from .metrics.show import _collect_top_level_metrics
++
++        by_workspace: Dict[str, Set["DataIndexKey"]] = defaultdict(set)
++
++        by_workspace["repo"] = set()
++
++        for out in self.outs:
++            if not out.metric:
++                continue
++
++            workspace, key = out.index_key
++            by_workspace[workspace].add(key)
++
++        for path in _collect_top_level_metrics(self.repo):
++            key = self.repo.fs.path.relparts(path, self.repo.root_dir)
++            by_workspace["repo"].add(key)
++
++        return dict(by_workspace)
++
++    @cached_property
++    def plot_keys(self) -> Dict[str, Set["DataIndexKey"]]:
++        from collections import defaultdict
++
++        by_workspace: Dict[str, Set["DataIndexKey"]] = defaultdict(set)
++
++        by_workspace["repo"] = set()
++
++        for out in self.outs:
++            if not out.plot:
++                continue
++
++            workspace, key = out.index_key
++            by_workspace[workspace].add(key)
++
++        for path in self._plot_sources:
++            key = self.repo.fs.path.relparts(path, self.repo.root_dir)
++            by_workspace["repo"].add(key)
++
++        return dict(by_workspace)
++
+     @cached_property
+     def data_tree(self):
+         from dvc_data.hashfile.tree import Tree
+@@ -487,12 +531,31 @@ class Index:
+                 used[odb].update(objs)
+         return used
+ 
++    def _types_filter(self, types, out):
++        ws, okey = out.index_key
++        for typ in types:
++            if typ == "plots":
++                keys = self.plot_keys
++            elif typ == "metrics":
++                keys = self.metric_keys
++            else:
++                raise ValueError(f"unsupported type {typ}")
++
++            for key in keys.get(ws, []):
++                if (len(key) >= len(okey) and key[: len(okey)] == okey) or (
++                    len(key) < len(okey) and okey[: len(key)] == key
++                ):
++                    return True
++
++        return False
++
+     def targets_view(
+         self,
+         targets: Optional["TargetType"],
+         stage_filter: Optional[Callable[["Stage"], bool]] = None,
+         outs_filter: Optional[Callable[["Output"], bool]] = None,
+         max_size: Optional[int] = None,
++        types: Optional[List[str]] = None,
+         **kwargs: Any,
+     ) -> "IndexView":
+         """Return read-only view of index for the specified targets.
+@@ -520,6 +583,9 @@ class Index:
+             if max_size and out.meta and out.meta.size and out.meta.size >= max_size:
+                 return False
+ 
++            if types and not self._types_filter(types, out):
++                return False
++
+             if outs_filter:
+                 return outs_filter(out)
+ 
+diff --git a/dvc/repo/open_repo.py b/dvc/repo/open_repo.py
+index bc01f9dff..8a0901166 100644
+--- a/dvc/repo/open_repo.py
++++ b/dvc/repo/open_repo.py
+@@ -67,6 +67,7 @@ def open_repo(url, *args, **kwargs):
+         url = os.getcwd()
+ 
+     if os.path.exists(url):
++        url = os.path.abspath(url)
+         try:
+             config = _get_remote_config(url)
+             config.update(kwargs.get("config") or {})
+diff --git a/dvc/repo/reproduce.py b/dvc/repo/reproduce.py
+index 47c254836..65ee8c735 100644
+--- a/dvc/repo/reproduce.py
++++ b/dvc/repo/reproduce.py
+@@ -20,19 +20,6 @@ if TYPE_CHECKING:
+ logger = logging.getLogger(__name__)
+ 
+ 
+-def _reproduce_stage(stage: "Stage", **kwargs) -> Optional["Stage"]:
+-    if stage.frozen and not stage.is_import:
+-        logger.warning(
+-            "%s is frozen. Its dependencies are not going to be reproduced.",
+-            stage,
+-        )
+-
+-    ret = stage.reproduce(**kwargs)
+-    if ret and not kwargs.get("dry", False):
+-        stage.dump(update_pipeline=False)
+-    return ret
+-
+-
+ def collect_stages(
+     repo: "Repo",
+     targets: Iterable[str],
+@@ -45,6 +32,24 @@ def collect_stages(
+     return ldistinct(stages)
+ 
+ 
++def get_subgraph(
++    graph: "DiGraph",
++    nodes: Optional[List] = None,
++    pipeline: bool = False,
++    downstream: bool = False,
++) -> "DiGraph":
++    import networkx as nx
++
++    from .graph import get_pipeline, get_pipelines, get_subgraph_of_nodes
++
++    if not pipeline or not nodes:
++        return get_subgraph_of_nodes(graph, nodes, downstream=downstream)
++
++    pipelines = get_pipelines(graph)
++    used_pipelines = [get_pipeline(pipelines, node) for node in nodes]
++    return nx.compose_all(used_pipelines)
++
++
+ def _remove_frozen_stages(graph: "DiGraph") -> "DiGraph":
+     g = cast("DiGraph", graph.copy())
+     for stage in graph:
+@@ -54,12 +59,22 @@ def _remove_frozen_stages(graph: "DiGraph") -> "DiGraph":
+     return g
+ 
+ 
++def get_active_graph(
++    graph: "DiGraph",
++    stages: Optional[List["Stage"]] = None,
++    pipeline: bool = False,
++    downstream: bool = False,
++) -> "DiGraph":
++    """Return the graph to operate."""
++    processed = _remove_frozen_stages(graph)
++    return get_subgraph(processed, stages, pipeline=pipeline, downstream=downstream)
++
++
+ def plan_repro(
+     graph: "DiGraph",
+     stages: Optional[List["Stage"]] = None,
+     pipeline: bool = False,
+     downstream: bool = False,
+-    all_pipelines: bool = False,
+ ) -> List["Stage"]:
+     r"""Derive the evaluation of the given node for the given graph.
+ 
+@@ -96,25 +111,56 @@ def plan_repro(
+ 
+     The derived evaluation of _downstream_ B would be: [B, D, E]
+     """
+-    from .graph import get_pipeline, get_pipelines, get_steps
++    import networkx as nx
+ 
+-    if pipeline or all_pipelines:
+-        pipelines = get_pipelines(graph)
+-        if stages and pipeline:
+-            pipelines = [get_pipeline(pipelines, stage) for stage in stages]
++    active = get_active_graph(graph, stages, pipeline=pipeline, downstream=downstream)
++    return list(nx.dfs_postorder_nodes(active))
+ 
+-        leaves: List["Stage"] = []
+-        for pline in pipelines:
+-            leaves.extend(node for node in pline if pline.in_degree(node) == 0)
+-        stages = ldistinct(leaves)
+ 
+-    active = _remove_frozen_stages(graph)
+-    return get_steps(active, stages, downstream=downstream)
++def _reproduce_stage(stage: "Stage", **kwargs) -> Optional["Stage"]:
++    if stage.frozen and not stage.is_import:
++        logger.warning(
++            "%s is frozen. Its dependencies are not going to be reproduced.",
++            stage,
++        )
++
++    ret = stage.reproduce(**kwargs)
++    if ret and not kwargs.get("dry", False):
++        stage.dump(update_pipeline=False)
++    return ret
++
++
++def _reproduce_stages(
++    stages: List["Stage"],
++    force_downstream: bool = False,
++    **kwargs,
++) -> List["Stage"]:
++    result: List["Stage"] = []
++    for i, stage in enumerate(stages):
++        try:
++            ret = _reproduce_stage(stage, upstream=stages[:i], **kwargs)
++        except Exception as exc:  # noqa: BLE001
++            raise ReproductionError(stage.addressing) from exc
++
++        if not ret:
++            continue
++
++        result.append(ret)
++        if force_downstream:
++            # NOTE: we are walking our pipeline from the top to the
++            # bottom. If one stage is changed, it will be reproduced,
++            # which tells us that we should force reproducing all of
++            # the other stages down below, even if their direct
++            # dependencies didn't change.
++            kwargs["force"] = True
++        if i < len(stages) - 1:
++            logger.info("")  # add a newline
++    return result
+ 
+ 
+ @locked
+ @scm_context
+-def reproduce(  # noqa: C901
++def reproduce(
+     self: "Repo",
+     targets: Union[Iterable[str], str, None] = None,
+     recursive: bool = False,
+@@ -127,6 +173,10 @@ def reproduce(  # noqa: C901
+ ):
+     from dvc.dvcfile import PROJECT_FILE
+ 
++    if all_pipelines or pipeline:
++        single_item = False
++        downstream = False
++
+     if not kwargs.get("interactive", False):
+         kwargs["interactive"] = self.config["core"].get("interactive", False)
+ 
+@@ -143,41 +193,7 @@ def reproduce(  # noqa: C901
+             logger.warning("Failed to pull run cache: %s", e)
+ 
+     steps = stages
+-    if pipeline or all_pipelines or not single_item:
++    if not single_item:
+         graph = self.index.graph
+-        steps = plan_repro(
+-            graph,
+-            stages,
+-            pipeline=pipeline,
+-            downstream=downstream,
+-            all_pipelines=all_pipelines,
+-        )
++        steps = plan_repro(graph, stages, pipeline=pipeline, downstream=downstream)
+     return _reproduce_stages(steps, **kwargs)
+-
+-
+-def _reproduce_stages(
+-    stages: List["Stage"],
+-    force_downstream: bool = False,
+-    **kwargs,
+-) -> List["Stage"]:
+-    result: List["Stage"] = []
+-    for i, stage in enumerate(stages):
+-        try:
+-            ret = _reproduce_stage(stage, upstream=stages[:i], **kwargs)
+-        except Exception as exc:  # noqa: BLE001
+-            raise ReproductionError(stage.addressing) from exc
+-
+-        if not ret:
+-            continue
+-
+-        result.append(ret)
+-        if force_downstream:
+-            # NOTE: we are walking our pipeline from the top to the
+-            # bottom. If one stage is changed, it will be reproduced,
+-            # which tells us that we should force reproducing all of
+-            # the other stages down below, even if their direct
+-            # dependencies didn't change.
+-            kwargs["force"] = True
+-        if i < len(stages) - 1:
+-            logger.info("")  # add a newline
+-    return result
+diff --git a/dvc/stage/utils.py b/dvc/stage/utils.py
+index 430b85079..29cd35f48 100644
+--- a/dvc/stage/utils.py
++++ b/dvc/stage/utils.py
+@@ -102,6 +102,10 @@ def check_no_externals(stage):
+     link = format_link(
+         "https://dvc.org/doc/user-guide/pipelines/external-dependencies-and-outputs"
+     )
++    if stage.is_data_source:
++        link = format_link(
++            "https://dvc.org/doc/user-guide/data-management/importing-external-data"
++        )
+     raise StageExternalOutputsError(
+         f"Cached output(s) outside of DVC project: {str_outs}. "
+         f"See {link} for more info."
+diff --git a/pyproject.toml b/pyproject.toml
+index 2e5389562..0f4f4c7ce 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -34,7 +34,7 @@ dependencies = [
+     "configobj>=5.0.6",
+     "distro>=1.3",
+     "dpath<3,>=2.1.0",
+-    "dvc-data>=2.3.2,<2.4.0",
++    "dvc-data>=2.5.0,<2.6.0",
+     "dvc-http>=2.29.0",
+     "dvc-render>=0.3.1,<1",
+     "dvc-studio-client>=0.9.2,<1",

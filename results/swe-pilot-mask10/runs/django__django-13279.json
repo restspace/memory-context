@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13279",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/contrib/sessions/backends/base.py b/django/contrib/sessions/backends/base.py\nindex b5453160a5..198b2d1e0b 100644\n--- a/django/contrib/sessions/backends/base.py\n+++ b/django/contrib/sessions/backends/base.py\n@@ -108,6 +108,12 @@ class SessionBase:\n \n     def encode(self, session_dict):\n         \"Return the given session dictionary serialized and encoded as a string.\"\n+        if settings.DEFAULT_HASHING_ALGORITHM == 'sha1':\n+            # Use the pre-Django 3.1 format during the transition to allow\n+            # older instances to decode sessions created by this instance.\n+            serialized = self.serializer().dumps(session_dict)\n+            hash = self._hash(serialized)\n+            return base64.b64encode(hash.encode() + b':' + serialized).decode('ascii')\n         return signing.dumps(\n             session_dict, salt=self.key_salt, serializer=self.serializer,\n             compress=True,\n",
+  "patch_lines": 18,
+  "summary": "Updated `SessionBase.encode()` in `django/contrib/sessions/backends/base.py` to emit the pre-Django 3.1 session format when `DEFAULT_HASHING_ALGORITHM` is `sha1`, allowing older instances to read sessions created during the transition. The sessions test suite passes (375 tests), and a SHA-1 configuration smoke test confirmed the encoded data can be decoded.",
+  "totals": {
+    "input": 39,
+    "output": 2755,
+    "cacheRead": 40697,
+    "cacheWrite": 59376,
+    "cost": 0.00921037,
+    "modelCalls": 13
+  },
+  "tool_calls": 18,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 44910
+}

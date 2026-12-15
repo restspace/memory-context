@@ -1,0 +1,149 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9735ce10c8..47ddfce1a9 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -545,11 +545,144 @@ class Query(BaseExpression):
+ 
+         return dict(zip(outer_query.annotation_select, result))
+ 
++    def _remove_unused_annotations(self):
++        """Remove annotations that don't affect the number of query results."""
++        if not self.annotations:
++            return
++
++        annotation_aliases = set(self.annotations)
++        annotation_ids = {}
++        for alias, annotation in self.annotations.items():
++            annotation_ids.setdefault(id(annotation), set()).add(alias)
++
++        used_annotations = set()
++
++        def walk(expression):
++            """Yield an expression and its children, including nested containers."""
++            stack = [expression]
++            seen = set()
++            while stack:
++                expression = stack.pop()
++                if isinstance(expression, (list, tuple)):
++                    stack.extend(expression)
++                    continue
++                if expression is None or id(expression) in seen:
++                    continue
++                seen.add(id(expression))
++                yield expression
++                if hasattr(expression, "get_source_expressions"):
++                    stack.extend(expression.get_source_expressions())
++
++        def add_annotation_reference(name):
++            if isinstance(name, str):
++                alias = name.lstrip("-").split(LOOKUP_SEP, 1)[0]
++                if alias in annotation_aliases:
++                    used_annotations.add(alias)
++
++        def find_annotation_references(expression):
++            for node in walk(expression):
++                used_annotations.update(annotation_ids.get(id(node), ()))
++                if isinstance(node, Ref):
++                    add_annotation_reference(node.refs)
++                elif isinstance(node, F):
++                    add_annotation_reference(node.name)
++                elif isinstance(node, str):
++                    add_annotation_reference(node)
++
++        roots = [self.where, self.select]
++        if isinstance(self.group_by, tuple):
++            roots.append(self.group_by)
++        roots.extend((self.order_by, self.extra_order_by))
++        for root in roots:
++            find_annotation_references(root)
++        for name in self.distinct_fields:
++            add_annotation_reference(name)
++        if self.distinct:
++            used_annotations.update(self.annotation_select)
++
++        # Annotation expressions can refer to other annotations. Follow those
++        # dependencies only from annotations that are themselves needed.
++        processed = set()
++        while used_annotations - processed:
++            alias = (used_annotations - processed).pop()
++            processed.add(alias)
++            annotation = self.annotations[alias]
++            if hasattr(annotation, "get_source_expressions"):
++                for expression in annotation.get_source_expressions():
++                    find_annotation_references(expression)
++
++        # Non-expression annotations (e.g. FilteredRelation) aren't selected
++        # expressions and may provide query structure used by other clauses.
++        for alias, annotation in self.annotations.items():
++            if not hasattr(annotation, "get_source_expressions"):
++                used_annotations.add(alias)
++
++        if len(used_annotations) == len(self.annotations):
++            return
++
++        self.annotations = {
++            alias: annotation
++            for alias, annotation in self.annotations.items()
++            if alias in used_annotations
++        }
++        if self.annotation_select_mask is not None:
++            self.set_annotation_mask(self.annotation_select_mask & used_annotations)
++        else:
++            self._annotation_select_cache = None
++
++        if self.group_by is True and not getattr(self.where, "contains_aggregate", False):
++            if not any(
++                getattr(annotation, "contains_aggregate", False)
++                for annotation in self.annotations.values()
++            ):
++                self.group_by = None
++
++        # Joins introduced exclusively by removed annotations must not remain
++        # in the FROM clause (they could also multiply rows counted below).
++        used_aliases = set()
++
++        def add_alias(alias):
++            while alias in self.alias_map and alias not in used_aliases:
++                used_aliases.add(alias)
++                alias = self.alias_map[alias].parent_alias
++
++        roots = [self.where, self.select, self.order_by, self.extra_order_by]
++        if isinstance(self.group_by, tuple):
++            roots.append(self.group_by)
++        roots.extend(
++            annotation
++            for annotation in self.annotations.values()
++            if hasattr(annotation, "get_source_expressions")
++        )
++        for root in roots:
++            for node in walk(root):
++                if isinstance(node, Col):
++                    add_alias(node.alias or next(iter(self.alias_map), None))
++        if self.alias_map:
++            add_alias(next(iter(self.alias_map)))
++        if self.extra or any(isinstance(node, ExtraWhere) for node in walk(self.where)):
++            # Raw SQL may reference aliases that aren't represented by Cols.
++            used_aliases.update(self.alias_map)
++
++        pending_aliases = list(used_aliases)
++        while pending_aliases:
++            alias = pending_aliases.pop()
++            filtered_relation = getattr(self.alias_map[alias], "filtered_relation", None)
++            if filtered_relation is not None:
++                for node in walk(filtered_relation):
++                    if isinstance(node, Col):
++                        old_aliases = used_aliases.copy()
++                        add_alias(node.alias)
++                        pending_aliases.extend(used_aliases - old_aliases)
++        for alias in self.alias_map:
++            self.alias_refcount[alias] = int(alias in used_aliases)
++
+     def get_count(self, using):
+         """
+         Perform a COUNT() query using the current filter constraints.
+         """
+         obj = self.clone()
++        obj._remove_unused_annotations()
+         obj.add_annotation(Count("*"), alias="__count", is_summary=True)
+         return obj.get_aggregation(using, ["__count"])["__count"]
+ 

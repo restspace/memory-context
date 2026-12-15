@@ -1,0 +1,44 @@
+{
+  "question_id": "67e0d0f2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:23",
+  "question": "What is the total number of online courses I've completed?",
+  "answer": "20",
+  "hypothesis": "You’ve completed **20 online courses total**: 8 on edX and 12 on Coursera.",
+  "history_messages": 510,
+  "history_chars": 502918,
+  "evidence_seqs": [
+    65,
+    394
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 125917,
+      "summaryChars": 3144
+    }
+  ],
+  "build_ms": 1526,
+  "query_ms": 22256,
+  "totals": {
+    "input": 260,
+    "output": 1513,
+    "cacheRead": 28619,
+    "cacheWrite": 113938,
+    "cost": 0.01531094,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, s.name, e.seq, e.ts, e.role, substr(e.content,1,1000) AS content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.rowid IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"online courses\" OR \"course\" OR \"courses\"') AND e.role='user' ORDER BY e.ts DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.seq, e.role, substr(e.content,1,1400) AS content FROM events e WHERE e.session_id='01a26f45-4bf6-757d-b99d-586a59a87dc4' AND e.rowid IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'completed AND courses OR \"previous 8\" OR \"completed 12\"') ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+diff --git a/tests/func/api/test_data.py b/tests/func/api/test_data.py
+index dec5d4183..09267e8a8 100644
+--- a/tests/func/api/test_data.py
++++ b/tests/func/api/test_data.py
+@@ -198,11 +198,13 @@ def test_get_url_subrepos(tmp_dir, scm, local_cloud):
+         local_cloud / "files" / "md5" / "ac" / "bd18db4cc2f85cedef654fccc4a4d8"
+     )
+     assert api.get_url(os.path.join("subrepo", "dir", "foo")) == expected_url
++    assert api.get_url(os.path.join("subrepo", "dir", "foo"), repo=".") == expected_url
+ 
+     expected_url = os.fspath(
+         local_cloud / "files" / "md5" / "37" / "b51d194a7513e45b56f6524f2d51f2"
+     )
+     assert api.get_url("subrepo/bar") == expected_url
++    assert api.get_url("subrepo/bar", repo=".") == expected_url
+ 
+ 
+ def test_open_from_remote(tmp_dir, erepo_dir, cloud, local_cloud):
+diff --git a/tests/unit/command/test_data_sync.py b/tests/unit/command/test_data_sync.py
+index 9af90c529..13f180c88 100644
+--- a/tests/unit/command/test_data_sync.py
++++ b/tests/unit/command/test_data_sync.py
+@@ -20,6 +20,10 @@ def test_fetch(mocker, dvc):
+             "--run-cache",
+             "--max-size",
+             "10",
++            "--type",
++            "plots",
++            "--type",
++            "metrics",
+         ]
+     )
+     assert cli_args.func == CmdDataFetch
+@@ -40,6 +44,7 @@ def test_fetch(mocker, dvc):
+         recursive=True,
+         run_cache=True,
+         max_size=10,
++        types=["plots", "metrics"],
+     )
+ 
+ 
+diff --git a/tests/unit/repo/test_graph.py b/tests/unit/repo/test_graph.py
+index 380ffa3c7..5aa1988b3 100644
+--- a/tests/unit/repo/test_graph.py
++++ b/tests/unit/repo/test_graph.py
+@@ -2,7 +2,7 @@ import pytest
+ from networkx import DiGraph
+ from networkx.utils import graphs_equal
+ 
+-from dvc.repo.graph import get_steps, get_subgraph_of_nodes
++from dvc.repo.graph import get_subgraph_of_nodes
+ 
+ 
+ @pytest.mark.parametrize(
+@@ -36,34 +36,3 @@ def test_subgraph_of_nodes(nodes, downstream, expected_edges):
+     subgraph = get_subgraph_of_nodes(graph, nodes, downstream=downstream)
+     expected = DiGraph(expected_edges)
+     assert graphs_equal(expected, subgraph)
+-
+-
+-@pytest.mark.parametrize(
+-    "nodes,downstream,expected_steps",
+-    [
+-        ([], False, [4, 5, 2, 6, 7, 3, 1, 9, 8]),
+-        ([1], False, [4, 5, 2, 6, 7, 3, 1]),
+-        ([2], False, [4, 5, 2]),
+-        ([3], False, [6, 7, 3]),
+-        ([8], False, [9, 8]),
+-        ([2, 3, 8], False, [4, 5, 2, 6, 7, 3, 9, 8]),
+-        ([4], False, [4]),
+-        ([], True, [4, 5, 2, 6, 7, 3, 1, 9, 8]),
+-        ([1], True, [1]),
+-        ([9], True, [9, 8]),
+-        ([2], True, [2, 1]),
+-        ([6], True, [6, 3, 1]),
+-        ([2, 3, 8], True, [8, 2, 3, 1]),
+-        ([4, 7], True, [4, 2, 7, 3, 1]),
+-    ],
+-)
+-def test_steps(nodes, downstream, expected_steps):
+-    r"""
+-             1
+-           /   \
+-          2     3      8
+-         / \   / \     |
+-        4   5 6   7    9
+-    """
+-    graph = DiGraph({1: [2, 3], 2: [4, 5], 3: [6, 7], 8: [9]})
+-    assert get_steps(graph, nodes, downstream=downstream) == expected_steps
+diff --git a/README.rst b/README.rst
+index 699df962..b7cfbd3f 100644
+--- a/README.rst
++++ b/README.rst
+@@ -175,7 +175,7 @@ Package (Platform-specific)
+ |Packages|
+ 
+ Self-contained packages for Linux, Windows, and Mac are available.
+-The latest version of the packages can be found on the GitHub `releases page <https://github.com/iterative/dvc/releases>`_.
++The latest version of the packages can be found on the `DVC website <https://dvc.org/doc/install>`_.
+ 
+ Ubuntu / Debian (deb)
+ ^^^^^^^^^^^^^^^^^^^^^
+diff --git a/dvc/api/data.py b/dvc/api/data.py
+index 3069ce5b..f3ad36d0 100644
+--- a/dvc/api/data.py
++++ b/dvc/api/data.py
+@@ -48,9 +48,17 @@ def get_url(path, repo=None, rev=None, remote=None):
+                 raise OutputNotFoundError(path, repo)
+ 
+             dvc_repo = info["repo"]  # pylint: disable=unsubscriptable-object
+-            md5 = dvc_info["md5"]
++            if remote:
++                return dvc_repo.cloud.get_url_for(remote, checksum=dvc_info["md5"])
+ 
+-            return dvc_repo.cloud.get_url_for(remote, checksum=md5)
++            index = dvc_repo.index.data["repo"]
++            key = dvc_repo.dvcfs.path.relparts(dvc_info["name"], "/")
++            entry = index.get(key)
++            try:
++                fs, fs_path = index.storage_map.get_remote(entry)
++            except KeyError:
++                return dvc_repo.cloud.get_url_for(None, checksum=dvc_info["md5"])
++            return fs.unstrip_protocol(fs_path)
+ 
+ 
+ class _OpenContextManager(GCM):
+diff --git a/dvc/commands/data_sync.py b/dvc/commands/data_sync.py
+index 117684af..1831ddb1 100644
+--- a/dvc/commands/data_sync.py
++++ b/dvc/commands/data_sync.py
+@@ -92,6 +92,7 @@ class CmdDataFetch(CmdDataBase):
+                 recursive=self.args.recursive,
+                 run_cache=self.args.run_cache,
+                 max_size=self.args.max_size,
++                **({"type": self.args.type} if self.args.type else {}),
+             )
+             self.log_summary({"fetched": processed_files_count})
+         except DvcException:
+@@ -328,6 +329,11 @@ def add_parser(subparsers, _parent_parser):
+         type=int,
+         help="Fetch data files/directories that are each below specified size (bytes).",
+     )
++    fetch_parser.add_argument(
++        "--type",
++        choices=("metrics", "plots"),
++        help="Fetch only metrics or plots.",
++    )
+     fetch_parser.set_defaults(func=CmdDataFetch)
+ 
+     # Status
+diff --git a/dvc/commands/repro.py b/dvc/commands/repro.py
+index f5fb50ff..2e9686f3 100644
+--- a/dvc/commands/repro.py
++++ b/dvc/commands/repro.py
+@@ -28,7 +28,7 @@ class CmdRepro(CmdBase):
+             "interactive": self.args.interactive,
+             "pipeline": self.args.pipeline,
+             "all_pipelines": self.args.all_pipelines,
+-            "downstream": self.args.downstream,
++            "downstream": self.args.downstream and not self.args.pipeline,
+             "recursive": self.args.recursive,
+             "force_downstream": self.args.force_downstream,
+             "pull": self.args.pull,
+diff --git a/dvc/output.py b/dvc/output.py
+index 3ceefbd4..2f2c245a 100644
+--- a/dvc/output.py
++++ b/dvc/output.py
+@@ -553,14 +553,28 @@ class Output:
+             odb = self.cache
+         else:
+             odb = self.local_cache
+-        _, meta, obj = build(
+-            odb,
+-            self.fs_path,
+-            self.fs,
+-            self.hash_name,
+-            ignore=self.dvcignore,
+-            dry_run=not self.use_cache,
+-        )
++        try:
++            _, meta, obj = build(
++                odb,
++                self.fs_path,
++                self.fs,
++                self.hash_name,
++                ignore=self.dvcignore,
++                dry_run=not self.use_cache,
++                callback=DEFAULT_CALLBACK,
++            )
++        except TypeError as exc:
++            # dvc-data < 2.5 does not accept a callback in build().
++            if "unexpected keyword argument 'callback'" not in str(exc):
++                raise
++            _, meta, obj = build(
++                odb,
++                self.fs_path,
++                self.fs,
++                self.hash_name,
++                ignore=self.dvcignore,
++                dry_run=not self.use_cache,
++            )
+         return meta, obj.hash_info
+ 
+     def get_meta(self) -> Meta:
+@@ -1137,7 +1151,7 @@ class Output:
+ 
+         if not self.hash_info:
+             msg = (
+-                "Output '{}'({}) is missing version info. "
++                "Output '{}' ({}) is missing version info. "
+                 "Cache for it will not be collected. "
+                 "Use `dvc repro` to get your pipeline up to date.".format(
+                     self, self.stage
+@@ -1402,7 +1416,9 @@ class Output:
+         otransfer(staging, self.cache, {obj.hash_info}, hardlink=relink, shallow=False)
+ 
+         if relink:
+-            with CheckoutCallback(desc="Checking out {path}", unit="files") as callback:
++            with CheckoutCallback(
++                desc=f"Checking out {path}", unit="files"
++            ) as callback:
+                 self._checkout(
+                     path,
+                     self.fs,
+diff --git a/dvc/repo/__init__.py b/dvc/repo/__init__.py
+index 5d36b049..18886525 100644
+--- a/dvc/repo/__init__.py
++++ b/dvc/repo/__init__.py
+@@ -557,6 +557,7 @@ class Repo:
+ 
+         from dvc.dirs import site_cache_dir
+         from dvc.fs import GitFileSystem
++        from dvc.version import version_tuple
+ 
+         cache_dir = self.config["core"].get("site_cache_dir") or site_cache_dir()
+ 
+@@ -569,7 +570,7 @@ class Repo:
+         else:
+             root_dir = self.root_dir
+ 
+-        repos_dir = os.path.join(cache_dir, "repo")
++        repos_dir = os.path.join(cache_dir, "repo", str(version_tuple[0]))
+ 
+         umask = os.umask(0)
+         try:
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index 5df04e6d..7aeb79e8 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -1,4 +1,5 @@
+ import logging
++from operator import attrgetter
+ from typing import Dict, List, Tuple
+ 
+ from dvc.exceptions import DownloadError
+@@ -23,6 +24,7 @@ def fetch(  # noqa: C901, PLR0913
+     run_cache=False,
+     revs=None,
+     max_size=None,
++    type=None,  # noqa: A002
+ ) -> int:
+     """Download data items from a cloud and imported repositories
+ 
+@@ -54,6 +56,15 @@ def fetch(  # noqa: C901, PLR0913
+     except DownloadError as exc:
+         failed_count += exc.amount
+ 
++    if type == "metrics":
++        outs_filter = attrgetter("is_metric")
++    elif type == "plots":
++        outs_filter = attrgetter("is_plot")
++    elif type is None:
++        outs_filter = None
++    else:
++        raise ValueError(f"unsupported fetch type: {type}")
++
+     indexes = []
+     index_keys = set()
+     for _ in self.brancher(
+@@ -72,6 +83,7 @@ def fetch(  # noqa: C901, PLR0913
+                 with_deps=with_deps,
+                 recursive=recursive,
+                 max_size=max_size,
++                outs_filter=outs_filter,
+             )
+             index_keys.add(idx.data_tree.hash_info.value)
+             indexes.append(idx.data["repo"])
+diff --git a/dvc/stage/utils.py b/dvc/stage/utils.py
+index 430b8507..e4ebf582 100644
+--- a/dvc/stage/utils.py
++++ b/dvc/stage/utils.py
+@@ -101,6 +101,7 @@ def check_no_externals(stage):
+     str_outs = ", ".join(outs)
+     link = format_link(
+         "https://dvc.org/doc/user-guide/pipelines/external-dependencies-and-outputs"
++        "#external-data-sources"
+     )
+     raise StageExternalOutputsError(
+         f"Cached output(s) outside of DVC project: {str_outs}. "
+diff --git a/pyproject.toml b/pyproject.toml
+index 2e538956..0f4f4c7c 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -34,7 +34,7 @@ dependencies = [
+     "configobj>=5.0.6",
+     "distro>=1.3",
+     "dpath<3,>=2.1.0",
+-    "dvc-data>=2.3.2,<2.4.0",
++    "dvc-data>=2.5.0,<2.6.0",
+     "dvc-http>=2.29.0",
+     "dvc-render>=0.3.1,<1",
+     "dvc-studio-client>=0.9.2,<1",

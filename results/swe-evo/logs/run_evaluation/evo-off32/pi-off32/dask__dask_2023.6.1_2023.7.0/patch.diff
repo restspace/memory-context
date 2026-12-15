@@ -1,0 +1,295 @@
+diff --git a/dask/dataframe/io/tests/test_io.py b/dask/dataframe/io/tests/test_io.py
+index 8b5ac7186..79eb5a1cc 100644
+--- a/dask/dataframe/io/tests/test_io.py
++++ b/dask/dataframe/io/tests/test_io.py
+@@ -335,6 +335,16 @@ def test_from_pandas_convert_string_config_raises():
+             dd.from_pandas(df, npartitions=2)
+ 
+ 
++@pytest.mark.parametrize("index", [[1, 2, 3], [3, 2, 1]])
++@pytest.mark.parametrize("sort", [True, False])
++def test_from_pandas_immutable(sort, index):
++    pdf = pd.DataFrame({"a": [1, 2, 3]}, index=index)
++    expected = pdf.copy()
++    df = dd.from_pandas(pdf, npartitions=2, sort=sort)
++    pdf.iloc[0, 0] = 100
++    assert_eq(df, expected)
++
++
+ @pytest.mark.gpu
+ def test_gpu_from_pandas_npartitions_duplicates():
+     cudf = pytest.importorskip("cudf")
+diff --git a/dask/dataframe/tests/test_dataframe.py b/dask/dataframe/tests/test_dataframe.py
+index 0068b4e91..f4bb03c2e 100644
+--- a/dask/dataframe/tests/test_dataframe.py
++++ b/dask/dataframe/tests/test_dataframe.py
+@@ -397,7 +397,8 @@ def test_rename_series_method_2():
+     assert_eq(res, s.rename(lambda x: x**2))
+     assert not res.known_divisions
+ 
+-    res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
++    with pytest.warns(FutureWarning, match="inplace"):
++        res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
+     assert res is ds
+     s.rename(lambda x: x**2, inplace=True)
+     assert_eq(ds, s)
+@@ -4541,7 +4542,6 @@ def test_first_and_last(method):
+     f = lambda x, offset: getattr(x, method)(offset)
+     freqs = ["12h", "D"]
+     offsets = ["0d", "100h", "20d", "20B", "3W", "3M", "400d", "13M"]
+-    should_warn = PANDAS_GT_210 and method == "first"
+ 
+     for freq in freqs:
+         index = pd.date_range("1/1/2000", "1/1/2001", freq=freq)[::4]
+@@ -4550,15 +4550,15 @@ def test_first_and_last(method):
+         )
+         ddf = dd.from_pandas(df, npartitions=10)
+         for offset in offsets:
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 expected = f(df, offset)
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 actual = f(ddf, offset)
+             assert_eq(actual, expected)
+ 
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 expected = f(df.A, offset)
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 actual = f(ddf.A, offset)
+             assert_eq(actual, expected)
+ 
+@@ -5579,22 +5579,6 @@ def test_attrs_series():
+     assert s.fillna(1).attrs == ds.fillna(1).attrs
+ 
+ 
+-@pytest.mark.xfail(
+-    not PANDAS_GT_150 or pd.options.mode.copy_on_write is False,
+-    reason="df.iloc[:0] does not keep the series attrs without CoW",
+-)
+-def test_attrs_series_in_dataframes():
+-    df = pd.DataFrame({"A": [1, 2], "B": [3, 4], "C": [5, 6]})
+-    df.A.attrs["unit"] = "kg"
+-    ddf = dd.from_pandas(df, 2)
+-
+-    # Fails because the pandas iloc method doesn't currently persist
+-    # the attrs dict for series in a dataframe. Dask uses df.iloc[:0]
+-    # when creating the _meta dataframe in make_meta_pandas(x, index=None).
+-    # Should start xpassing when df.iloc works. Remove the xfail then.
+-    assert df.A.attrs == ddf.A.attrs
+-
+-
+ def test_join_series():
+     df = pd.DataFrame({"x": [1, 2, 3, 4, 5, 6, 7, 8]})
+     ddf = dd.from_pandas(df, npartitions=1)
+diff --git a/dask/tests/test_cli.py b/dask/tests/test_cli.py
+index d22a46e11..11f4ea102 100644
+--- a/dask/tests/test_cli.py
++++ b/dask/tests/test_cli.py
+@@ -104,9 +104,20 @@ def test_register_command_ep():
+         group="dask_cli",
+     )
+ 
++    class ErrorEP:
++        @property
++        def name(self):
++            return "foo"
++
++        def load(self):
++            raise ImportError("Entrypoint could not be imported")
++
+     with pytest.warns(UserWarning, match="must be instances of"):
+         _register_command_ep(dummy_cli, bad_ep)
+ 
++    with pytest.warns(UserWarning, match="exception ocurred"):
++        _register_command_ep(dummy_cli, ErrorEP())
++
+     _register_command_ep(dummy_cli, good_ep)
+     assert "good" in dummy_cli.commands
+     assert dummy_cli.commands["good"] is good_command
+diff --git a/dask/array/stats.py b/dask/array/stats.py
+index e5ec8c32..185d0864 100644
+--- a/dask/array/stats.py
++++ b/dask/array/stats.py
+@@ -144,8 +144,11 @@ def ttest_rel(a, b, axis=0, nan_policy="propagate"):
+     return delayed(Ttest_relResult, nout=2)(t, prob)
+ 
+ 
+-@derived_from(scipy.stats)
+ def chisquare(f_obs, f_exp=None, ddof=0, axis=0):
++    """Calculate a chi-square test statistic and p-value.
++
++    This is equivalent to :func:`power_divergence` with ``lambda_="pearson"`.
++    """
+     return power_divergence(f_obs, f_exp=f_exp, ddof=ddof, axis=axis, lambda_="pearson")
+ 
+ 
+diff --git a/dask/base.py b/dask/base.py
+index b03140c5..286f4f3c 100644
+--- a/dask/base.py
++++ b/dask/base.py
+@@ -79,7 +79,7 @@ def _clean_ipython_traceback(self, etype, value, tb, tb_offset=None):
+     stb = self.InteractiveTB.structured_traceback(
+         etype, short_exc, short_tb, tb_offset=tb_offset
+     )
+-    self._showtraceback(type, short_exc, stb)
++    self._showtraceback(etype, short_exc, stb)
+ 
+ 
+ try:
+diff --git a/dask/cli.py b/dask/cli.py
+index b4172926..369f4f41 100644
+--- a/dask/cli.py
++++ b/dask/cli.py
+@@ -94,7 +94,12 @@ def _register_command_ep(interface, entry_point):
+         sub-group in `interface`.
+ 
+     """
+-    command = entry_point.load()
++    try:
++        command = entry_point.load()
++    except Exception as e:
++        warnings.warn(f"Failed to load entry point {entry_point.name!r}: {e}")
++        return
++
+     if not isinstance(command, (click.Command, click.Group)):
+         warnings.warn(
+             "entry points in 'dask_cli' must be instances of "
+diff --git a/dask/dataframe/core.py b/dask/dataframe/core.py
+index 9978de1b..307b7512 100644
+--- a/dask/dataframe/core.py
++++ b/dask/dataframe/core.py
+@@ -3465,26 +3465,27 @@ Dask Name: {name}, {layers}"""
+         # categorical dtypes. This operation isn't allowed currently anyway. We
+         # get the metadata with a non-empty frame to throw the error instead of
+         # segfaulting.
++        is_mapping = hasattr(dtype, "items")
+         if (
+             is_dataframe_like(self._meta)
+-            and not hasattr(dtype, "items")
++            and not is_mapping
+             and isinstance(pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype)
+         ):
+             meta = self._meta_nonempty.astype(dtype)
+         else:
+             meta = self._meta.astype(dtype)
+-        if hasattr(dtype, "items"):
+-            set_unknown = [
+-                k
+-                for k, v in dtype.items()
+-                if (isinstance(pd.api.types.pandas_dtype(v), pd.CategoricalDtype))
+-                and getattr(v, "categories", None) is None
+-            ]
+-            meta = clear_known_categories(meta, cols=set_unknown)
+-        elif (
+-            isinstance(pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype)
+-        ) and getattr(dtype, "categories", None) is None:
+-            meta = clear_known_categories(meta)
++
++        dtype_items = dtype.items() if is_mapping else [(None, dtype)]
++        set_unknown = [
++            k
++            for k, v in dtype_items
++            if isinstance(pd.api.types.pandas_dtype(v), pd.CategoricalDtype)
++            and getattr(v, "categories", None) is None
++        ]
++        if is_mapping or set_unknown:
++            meta = clear_known_categories(
++                meta, cols=set_unknown if is_mapping else None
++            )
+         return self.map_partitions(
+             M.astype, dtype=dtype, meta=meta, enforce_metadata=False
+         )
+@@ -3932,16 +3933,17 @@ Dask Name: {name}, {layers}""".format(
+ 
+         import dask.dataframe as dd
+ 
++        if inplace:
++            warnings.warn(
++                "'inplace' argument for dask series will be removed in future versions",
++                PendingDeprecationWarning,
++            )
++
+         if is_scalar(index) or (
+             is_list_like(index)
+             and not is_dict_like(index)
+             and not isinstance(index, dd.Series)
+         ):
+-            if inplace:
+-                warnings.warn(
+-                    "'inplace' argument for dask series will be removed in future versions",
+-                    PendingDeprecationWarning,
+-                )
+             res = self if inplace else self.copy()
+             res.name = index
+         else:
+diff --git a/dask/dataframe/io/io.py b/dask/dataframe/io/io.py
+index 5c344f25..25fe8253 100644
+--- a/dask/dataframe/io/io.py
++++ b/dask/dataframe/io/io.py
+@@ -278,6 +278,7 @@ def from_pandas(
+     name = name or ("from_pandas-" + tokenize(data, chunksize, npartitions))
+ 
+     if not nrows:
++        data = data.copy()
+         return new_dd_object({(name, 0): data}, name, data, [None, None])
+ 
+     if data.index.isna().any() and not is_any_real_numeric_dtype(data.index):
+@@ -302,7 +303,7 @@ def from_pandas(
+         divisions = [None] * len(locations)
+ 
+     dsk = {
+-        (name, i): data.iloc[start:stop]
++        (name, i): data.iloc[start:stop].copy()
+         for i, (start, stop) in enumerate(zip(locations[:-1], locations[1:]))
+     }
+     return new_dd_object(dsk, name, data, divisions)
+diff --git a/dask/dataframe/partitionquantiles.py b/dask/dataframe/partitionquantiles.py
+index 6ea134f7..7bd635c4 100644
+--- a/dask/dataframe/partitionquantiles.py
++++ b/dask/dataframe/partitionquantiles.py
+@@ -198,7 +198,7 @@ def tree_groups(N, num_groups):
+     return rv
+ 
+ 
+-def create_merge_tree(func, keys, token):
++def create_merge_tree(func, keys, token, level=0):
+     """Create a task tree that merges all the keys with a reduction function.
+ 
+     Parameters
+@@ -209,6 +209,8 @@ def create_merge_tree(func, keys, token):
+         Keys to reduce from the source dask graph.
+     token: object
+         Included in each key of the returned dict.
++    level: int, default 0
++        The starting level for keys in the returned tree.
+ 
+     This creates a k-ary tree where k depends on the current level and is
+     greater the further away a node is from the root node.  This reduces the
+@@ -218,7 +220,6 @@ def create_merge_tree(func, keys, token):
+     For reasonable numbers of keys, N < 1e5, the total number of nodes in the
+     tree is roughly ``N**0.78``.  For 1e5 < N < 2e5, is it roughly ``N**0.8``.
+     """
+-    level = 0
+     prev_width = len(keys)
+     prev_keys = iter(keys)
+     rv = {}
+diff --git a/docs/source/array-chunks.rst b/docs/source/array-chunks.rst
+index f490d629..aaa6fece 100644
+--- a/docs/source/array-chunks.rst
++++ b/docs/source/array-chunks.rst
+@@ -257,6 +257,12 @@ You can pass rechunk any valid chunking form:
+    x = x.rechunk((50, 1000))
+    x = x.rechunk({0: 50, 1: 1000})
+ 
++Rechunking changes only how the array is divided into blocks; it does not
++change the array's shape. To change the shape of an array, use
++:meth:`Array.reshape` (or :func:`reshape`). The output shape and chunking of a
++reshape are determined separately, and the input may need to be rechunked to
++make the requested reshape possible; see :ref:`array-chunks.reshaping` below.
++
+ 
+ .. _array-chunks.reshaping:
+ 

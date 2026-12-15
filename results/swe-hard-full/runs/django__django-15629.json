@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-15629",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/backends/mysql/schema.py b/django/db/backends/mysql/schema.py\nindex 562b209eef..59f3007d26 100644\n--- a/django/db/backends/mysql/schema.py\n+++ b/django/db/backends/mysql/schema.py\n@@ -169,6 +169,12 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):\n         new_type = self._set_field_new_type_null_status(old_field, new_type)\n         return super()._alter_column_type_sql(model, old_field, new_field, new_type)\n \n+    def _alter_column_collation_sql(self, model, new_field, new_type, new_collation):\n+        new_type = self._set_field_new_type_null_status(new_field, new_type)\n+        return super()._alter_column_collation_sql(\n+            model, new_field, new_type, new_collation\n+        )\n+\n     def _rename_field_sql(self, table, old_field, new_field, new_type):\n         new_type = self._set_field_new_type_null_status(old_field, new_type)\n         return super()._rename_field_sql(table, old_field, new_field, new_type)\ndiff --git a/django/db/models/fields/related.py b/django/db/models/fields/related.py\nindex fad5560486..96aa38b6e8 100644\n--- a/django/db/models/fields/related.py\n+++ b/django/db/models/fields/related.py\n@@ -1180,7 +1180,14 @@ class ForeignKey(ForeignObject):\n         return self.target_field.rel_db_type(connection=connection)\n \n     def db_parameters(self, connection):\n-        return {\"type\": self.db_type(connection), \"check\": self.db_check(connection)}\n+        db_params = {\n+            \"type\": self.db_type(connection),\n+            \"check\": self.db_check(connection),\n+        }\n+        collation = self.target_field.db_parameters(connection).get(\"collation\")\n+        if collation:\n+            db_params[\"collation\"] = collation\n+        return db_params\n \n     def convert_empty_strings(self, value, expression, connection):\n         if (not value) and isinstance(value, str):\n",
+  "patch_lines": 38,
+  "summary": "Updated `ForeignKey.db_parameters()` to inherit a target field’s collation, so schema changes apply matching collations to referencing columns. MySQL collation alterations now also preserve the column’s nullability. The schema test suite passed (178 tests; 28 skipped), and compilation and `git diff --check` passed.",
+  "totals": {
+    "input": 51,
+    "output": 7054,
+    "cacheRead": 283265,
+    "cacheWrite": 26164,
+    "cost": 0.009635249999999998,
+    "modelCalls": 17
+  },
+  "tool_calls": 31,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 189497
+}

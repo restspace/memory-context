@@ -1,0 +1,46 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:57",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "Two bikes: your road bike was serviced at Pedal Power on March 10, and you planned to replace the front tire on your commuter bike before April.",
+  "history_messages": 476,
+  "history_chars": 497837,
+  "evidence_seqs": [
+    137,
+    181,
+    375,
+    381
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124635,
+      "summaryChars": 2950
+    }
+  ],
+  "build_ms": 1358,
+  "query_ms": 22360,
+  "totals": {
+    "input": 302,
+    "output": 1870,
+    "cacheRead": 30076,
+    "cacheWrite": 121521,
+    "cost": 0.016456085000000002,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike OR bicycle') ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.content FROM events e WHERE e.session_id='01a26f3e-8f30-757d-b99d-57f015ba6d61' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'service OR serviced OR maintenance') ORDER BY e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-6197",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 306e5f217..2b0b34e22 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -444,6 +444,11 @@ class Module(nodes.File, PyCollector):\n         return self._importtestmodule()\n \n     def collect(self):\n+        # Load package marks before collecting the first module, but don't import\n+        # packages that contain no collected test modules.\n+        for node in self.listchain():\n+            if isinstance(node, Package):\n+                node._mount_obj_if_needed()\n         self._inject_setup_module_fixture()\n         self._inject_setup_function_fixture()\n         self.session._fixturemanager.parsefactories(self)\n@@ -639,7 +644,6 @@ class Package(Module):\n         return path in self.session._initialpaths\n \n     def collect(self):\n-        self._mount_obj_if_needed()\n         this_path = self.fspath.dirpath()\n         init_module = this_path.join(\"__init__.py\")\n         if init_module.check(file=1) and path_matches_patterns(\n",
+  "patch_lines": 25,
+  "summary": "Updated `src/_pytest/python.py` so package initializers are mounted when a collected test module is collected, rather than while traversing every package; this avoids importing unrelated `__init__.py` files while preserving package-level marks before the first test runs. A reproduction with an unrelated initializer that raises now passes, and the relevant skipping and collection checks passed (79 tests); a broader run also encountered unrelated environment failures involving `pkg_resources` deprecation and a setuptools plugin. No test files were changed.",
+  "totals": {
+    "input": 120,
+    "output": 11040,
+    "cacheRead": 713258,
+    "cacheWrite": 93043,
+    "cost": 0.024294954999999997,
+    "modelCalls": 40
+  },
+  "tool_calls": 40,
+  "memory_calls": 0,
+  "compactions": 2,
+  "ms": 574599
+}

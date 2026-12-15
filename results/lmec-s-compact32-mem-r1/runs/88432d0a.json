@@ -1,0 +1,46 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "I can identify **at least 6 baking occasions** in the past two weeks: sourdough bread, a chocolate cake, two baguette mentions tied to different Saturdays, and two batches of cookies tied to different Thursdays. The cake is mentioned twice, but it may be the same bake—if those were separate cakes, the count would be **7**.",
+  "history_messages": 479,
+  "history_chars": 507960,
+  "evidence_seqs": [
+    98,
+    239,
+    395,
+    417
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 127161,
+      "summaryChars": 2502
+    }
+  ],
+  "build_ms": 208,
+  "query_ms": 33895,
+  "totals": {
+    "input": 249,
+    "output": 4537,
+    "cacheRead": 32887,
+    "cacheWrite": 119212,
+    "cost": 0.01752377,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bake* OR baked OR baking OR cook* OR made OR make OR prepared' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bake* OR bread OR cake OR cookie* OR baguette OR sourdough OR pastry OR muffin*' AND e.role='user' AND s.started_at >= '2023-05-16' AND s.started_at < '2023-05-31' ORDER BY s.started_at,e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index ae82d26340..f108794316 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -309,10 +309,32 @@ class Collector:
+                         sender=model, instance=obj, using=self.using
+                     )
+ 
+-            # fast deletes
++            # Combine fast deletes for the same model into as few queries as
++            # possible, without exceeding the database's query parameter limit.
++            max_query_params = connections[self.using].features.max_query_params
++            fast_deletes = {}
+             for qs in self.fast_deletes:
++                fast_deletes.setdefault(qs.model, []).append(qs)
++            for model, qs_batches in fast_deletes.items():
++                qs, params = qs_batches[0], None
++                for next_qs in qs_batches[1:]:
++                    if max_query_params is not None:
++                        if params is None:
++                            params = len(
++                                qs.query.get_compiler(using=self.using).as_sql()[1]
++                            )
++                        next_params = len(
++                            next_qs.query.get_compiler(using=self.using).as_sql()[1]
++                        )
++                        if params + next_params > max_query_params:
++                            count = qs._raw_delete(using=self.using)
++                            deleted_counter[model._meta.label] += count
++                            qs, params = next_qs, next_params
++                            continue
++                        params += next_params
++                    qs |= next_qs
+                 count = qs._raw_delete(using=self.using)
+-                deleted_counter[qs.model._meta.label] += count
++                deleted_counter[model._meta.label] += count
+ 
+             # update fields
+             for model, instances_for_fieldvalues in self.field_updates.items():

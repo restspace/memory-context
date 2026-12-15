@@ -1,0 +1,51 @@
+{
+  "question_id": "aae3761f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 19:37",
+  "question": "How many hours in total did I spend driving to my three road trip destinations combined?",
+  "answer": "15 hours for getting to the three destinations (or 30 hours for the round trip)",
+  "hypothesis": "You spent **15 hours** driving in total: 4 hours to the Outer Banks, 5 hours to the mountains in Tennessee, and 6 hours to Washington, D.C.",
+  "history_messages": 485,
+  "history_chars": 478399,
+  "evidence_seqs": [
+    58,
+    70,
+    300
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 119773,
+      "summaryChars": 2322
+    }
+  ],
+  "build_ms": 1681,
+  "query_ms": 23383,
+  "totals": {
+    "input": 18,
+    "output": 1605,
+    "cacheRead": 58730,
+    "cacheWrite": 122668,
+    "cost": 0.0167251,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH '\"road trip\" OR driving OR destinations' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM events WHERE session_id='01a26f3c-55a5-757d-b99d-57aef9c81fc5' AND seq BETWEEN 1 AND 100 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM events WHERE session_id='01a26f3c-55a5-757d-b99d-57aef9c81fc5' AND role='user' AND (content LIKE '%drive%' OR content LIKE '%driving%' OR content LIKE '%road trip%') ORDER BY seq"
+      }
+    }
+  ]
+}

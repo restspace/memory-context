@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13449",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py\nindex 90d90119d0..3c34cd7276 100644\n--- a/django/db/models/expressions.py\n+++ b/django/db/models/expressions.py\n@@ -1253,7 +1253,7 @@ class OrderBy(BaseExpression):\n         self.descending = True\n \n \n-class Window(Expression):\n+class Window(SQLiteNumericMixin, Expression):\n     template = '%(expression)s OVER (%(window)s)'\n     # Although the main expression may either be an aggregate or an\n     # expression with an aggregate function, the GROUP BY that will\n@@ -1302,7 +1302,16 @@ class Window(Expression):\n         connection.ops.check_expression_support(self)\n         if not connection.features.supports_over_clause:\n             raise NotSupportedError('This backend does not support window expressions.')\n-        expr_sql, params = compiler.compile(self.source_expression)\n+        source_expression = self.source_expression\n+        if (\n+            connection.vendor == 'sqlite' and\n+            getattr(type(source_expression), 'as_sqlite', None) is SQLiteNumericMixin.as_sqlite\n+        ):\n+            # SQLiteNumericMixin casts DecimalField expressions, but a cast\n+            # around a window function must include the OVER clause.\n+            expr_sql, params = source_expression.as_sql(compiler, connection)\n+        else:\n+            expr_sql, params = compiler.compile(source_expression)\n         window_sql, window_params = [], []\n \n         if self.partition_by is not None:\n",
+  "patch_lines": 32,
+  "summary": "Updated `Window` in `django/db/models/expressions.py` so SQLite applies DecimalField casts around the complete window expression, including its `OVER` clause, rather than around the inner function. Verified the reported `Lag()` query executes and the `expressions_window` tests pass.",
+  "totals": {
+    "input": 66,
+    "output": 8812,
+    "cacheRead": 340758,
+    "cacheWrite": 27705,
+    "cost": 0.011283304999999999,
+    "modelCalls": 22
+  },
+  "tool_calls": 30,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 161553
+}

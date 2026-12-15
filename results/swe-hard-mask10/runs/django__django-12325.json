@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-12325",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/base.py b/django/db/models/base.py\nindex 8ea6c05ef9..f984562058 100644\n--- a/django/db/models/base.py\n+++ b/django/db/models/base.py\n@@ -204,7 +204,10 @@ class ModelBase(type):\n             for field in base._meta.local_fields:\n                 if isinstance(field, OneToOneField):\n                     related = resolve_relation(new_class, field.remote_field.model)\n-                    parent_links[make_model_tuple(related)] = field\n+                    parent_key = make_model_tuple(related)\n+                    # Prefer the explicitly declared parent link over other one-to-one fields.\n+                    if parent_key not in parent_links or field.remote_field.parent_link:\n+                        parent_links[parent_key] = field\n \n         # Track fields inherited from base models.\n         inherited_attributes = set()\n",
+  "patch_lines": 17,
+  "summary": "Updated `django/db/models/base.py` so an explicitly marked `parent_link=True` OneToOneField takes precedence over other OneToOneFields targeting the same parent model, regardless of declaration order. Verified the reported model setup selects `document_ptr` as the parent and primary key; all 46 `model_inheritance` tests and the existing missing-parent-link test pass.",
+  "totals": {
+    "input": 48,
+    "output": 2582,
+    "cacheRead": 56974,
+    "cacheWrite": 47579,
+    "cost": 0.007812915,
+    "modelCalls": 16
+  },
+  "tool_calls": 19,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 112869
+}

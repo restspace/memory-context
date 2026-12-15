@@ -1,0 +1,1144 @@
+diff --git a/tests/test_construction.py b/tests/test_construction.py
+index d8fd06bcf..c5188604d 100644
+--- a/tests/test_construction.py
++++ b/tests/test_construction.py
+@@ -4,7 +4,7 @@ from typing import Any, List, Optional
+ import pytest
+ from pydantic_core import PydanticUndefined, ValidationError
+ 
+-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, PydanticDeprecatedSince20
++from pydantic import AliasChoices, AliasPath, BaseModel, ConfigDict, Field, PrivateAttr, PydanticDeprecatedSince20
+ 
+ 
+ class Model(BaseModel):
+@@ -561,3 +561,29 @@ def test_initialize_with_private_attr():
+ 
+     assert m._a == 'a'
+     assert '_a' in m.__pydantic_private__
++
++
++def test_model_construct_with_alias_choices() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasChoices('aaa', 'AAA'))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa='a_value').a == 'a_value'
++    assert MyModel.model_construct(AAA='a_value').a == 'a_value'
++
++
++def test_model_construct_with_alias_path() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasPath('aaa', 'AAA'))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa={'AAA': 'a_value'}).a == 'a_value'
++
++
++def test_model_construct_with_alias_choices_and_path() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasChoices('aaa', AliasPath('AAA', 'aaa')))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa='a_value').a == 'a_value'
++    assert MyModel.model_construct(AAA={'aaa': 'a_value'}).a == 'a_value'
+diff --git a/tests/test_discriminated_union.py b/tests/test_discriminated_union.py
+index 779ae5f04..804dcbb50 100644
+--- a/tests/test_discriminated_union.py
++++ b/tests/test_discriminated_union.py
+@@ -2031,3 +2031,29 @@ def test_discriminated_union_with_unsubstituted_type_var() -> None:
+     assert ta.validate_python(int_dog).id == 1
+     assert ta.validate_python(int_dog).friends[0].id == 2
+     assert ta.validate_python(int_dog).friends[1].id == 3
++
++
++@pytest.mark.xfail(
++    reason='model_dump does not properly serialize the discriminator field to string if it is using an Enum. Issue: https://github.com/pydantic/pydantic/issues/9235'
++)
++def test_discriminated_union_model_dump_with_nested_class():
++    class SomeEnum(str, Enum):
++        CAT = 'cat'
++        DOG = 'dog'
++
++    class Dog(BaseModel):
++        type: Literal[SomeEnum.DOG] = SomeEnum.DOG
++        name: str
++
++    class Cat(BaseModel):
++        type: Literal[SomeEnum.CAT] = SomeEnum.CAT
++        name: str
++
++    class Yard(BaseModel):
++        pet: Union[Dog, Cat] = Field(discriminator='type')
++
++    yard = Yard(pet=Dog(name='Rex'))
++    yard_dict = yard.model_dump(mode='json')
++    assert isinstance(yard_dict['pet']['type'], str)
++    assert not isinstance(yard_dict['pet']['type'], SomeEnum)
++    assert str(yard_dict['pet']['type']) == 'dog'
+diff --git a/tests/test_json_schema.py b/tests/test_json_schema.py
+index 46637d9da..084728042 100644
+--- a/tests/test_json_schema.py
++++ b/tests/test_json_schema.py
+@@ -1,3 +1,4 @@
++import dataclasses
+ import json
+ import math
+ import re
+@@ -6030,3 +6031,108 @@ def test_default_value_encoding(field_type, default_value, expected_schema):
+ 
+     schema = Model.model_json_schema()
+     assert schema == expected_schema
++
++
++@dataclasses.dataclass
++class BuiltinDataclassParent:
++    name: str
++
++
++@pydantic.dataclasses.dataclass
++class PydanticDataclassParent:
++    name: str
++
++
++class TypedDictParent(TypedDict):
++    name: str
++
++
++class ModelParent(BaseModel):
++    name: str
++
++
++@pytest.mark.parametrize(
++    'pydantic_type,expected_json_schema',
++    [
++        pytest.param(
++            BuiltinDataclassParent,
++            {
++                '$defs': {
++                    'BuiltinDataclassParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'BuiltinDataclassParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/BuiltinDataclassParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='builtin-dataclass',
++        ),
++        pytest.param(
++            PydanticDataclassParent,
++            {
++                '$defs': {
++                    'PydanticDataclassParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'PydanticDataclassParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/PydanticDataclassParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='pydantic-dataclass',
++        ),
++        pytest.param(
++            TypedDictParent,
++            {
++                '$defs': {
++                    'TypedDictParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'TypedDictParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/TypedDictParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='typeddict',
++        ),
++        pytest.param(
++            ModelParent,
++            {
++                '$defs': {
++                    'ModelParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'ModelParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {'parent': {'allOf': [{'$ref': '#/$defs/ModelParent'}], 'default': {'name': 'Jon Doe'}}},
++                'title': 'child',
++                'type': 'object',
++            },
++            id='model',
++        ),
++    ],
++)
++def test_pydantic_types_as_default_values(pydantic_type, expected_json_schema):
++    class Child(BaseModel):
++        model_config = ConfigDict(title='child')
++        parent: pydantic_type = pydantic_type(name='Jon Doe')
++
++    assert Child.model_json_schema() == expected_json_schema
+diff --git a/tests/test_main.py b/tests/test_main.py
+index 555ba3611..1a19c3465 100644
+--- a/tests/test_main.py
++++ b/tests/test_main.py
+@@ -3280,3 +3280,17 @@ def test_validation_works_for_cyclical_forward_refs() -> None:
+         x: Union[X, None]
+ 
+     assert Y(x={'y': None}).x.y is None
++
++
++def test_model_construct_with_model_post_init_and_model_copy() -> None:
++    class Model(BaseModel):
++        id: int
++
++        def model_post_init(self, context: Any) -> None:
++            super().model_post_init(context)
++
++    m = Model.model_construct(id=1)
++    copy = m.model_copy(deep=True)
++
++    assert m == copy
++    assert id(m) != id(copy)
+diff --git a/tests/test_networks.py b/tests/test_networks.py
+index bdd5e6967..d0b18001b 100644
+--- a/tests/test_networks.py
++++ b/tests/test_networks.py
+@@ -12,6 +12,7 @@ from pydantic import (
+     ClickHouseDsn,
+     CockroachDsn,
+     FileUrl,
++    FtpUrl,
+     HttpUrl,
+     KafkaDsn,
+     MariaDBDsn,
+@@ -24,6 +25,7 @@ from pydantic import (
+     Strict,
+     UrlConstraints,
+     ValidationError,
++    WebsocketUrl,
+ )
+ from pydantic.networks import validate_email
+ 
+@@ -368,6 +370,104 @@ def test_http_urls_default_port(url, expected_port, expected_str):
+     assert str(m.v) == expected_str
+ 
+ 
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', 'ws://example.com/'),
++        ('wss://example.com', 'wss://example.com/'),
++        ('wss://ws.example.com/', 'wss://ws.example.com/'),
++        ('ws://ws.example.com/', 'ws://ws.example.com/'),
++        ('ws://example.com:8080', 'ws://example.com:8080/'),
++        ('ws://example.com/path', 'ws://example.com/path'),
++        ('wss://example.com:4433', 'wss://example.com:4433/'),
++        ('wss://example.com/path', 'wss://example.com/path'),
++    ],
++)
++def test_websocket_url_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.unicode_string() == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', 80),
++        ('wss://example.com', 443),
++        ('wss://ws.example.com/', 443),
++        ('ws://ws.example.com/', 80),
++        ('ws://example.com:8080', 8080),
++        ('ws://example.com:9999/path', 9999),
++        ('wss://example.com:4433', 4433),
++        ('wss://example.com/path', 443),
++    ],
++)
++def test_websocket_url_port_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.port == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', '/'),
++        ('wss://example.com', '/'),
++        ('wss://ws.example.com/', '/'),
++        ('ws://ws.example.com/', '/'),
++        ('ws://example.com:8080', '/'),
++        ('ws://example.com:9999/path', '/path'),
++        ('wss://example.com:4433', '/'),
++        ('wss://example.com/path/to/ws', '/path/to/ws'),
++    ],
++)
++def test_websocket_url_path_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.path == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ftp://example.com', 'ftp://example.com/'),
++        ('ftp://example.com/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com:21', 'ftp://example.com/'),
++        ('ftp://example.com:21/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com', 'ftp://example.com/'),
++        ('ftp://example.com/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com:990', 'ftp://example.com:990/'),
++        ('ftp://example.com:990/path/to/ftp', 'ftp://example.com:990/path/to/ftp'),
++    ],
++)
++def test_ftp_url_success(value, expected):
++    class Schema(BaseModel):
++        ftp: FtpUrl
++
++    assert Schema(ftp=value).ftp.unicode_string() == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ftp://example.com', 21),
++        ('ftp://example.com/path/to/ftp', 21),
++        ('ftp://example.com:21', 21),
++        ('ftp://exaMplФ.com:221/path/to/ftp', 221),
++        ('ftp://example.com:144', 144),
++        ('ftp://example.com:990/path/to/ftp', 990),
++    ],
++)
++def test_ftp_url_port_success(value, expected):
++    class Schema(BaseModel):
++        ftp: FtpUrl
++
++    assert Schema(ftp=value).ftp.port == expected
++
++
+ @pytest.mark.parametrize(
+     'dsn',
+     [
+diff --git a/tests/test_root_model.py b/tests/test_root_model.py
+index a4402b693..50793b93d 100644
+--- a/tests/test_root_model.py
++++ b/tests/test_root_model.py
+@@ -657,3 +657,25 @@ def test_model_construction_with_invalid_generic_specification() -> None:
+ 
+         class GenericRootModel(RootModel, Generic[T_]):
+             root: Union[T_, int]
++
++
++def test_model_with_field_description() -> None:
++    class AModel(RootModel):
++        root: int = Field(description='abc')
++
++    assert AModel.model_json_schema() == {'title': 'AModel', 'type': 'integer', 'description': 'abc'}
++
++
++def test_model_with_both_docstring_and_field_description() -> None:
++    """Check if the docstring is used as the description when both are present."""
++
++    class AModel(RootModel):
++        """More detailed description"""
++
++        root: int = Field(description='abc')
++
++    assert AModel.model_json_schema() == {
++        'title': 'AModel',
++        'type': 'integer',
++        'description': 'More detailed description',
++    }
+diff --git a/tests/test_types.py b/tests/test_types.py
+index 34d19a564..8bfadd19c 100644
+--- a/tests/test_types.py
++++ b/tests/test_types.py
+@@ -4463,6 +4463,15 @@ def test_secretdate_idempotent():
+     assert m.value.get_secret_value() == date(2017, 1, 1)
+ 
+ 
++def test_secret_union_serializable() -> None:
++    class Base(BaseModel):
++        x: Union[Secret[int], Secret[str]]
++
++    model = Base(x=1)
++    assert model.model_dump() == {'x': Secret[int](1)}
++    assert model.model_dump_json() == '{"x":"**********"}'
++
++
+ @pytest.mark.parametrize(
+     'pydantic_type',
+     [
+@@ -6649,3 +6658,19 @@ def test_can_serialize_deque_passed_to_sequence() -> None:
+ 
+     assert ta.dump_python(my_dec) == my_dec
+     assert ta.dump_json(my_dec) == b'[1,2,3]'
++
++
++def test_strict_enum_with_use_enum_values() -> None:
++    class SomeEnum(int, Enum):
++        SOME_KEY = 1
++
++    class Foo(BaseModel):
++        model_config = ConfigDict(strict=False, use_enum_values=True)
++        foo: Annotated[SomeEnum, Strict(strict=True)]
++
++    f = Foo(foo=SomeEnum.SOME_KEY)
++    assert f.foo == 1
++
++    # validation error raised bc foo field uses strict mode
++    with pytest.raises(ValidationError):
++        Foo(foo='1')
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 87e933e66..9ccb28339 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -98,22 +98,34 @@ jobs:
+     strategy:
+       fail-fast: false
+       matrix:
+-        os: [ubuntu, macos, windows]
++        os: [ubuntu-latest, macos-13, macos-latest, windows-latest]
+         python-version: ['3.8', '3.9', '3.10', '3.11', '3.12']
+         include:
+           # no pydantic-core binaries for pypy on windows, so tests take absolute ages
+           # macos tests with pypy take ages (>10mins) since pypy is very slow
+           # so we only test pypy on ubuntu
+-          - os: ubuntu
++          - os: ubuntu-latest
+             python-version: 'pypy3.9'
+-          - os: ubuntu
++          - os: ubuntu-latest
+             python-version: 'pypy3.10'
++        exclude:
++          # Python 3.8 and 3.9 are not available on macOS 14
++          - os: macos-13
++            python-version: '3.10'
++          - os: macos-13
++            python-version: '3.11'
++          - os: macos-13
++            python-version: '3.12'
++          - os: macos-latest
++            python-version: '3.8'
++          - os: macos-latest
++            python-version: '3.9'
+ 
+     env:
+       OS: ${{ matrix.os }}
+       DEPS: yes
+ 
+-    runs-on: ${{ matrix.os }}-latest
++    runs-on: ${{ matrix.os }}
+ 
+     steps:
+     - uses: actions/checkout@v4
+diff --git a/HISTORY.md b/HISTORY.md
+index f899c9adf..f73fd5abd 100644
+--- a/HISTORY.md
++++ b/HISTORY.md
+@@ -1,3 +1,47 @@
++## v2.7.1 (2024-04-23)
++
++[GitHub release](https://github.com/pydantic/pydantic/releases/tag/v2.7.1)
++
++### What's Changed
++
++#### Packaging
++
++* Bump `pydantic-core` to `v2.18.2` by @sydney-runkle in [#9307](https://github.com/pydantic/pydantic/pull/9307)
++
++#### New Features
++
++* Ftp and Websocket connection strings support by @CherrySuryp in [#9205](https://github.com/pydantic/pydantic/pull/9205)
++
++#### Changes
++
++* Use field description for RootModel schema description when there is `…` by @LouisGobert in [#9214](https://github.com/pydantic/pydantic/pull/9214)
++
++#### Fixes
++
++* Fix `validation_alias` behavior with `model_construct` for `AliasChoices` and `AliasPath` by @sydney-runkle in [#9223](https://github.com/pydantic/pydantic/pull/9223)
++* Revert `typing.Literal` and import it outside the TYPE_CHECKING block by @frost-nzcr4 in [#9232](https://github.com/pydantic/pydantic/pull/9232)
++* Fix `Secret` serialization schema, applicable for unions by @sydney-runkle in [#9240](https://github.com/pydantic/pydantic/pull/9240)
++* Fix `strict` application to `function-after` with `use_enum_values` by @sydney-runkle in [#9279](https://github.com/pydantic/pydantic/pull/9279)
++* Address case where `model_construct` on a class which defines `model_post_init` fails with `AttributeError` by @babygrimes in [#9168](https://github.com/pydantic/pydantic/pull/9168)
++* Fix `model_json_schema` with config types by @NeevCohen in [#9287](https://github.com/pydantic/pydantic/pull/9287)
++* Support multiple zeros as an `int` by @samuelcolvin in [pydantic/pydantic-core#1269](https://github.com/pydantic/pydantic-core/pull/1269)
++* Fix validation of `int`s with leading unary plus by @cknv in [pydantic/pydantic-core#1272](https://github.com/pydantic/pydantic-core/pull/1272)
++* Fix interaction between `extra != 'ignore'` and `from_attributes=True` by @davidhewitt in [pydantic/pydantic-core#1276](https://github.com/pydantic/pydantic-core/pull/1276)
++* Handle error from `Enum`'s `missing` function as `ValidationError` by @sydney-runkle in [pydantic/pydantic-core#1274](https://github.com/pydantic/pydantic-core/pull/1754)
++* Fix memory leak with `Iterable` validation by @davidhewitt in [pydantic/pydantic-core#1271](https://github.com/pydantic/pydantic-core/pull/1751)
++
++### New Contributors
++
++* @zzstoatzz made their first contribution in [#9219](https://github.com/pydantic/pydantic/pull/9219)
++* @frost-nzcr4 made their first contribution in [#9232](https://github.com/pydantic/pydantic/pull/9232)
++* @CherrySuryp made their first contribution in [#9205](https://github.com/pydantic/pydantic/pull/9205)
++* @vagenas made their first contribution in [#9268](https://github.com/pydantic/pydantic/pull/9268)
++* @ollz272 made their first contribution in [#9262](https://github.com/pydantic/pydantic/pull/9262)
++* @babygrimes made their first contribution in [#9168](https://github.com/pydantic/pydantic/pull/9168)
++* @swelborn made their first contribution in [#9296](https://github.com/pydantic/pydantic/pull/9296)
++* @kf-novi made their first contribution in [#9236](https://github.com/pydantic/pydantic/pull/9236)
++* @lgeiger made their first contribution in [#9288](https://github.com/pydantic/pydantic/pull/9288)
++
+ ## v2.7.0 (2024-04-11)
+ 
+ [GitHub release](https://github.com/pydantic/pydantic/releases/tag/v2.7.0)
+diff --git a/README.md b/README.md
+index 4eb94b06d..b5f4f62be 100644
+--- a/README.md
++++ b/README.md
+@@ -17,7 +17,7 @@ Define how data should be in pure, canonical Python 3.8+; validate it with Pydan
+ ## Pydantic Company :rocket:
+ 
+ We've started a company based on the principles that I believe have led to Pydantic's success.
+-Learning more from the [Company Announcement](https://blog.pydantic.dev/blog/2023/02/16/company-announcement--pydantic/).
++Learn more from the [Company Announcement](https://blog.pydantic.dev/blog/2023/02/16/company-announcement--pydantic/).
+ 
+ ## Pydantic V1.10 vs. V2
+ 
+diff --git a/docs/concepts/performance.md b/docs/concepts/performance.md
+index 501fa812c..7687b2795 100644
+--- a/docs/concepts/performance.md
++++ b/docs/concepts/performance.md
+@@ -140,35 +140,6 @@ class Html(BaseModel):
+ 
+ See [Discriminated Unions] for more details.
+ 
+-## Use `Literal` not `Enum`
+-
+-Instead of using `Enum`, use `Literal` to define the structure of the data.
+-
+-??? info "Performance comparison"
+-    With a simple benchmark, `Literal` is about ~3x faster than `Enum`:
+-
+-    ```py test="skip"
+-    import enum
+-    from timeit import timeit
+-
+-    from typing_extensions import Literal
+-
+-    from pydantic import TypeAdapter
+-
+-    ta = TypeAdapter(Literal['a', 'b'])
+-    result1 = timeit(lambda: ta.validate_python('a'), number=10000)
+-
+-
+-    class AB(str, enum.Enum):
+-        a = 'a'
+-        b = 'b'
+-
+-
+-    ta = TypeAdapter(AB)
+-    result2 = timeit(lambda: ta.validate_python('a'), number=10000)
+-    print(result2 / result1)
+-    ```
+-
+ ## Use `TypedDict` over nested models
+ 
+ Instead of using nested models, use `TypedDict` to define the structure of the data.
+diff --git a/docs/concepts/serialization.md b/docs/concepts/serialization.md
+index 905469705..541c1db6b 100644
+--- a/docs/concepts/serialization.md
++++ b/docs/concepts/serialization.md
+@@ -641,8 +641,8 @@ print(u.model_dump_json())  # (1)!
+ 
+ Pydantic models support efficient pickling and unpickling.
+ 
++<!-- TODO need to get pickling doctest to work -->
+ ```py test="skip"
+-# TODO need to get pickling to work
+ import pickle
+ 
+ from pydantic import BaseModel
+diff --git a/docs/concepts/strict_mode.md b/docs/concepts/strict_mode.md
+index 3a204093c..4597282a3 100644
+--- a/docs/concepts/strict_mode.md
++++ b/docs/concepts/strict_mode.md
+@@ -37,6 +37,7 @@ except ValidationError as exc:
+ ```
+ 
+ There are various ways to get strict-mode validation while using Pydantic, which will be discussed in more detail below:
++
+ * [Passing `strict=True` to the validation methods](#strict-mode-in-method-calls), such as `BaseModel.model_validate`,
+   `TypeAdapter.validate_python`, and similar for JSON
+ * [Using `Field(strict=True)`](#strict-mode-with-field) with fields of a `BaseModel`, `dataclass`, or `TypedDict`
+diff --git a/docs/concepts/type_adapter.md b/docs/concepts/type_adapter.md
+index 5c9d9520b..1e205a2d3 100644
+--- a/docs/concepts/type_adapter.md
++++ b/docs/concepts/type_adapter.md
+@@ -25,12 +25,12 @@ class User(TypedDict):
+     id: int
+ 
+ 
+-UserListAdapter = TypeAdapter(List[User])
+-print(repr(UserListAdapter.validate_python([{'name': 'Fred', 'id': '3'}])))
++user_list_adapter = TypeAdapter(List[User])
++print(repr(user_list_adapter.validate_python([{'name': 'Fred', 'id': '3'}])))
+ #> [{'name': 'Fred', 'id': 3}]
+ 
+ try:
+-    UserListAdapter.validate_python(
++    user_list_adapter.validate_python(
+         [{'name': 'Fred', 'id': 'wrong', 'other': 'no'}]
+     )
+ except ValidationError as e:
+diff --git a/pdm.lock b/pdm.lock
+index ce64bd60b..869ba77ff 100644
+--- a/pdm.lock
++++ b/pdm.lock
+@@ -5,7 +5,7 @@
+ groups = ["default", "docs", "email", "linting", "memray", "mypy", "testing", "testing-extra"]
+ strategy = ["cross_platform"]
+ lock_version = "4.4.1"
+-content_hash = "sha256:1d8b0d645879375c44d6b986caa1d0f1e6ab6303825552152bae3e20f3a53051"
++content_hash = "sha256:1f3f711d35fa13627c92e663011e3ca007476b79f4bc440570cccbf517fd3521"
+ 
+ [[package]]
+ name = "annotated-types"
+@@ -1090,92 +1090,92 @@ files = [
+ 
+ [[package]]
+ name = "pydantic-core"
+-version = "2.18.1"
++version = "2.18.2"
+ requires_python = ">=3.8"
+ summary = "Core functionality for Pydantic validation and serialization"
+ dependencies = [
+     "typing-extensions!=4.7.0,>=4.6.0",
+ ]
+ files = [
+-    {file = "pydantic_core-2.18.1-cp310-cp310-macosx_10_12_x86_64.whl", hash = "sha256:ee9cf33e7fe14243f5ca6977658eb7d1042caaa66847daacbd2117adb258b226"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:6b7bbb97d82659ac8b37450c60ff2e9f97e4eb0f8a8a3645a5568b9334b08b50"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:df4249b579e75094f7e9bb4bd28231acf55e308bf686b952f43100a5a0be394c"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:d0491006a6ad20507aec2be72e7831a42efc93193d2402018007ff827dc62926"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:2ae80f72bb7a3e397ab37b53a2b49c62cc5496412e71bc4f1277620a7ce3f52b"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:58aca931bef83217fca7a390e0486ae327c4af9c3e941adb75f8772f8eeb03a1"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:1be91ad664fc9245404a789d60cba1e91c26b1454ba136d2a1bf0c2ac0c0505a"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:667880321e916a8920ef49f5d50e7983792cf59f3b6079f3c9dac2b88a311d17"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-musllinux_1_1_aarch64.whl", hash = "sha256:f7054fdc556f5421f01e39cbb767d5ec5c1139ea98c3e5b350e02e62201740c7"},
+-    {file = "pydantic_core-2.18.1-cp310-cp310-musllinux_1_1_x86_64.whl", hash = "sha256:030e4f9516f9947f38179249778709a460a3adb516bf39b5eb9066fcfe43d0e6"},
+-    {file = "pydantic_core-2.18.1-cp310-none-win32.whl", hash = "sha256:2e91711e36e229978d92642bfc3546333a9127ecebb3f2761372e096395fc649"},
+-    {file = "pydantic_core-2.18.1-cp310-none-win_amd64.whl", hash = "sha256:9a29726f91c6cb390b3c2338f0df5cd3e216ad7a938762d11c994bb37552edb0"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:9ece8a49696669d483d206b4474c367852c44815fca23ac4e48b72b339807f80"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:7a5d83efc109ceddb99abd2c1316298ced2adb4570410defe766851a804fcd5b"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:5f7973c381283783cd1043a8c8f61ea5ce7a3a58b0369f0ee0ee975eaf2f2a1b"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:54c7375c62190a7845091f521add19b0f026bcf6ae674bdb89f296972272e86d"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:dd63cec4e26e790b70544ae5cc48d11b515b09e05fdd5eff12e3195f54b8a586"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:561cf62c8a3498406495cfc49eee086ed2bb186d08bcc65812b75fda42c38294"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:68717c38a68e37af87c4da20e08f3e27d7e4212e99e96c3d875fbf3f4812abfc"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:2d5728e93d28a3c63ee513d9ffbac9c5989de8c76e049dbcb5bfe4b923a9739d"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-musllinux_1_1_aarch64.whl", hash = "sha256:f0f17814c505f07806e22b28856c59ac80cee7dd0fbb152aed273e116378f519"},
+-    {file = "pydantic_core-2.18.1-cp311-cp311-musllinux_1_1_x86_64.whl", hash = "sha256:d816f44a51ba5175394bc6c7879ca0bd2be560b2c9e9f3411ef3a4cbe644c2e9"},
+-    {file = "pydantic_core-2.18.1-cp311-none-win32.whl", hash = "sha256:09f03dfc0ef8c22622eaa8608caa4a1e189cfb83ce847045eca34f690895eccb"},
+-    {file = "pydantic_core-2.18.1-cp311-none-win_amd64.whl", hash = "sha256:27f1009dc292f3b7ca77feb3571c537276b9aad5dd4efb471ac88a8bd09024e9"},
+-    {file = "pydantic_core-2.18.1-cp311-none-win_arm64.whl", hash = "sha256:48dd883db92e92519201f2b01cafa881e5f7125666141a49ffba8b9facc072b0"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-macosx_10_12_x86_64.whl", hash = "sha256:b6b0e4912030c6f28bcb72b9ebe4989d6dc2eebcd2a9cdc35fefc38052dd4fe8"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:f3202a429fe825b699c57892d4371c74cc3456d8d71b7f35d6028c96dfecad31"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:a3982b0a32d0a88b3907e4b0dc36809fda477f0757c59a505d4e9b455f384b8b"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:25595ac311f20e5324d1941909b0d12933f1fd2171075fcff763e90f43e92a0d"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:14fe73881cf8e4cbdaded8ca0aa671635b597e42447fec7060d0868b52d074e6"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:ca976884ce34070799e4dfc6fbd68cb1d181db1eefe4a3a94798ddfb34b8867f"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:684d840d2c9ec5de9cb397fcb3f36d5ebb6fa0d94734f9886032dd796c1ead06"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:54764c083bbe0264f0f746cefcded6cb08fbbaaf1ad1d78fb8a4c30cff999a90"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-musllinux_1_1_aarch64.whl", hash = "sha256:201713f2f462e5c015b343e86e68bd8a530a4f76609b33d8f0ec65d2b921712a"},
+-    {file = "pydantic_core-2.18.1-cp312-cp312-musllinux_1_1_x86_64.whl", hash = "sha256:fd1a9edb9dd9d79fbeac1ea1f9a8dd527a6113b18d2e9bcc0d541d308dae639b"},
+-    {file = "pydantic_core-2.18.1-cp312-none-win32.whl", hash = "sha256:d5e6b7155b8197b329dc787356cfd2684c9d6a6b1a197f6bbf45f5555a98d411"},
+-    {file = "pydantic_core-2.18.1-cp312-none-win_amd64.whl", hash = "sha256:9376d83d686ec62e8b19c0ac3bf8d28d8a5981d0df290196fb6ef24d8a26f0d6"},
+-    {file = "pydantic_core-2.18.1-cp312-none-win_arm64.whl", hash = "sha256:c562b49c96906b4029b5685075fe1ebd3b5cc2601dfa0b9e16c2c09d6cbce048"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-macosx_10_12_x86_64.whl", hash = "sha256:3e352f0191d99fe617371096845070dee295444979efb8f27ad941227de6ad09"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-macosx_11_0_arm64.whl", hash = "sha256:c0295d52b012cbe0d3059b1dba99159c3be55e632aae1999ab74ae2bd86a33d7"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:56823a92075780582d1ffd4489a2e61d56fd3ebb4b40b713d63f96dd92d28144"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:dd3f79e17b56741b5177bcc36307750d50ea0698df6aa82f69c7db32d968c1c2"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:38a5024de321d672a132b1834a66eeb7931959c59964b777e8f32dbe9523f6b1"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:d2ce426ee691319d4767748c8e0895cfc56593d725594e415f274059bcf3cb76"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:2adaeea59849ec0939af5c5d476935f2bab4b7f0335b0110f0f069a41024278e"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:9b6431559676a1079eac0f52d6d0721fb8e3c5ba43c37bc537c8c83724031feb"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-musllinux_1_1_aarch64.whl", hash = "sha256:85233abb44bc18d16e72dc05bf13848a36f363f83757541f1a97db2f8d58cfd9"},
+-    {file = "pydantic_core-2.18.1-cp38-cp38-musllinux_1_1_x86_64.whl", hash = "sha256:641a018af4fe48be57a2b3d7a1f0f5dbca07c1d00951d3d7463f0ac9dac66622"},
+-    {file = "pydantic_core-2.18.1-cp38-none-win32.whl", hash = "sha256:63d7523cd95d2fde0d28dc42968ac731b5bb1e516cc56b93a50ab293f4daeaad"},
+-    {file = "pydantic_core-2.18.1-cp38-none-win_amd64.whl", hash = "sha256:907a4d7720abfcb1c81619863efd47c8a85d26a257a2dbebdb87c3b847df0278"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-macosx_10_12_x86_64.whl", hash = "sha256:aad17e462f42ddbef5984d70c40bfc4146c322a2da79715932cd8976317054de"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-macosx_11_0_arm64.whl", hash = "sha256:94b9769ba435b598b547c762184bcfc4783d0d4c7771b04a3b45775c3589ca44"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:80e0e57cc704a52fb1b48f16d5b2c8818da087dbee6f98d9bf19546930dc64b5"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:76b86e24039c35280ceee6dce7e62945eb93a5175d43689ba98360ab31eebc4a"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:12a05db5013ec0ca4a32cc6433f53faa2a014ec364031408540ba858c2172bb0"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:250ae39445cb5475e483a36b1061af1bc233de3e9ad0f4f76a71b66231b07f88"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:a32204489259786a923e02990249c65b0f17235073149d0033efcebe80095570"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:6395a4435fa26519fd96fdccb77e9d00ddae9dd6c742309bd0b5610609ad7fb2"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-musllinux_1_1_aarch64.whl", hash = "sha256:2533ad2883f001efa72f3d0e733fb846710c3af6dcdd544fe5bf14fa5fe2d7db"},
+-    {file = "pydantic_core-2.18.1-cp39-cp39-musllinux_1_1_x86_64.whl", hash = "sha256:b560b72ed4816aee52783c66854d96157fd8175631f01ef58e894cc57c84f0f6"},
+-    {file = "pydantic_core-2.18.1-cp39-none-win32.whl", hash = "sha256:582cf2cead97c9e382a7f4d3b744cf0ef1a6e815e44d3aa81af3ad98762f5a9b"},
+-    {file = "pydantic_core-2.18.1-cp39-none-win_amd64.whl", hash = "sha256:ca71d501629d1fa50ea7fa3b08ba884fe10cefc559f5c6c8dfe9036c16e8ae89"},
+-    {file = "pydantic_core-2.18.1-pp310-pypy310_pp73-macosx_10_12_x86_64.whl", hash = "sha256:e178e5b66a06ec5bf51668ec0d4ac8cfb2bdcb553b2c207d58148340efd00143"},
+-    {file = "pydantic_core-2.18.1-pp310-pypy310_pp73-macosx_11_0_arm64.whl", hash = "sha256:72722ce529a76a4637a60be18bd789d8fb871e84472490ed7ddff62d5fed620d"},
+-    {file = "pydantic_core-2.18.1-pp310-pypy310_pp73-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:2fe0c1ce5b129455e43f941f7a46f61f3d3861e571f2905d55cdbb8b5c6f5e2c"},
+-    {file = "pydantic_core-2.18.1-pp310-pypy310_pp73-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:d4284c621f06a72ce2cb55f74ea3150113d926a6eb78ab38340c08f770eb9b4d"},
+-    {file = "pydantic_core-2.18.1-pp310-pypy310_pp73-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:1a0c3e718f4e064efde68092d9d974e39572c14e56726ecfaeebbe6544521f47"},
+-    {file = "pydantic_core-2.18.1-pp310-pypy310_pp73-musllinux_1_1_aarch64.whl", hash = "sha256:2027493cc44c23b598cfaf200936110433d9caa84e2c6cf487a83999638a96ac"},
+-    {file = "pydantic_core-2.18.1-pp310-pypy310_pp73-musllinux_1_1_x86_64.whl", hash = "sha256:76909849d1a6bffa5a07742294f3fa1d357dc917cb1fe7b470afbc3a7579d539"},
+-    {file = "pydantic_core-2.18.1-pp310-pypy310_pp73-win_amd64.whl", hash = "sha256:ee7ccc7fb7e921d767f853b47814c3048c7de536663e82fbc37f5eb0d532224b"},
+-    {file = "pydantic_core-2.18.1-pp39-pypy39_pp73-macosx_10_12_x86_64.whl", hash = "sha256:ee2794111c188548a4547eccc73a6a8527fe2af6cf25e1a4ebda2fd01cdd2e60"},
+-    {file = "pydantic_core-2.18.1-pp39-pypy39_pp73-macosx_11_0_arm64.whl", hash = "sha256:a139fe9f298dc097349fb4f28c8b81cc7a202dbfba66af0e14be5cfca4ef7ce5"},
+-    {file = "pydantic_core-2.18.1-pp39-pypy39_pp73-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:d074b07a10c391fc5bbdcb37b2f16f20fcd9e51e10d01652ab298c0d07908ee2"},
+-    {file = "pydantic_core-2.18.1-pp39-pypy39_pp73-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:c69567ddbac186e8c0aadc1f324a60a564cfe25e43ef2ce81bcc4b8c3abffbae"},
+-    {file = "pydantic_core-2.18.1-pp39-pypy39_pp73-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:baf1c7b78cddb5af00971ad5294a4583188bda1495b13760d9f03c9483bb6203"},
+-    {file = "pydantic_core-2.18.1-pp39-pypy39_pp73-musllinux_1_1_aarch64.whl", hash = "sha256:2684a94fdfd1b146ff10689c6e4e815f6a01141781c493b97342cdc5b06f4d5d"},
+-    {file = "pydantic_core-2.18.1-pp39-pypy39_pp73-musllinux_1_1_x86_64.whl", hash = "sha256:73c1bc8a86a5c9e8721a088df234265317692d0b5cd9e86e975ce3bc3db62a59"},
+-    {file = "pydantic_core-2.18.1-pp39-pypy39_pp73-win_amd64.whl", hash = "sha256:e60defc3c15defb70bb38dd605ff7e0fae5f6c9c7cbfe0ad7868582cb7e844a6"},
+-    {file = "pydantic_core-2.18.1.tar.gz", hash = "sha256:de9d3e8717560eb05e28739d1b35e4eac2e458553a52a301e51352a7ffc86a35"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-macosx_10_12_x86_64.whl", hash = "sha256:9e08e867b306f525802df7cd16c44ff5ebbe747ff0ca6cf3fde7f36c05a59a81"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:f0a21cbaa69900cbe1a2e7cad2aa74ac3cf21b10c3efb0fa0b80305274c0e8a2"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:0680b1f1f11fda801397de52c36ce38ef1c1dc841a0927a94f226dea29c3ae3d"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:95b9d5e72481d3780ba3442eac863eae92ae43a5f3adb5b4d0a1de89d42bb250"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:c4fcf5cd9c4b655ad666ca332b9a081112cd7a58a8b5a6ca7a3104bc950f2038"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:9b5155ff768083cb1d62f3e143b49a8a3432e6789a3abee8acd005c3c7af1c74"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:553ef617b6836fc7e4df130bb851e32fe357ce36336d897fd6646d6058d980af"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:b89ed9eb7d616ef5714e5590e6cf7f23b02d0d539767d33561e3675d6f9e3857"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-musllinux_1_1_aarch64.whl", hash = "sha256:75f7e9488238e920ab6204399ded280dc4c307d034f3924cd7f90a38b1829563"},
++    {file = "pydantic_core-2.18.2-cp310-cp310-musllinux_1_1_x86_64.whl", hash = "sha256:ef26c9e94a8c04a1b2924149a9cb081836913818e55681722d7f29af88fe7b38"},
++    {file = "pydantic_core-2.18.2-cp310-none-win32.whl", hash = "sha256:182245ff6b0039e82b6bb585ed55a64d7c81c560715d1bad0cbad6dfa07b4027"},
++    {file = "pydantic_core-2.18.2-cp310-none-win_amd64.whl", hash = "sha256:e23ec367a948b6d812301afc1b13f8094ab7b2c280af66ef450efc357d2ae543"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:219da3f096d50a157f33645a1cf31c0ad1fe829a92181dd1311022f986e5fbe3"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:cc1cfd88a64e012b74e94cd00bbe0f9c6df57049c97f02bb07d39e9c852e19a4"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:05b7133a6e6aeb8df37d6f413f7705a37ab4031597f64ab56384c94d98fa0e90"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:224c421235f6102e8737032483f43c1a8cfb1d2f45740c44166219599358c2cd"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:b14d82cdb934e99dda6d9d60dc84a24379820176cc4a0d123f88df319ae9c150"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:2728b01246a3bba6de144f9e3115b532ee44bd6cf39795194fb75491824a1413"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:470b94480bb5ee929f5acba6995251ada5e059a5ef3e0dfc63cca287283ebfa6"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:997abc4df705d1295a42f95b4eec4950a37ad8ae46d913caeee117b6b198811c"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-musllinux_1_1_aarch64.whl", hash = "sha256:75250dbc5290e3f1a0f4618db35e51a165186f9034eff158f3d490b3fed9f8a0"},
++    {file = "pydantic_core-2.18.2-cp311-cp311-musllinux_1_1_x86_64.whl", hash = "sha256:4456f2dca97c425231d7315737d45239b2b51a50dc2b6f0c2bb181fce6207664"},
++    {file = "pydantic_core-2.18.2-cp311-none-win32.whl", hash = "sha256:269322dcc3d8bdb69f054681edff86276b2ff972447863cf34c8b860f5188e2e"},
++    {file = "pydantic_core-2.18.2-cp311-none-win_amd64.whl", hash = "sha256:800d60565aec896f25bc3cfa56d2277d52d5182af08162f7954f938c06dc4ee3"},
++    {file = "pydantic_core-2.18.2-cp311-none-win_arm64.whl", hash = "sha256:1404c69d6a676245199767ba4f633cce5f4ad4181f9d0ccb0577e1f66cf4c46d"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-macosx_10_12_x86_64.whl", hash = "sha256:fb2bd7be70c0fe4dfd32c951bc813d9fe6ebcbfdd15a07527796c8204bd36242"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:6132dd3bd52838acddca05a72aafb6eab6536aa145e923bb50f45e78b7251043"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:d7d904828195733c183d20a54230c0df0eb46ec746ea1a666730787353e87182"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:c9bd70772c720142be1020eac55f8143a34ec9f82d75a8e7a07852023e46617f"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:2b8ed04b3582771764538f7ee7001b02e1170223cf9b75dff0bc698fadb00cf3"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:e6dac87ddb34aaec85f873d737e9d06a3555a1cc1a8e0c44b7f8d5daeb89d86f"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:7ca4ae5a27ad7a4ee5170aebce1574b375de390bc01284f87b18d43a3984df72"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:886eec03591b7cf058467a70a87733b35f44707bd86cf64a615584fd72488b7c"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-musllinux_1_1_aarch64.whl", hash = "sha256:ca7b0c1f1c983e064caa85f3792dd2fe3526b3505378874afa84baf662e12241"},
++    {file = "pydantic_core-2.18.2-cp312-cp312-musllinux_1_1_x86_64.whl", hash = "sha256:4b4356d3538c3649337df4074e81b85f0616b79731fe22dd11b99499b2ebbdf3"},
++    {file = "pydantic_core-2.18.2-cp312-none-win32.whl", hash = "sha256:8b172601454f2d7701121bbec3425dd71efcb787a027edf49724c9cefc14c038"},
++    {file = "pydantic_core-2.18.2-cp312-none-win_amd64.whl", hash = "sha256:b1bd7e47b1558ea872bd16c8502c414f9e90dcf12f1395129d7bb42a09a95438"},
++    {file = "pydantic_core-2.18.2-cp312-none-win_arm64.whl", hash = "sha256:98758d627ff397e752bc339272c14c98199c613f922d4a384ddc07526c86a2ec"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-macosx_10_12_x86_64.whl", hash = "sha256:9fdad8e35f278b2c3eb77cbdc5c0a49dada440657bf738d6905ce106dc1de439"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-macosx_11_0_arm64.whl", hash = "sha256:1d90c3265ae107f91a4f279f4d6f6f1d4907ac76c6868b27dc7fb33688cfb347"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:390193c770399861d8df9670fb0d1874f330c79caaca4642332df7c682bf6b91"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:82d5d4d78e4448683cb467897fe24e2b74bb7b973a541ea1dcfec1d3cbce39fb"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:4774f3184d2ef3e14e8693194f661dea5a4d6ca4e3dc8e39786d33a94865cefd"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:d4d938ec0adf5167cb335acb25a4ee69a8107e4984f8fbd2e897021d9e4ca21b"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:e0e8b1be28239fc64a88a8189d1df7fad8be8c1ae47fcc33e43d4be15f99cc70"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:868649da93e5a3d5eacc2b5b3b9235c98ccdbfd443832f31e075f54419e1b96b"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-musllinux_1_1_aarch64.whl", hash = "sha256:78363590ef93d5d226ba21a90a03ea89a20738ee5b7da83d771d283fd8a56761"},
++    {file = "pydantic_core-2.18.2-cp38-cp38-musllinux_1_1_x86_64.whl", hash = "sha256:852e966fbd035a6468fc0a3496589b45e2208ec7ca95c26470a54daed82a0788"},
++    {file = "pydantic_core-2.18.2-cp38-none-win32.whl", hash = "sha256:6a46e22a707e7ad4484ac9ee9f290f9d501df45954184e23fc29408dfad61350"},
++    {file = "pydantic_core-2.18.2-cp38-none-win_amd64.whl", hash = "sha256:d91cb5ea8b11607cc757675051f61b3d93f15eca3cefb3e6c704a5d6e8440f4e"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-macosx_10_12_x86_64.whl", hash = "sha256:ae0a8a797a5e56c053610fa7be147993fe50960fa43609ff2a9552b0e07013e8"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-macosx_11_0_arm64.whl", hash = "sha256:042473b6280246b1dbf530559246f6842b56119c2926d1e52b631bdc46075f2a"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:1a388a77e629b9ec814c1b1e6b3b595fe521d2cdc625fcca26fbc2d44c816804"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:e25add29b8f3b233ae90ccef2d902d0ae0432eb0d45370fe315d1a5cf231004b"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:f459a5ce8434614dfd39bbebf1041952ae01da6bed9855008cb33b875cb024c0"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:eff2de745698eb46eeb51193a9f41d67d834d50e424aef27df2fcdee1b153845"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:a8309f67285bdfe65c372ea3722b7a5642680f3dba538566340a9d36e920b5f0"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:f93a8a2e3938ff656a7c1bc57193b1319960ac015b6e87d76c76bf14fe0244b4"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-musllinux_1_1_aarch64.whl", hash = "sha256:22057013c8c1e272eb8d0eebc796701167d8377441ec894a8fed1af64a0bf399"},
++    {file = "pydantic_core-2.18.2-cp39-cp39-musllinux_1_1_x86_64.whl", hash = "sha256:cfeecd1ac6cc1fb2692c3d5110781c965aabd4ec5d32799773ca7b1456ac636b"},
++    {file = "pydantic_core-2.18.2-cp39-none-win32.whl", hash = "sha256:0d69b4c2f6bb3e130dba60d34c0845ba31b69babdd3f78f7c0c8fae5021a253e"},
++    {file = "pydantic_core-2.18.2-cp39-none-win_amd64.whl", hash = "sha256:d9319e499827271b09b4e411905b24a426b8fb69464dfa1696258f53a3334641"},
++    {file = "pydantic_core-2.18.2-pp310-pypy310_pp73-macosx_10_12_x86_64.whl", hash = "sha256:a1874c6dd4113308bd0eb568418e6114b252afe44319ead2b4081e9b9521fe75"},
++    {file = "pydantic_core-2.18.2-pp310-pypy310_pp73-macosx_11_0_arm64.whl", hash = "sha256:ccdd111c03bfd3666bd2472b674c6899550e09e9f298954cfc896ab92b5b0e6d"},
++    {file = "pydantic_core-2.18.2-pp310-pypy310_pp73-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:e18609ceaa6eed63753037fc06ebb16041d17d28199ae5aba0052c51449650a9"},
++    {file = "pydantic_core-2.18.2-pp310-pypy310_pp73-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:6e5c584d357c4e2baf0ff7baf44f4994be121e16a2c88918a5817331fc7599d7"},
++    {file = "pydantic_core-2.18.2-pp310-pypy310_pp73-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:43f0f463cf89ace478de71a318b1b4f05ebc456a9b9300d027b4b57c1a2064fb"},
++    {file = "pydantic_core-2.18.2-pp310-pypy310_pp73-musllinux_1_1_aarch64.whl", hash = "sha256:e1b395e58b10b73b07b7cf740d728dd4ff9365ac46c18751bf8b3d8cca8f625a"},
++    {file = "pydantic_core-2.18.2-pp310-pypy310_pp73-musllinux_1_1_x86_64.whl", hash = "sha256:0098300eebb1c837271d3d1a2cd2911e7c11b396eac9661655ee524a7f10587b"},
++    {file = "pydantic_core-2.18.2-pp310-pypy310_pp73-win_amd64.whl", hash = "sha256:36789b70d613fbac0a25bb07ab3d9dba4d2e38af609c020cf4d888d165ee0bf3"},
++    {file = "pydantic_core-2.18.2-pp39-pypy39_pp73-macosx_10_12_x86_64.whl", hash = "sha256:3f9a801e7c8f1ef8718da265bba008fa121243dfe37c1cea17840b0944dfd72c"},
++    {file = "pydantic_core-2.18.2-pp39-pypy39_pp73-macosx_11_0_arm64.whl", hash = "sha256:3a6515ebc6e69d85502b4951d89131ca4e036078ea35533bb76327f8424531ce"},
++    {file = "pydantic_core-2.18.2-pp39-pypy39_pp73-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:20aca1e2298c56ececfd8ed159ae4dde2df0781988c97ef77d5c16ff4bd5b400"},
++    {file = "pydantic_core-2.18.2-pp39-pypy39_pp73-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:223ee893d77a310a0391dca6df00f70bbc2f36a71a895cecd9a0e762dc37b349"},
++    {file = "pydantic_core-2.18.2-pp39-pypy39_pp73-manylinux_2_5_i686.manylinux1_i686.whl", hash = "sha256:2334ce8c673ee93a1d6a65bd90327588387ba073c17e61bf19b4fd97d688d63c"},
++    {file = "pydantic_core-2.18.2-pp39-pypy39_pp73-musllinux_1_1_aarch64.whl", hash = "sha256:cbca948f2d14b09d20268cda7b0367723d79063f26c4ffc523af9042cad95592"},
++    {file = "pydantic_core-2.18.2-pp39-pypy39_pp73-musllinux_1_1_x86_64.whl", hash = "sha256:b3ef08e20ec49e02d5c6717a91bb5af9b20f1805583cb0adfe9ba2c6b505b5ae"},
++    {file = "pydantic_core-2.18.2-pp39-pypy39_pp73-win_amd64.whl", hash = "sha256:c6fdc8627910eed0c01aed6a390a252fe3ea6d472ee70fdde56273f198938374"},
++    {file = "pydantic_core-2.18.2.tar.gz", hash = "sha256:2e29d20810dfc3043ee13ac7d9e25105799817683348823f305ab3f349b9386e"},
+ ]
+ 
+ [[package]]
+diff --git a/pydantic/__init__.py b/pydantic/__init__.py
+index 929b7f705..8880b4f11 100644
+--- a/pydantic/__init__.py
++++ b/pydantic/__init__.py
+@@ -109,6 +109,9 @@ __all__ = (
+     'AnyHttpUrl',
+     'FileUrl',
+     'HttpUrl',
++    'FtpUrl',
++    'WebsocketUrl',
++    'AnyWebsocketUrl',
+     'UrlConstraints',
+     'EmailStr',
+     'NameEmail',
+@@ -263,6 +266,9 @@ _dynamic_imports: 'dict[str, tuple[str, str]]' = {
+     'AnyHttpUrl': (__package__, '.networks'),
+     'FileUrl': (__package__, '.networks'),
+     'HttpUrl': (__package__, '.networks'),
++    'FtpUrl': (__package__, '.networks'),
++    'WebsocketUrl': (__package__, '.networks'),
++    'AnyWebsocketUrl': (__package__, '.networks'),
+     'UrlConstraints': (__package__, '.networks'),
+     'EmailStr': (__package__, '.networks'),
+     'NameEmail': (__package__, '.networks'),
+diff --git a/pydantic/_internal/_generate_schema.py b/pydantic/_internal/_generate_schema.py
+index debff49cb..b88dd8b2b 100644
+--- a/pydantic/_internal/_generate_schema.py
++++ b/pydantic/_internal/_generate_schema.py
+@@ -215,6 +215,7 @@ def modify_model_json_schema(
+         JsonSchemaValue: The updated JSON schema.
+     """
+     from ..main import BaseModel
++    from ..root_model import RootModel
+ 
+     json_schema = handler(schema_or_field)
+     original_schema = handler.resolve_ref_schema(json_schema)
+@@ -229,6 +230,8 @@ def modify_model_json_schema(
+     docstring = None if cls is BaseModel else cls.__doc__
+     if docstring and 'description' not in original_schema:
+         original_schema['description'] = inspect.cleandoc(docstring)
++    elif issubclass(cls, RootModel) and cls.model_fields['root'].description:
++        original_schema['description'] = cls.model_fields['root'].description
+     return json_schema
+ 
+ 
+diff --git a/pydantic/_internal/_known_annotated_metadata.py b/pydantic/_internal/_known_annotated_metadata.py
+index ee7f7b248..83d85b3b1 100644
+--- a/pydantic/_internal/_known_annotated_metadata.py
++++ b/pydantic/_internal/_known_annotated_metadata.py
+@@ -195,6 +195,12 @@ def apply_known_metadata(annotation: Any, schema: CoreSchema) -> CoreSchema | No
+             raise ValueError(f'Unknown constraint {constraint}')
+         allowed_schemas = CONSTRAINTS_TO_ALLOWED_SCHEMAS[constraint]
+ 
++        # if it becomes necessary to handle more than one constraint
++        # in this recursive case with function-after or function-wrap, we should refactor
++        if schema_type in {'function-before', 'function-wrap', 'function-after'} and constraint == 'strict':
++            schema['schema'] = apply_known_metadata(annotation, schema['schema'])  # type: ignore  # schema is function-after schema
++            return schema
++
+         if schema_type in allowed_schemas:
+             if constraint == 'union_mode' and schema_type == 'union':
+                 schema['mode'] = value  # type: ignore  # schema is UnionSchema
+diff --git a/pydantic/_internal/_std_types_schema.py b/pydantic/_internal/_std_types_schema.py
+index 389c470d9..0b65a89ca 100644
+--- a/pydantic/_internal/_std_types_schema.py
++++ b/pydantic/_internal/_std_types_schema.py
+@@ -15,7 +15,7 @@ from enum import Enum
+ from functools import partial
+ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, IPv6Address, IPv6Interface, IPv6Network
+ from operator import attrgetter
+-from typing import Any, Callable, Iterable, TypeVar
++from typing import Any, Callable, Iterable, Literal, TypeVar
+ 
+ import typing_extensions
+ from pydantic_core import (
+@@ -67,7 +67,7 @@ def get_enum_core_schema(enum_type: type[Enum], config: ConfigDict) -> CoreSchem
+     js_updates = {'title': enum_type.__name__, 'description': description}
+     js_updates = {k: v for k, v in js_updates.items() if v is not None}
+ 
+-    sub_type: typing_extensions.Literal['str', 'int', 'float'] | None = None
++    sub_type: Literal['str', 'int', 'float'] | None = None
+     if issubclass(enum_type, int):
+         sub_type = 'int'
+         value_ser_type: core_schema.SerSchema = core_schema.simple_ser_schema('int')
+diff --git a/pydantic/aliases.py b/pydantic/aliases.py
+index 68e0abcbe..a4659be4d 100644
+--- a/pydantic/aliases.py
++++ b/pydantic/aliases.py
+@@ -2,7 +2,9 @@
+ from __future__ import annotations
+ 
+ import dataclasses
+-from typing import Callable, Literal
++from typing import Any, Callable, Literal
++
++from pydantic_core import PydanticUndefined
+ 
+ from ._internal import _internal_dataclass
+ 
+@@ -32,6 +34,23 @@ class AliasPath:
+         """
+         return self.path
+ 
++    def search_dict_for_path(self, d: dict) -> Any:
++        """Searches a dictionary for the path specified by the alias.
++
++        Returns:
++            The value at the specified path, or `PydanticUndefined` if the path is not found.
++        """
++        v = d
++        for k in self.path:
++            if isinstance(v, str):
++                # disallow indexing into a str, like for AliasPath('x', 0) and x='abc'
++                return PydanticUndefined
++            try:
++                v = v[k]
++            except (KeyError, IndexError, TypeError):
++                return PydanticUndefined
++        return v
++
+ 
+ @dataclasses.dataclass(**_internal_dataclass.slots_true)
+ class AliasChoices:
+diff --git a/pydantic/json_schema.py b/pydantic/json_schema.py
+index 3e63ecc08..4b0e01326 100644
+--- a/pydantic/json_schema.py
++++ b/pydantic/json_schema.py
+@@ -2037,13 +2037,13 @@ class GenerateJsonSchema:
+         Returns:
+             The encoded default value.
+         """
+-        from .type_adapter import TypeAdapter
++        from .type_adapter import TypeAdapter, _type_has_config
+ 
+         config = self._config
+         try:
+             default = (
+                 dft
+-                if hasattr(dft, '__pydantic_serializer__')
++                if _type_has_config(type(dft))
+                 else TypeAdapter(type(dft), config=config.config_dict).dump_python(dft, mode='json')
+             )
+         except PydanticSchemaGenerationError:
+diff --git a/pydantic/main.py b/pydantic/main.py
+index 647f13506..5d87f7c91 100644
+--- a/pydantic/main.py
++++ b/pydantic/main.py
+@@ -27,6 +27,7 @@ from ._internal import (
+     _utils,
+ )
+ from ._migration import getattr_migration
++from .aliases import AliasChoices, AliasPath
+ from .annotated_handlers import GetCoreSchemaHandler, GetJsonSchemaHandler
+ from .config import ConfigDict
+ from .errors import PydanticUndefinedAnnotation, PydanticUserError
+@@ -124,7 +125,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+         __pydantic_decorators__: ClassVar[_decorators.DecoratorInfos]
+         __pydantic_generic_metadata__: ClassVar[_generics.PydanticGenericMetadata]
+         __pydantic_parent_namespace__: ClassVar[dict[str, Any] | None]
+-        __pydantic_post_init__: ClassVar[None | typing_extensions.Literal['model_post_init']]
++        __pydantic_post_init__: ClassVar[None | Literal['model_post_init']]
+         __pydantic_root_model__: ClassVar[bool]
+         __pydantic_serializer__: ClassVar[SchemaSerializer]
+         __pydantic_validator__: ClassVar[SchemaValidator]
+@@ -197,7 +198,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+         return self.__pydantic_fields_set__
+ 
+     @classmethod
+-    def model_construct(cls: type[Model], _fields_set: set[str] | None = None, **values: Any) -> Model:
++    def model_construct(cls: type[Model], _fields_set: set[str] | None = None, **values: Any) -> Model:  # noqa: C901
+         """Creates a new instance of the `Model` class with validated data.
+ 
+         Creates a new model setting `__dict__` and `__pydantic_fields_set__` from trusted or pre-validated data.
+@@ -225,14 +226,32 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+             if field.alias is not None and field.alias in values:
+                 fields_values[name] = values.pop(field.alias)
+                 fields_set.add(name)
+-            elif field.validation_alias is not None and field.validation_alias in values:
+-                fields_values[name] = values.pop(field.validation_alias)
+-                fields_set.add(name)
+-            elif name in values:
+-                fields_values[name] = values.pop(name)
+-                fields_set.add(name)
+-            elif not field.is_required():
+-                fields_values[name] = field.get_default(call_default_factory=True)
++
++            if (name not in fields_set) and (field.validation_alias is not None):
++                validation_aliases: list[str | AliasPath] = (
++                    field.validation_alias.choices
++                    if isinstance(field.validation_alias, AliasChoices)
++                    else [field.validation_alias]
++                )
++
++                for alias in validation_aliases:
++                    if isinstance(alias, str) and alias in values:
++                        fields_values[name] = values.pop(alias)
++                        fields_set.add(name)
++                        break
++                    elif isinstance(alias, AliasPath):
++                        value = alias.search_dict_for_path(values)
++                        if value is not PydanticUndefined:
++                            fields_values[name] = value
++                            fields_set.add(name)
++                            break
++
++            if name not in fields_set:
++                if name in values:
++                    fields_values[name] = values.pop(name)
++                    fields_set.add(name)
++                elif not field.is_required():
++                    fields_values[name] = field.get_default(call_default_factory=True)
+         if _fields_set is None:
+             _fields_set = fields_set
+ 
+@@ -290,7 +309,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+     def model_dump(
+         self,
+         *,
+-        mode: typing_extensions.Literal['json', 'python'] | str = 'python',
++        mode: Literal['json', 'python'] | str = 'python',
+         include: IncEx = None,
+         exclude: IncEx = None,
+         context: dict[str, Any] | None = None,
+@@ -723,7 +742,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+         _object_setattr(m, '__pydantic_extra__', copy(self.__pydantic_extra__))
+         _object_setattr(m, '__pydantic_fields_set__', copy(self.__pydantic_fields_set__))
+ 
+-        if self.__pydantic_private__ is None:
++        if not hasattr(self, '__pydantic_private__') or self.__pydantic_private__ is None:
+             _object_setattr(m, '__pydantic_private__', None)
+         else:
+             _object_setattr(
+@@ -744,7 +763,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+         # and attempting a deepcopy would be marginally slower.
+         _object_setattr(m, '__pydantic_fields_set__', copy(self.__pydantic_fields_set__))
+ 
+-        if self.__pydantic_private__ is None:
++        if not hasattr(self, '__pydantic_private__') or self.__pydantic_private__ is None:
+             _object_setattr(m, '__pydantic_private__', None)
+         else:
+             _object_setattr(
+@@ -904,7 +923,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+                 # Perform common checks first
+                 if not (
+                     self_type == other_type
+-                    and self.__pydantic_private__ == other.__pydantic_private__
++                    and getattr(self, '__pydantic_private__', None) == getattr(other, '__pydantic_private__', None)
+                     and self.__pydantic_extra__ == other.__pydantic_extra__
+                 ):
+                     return False
+diff --git a/pydantic/networks.py b/pydantic/networks.py
+index ece5919b6..d037a7217 100644
+--- a/pydantic/networks.py
++++ b/pydantic/networks.py
+@@ -28,7 +28,10 @@ __all__ = [
+     'AnyUrl',
+     'AnyHttpUrl',
+     'FileUrl',
++    'FtpUrl',
+     'HttpUrl',
++    'WebsocketUrl',
++    'AnyWebsocketUrl',
+     'UrlConstraints',
+     'EmailStr',
+     'NameEmail',
+@@ -184,11 +187,30 @@ print(m3.url)
+     Also, Chrome, Firefox, and Safari all currently accept `http://exam_ple.com` as a URL, so we're in good
+     (or at least big) company.
+ """
++AnyWebsocketUrl = Annotated[Url, UrlConstraints(allowed_schemes=['ws', 'wss'])]
++"""A type that will accept any ws or wss URL.
++
++* TLD not required
++* Host required
++"""
++WebsocketUrl = Annotated[Url, UrlConstraints(max_length=2083, allowed_schemes=['ws', 'wss'])]
++"""A type that will accept any ws or wss URL.
++
++* TLD required
++* Host required
++* Max length 2083
++"""
+ FileUrl = Annotated[Url, UrlConstraints(allowed_schemes=['file'])]
+ """A type that will accept any file URL.
+ 
+ * Host not required
+ """
++FtpUrl = Annotated[Url, UrlConstraints(allowed_schemes=['ftp'])]
++"""A type that will accept ftp URL.
++
++* TLD not required
++* Host required
++"""
+ PostgresDsn = Annotated[
+     MultiHostUrl,
+     UrlConstraints(
+diff --git a/pydantic/types.py b/pydantic/types.py
+index 1db3b67cc..f1025a510 100644
+--- a/pydantic/types.py
++++ b/pydantic/types.py
+@@ -1561,14 +1561,22 @@ class Secret(_SecretBase[SecretType]):
+             validated_inner = handler(value)
+             return cls(validated_inner)
+ 
++        def serialize(value: Secret[SecretType], info: core_schema.SerializationInfo) -> str | Secret[SecretType]:
++            if info.mode == 'json':
++                return str(value)
++            else:
++                return value
++
+         return core_schema.json_or_python_schema(
+             python_schema=core_schema.no_info_wrap_validator_function(
+                 validate_secret_value,
+                 inner_schema,
+-                serialization=core_schema.plain_serializer_function_ser_schema(lambda x: x),
+             ),
+-            json_schema=core_schema.no_info_after_validator_function(
+-                lambda x: cls(x), inner_schema, serialization=core_schema.to_string_ser_schema(when_used='json')
++            json_schema=core_schema.no_info_after_validator_function(lambda x: cls(x), inner_schema),
++            serialization=core_schema.plain_serializer_function_ser_schema(
++                serialize,
++                info_arg=True,
++                when_used='always',
+             ),
+         )
+ 
+diff --git a/pydantic/version.py b/pydantic/version.py
+index 83dcf831a..b7b87a212 100644
+--- a/pydantic/version.py
++++ b/pydantic/version.py
+@@ -3,7 +3,7 @@ from __future__ import annotations as _annotations
+ 
+ __all__ = 'VERSION', 'version_info'
+ 
+-VERSION = '2.7.0'
++VERSION = '2.7.1'
+ """The version of Pydantic."""
+ 
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index be6e63b1b..06f506160 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -48,7 +48,7 @@ requires-python = '>=3.8'
+ dependencies = [
+     'typing-extensions>=4.6.1',
+     'annotated-types>=0.4.0',
+-    "pydantic-core==2.18.1",
++    "pydantic-core==2.18.2",
+ ]
+ dynamic = ['version', 'readme']
+ 

@@ -1,0 +1,62 @@
+{
+  "question_id": "c18a7dc8",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:37",
+  "question": "How many years older am I than when I graduated from college?",
+  "answer": "7",
+  "hypothesis": "You graduated at age 25, but I don’t know your current age, so I can’t calculate how many years older you are now. Tell me your current age and I’ll work it out.",
+  "history_messages": 509,
+  "history_chars": 509697,
+  "evidence_seqs": [
+    265,
+    341
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 127618,
+      "summaryChars": 3316
+    }
+  ],
+  "build_ms": 1633,
+  "query_ms": 34153,
+  "totals": {
+    "input": 251,
+    "output": 2878,
+    "cacheRead": 71094,
+    "cacheWrite": 116555,
+    "cost": 0.016744415,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH '\"graduated from college\" OR \"college graduation\" OR \"graduated college\"' ORDER BY e.ts DESC LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'college' ORDER BY e.ts DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'age OR born OR birthday OR graduated OR graduation' ORDER BY e.ts DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts,e.content FROM events e WHERE e.role='user' AND (e.content LIKE '% years old%' OR e.content LIKE '%year old%' OR e.content LIKE '%at the age of%' OR e.content LIKE '%turned %' OR e.content LIKE '%born in%') ORDER BY e.ts LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT ts,content FROM events WHERE role='user' AND (content LIKE '%age%' OR content LIKE '%birthday%' OR content LIKE '%born%' OR content LIKE '%years%' OR content LIKE '%year old%') ORDER BY ts LIMIT 200"
+      }
+    }
+  ]
+}

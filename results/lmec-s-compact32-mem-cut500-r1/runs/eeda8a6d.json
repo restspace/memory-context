@@ -1,0 +1,56 @@
+{
+  "question_id": "eeda8a6d",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many fish are there in total in both of my aquariums?",
+  "answer": 17,
+  "hypothesis": "Based on what you’ve told me, you have **17 fish total**: 16 in the 20-gallon tank (10 neon tetras, 5 golden honey gouramis, and 1 pleco) and Bubbles the betta in the other tank.",
+  "history_messages": 513,
+  "history_chars": 504483,
+  "evidence_seqs": [
+    90,
+    377
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 126303,
+      "summaryChars": 1810
+    }
+  ],
+  "build_ms": 1074,
+  "query_ms": 20843,
+  "totals": {
+    "input": 254,
+    "output": 1316,
+    "cacheRead": 53792,
+    "cacheWrite": 115138,
+    "cost": 0.01561357,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.content MATCH 'aquarium OR fish' ORDER BY e.ts DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'aquarium OR fish' ORDER BY e.ts DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid WHERE e.session_id='01a26f3e-10ed-757d-b99d-57e23b041091' AND events_fts MATCH 'fish aquarium' AND e.role='user' ORDER BY e.seq ASC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM events WHERE session_id='01a26f3e-10ed-757d-b99d-57e23b041091' AND role='user' AND (content LIKE '%fish%' OR content LIKE '%tank%' OR content LIKE '%aquarium%' OR content LIKE '%gourami%' OR content LIKE '%tetra%' OR content LIKE '%betta%') ORDER BY seq LIMIT 100"
+      }
+    }
+  ]
+}

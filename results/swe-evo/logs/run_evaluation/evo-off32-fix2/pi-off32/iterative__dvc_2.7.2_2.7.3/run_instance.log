@@ -1,0 +1,970 @@
+2026-12-13 03:23:20,535 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_2.7.2_2.7.3
+Building instance image sweb.eval.x86_64.iterative__dvc_2.7.2_2.7.3:latest for iterative__dvc_2.7.2_2.7.3
+2026-12-13 03:23:20,540 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.7.2_2.7.3:latest already exists, skipping build.
+2026-12-13 03:23:20,541 - INFO - Creating container for iterative__dvc_2.7.2_2.7.3...
+2026-12-13 03:23:20,606 - INFO - Container for iterative__dvc_2.7.2_2.7.3 created: af1b62b245aa272aff63344eb6066158e839dd024ed69db3305678e169f8fae8
+2026-12-13 03:23:20,846 - INFO - Container for iterative__dvc_2.7.2_2.7.3 started: af1b62b245aa272aff63344eb6066158e839dd024ed69db3305678e169f8fae8
+2026-12-13 03:23:20,848 - INFO - Intermediate patch for iterative__dvc_2.7.2_2.7.3 written to logs\run_evaluation\evo-off32-fix2\pi-off32\iterative__dvc_2.7.2_2.7.3\patch.diff, now applying to container...
+2026-12-13 03:23:21,366 - INFO - >>>>> Applied Patch:
+Checking patch test_requirements.txt => requirements/tests.txt...
+Checking patch tests/func/experiments/conftest.py...
+Checking patch tests/func/experiments/test_remote.py...
+Checking patch tests/func/test_fs.py...
+Checking patch tests/unit/fs/test_ssh.py...
+Checking patch dvc/config_schema.py...
+Checking patch dvc/fs/base.py...
+Checking patch dvc/fs/ssh.py...
+Checking patch dvc/fs/webdav.py...
+Checking patch dvc/objects/transfer.py...
+Checking patch dvc/repo/diff.py...
+Checking patch dvc/scm/base.py...
+Checking patch dvc/scm/git/backend/gitpython.py...
+Checking patch dvc/version.py...
+Checking patch setup.py...
+Applied patch test_requirements.txt => requirements/tests.txt cleanly.
+Applied patch tests/func/experiments/conftest.py cleanly.
+Applied patch tests/func/experiments/test_remote.py cleanly.
+Applied patch tests/func/test_fs.py cleanly.
+Applied patch tests/unit/fs/test_ssh.py cleanly.
+Applied patch dvc/config_schema.py cleanly.
+Applied patch dvc/fs/base.py cleanly.
+Applied patch dvc/fs/ssh.py cleanly.
+Applied patch dvc/fs/webdav.py cleanly.
+Applied patch dvc/objects/transfer.py cleanly.
+Applied patch dvc/repo/diff.py cleanly.
+Applied patch dvc/scm/base.py cleanly.
+Applied patch dvc/scm/git/backend/gitpython.py cleanly.
+Applied patch dvc/version.py cleanly.
+Applied patch setup.py cleanly.
+
+2026-12-13 03:23:21,498 - INFO - Git diff before:
+diff --git a/dvc/config_schema.py b/dvc/config_schema.py
+index 1b55d45dc..c5355a69b 100644
+--- a/dvc/config_schema.py
++++ b/dvc/config_schema.py
+@@ -170,6 +170,7 @@ SCHEMA = {
+                     "password": str,
+                     "ask_password": Bool,
+                     "keyfile": str,
++                    "passphrase": str,
+                     "timeout": Coerce(int),
+                     "gss_auth": Bool,
+                     "allow_agent": Bool,
+diff --git a/dvc/fs/base.py b/dvc/fs/base.py
+index cfb5306a8..b0faa41ed 100644
+--- a/dvc/fs/base.py
++++ b/dvc/fs/base.py
+@@ -35,6 +35,7 @@ class BaseFileSystem:
+     sep = "/"
+ 
+     scheme = "base"
++    EXTRA: ClassVar[Optional[str]] = None
+     REQUIRES: ClassVar[Dict[str, str]] = {}
+     PATH_CLS = URLInfo  # type: Any
+     _JOBS = 4 * cpu_count()
+@@ -86,7 +87,6 @@ class BaseFileSystem:
+         return missing
+ 
+     def _check_requires(self, **kwargs):
+-        from ..scheme import Schemes
+         from ..utils import format_link
+         from ..utils.pkg import PKG
+ 
+@@ -96,13 +96,10 @@ class BaseFileSystem:
+ 
+         url = kwargs.get("url", f"{self.scheme}://")
+ 
+-        scheme = self.scheme
+-        if scheme == Schemes.WEBDAVS:
+-            scheme = Schemes.WEBDAV
+-
++        extra = self.EXTRA or self.scheme
+         by_pkg = {
+-            "pip": f"pip install 'dvc[{scheme}]'",
+-            "conda": f"conda install -c conda-forge dvc-{scheme}",
++            "pip": f"pip install 'dvc[{extra}]'",
++            "conda": f"conda install -c conda-forge dvc-{extra}",
+         }
+ 
+         cmd = by_pkg.get(PKG)
+diff --git a/dvc/fs/ssh.py b/dvc/fs/ssh.py
+index 23f15f888..86a1973dc 100644
+--- a/dvc/fs/ssh.py
++++ b/dvc/fs/ssh.py
+@@ -67,6 +67,7 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+         )
+ 
+         login_info["password"] = config.get("password")
++        passphrase = config.get("passphrase")
+ 
+         raw_keys = []
+         if config.get("keyfile"):
+@@ -104,6 +105,9 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+                 login_info["host"], login_info["username"], login_info["port"]
+             )
+ 
++        if passphrase is not None:
++            login_info["passphrase"] = passphrase
++
+         # We are going to automatically add stuff to known_hosts
+         # something like paramiko's AutoAddPolicy()
+         login_info["known_hosts"] = None
+diff --git a/dvc/fs/webdav.py b/dvc/fs/webdav.py
+index 7f9d6788a..b501cc2a9 100644
+--- a/dvc/fs/webdav.py
++++ b/dvc/fs/webdav.py
+@@ -92,3 +92,4 @@ class WebDAVFileSystem(FSSpecWrapper):  # pylint:disable=abstract-method
+ 
+ class WebDAVSFileSystem(WebDAVFileSystem):  # pylint:disable=abstract-method
+     scheme = Schemes.WEBDAVS
++    EXTRA = Schemes.WEBDAV
+diff --git a/dvc/objects/transfer.py b/dvc/objects/transfer.py
+index 3c2b151eb..26732ed12 100644
+--- a/dvc/objects/transfer.py
++++ b/dvc/objects/transfer.py
+@@ -38,6 +38,38 @@ def _log_exceptions(func):
+     return wrapper
+ 
+ 
++class _TransferExecutor(ThreadPoolExecutor):
++    def transfer(self, jobs, func, src, verify, move, obj_ids):
++        fails = 0
++        hash_iter = iter(obj_ids)
++
++        def submit(hash_info):
++            obj = src.get(hash_info)
++            return self.submit(
++                func,
++                obj.path_info,
++                obj.fs,
++                obj.hash_info,
++                verify=verify,
++                move=move,
++            )
++
++        def create_taskset(amount):
++            return {
++                submit(hash_info)
++                for hash_info in itertools.islice(hash_iter, amount)
++            }
++
++        tasks = create_taskset(jobs * 5)
++        while tasks:
++            done, tasks = futures.wait(
++                tasks, return_when=futures.FIRST_COMPLETED
++            )
++            fails += sum(task.result() for task in done)
++            tasks.update(create_taskset(len(done)))
++        return fails
++
++
+ def _transfer(
+     src, dest, dir_ids, file_ids, missing_ids, jobs, verify, move, **kwargs
+ ):
+@@ -47,10 +79,9 @@ def _transfer(
+         return 0
+     with Tqdm(total=total, unit="file", desc="Transferring") as pbar:
+         func = pbar.wrap_fn(func)
+-        with ThreadPoolExecutor(max_workers=jobs) as executor:
++        with _TransferExecutor(max_workers=jobs) as executor:
+             processor = partial(
+-                _create_tasks,
+-                executor,
++                executor.transfer,
+                 jobs,
+                 func,
+                 src,
+@@ -72,35 +103,6 @@ def _transfer(
+     return total
+ 
+ 
+-def _create_tasks(executor, jobs, func, src, verify, move, obj_ids):
+-    fails = 0
+-    hash_iter = iter(obj_ids)
+-
+-    def submit(hash_info):
+-        obj = src.get(hash_info)
+-        return executor.submit(
+-            func,
+-            obj.path_info,
+-            obj.fs,
+-            obj.hash_info,
+-            verify=verify,
+-            move=move,
+-        )
+-
+-    def create_taskset(amount):
+-        return {
+-            submit(hash_info)
+-            for hash_info in itertools.islice(hash_iter, amount)
+-        }
+-
+-    tasks = create_taskset(jobs * 5)
+-    while tasks:
+-        done, tasks = futures.wait(tasks, return_when=futures.FIRST_COMPLETED)
+-        fails += sum(task.result() for task in done)
+-        tasks.update(create_taskset(len(done)))
+-    return fails
+-
+-
+ def _do_transfer(
+     src: "ObjectDB",
+     dest: "ObjectDB",
+diff --git a/dvc/repo/diff.py b/dvc/repo/diff.py
+index ccc31e924..64130e177 100644
+--- a/dvc/repo/diff.py
++++ b/dvc/repo/diff.py
+@@ -138,6 +138,7 @@ def _output_paths(repo, repo_fs, targets):
+                 output.path_info,
+                 repo.odb.local.fs,
+                 "md5",
++                dvcignore=output.dvcignore,
+                 dry_run=True,
+             )[1].hash_info.value
+         return output.hash_info.value
+@@ -160,14 +161,24 @@ def _output_paths(repo, repo_fs, targets):
+ 
+ def _dir_output_paths(repo_fs, output, targets=None):
+     from dvc.config import NoRemoteError
++    from dvc.fs.local import LocalFileSystem
+ 
+     try:
+         for fname in repo_fs.walk_files(output.path_info):
+             if targets is None or any(
+                 fname.isin_or_eq(target) for target in targets
+             ):
++                fs, _ = repo_fs._get_fs_pair(fname)
++                state = None
++                if isinstance(fs, LocalFileSystem) and fs.exists(fname):
++                    state = output.odb.state
++                else:
++                    fs = repo_fs
++
+                 # pylint: disable=no-member
+-                yield str(fname), get_file_hash(fname, repo_fs, "md5").value
++                yield str(fname), get_file_hash(
++                    fname, fs, "md5", state=state
++                ).value
+     except NoRemoteError:
+         logger.warning("dir cache entry for '%s' is missing", output)
+ 
+diff --git a/dvc/scm/base.py b/dvc/scm/base.py
+index c4813ea27..46318d03b 100644
+--- a/dvc/scm/base.py
++++ b/dvc/scm/base.py
+@@ -23,6 +23,14 @@ class CloneError(SCMError):
+         super().__init__(f"Failed to clone repo '{url}' to '{path}'")
+ 
+ 
++class GitAuthError(CloneError):
++    def __init__(self, url, path):
++        SCMError.__init__(
++            self,
++            f"Authentication failed while cloning repo '{url}' to '{path}'",
++        )
++
++
+ class RevError(SCMError):
+     pass
+ 
+diff --git a/dvc/scm/git/backend/gitpython.py b/dvc/scm/git/backend/gitpython.py
+index c982d91d9..5fae41531 100644
+--- a/dvc/scm/git/backend/gitpython.py
++++ b/dvc/scm/git/backend/gitpython.py
+@@ -17,7 +17,13 @@ from typing import (
+ from funcy import ignore
+ 
+ from dvc.progress import Tqdm
+-from dvc.scm.base import CloneError, MergeConflictError, RevError, SCMError
++from dvc.scm.base import (
++    CloneError,
++    GitAuthError,
++    MergeConflictError,
++    RevError,
++    SCMError,
++)
+ from dvc.utils import fix_env, is_binary, relpath
+ 
+ from ..objects import GitCommit, GitObject
+@@ -183,6 +189,21 @@ class GitPythonBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                     tmp_repo = clone_from(branch=shallow_branch, depth=1)
+             tmp_repo.close()
+         except git.exc.GitCommandError as exc:  # pylint: disable=no-member
++            error = " ".join(
++                str(getattr(exc, name, ""))
++                for name in ("stderr", "stdout")
++            ).lower() + str(exc).lower()
++            if any(
++                marker in error
++                for marker in (
++                    "authentication failed",
++                    "could not read username",
++                    "could not read password",
++                    "permission denied (publickey",
++                    "access denied",
++                )
++            ):
++                raise GitAuthError(url, to_path) from exc
+             raise CloneError(url, to_path) from exc
+ 
+         # NOTE: using our wrapper to make sure that env is fixed in __init__
+diff --git a/dvc/version.py b/dvc/version.py
+index aa2319ac1..f3b172bc0 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "2.7.2"
++_BASE_VERSION = "2.7.3"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/setup.py b/setup.py
+index bede25d4a..d6db12549 100644
+--- a/setup.py
++++ b/setup.py
+@@ -58,7 +58,7 @@ install_requires = [
+     "pyasn1>=0.4.1",
+     "voluptuous>=0.11.7",
+     "requests>=2.22.0",
+-    "grandalf==0.6",
++    "grandalf==0.7",
+     "distro>=1.3.0",
+     "appdirs>=1.4.3",
+     "ruamel.yaml>=0.17.11",
+@@ -101,12 +101,12 @@ install_requires = [
+ gs = ["gcsfs==2021.8.1"]
+ gdrive = ["pydrive2[fsspec]>=1.9.2"]
+ s3 = ["s3fs==2021.8.1", "aiobotocore[boto3]>1.0.1"]
+-azure = ["adlfs==2021.8.2", "azure-identity>=1.4.0", "knack"]
++azure = ["adlfs==2021.9.1", "azure-identity>=1.4.0", "knack"]
+ oss = ["ossfs==2021.8.0"]
+ ssh = ["sshfs>=2021.8.1"]
+ 
+ hdfs = ["pyarrow>=2.0.0; python_version < '3.10'"]
+-webhdfs = ["hdfs==2.5.8"]
++webhdfs = ["hdfs==2.6.0"]
+ webdav = ["webdav4>=0.9.1"]
+ # gssapi should not be included in all_remotes, because it doesn't have wheels
+ # for linux and mac, so it will fail to compile if user doesn't have all the
+diff --git a/test_requirements.txt b/test_requirements.txt
+deleted file mode 100644
+index 5e4b09ce9..000000000
+--- a/test_requirements.txt
++++ /dev/null
+@@ -1,46 +0,0 @@
+-wheel==0.37.0
+-
+-# Test requirements
+-pytest==6.2.5
+-pytest-cov==2.12.1
+-pytest-xdist==2.3.0
+-pytest-mock==3.6.1
+-pytest-lazy-fixture==0.6.3
+-pytest-timeout==1.4.2
+-pytest-docker==0.10.3
+-
+-flaky==3.7.0
+-mock==4.0.3
+-rangehttpserver==1.2.0
+-mock-ssh-server==0.9.0
+-beautifulsoup4==4.9.3
+-wget==3.2
+-filelock==3.0.12
+-wsgidav==3.1.1
+-crc32c==2.2.post0
+-xmltodict==0.12.0
+-google-compute-engine==2.8.13
+-google-cloud-storage==1.42.0
+-urllib3==1.26.6
+-dvclive>=0.2.1
+-
+-# required by collective.checkdocs
+-Pygments==2.10.0
+-collective.checkdocs==0.2
+-pydocstyle==6.1.1
+-jaraco.windows==5.6.0
+-
+-# pylint requirements
+-pylint==2.9.6
+-# we use this to suppress pytest-related false positives in our tests.
+-pylint-pytest==1.0.3
+-# we use this to suppress some messages in tests, eg: foo/bar naming,
+-# and, protected method calls in our tests
+-pylint-plugin-utils==0.6
+-
+-# type-checking
+-mypy==0.910
+-types-requests
+-types-paramiko
+-types-tabulate
+-types-toml
+diff --git a/tests/func/experiments/conftest.py b/tests/func/experiments/conftest.py
+index 455aa687c..67c025802 100644
+--- a/tests/func/experiments/conftest.py
++++ b/tests/func/experiments/conftest.py
+@@ -88,3 +88,17 @@ def checkpoint_stage(tmp_dir, scm, dvc, mocker):
+     scm.commit("init")
+     stage.iterations = DEFAULT_ITERATIONS
+     return stage
++
++
++@pytest.fixture
++def http_auth_patch(mocker):
++    from dulwich.client import HTTPUnauthorized
++
++    url = "https://0.0.0.0"
++    client = mocker.MagicMock()
++    client.get_refs.side_effect = HTTPUnauthorized("", url)
++    client.send_pack.side_effect = HTTPUnauthorized("", url)
++
++    patch = mocker.patch("dulwich.client.get_transport_and_path")
++    patch.return_value = (client, url)
++    return url
+diff --git a/tests/func/experiments/test_remote.py b/tests/func/experiments/test_remote.py
+index dffb1970c..2e8a6cae2 100644
+--- a/tests/func/experiments/test_remote.py
++++ b/tests/func/experiments/test_remote.py
+@@ -252,3 +252,37 @@ def test_push_pull_cache(
+         path = os.path.join(dvc.odb.local.cache_dir, hash_[:2], hash_[2:])
+         assert os.path.exists(path)
+         assert open(path).read() == str(x)
++
++
++def test_auth_error_list(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.ls(git_remote=http_auth_patch)
++
++
++def test_auth_error_pull(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.pull(http_auth_patch, "foo")
++
++
++def test_auth_error_push(tmp_dir, scm, dvc, exp_stage, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    results = dvc.experiments.run(exp_stage.addressing, params=["foo=2"])
++    exp = first(results)
++    ref_info = first(exp_refs_by_rev(scm, exp))
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.push(http_auth_patch, ref_info.name)
+diff --git a/tests/func/test_fs.py b/tests/func/test_fs.py
+index c8034f253..04e016fb8 100644
+--- a/tests/func/test_fs.py
++++ b/tests/func/test_fs.py
+@@ -405,7 +405,7 @@ def test_fs_makedirs_on_upload_and_copy(dvc, cloud):
+     fs = cls(**config)
+ 
+     with io.BytesIO(b"foo") as stream:
+-        fs.upload_fobj(stream, cloud / "dir" / "foo")
++        fs.upload(stream, cloud / "dir" / "foo")
+ 
+     assert fs.isdir(cloud / "dir")
+     assert fs.exists(cloud / "dir" / "foo")
+diff --git a/tests/unit/fs/test_ssh.py b/tests/unit/fs/test_ssh.py
+index da5a544e6..a7372ddd6 100644
+--- a/tests/unit/fs/test_ssh.py
++++ b/tests/unit/fs/test_ssh.py
+@@ -34,10 +34,13 @@ def test_get_kwargs_from_urls():
+ 
+ 
+ def test_init():
+-    fs = SSHFileSystem(user="test", host="12.34.56.78", port="1234")
++    fs = SSHFileSystem(
++        user="test", host="12.34.56.78", port="1234", password="xxx"
++    )
+     assert fs.fs_args["username"] == "test"
+     assert fs.fs_args["host"] == "12.34.56.78"
+     assert fs.fs_args["port"] == "1234"
++    assert fs.fs_args["password"] == fs.fs_args["passphrase"] == "xxx"
+ 
+ 
+ mock_ssh_config = """
+2026-12-13 03:23:21,499 - INFO - Eval script for iterative__dvc_2.7.2_2.7.3 written to logs\run_evaluation\evo-off32-fix2\pi-off32\iterative__dvc_2.7.2_2.7.3\eval.sh; copying to container...
+2026-12-13 03:23:47,591 - INFO - Test runtime: 25.99 seconds
+2026-12-13 03:23:47,594 - INFO - Test output for iterative__dvc_2.7.2_2.7.3 written to logs\run_evaluation\evo-off32-fix2\pi-off32\iterative__dvc_2.7.2_2.7.3\test_output.txt
+2026-12-13 03:23:47,661 - INFO - Git diff after:
+diff --git a/dvc/config_schema.py b/dvc/config_schema.py
+index 1b55d45dc..c5355a69b 100644
+--- a/dvc/config_schema.py
++++ b/dvc/config_schema.py
+@@ -170,6 +170,7 @@ SCHEMA = {
+                     "password": str,
+                     "ask_password": Bool,
+                     "keyfile": str,
++                    "passphrase": str,
+                     "timeout": Coerce(int),
+                     "gss_auth": Bool,
+                     "allow_agent": Bool,
+diff --git a/dvc/fs/base.py b/dvc/fs/base.py
+index cfb5306a8..b0faa41ed 100644
+--- a/dvc/fs/base.py
++++ b/dvc/fs/base.py
+@@ -35,6 +35,7 @@ class BaseFileSystem:
+     sep = "/"
+ 
+     scheme = "base"
++    EXTRA: ClassVar[Optional[str]] = None
+     REQUIRES: ClassVar[Dict[str, str]] = {}
+     PATH_CLS = URLInfo  # type: Any
+     _JOBS = 4 * cpu_count()
+@@ -86,7 +87,6 @@ class BaseFileSystem:
+         return missing
+ 
+     def _check_requires(self, **kwargs):
+-        from ..scheme import Schemes
+         from ..utils import format_link
+         from ..utils.pkg import PKG
+ 
+@@ -96,13 +96,10 @@ class BaseFileSystem:
+ 
+         url = kwargs.get("url", f"{self.scheme}://")
+ 
+-        scheme = self.scheme
+-        if scheme == Schemes.WEBDAVS:
+-            scheme = Schemes.WEBDAV
+-
++        extra = self.EXTRA or self.scheme
+         by_pkg = {
+-            "pip": f"pip install 'dvc[{scheme}]'",
+-            "conda": f"conda install -c conda-forge dvc-{scheme}",
++            "pip": f"pip install 'dvc[{extra}]'",
++            "conda": f"conda install -c conda-forge dvc-{extra}",
+         }
+ 
+         cmd = by_pkg.get(PKG)
+diff --git a/dvc/fs/ssh.py b/dvc/fs/ssh.py
+index 23f15f888..86a1973dc 100644
+--- a/dvc/fs/ssh.py
++++ b/dvc/fs/ssh.py
+@@ -67,6 +67,7 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+         )
+ 
+         login_info["password"] = config.get("password")
++        passphrase = config.get("passphrase")
+ 
+         raw_keys = []
+         if config.get("keyfile"):
+@@ -104,6 +105,9 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+                 login_info["host"], login_info["username"], login_info["port"]
+             )
+ 
++        if passphrase is not None:
++            login_info["passphrase"] = passphrase
++
+         # We are going to automatically add stuff to known_hosts
+         # something like paramiko's AutoAddPolicy()
+         login_info["known_hosts"] = None
+diff --git a/dvc/fs/webdav.py b/dvc/fs/webdav.py
+index 7f9d6788a..b501cc2a9 100644
+--- a/dvc/fs/webdav.py
++++ b/dvc/fs/webdav.py
+@@ -92,3 +92,4 @@ class WebDAVFileSystem(FSSpecWrapper):  # pylint:disable=abstract-method
+ 
+ class WebDAVSFileSystem(WebDAVFileSystem):  # pylint:disable=abstract-method
+     scheme = Schemes.WEBDAVS
++    EXTRA = Schemes.WEBDAV
+diff --git a/dvc/objects/transfer.py b/dvc/objects/transfer.py
+index 3c2b151eb..26732ed12 100644
+--- a/dvc/objects/transfer.py
++++ b/dvc/objects/transfer.py
+@@ -38,6 +38,38 @@ def _log_exceptions(func):
+     return wrapper
+ 
+ 
++class _TransferExecutor(ThreadPoolExecutor):
++    def transfer(self, jobs, func, src, verify, move, obj_ids):
++        fails = 0
++        hash_iter = iter(obj_ids)
++
++        def submit(hash_info):
++            obj = src.get(hash_info)
++            return self.submit(
++                func,
++                obj.path_info,
++                obj.fs,
++                obj.hash_info,
++                verify=verify,
++                move=move,
++            )
++
++        def create_taskset(amount):
++            return {
++                submit(hash_info)
++                for hash_info in itertools.islice(hash_iter, amount)
++            }
++
++        tasks = create_taskset(jobs * 5)
++        while tasks:
++            done, tasks = futures.wait(
++                tasks, return_when=futures.FIRST_COMPLETED
++            )
++            fails += sum(task.result() for task in done)
++            tasks.update(create_taskset(len(done)))
++        return fails
++
++
+ def _transfer(
+     src, dest, dir_ids, file_ids, missing_ids, jobs, verify, move, **kwargs
+ ):
+@@ -47,10 +79,9 @@ def _transfer(
+         return 0
+     with Tqdm(total=total, unit="file", desc="Transferring") as pbar:
+         func = pbar.wrap_fn(func)
+-        with ThreadPoolExecutor(max_workers=jobs) as executor:
++        with _TransferExecutor(max_workers=jobs) as executor:
+             processor = partial(
+-                _create_tasks,
+-                executor,
++                executor.transfer,
+                 jobs,
+                 func,
+                 src,
+@@ -72,35 +103,6 @@ def _transfer(
+     return total
+ 
+ 
+-def _create_tasks(executor, jobs, func, src, verify, move, obj_ids):
+-    fails = 0
+-    hash_iter = iter(obj_ids)
+-
+-    def submit(hash_info):
+-        obj = src.get(hash_info)
+-        return executor.submit(
+-            func,
+-            obj.path_info,
+-            obj.fs,
+-            obj.hash_info,
+-            verify=verify,
+-            move=move,
+-        )
+-
+-    def create_taskset(amount):
+-        return {
+-            submit(hash_info)
+-            for hash_info in itertools.islice(hash_iter, amount)
+-        }
+-
+-    tasks = create_taskset(jobs * 5)
+-    while tasks:
+-        done, tasks = futures.wait(tasks, return_when=futures.FIRST_COMPLETED)
+-        fails += sum(task.result() for task in done)
+-        tasks.update(create_taskset(len(done)))
+-    return fails
+-
+-
+ def _do_transfer(
+     src: "ObjectDB",
+     dest: "ObjectDB",
+diff --git a/dvc/repo/diff.py b/dvc/repo/diff.py
+index ccc31e924..64130e177 100644
+--- a/dvc/repo/diff.py
++++ b/dvc/repo/diff.py
+@@ -138,6 +138,7 @@ def _output_paths(repo, repo_fs, targets):
+                 output.path_info,
+                 repo.odb.local.fs,
+                 "md5",
++                dvcignore=output.dvcignore,
+                 dry_run=True,
+             )[1].hash_info.value
+         return output.hash_info.value
+@@ -160,14 +161,24 @@ def _output_paths(repo, repo_fs, targets):
+ 
+ def _dir_output_paths(repo_fs, output, targets=None):
+     from dvc.config import NoRemoteError
++    from dvc.fs.local import LocalFileSystem
+ 
+     try:
+         for fname in repo_fs.walk_files(output.path_info):
+             if targets is None or any(
+                 fname.isin_or_eq(target) for target in targets
+             ):
++                fs, _ = repo_fs._get_fs_pair(fname)
++                state = None
++                if isinstance(fs, LocalFileSystem) and fs.exists(fname):
++                    state = output.odb.state
++                else:
++                    fs = repo_fs
++
+                 # pylint: disable=no-member
+-                yield str(fname), get_file_hash(fname, repo_fs, "md5").value
++                yield str(fname), get_file_hash(
++                    fname, fs, "md5", state=state
++                ).value
+     except NoRemoteError:
+         logger.warning("dir cache entry for '%s' is missing", output)
+ 
+diff --git a/dvc/scm/base.py b/dvc/scm/base.py
+index c4813ea27..46318d03b 100644
+--- a/dvc/scm/base.py
++++ b/dvc/scm/base.py
+@@ -23,6 +23,14 @@ class CloneError(SCMError):
+         super().__init__(f"Failed to clone repo '{url}' to '{path}'")
+ 
+ 
++class GitAuthError(CloneError):
++    def __init__(self, url, path):
++        SCMError.__init__(
++            self,
++            f"Authentication failed while cloning repo '{url}' to '{path}'",
++        )
++
++
+ class RevError(SCMError):
+     pass
+ 
+diff --git a/dvc/scm/git/backend/gitpython.py b/dvc/scm/git/backend/gitpython.py
+index c982d91d9..5fae41531 100644
+--- a/dvc/scm/git/backend/gitpython.py
++++ b/dvc/scm/git/backend/gitpython.py
+@@ -17,7 +17,13 @@ from typing import (
+ from funcy import ignore
+ 
+ from dvc.progress import Tqdm
+-from dvc.scm.base import CloneError, MergeConflictError, RevError, SCMError
++from dvc.scm.base import (
++    CloneError,
++    GitAuthError,
++    MergeConflictError,
++    RevError,
++    SCMError,
++)
+ from dvc.utils import fix_env, is_binary, relpath
+ 
+ from ..objects import GitCommit, GitObject
+@@ -183,6 +189,21 @@ class GitPythonBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                     tmp_repo = clone_from(branch=shallow_branch, depth=1)
+             tmp_repo.close()
+         except git.exc.GitCommandError as exc:  # pylint: disable=no-member
++            error = " ".join(
++                str(getattr(exc, name, ""))
++                for name in ("stderr", "stdout")
++            ).lower() + str(exc).lower()
++            if any(
++                marker in error
++                for marker in (
++                    "authentication failed",
++                    "could not read username",
++                    "could not read password",
++                    "permission denied (publickey",
++                    "access denied",
++                )
++            ):
++                raise GitAuthError(url, to_path) from exc
+             raise CloneError(url, to_path) from exc
+ 
+         # NOTE: using our wrapper to make sure that env is fixed in __init__
+diff --git a/dvc/version.py b/dvc/version.py
+index aa2319ac1..f3b172bc0 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "2.7.2"
++_BASE_VERSION = "2.7.3"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/setup.py b/setup.py
+index bede25d4a..d6db12549 100644
+--- a/setup.py
++++ b/setup.py
+@@ -58,7 +58,7 @@ install_requires = [
+     "pyasn1>=0.4.1",
+     "voluptuous>=0.11.7",
+     "requests>=2.22.0",
+-    "grandalf==0.6",
++    "grandalf==0.7",
+     "distro>=1.3.0",
+     "appdirs>=1.4.3",
+     "ruamel.yaml>=0.17.11",
+@@ -101,12 +101,12 @@ install_requires = [
+ gs = ["gcsfs==2021.8.1"]
+ gdrive = ["pydrive2[fsspec]>=1.9.2"]
+ s3 = ["s3fs==2021.8.1", "aiobotocore[boto3]>1.0.1"]
+-azure = ["adlfs==2021.8.2", "azure-identity>=1.4.0", "knack"]
++azure = ["adlfs==2021.9.1", "azure-identity>=1.4.0", "knack"]
+ oss = ["ossfs==2021.8.0"]
+ ssh = ["sshfs>=2021.8.1"]
+ 
+ hdfs = ["pyarrow>=2.0.0; python_version < '3.10'"]
+-webhdfs = ["hdfs==2.5.8"]
++webhdfs = ["hdfs==2.6.0"]
+ webdav = ["webdav4>=0.9.1"]
+ # gssapi should not be included in all_remotes, because it doesn't have wheels
+ # for linux and mac, so it will fail to compile if user doesn't have all the
+diff --git a/test_requirements.txt b/test_requirements.txt
+deleted file mode 100644
+index 5e4b09ce9..000000000
+--- a/test_requirements.txt
++++ /dev/null
+@@ -1,46 +0,0 @@
+-wheel==0.37.0
+-
+-# Test requirements
+-pytest==6.2.5
+-pytest-cov==2.12.1
+-pytest-xdist==2.3.0
+-pytest-mock==3.6.1
+-pytest-lazy-fixture==0.6.3
+-pytest-timeout==1.4.2
+-pytest-docker==0.10.3
+-
+-flaky==3.7.0
+-mock==4.0.3
+-rangehttpserver==1.2.0
+-mock-ssh-server==0.9.0
+-beautifulsoup4==4.9.3
+-wget==3.2
+-filelock==3.0.12
+-wsgidav==3.1.1
+-crc32c==2.2.post0
+-xmltodict==0.12.0
+-google-compute-engine==2.8.13
+-google-cloud-storage==1.42.0
+-urllib3==1.26.6
+-dvclive>=0.2.1
+-
+-# required by collective.checkdocs
+-Pygments==2.10.0
+-collective.checkdocs==0.2
+-pydocstyle==6.1.1
+-jaraco.windows==5.6.0
+-
+-# pylint requirements
+-pylint==2.9.6
+-# we use this to suppress pytest-related false positives in our tests.
+-pylint-pytest==1.0.3
+-# we use this to suppress some messages in tests, eg: foo/bar naming,
+-# and, protected method calls in our tests
+-pylint-plugin-utils==0.6
+-
+-# type-checking
+-mypy==0.910
+-types-requests
+-types-paramiko
+-types-tabulate
+-types-toml
+diff --git a/tests/func/experiments/conftest.py b/tests/func/experiments/conftest.py
+index 455aa687c..67c025802 100644
+--- a/tests/func/experiments/conftest.py
++++ b/tests/func/experiments/conftest.py
+@@ -88,3 +88,17 @@ def checkpoint_stage(tmp_dir, scm, dvc, mocker):
+     scm.commit("init")
+     stage.iterations = DEFAULT_ITERATIONS
+     return stage
++
++
++@pytest.fixture
++def http_auth_patch(mocker):
++    from dulwich.client import HTTPUnauthorized
++
++    url = "https://0.0.0.0"
++    client = mocker.MagicMock()
++    client.get_refs.side_effect = HTTPUnauthorized("", url)
++    client.send_pack.side_effect = HTTPUnauthorized("", url)
++
++    patch = mocker.patch("dulwich.client.get_transport_and_path")
++    patch.return_value = (client, url)
++    return url
+diff --git a/tests/func/experiments/test_remote.py b/tests/func/experiments/test_remote.py
+index dffb1970c..2e8a6cae2 100644
+--- a/tests/func/experiments/test_remote.py
++++ b/tests/func/experiments/test_remote.py
+@@ -252,3 +252,37 @@ def test_push_pull_cache(
+         path = os.path.join(dvc.odb.local.cache_dir, hash_[:2], hash_[2:])
+         assert os.path.exists(path)
+         assert open(path).read() == str(x)
++
++
++def test_auth_error_list(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.ls(git_remote=http_auth_patch)
++
++
++def test_auth_error_pull(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.pull(http_auth_patch, "foo")
++
++
++def test_auth_error_push(tmp_dir, scm, dvc, exp_stage, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    results = dvc.experiments.run(exp_stage.addressing, params=["foo=2"])
++    exp = first(results)
++    ref_info = first(exp_refs_by_rev(scm, exp))
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.push(http_auth_patch, ref_info.name)
+diff --git a/tests/func/test_fs.py b/tests/func/test_fs.py
+index c8034f253..04e016fb8 100644
+--- a/tests/func/test_fs.py
++++ b/tests/func/test_fs.py
+@@ -405,7 +405,7 @@ def test_fs_makedirs_on_upload_and_copy(dvc, cloud):
+     fs = cls(**config)
+ 
+     with io.BytesIO(b"foo") as stream:
+-        fs.upload_fobj(stream, cloud / "dir" / "foo")
++        fs.upload(stream, cloud / "dir" / "foo")
+ 
+     assert fs.isdir(cloud / "dir")
+     assert fs.exists(cloud / "dir" / "foo")
+diff --git a/tests/unit/fs/test_ssh.py b/tests/unit/fs/test_ssh.py
+index da5a544e6..a7372ddd6 100644
+--- a/tests/unit/fs/test_ssh.py
++++ b/tests/unit/fs/test_ssh.py
+@@ -34,10 +34,13 @@ def test_get_kwargs_from_urls():
+ 
+ 
+ def test_init():
+-    fs = SSHFileSystem(user="test", host="12.34.56.78", port="1234")
++    fs = SSHFileSystem(
++        user="test", host="12.34.56.78", port="1234", password="xxx"
++    )
+     assert fs.fs_args["username"] == "test"
+     assert fs.fs_args["host"] == "12.34.56.78"
+     assert fs.fs_args["port"] == "1234"
++    assert fs.fs_args["password"] == fs.fs_args["passphrase"] == "xxx"
+ 
+ 
+ mock_ssh_config = """
+2026-12-13 03:23:47,668 - INFO - Grading answer for iterative__dvc_2.7.2_2.7.3...
+2026-12-13 03:23:47,679 - INFO - report: {'iterative__dvc_2.7.2_2.7.3': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/func/experiments/test_remote.py::test_auth_error_list', 'tests/func/experiments/test_remote.py::test_auth_error_pull', 'tests/func/test_fs.py::test_fs_makedirs_on_upload_and_copy[webdav]', 'tests/unit/fs/test_ssh.py::test_init']}, 'PASS_TO_PASS': {'success': ['tests/func/test_fs.py::TestLocalFileSystem::test_exists', 'tests/func/test_fs.py::TestLocalFileSystem::test_isdir', 'tests/func/test_fs.py::TestLocalFileSystem::test_isfile', 'tests/func/test_fs.py::TestLocalFileSystem::test_open', 'tests/func/test_fs.py::TestWalkInGit::test_nobranch', 'tests/func/test_fs.py::TestWalkInNoSCM::test', 'tests/func/test_fs.py::TestWalkInNoSCM::test_subdir', 'tests/func/test_fs.py::test_cleanfs_subrepo', 'tests/func/test_fs.py::test_fs_find[webdav]', 'tests/func/test_fs.py::test_fs_find_with_etag[webdav]', 'tests/func/test_fs.py::test_fs_getsize[http]', 'tests/func/test_fs.py::test_fs_getsize[local_cloud]', 'tests/func/test_fs.py::test_fs_upload_fobj[local_cloud]', 'tests/func/test_fs.py::test_fs_upload_fobj[ssh]', 'tests/func/test_fs.py::test_fs_upload_fobj[webhdfs]', 'tests/unit/fs/test_ssh.py::test_get_kwargs_from_urls', 'tests/unit/fs/test_ssh.py::test_ssh_gss_auth[config0-True]', 'tests/unit/fs/test_ssh.py::test_ssh_gss_auth[config1-False]', 'tests/unit/fs/test_ssh.py::test_ssh_gss_auth[config2-False]', 'tests/unit/fs/test_ssh.py::test_ssh_host_override_from_config[config0-1.2.3.4]', 'tests/unit/fs/test_ssh.py::test_ssh_host_override_from_config[config1-not_in_ssh_config.com]', 'tests/unit/fs/test_ssh.py::test_ssh_keyfile[config0-expected_keyfile0]', 'tests/unit/fs/test_ssh.py::test_ssh_keyfile[config1-expected_keyfile1]', 'tests/unit/fs/test_ssh.py::test_ssh_keyfile[config2-expected_keyfile2]', 'tests/unit/fs/test_ssh.py::test_ssh_keyfile[config3-None]', 'tests/unit/fs/test_ssh.py::test_ssh_multi_identity_files', 'tests/unit/fs/test_ssh.py::test_ssh_port[config0-1234]', 'tests/unit/fs/test_ssh.py::test_ssh_port[config1-4321]', 'tests/unit/fs/test_ssh.py::test_ssh_port[config2-22]', 'tests/unit/fs/test_ssh.py::test_ssh_port[config3-2222]', 'tests/unit/fs/test_ssh.py::test_ssh_user[config0-test1]', 'tests/unit/fs/test_ssh.py::test_ssh_user[config1-ubuntu]', 'tests/unit/fs/test_ssh.py::test_ssh_user[config2-test1]', 'tests/unit/fs/test_ssh.py::test_ssh_user[config3-root]'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_2.7.2_2.7.3: resolved: False
+2026-12-13 03:23:47,679 - INFO - Attempting to stop container sweb.eval.iterative__dvc_2.7.2_2.7.3.evo-off32-fix2...
+2026-12-13 03:24:03,100 - INFO - Attempting to remove container sweb.eval.iterative__dvc_2.7.2_2.7.3.evo-off32-fix2...
+2026-12-13 03:24:03,225 - INFO - Container sweb.eval.iterative__dvc_2.7.2_2.7.3.evo-off32-fix2 removed.
+2026-12-13 03:24:03,225 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_2.7.2_2.7.3:latest...
+2026-12-13 03:24:03,250 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.7.2_2.7.3:latest removed.

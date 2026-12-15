@@ -1,0 +1,65 @@
+diff --git a/doc/extdev/appapi.rst b/doc/extdev/appapi.rst
+index 78e88b063..180ea1b8b 100644
+--- a/doc/extdev/appapi.rst
++++ b/doc/extdev/appapi.rst
+@@ -250,9 +250,11 @@ Here is a more detailed list of these events.
+ 
+ .. event:: source-read (app, docname, source)
+ 
+-   Emitted when a source file has been read.  The *source* argument is a list
+-   whose single element is the contents of the source file.  You can process the
+-   contents and replace this item to implement source-level transformations.
++   Emitted when a source file has been read.  This also applies to
++   reStructuredText files inserted into the parser by the :rst:dir:`include`
++   directive.  The *source* argument is a list whose single element is the
++   contents of the source file.  You can process the contents and replace this
++   item to implement source-level transformations.
+ 
+    For example, if you want to use ``$`` signs to delimit inline math, like in
+    LaTeX, you can use a regular expression to replace ``$...$`` by
+diff --git a/sphinx/directives/other.py b/sphinx/directives/other.py
+index 19f7c0a8d..1b26f1e21 100644
+--- a/sphinx/directives/other.py
++++ b/sphinx/directives/other.py
+@@ -376,7 +376,27 @@ class Include(BaseInclude, SphinxDirective):
+         rel_filename, filename = self.env.relfn2path(self.arguments[0])
+         self.arguments[0] = filename
+         self.env.note_included(filename)
+-        return super().run()
++
++        # docutils reads included files directly, bypassing Sphinx's reader and
++        # therefore the source-read event.  Apply the event to the lines as they
++        # are inserted into the parser's input stream as well.
++        state_machine = cast(Any, self.state_machine)
++        insert_input = state_machine.insert_input
++
++        def insert_included_input(lines: list[str], source: str) -> None:
++            marker = '.. end of inclusion from "%s"' % source
++            if len(lines) >= 2 and lines[-2:] == ['', marker]:
++                arg = ['\n'.join(lines[:-2])]
++                docname = self.env.path2doc(source) or self.env.docname
++                self.env.events.emit('source-read', docname, arg)
++                lines = arg[0].splitlines() + ['', marker]
++            insert_input(lines, source)
++
++        state_machine.insert_input = insert_included_input
++        try:
++            return super().run()
++        finally:
++            del state_machine.insert_input
+ 
+ 
+ def setup(app: Sphinx) -> dict[str, Any]:
+diff --git a/tox.ini b/tox.ini
+index a3dc56211..c76147de3 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -24,7 +24,7 @@ setenv =
+     PYTHONWARNINGS = error
+     PYTEST_ADDOPTS = {env:PYTEST_ADDOPTS:} --color yes
+ commands=
+-    python -X dev -X warn_default_encoding -m pytest --durations 25 {posargs}
++    python -X dev -X warn_default_encoding -m pytest -rA --durations 25 {posargs}
+ 
+ [testenv:docs]
+ basepython = python3

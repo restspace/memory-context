@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-14011",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/core/servers/basehttp.py b/django/core/servers/basehttp.py\nindex 14dab517c9..0be51afd61 100644\n--- a/django/core/servers/basehttp.py\n+++ b/django/core/servers/basehttp.py\n@@ -81,6 +81,16 @@ class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):\n     \"\"\"A threaded version of the WSGIServer\"\"\"\n     daemon_threads = True\n \n+    def process_request_thread(self, request, client_address):\n+        try:\n+            super().process_request_thread(request, client_address)\n+        finally:\n+            # Each request runs in its own thread, so close connections in\n+            # that thread when it exits. The main server thread can't close\n+            # them because database connections are thread-local.\n+            from django.db import connections\n+            connections.close_all()\n+\n \n class ServerHandler(simple_server.ServerHandler):\n     http_version = '1.1'\n",
+  "patch_lines": 22,
+  "summary": "Updated `ThreadedWSGIServer` in `django/core/servers/basehttp.py` to close database connections in each request thread’s `finally` block when that thread exits. This prevents threaded server connections from remaining open during test database teardown. The targeted server tests passed: 6 tests, 1 skipped.",
+  "totals": {
+    "input": 42,
+    "output": 2920,
+    "cacheRead": 87339,
+    "cacheWrite": 11284,
+    "cost": 0.00374809,
+    "modelCalls": 14
+  },
+  "tool_calls": 16,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 125190
+}

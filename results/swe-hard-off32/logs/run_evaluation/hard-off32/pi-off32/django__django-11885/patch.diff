@@ -1,0 +1,52 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index ae82d26340..f7ad277613 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -68,8 +68,10 @@ class Collector:
+         self.data = {}
+         self.field_updates = {}  # {model: {(field, value): {instances}}}
+         # fast_deletes is a list of queryset-likes that can be deleted without
+-        # fetching the objects into memory.
++        # fetching the objects into memory. Keep a mapping to combine queries
++        # for the same model.
+         self.fast_deletes = []
++        self._fast_deletes_by_model = {}
+ 
+         # Tracks deletion-order dependency for databases without transactions
+         # or ability to defer constraint checks. Only concrete model classes
+@@ -105,6 +107,17 @@ class Collector:
+                 source._meta.concrete_model, set()).add(model._meta.concrete_model)
+         return new_objs
+ 
++    def add_fast_delete(self, queryset):
++        """Add a queryset to the fast deletes, combining it with the same model."""
++        if queryset.model in self._fast_deletes_by_model:
++            self._fast_deletes_by_model[queryset.model].query.combine(
++                queryset.query, sql.OR,
++            )
++        else:
++            queryset = queryset._chain()
++            self.fast_deletes.append(queryset)
++            self._fast_deletes_by_model[queryset.model] = queryset
++
+     def add_field_update(self, field, value, objs):
+         """
+         Schedule a field update. 'objs' must be a homogeneous iterable
+@@ -191,7 +204,7 @@ class Collector:
+         If 'keep_parents' is True, data of parent model's will be not deleted.
+         """
+         if self.can_fast_delete(objs):
+-            self.fast_deletes.append(objs)
++            self.add_fast_delete(objs)
+             return
+         new_objs = self.add(objs, source, nullable,
+                             reverse_dependency=reverse_dependency)
+@@ -225,7 +238,7 @@ class Collector:
+                 for batch in batches:
+                     sub_objs = self.related_objects(related, batch)
+                     if self.can_fast_delete(sub_objs, from_field=field):
+-                        self.fast_deletes.append(sub_objs)
++                        self.add_fast_delete(sub_objs)
+                     else:
+                         related_model = related.related_model
+                         # Non-referenced fields can be deferred if no signal

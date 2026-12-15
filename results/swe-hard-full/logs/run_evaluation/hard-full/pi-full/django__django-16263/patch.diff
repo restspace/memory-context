@@ -1,0 +1,81 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9735ce10c8..c0978c71de 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -550,6 +550,76 @@ class Query(BaseExpression):
+         Perform a COUNT() query using the current filter constraints.
+         """
+         obj = self.clone()
++        if obj.annotations and not (obj.distinct or obj.combinator):
++            # Annotations are only needed in a count query if they're used by
++            # the query's filters, ordering, grouping, or selected values. In
++            # particular, selecting every annotation can make the subquery
++            # used for aggregation needlessly expensive. Distinct and
++            # combined queries can depend on their selected columns.
++            aliases_by_expression = {
++                id(annotation): alias for alias, annotation in obj.annotations.items()
++            }
++            required_annotations = set(obj.annotation_select_mask or ())
++
++            def get_annotation_alias(name):
++                for alias in sorted(obj.annotations, key=len, reverse=True):
++                    if name == alias or name.startswith(alias + LOOKUP_SEP):
++                        return alias
++                return None
++
++            def add_references(expression):
++                if isinstance(expression, (list, tuple)):
++                    for item in expression:
++                        add_references(item)
++                    return
++                if isinstance(expression, Ref):
++                    if expression.refs in obj.annotations:
++                        required_annotations.add(expression.refs)
++                alias = aliases_by_expression.get(id(expression))
++                if alias is not None:
++                    required_annotations.add(alias)
++                if isinstance(expression, F):
++                    alias = get_annotation_alias(expression.name)
++                    if alias is not None:
++                        required_annotations.add(alias)
++                get_source_expressions = getattr(
++                    expression, "get_source_expressions", None
++                )
++                if get_source_expressions:
++                    for source_expression in get_source_expressions():
++                        if source_expression is not None:
++                            add_references(source_expression)
++
++            add_references(obj.where)
++            if isinstance(obj.group_by, tuple):
++                add_references(obj.group_by)
++            add_references(obj.select)
++
++            def add_ordering_reference(ordering):
++                if isinstance(ordering, str):
++                    name = ordering[1:] if ordering.startswith("-") else ordering
++                    alias = get_annotation_alias(name)
++                    if alias is not None:
++                        required_annotations.add(alias)
++                else:
++                    add_references(ordering)
++
++            for ordering in (*obj.order_by, *obj.extra_order_by):
++                add_ordering_reference(ordering)
++            if obj.default_ordering and not obj.order_by and not obj.extra_order_by:
++                for ordering in obj.get_meta().ordering:
++                    add_ordering_reference(ordering)
++
++            # An annotation can depend on another annotation. Keep the full
++            # dependency chain for every annotation referenced above.
++            processed_annotations = set()
++            while required_annotations - processed_annotations:
++                aliases = required_annotations - processed_annotations
++                processed_annotations.update(aliases)
++                for alias in aliases:
++                    add_references(obj.annotations[alias])
++            obj.set_annotation_mask(required_annotations)
++
+         obj.add_annotation(Count("*"), alias="__count", is_summary=True)
+         return obj.get_aggregation(using, ["__count"])["__count"]
+ 

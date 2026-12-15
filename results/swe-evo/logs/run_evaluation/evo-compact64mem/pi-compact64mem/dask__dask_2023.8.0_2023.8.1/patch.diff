@@ -1,0 +1,381 @@
+diff --git a/dask/dataframe/io/tests/test_csv.py b/dask/dataframe/io/tests/test_csv.py
+index 2375751b6..1e0dd41a1 100644
+--- a/dask/dataframe/io/tests/test_csv.py
++++ b/dask/dataframe/io/tests/test_csv.py
+@@ -1475,6 +1475,30 @@ def test_to_single_csv_with_header_first_partition_only():
+             )
+ 
+ 
++def test_to_csv_with_single_file_and_exclusive_mode():
++    df0 = pd.DataFrame({"x": ["a", "b", "c", "d"], "y": [1, 2, 3, 4]})
++    df = dd.from_pandas(df0, npartitions=2)
++    with tmpdir() as directory:
++        csv_path = os.path.join(directory, "test.csv")
++        df.to_csv(csv_path, index=False, mode="x", single_file=True)
++        result = dd.read_csv(os.path.join(directory, "*")).compute()
++    assert_eq(result, df0, check_index=False)
++
++
++def test_to_csv_single_file_exlusive_mode_no_overwrite():
++    df0 = pd.DataFrame({"x": ["a", "b", "c", "d"], "y": [1, 2, 3, 4]})
++    df = dd.from_pandas(df0, npartitions=2)
++    with tmpdir() as directory:
++        csv_path = os.path.join(str(directory), "test.csv")
++        df.to_csv(csv_path, index=False, mode="x", single_file=True)
++        assert os.path.exists(csv_path)
++        # mode="x" should fail if file already exists
++        with pytest.raises(FileExistsError):
++            df.to_csv(csv_path, index=False, mode="x", single_file=True)
++        # but mode="w" will overwrite an existing file
++        df.to_csv(csv_path, index=False, mode="w", single_file=True)
++
++
+ def test_to_single_csv_gzip():
+     df = pd.DataFrame({"x": ["a", "b", "c", "d"], "y": [1, 2, 3, 4]})
+ 
+@@ -1529,6 +1553,33 @@ def test_to_csv_simple():
+     assert (result.x.values == df0.x.values).all()
+ 
+ 
++def test_to_csv_with_single_file_and_append_mode():
++    # regression test for https://github.com/dask/dask/issues/10414
++    df0 = pd.DataFrame(
++        {"x": ["a", "b"], "y": [1, 2]},
++    )
++    df1 = pd.DataFrame(
++        {"x": ["c", "d"], "y": [3, 4]},
++    )
++    df = dd.from_pandas(df1, npartitions=2)
++    with tmpdir() as dir:
++        csv_path = os.path.join(dir, "test.csv")
++        df0.to_csv(
++            csv_path,
++            index=False,
++        )
++        df.to_csv(
++            csv_path,
++            mode="a",
++            header=False,
++            index=False,
++            single_file=True,
++        )
++        result = dd.read_csv(os.path.join(dir, "*")).compute()
++    expected = pd.concat([df0, df1])
++    assert assert_eq(result, expected, check_index=False)
++
++
+ def test_to_csv_series():
+     df0 = pd.Series(["a", "b", "c", "d"], index=[1.0, 2.0, 3.0, 4.0])
+     df = dd.from_pandas(df0, npartitions=2)
+diff --git a/dask/dataframe/tests/test_dataframe.py b/dask/dataframe/tests/test_dataframe.py
+index aac333dee..28b345d6f 100644
+--- a/dask/dataframe/tests/test_dataframe.py
++++ b/dask/dataframe/tests/test_dataframe.py
+@@ -6059,6 +6059,7 @@ def test_pyarrow_conversion_dispatch(self_destruct):
+     pytest.importorskip("pyarrow")
+ 
+     df1 = pd.DataFrame(np.random.randn(10, 3), columns=list("abc"))
++    df1["d"] = pd.Series(["cat", "dog"] * 5, dtype="string[pyarrow]")
+     df2 = from_pyarrow_table_dispatch(
+         df1,
+         to_pyarrow_table_dispatch(df1),
+@@ -6094,3 +6095,26 @@ def test_pyarrow_conversion_dispatch_cudf():
+ 
+     assert type(df1) == type(df2)
+     assert_eq(df1, df2)
++
++
++def test_enforce_runtime_divisions():
++    pdf = pd.DataFrame({"x": range(50)})
++    ddf = dd.from_pandas(pdf, 5)
++    divisions = list(ddf.divisions)
++
++    # Default divisions should be correct
++    assert_eq(pdf, ddf.enforce_runtime_divisions())
++
++    # Decreasing divisions[0] should still be valid
++    divisions[0] -= 10
++    ddf.divisions = tuple(divisions)
++    assert_eq(pdf, ddf.enforce_runtime_divisions())
++
++    # Setting an incorrect division boundary should
++    # produce a `RuntimeError` in `compute`
++    divisions[2] -= 10
++    ddf.divisions = tuple(divisions)
++    with pytest.raises(
++        RuntimeError, match="`enforce_runtime_divisions` failed for partition 1"
++    ):
++        ddf.enforce_runtime_divisions().compute()
+diff --git a/dask/dataframe/tests/test_groupby.py b/dask/dataframe/tests/test_groupby.py
+index be494c6e4..3435f78eb 100644
+--- a/dask/dataframe/tests/test_groupby.py
++++ b/dask/dataframe/tests/test_groupby.py
+@@ -1230,21 +1230,18 @@ def test_shuffle_aggregate_sort(shuffle_method, sort):
+     )
+     ddf = dd.from_pandas(pdf, npartitions=100)
+ 
++    # Check single-column groupby
+     spec = {"b": "mean", "c": ["min", "max"]}
+     result = ddf.groupby("a", sort=sort).agg(spec, split_out=2, shuffle=shuffle_method)
+     expect = pdf.groupby("a", sort=sort).agg(spec)
+-
+-    # Make sure "mean" dtype is consistent.
+-    # Pandas<1.3 will return int instead of float
+-    expect[("b", "mean")] = expect[("b", "mean")].astype(result[("b", "mean")].dtype)
+     assert_eq(expect, result)
+ 
+-    if sort:
+-        # Cannot use sort=True with multiple groupby keys
+-        with pytest.raises(NotImplementedError):
+-            ddf.groupby(["a", "b"], sort=sort).agg(
+-                spec, split_out=2, shuffle=shuffle_method
+-            )
++    # Check multi-column groupby
++    result = ddf.groupby(["a", "b"], sort=sort).agg(
++        spec, split_out=2, shuffle=shuffle_method
++    )
++    expect = pdf.groupby(["a", "b"], sort=sort).agg(spec)
++    assert_eq(expect, result, sort_results=not sort)
+ 
+ 
+ def test_shuffle_aggregate_defaults(shuffle_method):
+diff --git a/dask/tests/test_system.py b/dask/tests/test_system.py
+index 719d202f9..0761c715a 100644
+--- a/dask/tests/test_system.py
++++ b/dask/tests/test_system.py
+@@ -55,3 +55,44 @@ def test_cpu_count_cgroups(dirname, monkeypatch):
+         assert count == 201
+     else:
+         assert count == 250
++
++
++@pytest.mark.parametrize("group_name", ["/", "/user.slice", "/user.slice/more.slice"])
++@pytest.mark.parametrize("quota", ["max", "2005"])
++def test_cpu_count_cgroups_v2(quota, group_name, monkeypatch):
++    def mycpu_count():
++        # Absurdly high, unlikely to match real value
++        return 250
++
++    monkeypatch.setattr(os, "cpu_count", mycpu_count)
++
++    class MyProcess:
++        def cpu_affinity(self):
++            # No affinity set
++            return []
++
++    monkeypatch.setattr(psutil, "Process", MyProcess)
++
++    if not group_name.endswith("/"):
++        group_name = f"{group_name}/"
++
++    paths = {
++        "/proc/self/cgroup": io.StringIO("0::%s" % group_name),
++        "/sys/fs/cgroup%scpu.max" % group_name: io.StringIO("%s 10" % quota),
++    }
++    builtin_open = builtins.open
++
++    def myopen(path, *args, **kwargs):
++        if path in paths:
++            return paths.get(path)
++        return builtin_open(path, *args, **kwargs)
++
++    monkeypatch.setattr(builtins, "open", myopen)
++    monkeypatch.setattr(sys, "platform", "linux")
++
++    count = cpu_count()
++    if quota == "max":
++        assert count == 250
++    else:
++        # Rounds up
++        assert count == 201
+diff --git a/dask/dataframe/backends.py b/dask/dataframe/backends.py
+index 73130d44..cafb15a6 100644
+--- a/dask/dataframe/backends.py
++++ b/dask/dataframe/backends.py
+@@ -11,7 +11,7 @@ from dask.array.core import Array
+ from dask.array.dispatch import percentile_lookup
+ from dask.array.percentile import _percentile
+ from dask.backends import CreationDispatch, DaskBackendEntrypoint
+-from dask.dataframe._compat import is_any_real_numeric_dtype
++from dask.dataframe._compat import PANDAS_GE_150, is_any_real_numeric_dtype
+ from dask.dataframe.core import DataFrame, Index, Scalar, Series, _Frame
+ from dask.dataframe.dispatch import (
+     categorical_dtype_dispatch,
+@@ -226,6 +226,8 @@ def get_pyarrow_table_from_pandas(obj, **kwargs):
+ @from_pyarrow_table_dispatch.register((pd.DataFrame,))
+ def get_pandas_dataframe_from_pyarrow(_, table, **kwargs):
+     # `kwargs` must be supported by `pyarrow.Table.to_pandas`
++    if PANDAS_GE_150:
++        kwargs.setdefault("types_mapper", pd.ArrowDtype)
+     return table.to_pandas(**kwargs)
+ 
+ 
+diff --git a/dask/dataframe/core.py b/dask/dataframe/core.py
+index efa37001..b4be9355 100644
+--- a/dask/dataframe/core.py
++++ b/dask/dataframe/core.py
+@@ -718,6 +718,33 @@ Dask Name: {name}, {layers}"""
+         divisions = (None,) * (self.npartitions + 1)
+         return type(self)(self.dask, self._name, self._meta, divisions)
+ 
++    def enforce_runtime_divisions(self):
++        """Validate that each partition respects the known divisions at runtime.
++
++        The validation is lazy and will run when the dataframe is computed. This
++        is useful when divisions are supplied by the caller, for example when
++        constructing a dataframe from delayed partitions.
++
++        Raises
++        ------
++        ValueError
++            If divisions are unknown or a partition contains an index value
++            outside its corresponding division range.
++        """
++        if not self.known_divisions:
++            raise ValueError(
++                "Cannot enforce runtime divisions when divisions are unknown"
++            )
++
++        return self.map_partitions(
++            _enforce_runtime_divisions,
++            self.divisions,
++            meta=self._meta,
++            enforce_metadata=False,
++            transform_divisions=False,
++            token="enforce_runtime_divisions",
++        )
++
+     def compute_current_divisions(self, col=None):
+         """Compute the current divisions of the DataFrame.
+ 
+@@ -6824,6 +6851,23 @@ def apply_concat_apply(
+ aca = apply_concat_apply
+ 
+ 
++def _enforce_runtime_divisions(df, divisions, partition_info=None):
++    """Check that a partition's index lies within its known divisions."""
++    partition = partition_info["number"]
++    index = df.index if hasattr(df, "index") else df
++    if len(df):
++        lower = divisions[partition]
++        upper = divisions[partition + 1]
++        index_min = index.min()
++        index_max = index.max()
++        if index_min < lower or index_max > upper:
++            raise ValueError(
++                f"Partition {partition} has index values outside the range "
++                f"[{lower!r}, {upper!r}]."
++            )
++    return df
++
++
+ def _extract_meta(x, nonempty=False):
+     """
+     Extract internal cache data (``_meta``) from dd.DataFrame / dd.Series
+diff --git a/dask/dataframe/groupby.py b/dask/dataframe/groupby.py
+index b8ccd524..58e6b341 100644
+--- a/dask/dataframe/groupby.py
++++ b/dask/dataframe/groupby.py
+@@ -3294,18 +3294,43 @@ def _shuffle_aggregate(
+     if sort and split_out > 1:
+         cols = set(chunked.columns)
+         chunked = chunked.reset_index()
+-        index_cols = set(chunked.columns) - cols
++        index_cols = [c for c in chunked.columns if c not in cols]
+         if len(index_cols) > 1:
+-            raise NotImplementedError(
+-                "Cannot guarantee sorted keys for `split_out>1` when "
+-                "grouping on multiple columns. "
+-                "Try using split_out=1, or grouping with sort=False."
++            # Sorting by all grouping columns ensures that each output
++            # partition contains a contiguous range of keys. Restore the
++            # multi-level index after sorting so the aggregation still groups
++            # by the expected index levels.
++            # Dask's sort_values requires string column names, so use
++            # temporary string columns to support arbitrary groupby labels.
++            token = tokenize(chunked._name, index_cols)
++            sort_cols = [
++                f"__dask_groupby_sort_{token}_{i}" for i in range(len(index_cols))
++            ]
++            while set(sort_cols) & set(chunked.columns):
++                sort_cols = [col + "_" for col in sort_cols]
++            chunked = chunked.assign(
++                **{
++                    sort_col: chunked[col]
++                    for sort_col, col in zip(sort_cols, index_cols)
++                }
+             )
+-        result = chunked.set_index(
+-            list(index_cols),
+-            npartitions=shuffle_npartitions,
+-            shuffle=shuffle,
+-        ).map_partitions(aggregate, **aggregate_kwargs)
++            result = (
++                chunked.sort_values(
++                    sort_cols,
++                    npartitions=shuffle_npartitions,
++                    shuffle=shuffle,
++                )
++                .drop(columns=sort_cols)
++                .map_partitions(M.set_index, index_cols, align_dataframes=False)
++                .clear_divisions()
++            )
++        else:
++            result = chunked.set_index(
++                index_cols,
++                npartitions=shuffle_npartitions,
++                shuffle=shuffle,
++            )
++        result = result.map_partitions(aggregate, **aggregate_kwargs)
+     else:
+         result = chunked.shuffle(
+             chunked.index,
+diff --git a/dask/dataframe/io/csv.py b/dask/dataframe/io/csv.py
+index 025e2e27..b8ff2a4f 100644
+--- a/dask/dataframe/io/csv.py
++++ b/dask/dataframe/io/csv.py
+@@ -881,7 +881,8 @@ def to_csv(
+         Python file mode. The default is 'w' (or 'wt'), for writing
+         a new file or overwriting an existing file in text mode. 'a'
+         (or 'at') will append to an existing file in text mode or
+-        create a new file if it does not already exist. See :py:func:`open`.
++        create a new file if it does not already exist. 'x' (or 'xt')
++        will create a new file and fail if it already exists. See :py:func:`open`.
+     name_function : callable, default None
+         Function accepting an integer (partition index) and producing a
+         string to replace the asterisk in the given filename globstring.
+@@ -941,7 +942,10 @@ def to_csv(
+     if single_file:
+         first_file = open_file(filename, mode=mode, **file_options)
+         value = to_csv_chunk(dfs[0], first_file, **kwargs)
+-        append_mode = mode.replace("w", "") + "a"
++        # Reuse the text/binary and update flags, but always append after the
++        # first partition. This also handles exclusive creation ("x") and
++        # append mode ("a") without producing invalid modes such as "xa"/"aa".
++        append_mode = "a" + mode[1:]
+         append_file = open_file(filename, mode=append_mode, **file_options)
+         kwargs["header"] = False
+         for d in dfs[1:]:
+diff --git a/dask/system.py b/dask/system.py
+index 77a17c5b..bdfe7201 100644
+--- a/dask/system.py
++++ b/dask/system.py
+@@ -34,6 +34,18 @@ def cpu_count():
+ 
+     # Check cgroups if available
+     if sys.platform == "linux":
++        # Cgroups v2 uses a unified hierarchy and exposes the CPU limit in
++        # ``cpu.max`` as ``quota period`` (or ``max period`` for no limit).
++        try:
++            with open("/sys/fs/cgroup/cpu.max") as f:
++                quota, period = f.read().split()
++            if quota != "max":
++                cgroups_count = math.ceil(int(quota) / int(period))
++                if cgroups_count > 0:
++                    count = min(count, cgroups_count)
++        except Exception:
++            pass
++
+         # The directory name isn't standardized across linux distros, check both
+         for dirname in ["cpuacct,cpu", "cpu,cpuacct"]:
+             try:

@@ -1,0 +1,44 @@
+{
+  "question_id": "9aaed6a3",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:17",
+  "question": "How much cashback did I earn at SaveMart last Thursday?",
+  "answer": "$0.75",
+  "hypothesis": "You spent $75 at SaveMart and earn 1% cashback, so that’s **$0.75**.",
+  "history_messages": 541,
+  "history_chars": 502222,
+  "evidence_seqs": [
+    98,
+    138
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 125766,
+      "summaryChars": 2529
+    }
+  ],
+  "build_ms": 172,
+  "query_ms": 18744,
+  "totals": {
+    "input": 12,
+    "output": 1935,
+    "cacheRead": 26829,
+    "cacheWrite": 116651,
+    "cost": 0.015818365,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'cashback OR \"cash back\" OR SaveMart OR \"Save Mart\" OR rebate OR reward*' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id = '01a26faf-5e5c-70ea-a88b-dabb941c50b8' AND seq BETWEEN 96 AND 146 ORDER BY seq;"
+      }
+    }
+  ]
+}

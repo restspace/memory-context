@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13344",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/core/handlers/base.py b/django/core/handlers/base.py\nindex 169df6b3cf..d1725546ef 100644\n--- a/django/core/handlers/base.py\n+++ b/django/core/handlers/base.py\n@@ -9,6 +9,7 @@ from django.core.exceptions import ImproperlyConfigured, MiddlewareNotUsed\n from django.core.signals import request_finished\n from django.db import connections, transaction\n from django.urls import get_resolver, set_urlconf\n+from django.utils.deprecation import MiddlewareMixin\n from django.utils.log import log_response\n from django.utils.module_loading import import_string\n \n@@ -68,6 +69,10 @@ class BaseHandler:\n                 raise ImproperlyConfigured(\n                     'Middleware factory %s returned None.' % middleware_path\n                 )\n+            if isinstance(mw_instance, MiddlewareMixin):\n+                # MiddlewareMixin subclasses may override __init__() without\n+                # calling super(), so ensure its async mode matches the handler.\n+                mw_instance._async_check()\n \n             if hasattr(mw_instance, 'process_view'):\n                 self._view_middleware.insert(\n",
+  "patch_lines": 24,
+  "summary": "Updated `django/core/handlers/base.py` to re-check async mode for `MiddlewareMixin` instances after construction, covering subclasses that override `__init__()` without calling the mixin’s initializer. A focused ASGI middleware-chain reproduction now passes an `HttpResponse` to both middleware response hooks; compilation and diff checks also pass. The attempted deprecation test command reported seven unrelated warning-expectation failures.",
+  "totals": {
+    "input": 60,
+    "output": 13287,
+    "cacheRead": 330347,
+    "cacheWrite": 31954,
+    "cost": 0.01394722,
+    "modelCalls": 20
+  },
+  "tool_calls": 30,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 258915
+}

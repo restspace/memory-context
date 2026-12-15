@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13343",
+  "arm": "off8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/files.py b/django/db/models/fields/files.py\nindex e10a5bb6d9..1f9d21f1da 100644\n--- a/django/db/models/fields/files.py\n+++ b/django/db/models/fields/files.py\n@@ -228,8 +228,9 @@ class FileField(Field):\n         self._primary_key_set_explicitly = 'primary_key' in kwargs\n \n         self.storage = storage or default_storage\n-        if callable(self.storage):\n-            self.storage = self.storage()\n+        self._storage_callable = self.storage if callable(self.storage) else None\n+        if self._storage_callable is not None:\n+            self.storage = self._storage_callable()\n             if not isinstance(self.storage, Storage):\n                 raise TypeError(\n                     \"%s.storage must be a subclass/instance of %s.%s\"\n@@ -278,7 +279,9 @@ class FileField(Field):\n         if kwargs.get(\"max_length\") == 100:\n             del kwargs[\"max_length\"]\n         kwargs['upload_to'] = self.upload_to\n-        if self.storage is not default_storage:\n+        if self._storage_callable is not None:\n+            kwargs['storage'] = self._storage_callable\n+        elif self.storage is not default_storage:\n             kwargs['storage'] = self.storage\n         return name, path, args, kwargs\n \n",
+  "patch_lines": 28,
+  "summary": "Updated `FileField` in `django/db/models/fields/files.py` to retain the original callable storage and return it from `deconstruct()` instead of serializing the evaluated storage instance. The callable is still evaluated once during field initialization, and deconstruction no longer evaluates it again. The focused callable-storage tests and a direct deconstruction check passed; the full `file_storage` suite had one unrelated `UnicodeEncodeError` in `test_content_saving`.",
+  "totals": {
+    "input": 30,
+    "output": 1769,
+    "cacheRead": 47835,
+    "cacheWrite": 8035,
+    "cost": 0.002370225,
+    "modelCalls": 10
+  },
+  "tool_calls": 9,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 45565
+}

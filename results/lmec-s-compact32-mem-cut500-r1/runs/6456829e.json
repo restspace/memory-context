@@ -1,0 +1,56 @@
+{
+  "question_id": "6456829e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:46",
+  "question": "How many plants did I initially plant for tomatoes and cucumbers?",
+  "answer": "8",
+  "hypothesis": "You initially planted **5 tomato plants**. You also said you had **3 cucumber plants** producing a lot.",
+  "history_messages": 488,
+  "history_chars": 497221,
+  "evidence_seqs": [
+    399,
+    438
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124499,
+      "summaryChars": 1814
+    }
+  ],
+  "build_ms": 1613,
+  "query_ms": 21977,
+  "totals": {
+    "input": 253,
+    "output": 1280,
+    "cacheRead": 51454,
+    "cacheWrite": 113004,
+    "cost": 0.015305340000000002,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, s.name, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato cucumber' AND events_fts.rowid=e.id ORDER BY e.ts LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, s.name, e.seq, e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'tomato cucumber' ORDER BY e.ts LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"plants\" AND \"cucumbers\"' ORDER BY e.ts LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'tomato AND plants' ORDER BY e.ts LIMIT 100;"
+      }
+    }
+  ]
+}

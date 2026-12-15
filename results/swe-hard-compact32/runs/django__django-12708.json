@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-12708",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py\nindex 61f88401ab..1f521cfc5c\n--- a/django/db/backends/base/schema.py\n+++ b/django/db/backends/base/schema.py\n@@ -393,7 +393,7 @@ class BaseDatabaseSchemaEditor:\n         news = {tuple(fields) for fields in new_index_together}\n         # Deleted indexes\n         for fields in olds.difference(news):\n-            self._delete_composed_index(model, fields, {'index': True}, self.sql_delete_index)\n+            self._delete_composed_index(model, fields, {'index': True, 'unique': False}, self.sql_delete_index)\n         # Created indexes\n         for field_names in news.difference(olds):\n             fields = [model._meta.get_field(field) for field in field_names]\n",
+  "patch_lines": 14,
+  "summary": "Updated `alter_index_together()` in `django/db/backends/base/schema.py` to select only non-unique indexes for deletion. This prevents a matching `unique_together` constraint from making the migration ambiguous while preserving the unique constraint. Verified with a SQLite reproduction and the full `schema.tests` suite (130 tests; 24 skipped); `git diff --check` passed.",
+  "totals": {
+    "input": 45,
+    "output": 3732,
+    "cacheRead": 199602,
+    "cacheWrite": 21193,
+    "cost": 0.006515645,
+    "modelCalls": 15
+  },
+  "tool_calls": 22,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 242165
+}

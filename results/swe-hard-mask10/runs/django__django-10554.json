@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-10554",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py\nindex 08d7faf194..ae41ee6924 100644\n--- a/django/db/models/sql/query.py\n+++ b/django/db/models/sql/query.py\n@@ -328,6 +328,7 @@ class Query(BaseExpression):\n             obj.subq_aliases = self.subq_aliases.copy()\n         obj.used_aliases = self.used_aliases.copy()\n         obj._filtered_relations = self._filtered_relations.copy()\n+        obj.combined_queries = tuple(query.clone() for query in self.combined_queries)\n         # Clear the cached_property\n         try:\n             del obj.base_table\n",
+  "patch_lines": 13,
+  "summary": "Updated `Query.clone()` in `django/db/models/sql/query.py` to clone the component queries of a combined queryset. This isolates derived query operations from the original union’s components and prevents them from corrupting ordering when the original queryset is evaluated again. The `queries` test suite passes (364 tests; 9 skipped, 2 expected failures).",
+  "totals": {
+    "input": 159,
+    "output": 15665,
+    "cacheRead": 118386,
+    "cacheWrite": 639150,
+    "cost": 0.08892600999999997,
+    "modelCalls": 53
+  },
+  "tool_calls": 56,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 319802
+}

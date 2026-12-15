@@ -1,0 +1,44 @@
+{
+  "question_id": "60036106",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 11:00",
+  "question": "What was the total number of people reached by my Facebook ad campaign and Instagram influencer collaboration?",
+  "answer": "12,000",
+  "hypothesis": "Your Facebook ad reached about 2,000 people, and the influencer collaboration reached 10,000 followers—about **12,000 combined reach**. That’s not necessarily 12,000 unique people, since the audiences may overlap.",
+  "history_messages": 483,
+  "history_chars": 493937,
+  "evidence_seqs": [
+    396,
+    408
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 123665,
+      "summaryChars": 2344
+    }
+  ],
+  "build_ms": 1587,
+  "query_ms": 16390,
+  "totals": {
+    "input": 259,
+    "output": 1250,
+    "cacheRead": 24351,
+    "cacheWrite": 107975,
+    "cost": 0.014391284999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.content LIKE '%reached around 2,000 people%' ORDER BY e.ts LIMIT 20;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (e.content LIKE '%10,000 followers%' OR e.content LIKE '%influencer%' AND e.content LIKE '%followers%') ORDER BY e.ts LIMIT 30;"
+      }
+    }
+  ]
+}

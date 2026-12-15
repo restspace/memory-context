@@ -1,0 +1,49 @@
+diff --git a/src/_pytest/mark/structures.py b/src/_pytest/mark/structures.py
+index 800a25c92..399617f3a 100644
+--- a/src/_pytest/mark/structures.py
++++ b/src/_pytest/mark/structures.py
+@@ -355,8 +355,28 @@ class MarkDecorator:
+         return self.with_args(*args, **kwargs)
+ 
+ 
+-def get_unpacked_marks(obj: object) -> Iterable[Mark]:
++def get_unpacked_marks(obj: object, *, consider_mro: bool = False) -> Iterable[Mark]:
+     """Obtain the unpacked marks that are stored on an object."""
++    if isinstance(obj, type) and consider_mro:
++        # Get marks defined directly on each class, otherwise inherited values
++        # would be included repeatedly when walking the MRO.
++        mark_lists = [
++            base.__dict__.get("pytestmark", base.__dict__.get("_pytestmark", []))
++            for base in reversed(obj.__mro__)
++        ]
++        unpacked_marks: List[Mark] = []
++        seen_marks: Set[int] = set()
++        for mark_list in mark_lists:
++            if not isinstance(mark_list, list):
++                mark_list = [mark_list]
++            for mark in normalize_mark_list(mark_list):
++                # Decorators copy inherited marks onto the subclass; don't
++                # include those same Mark objects a second time.
++                if id(mark) not in seen_marks:
++                    unpacked_marks.append(mark)
++                    seen_marks.add(id(mark))
++        return unpacked_marks
++
+     mark_list = getattr(obj, "pytestmark", [])
+     if not isinstance(mark_list, list):
+         mark_list = [mark_list]
+diff --git a/src/_pytest/python.py b/src/_pytest/python.py
+index 3db877506..62f7c1d84 100644
+--- a/src/_pytest/python.py
++++ b/src/_pytest/python.py
+@@ -311,7 +311,9 @@ class PyobjMixin(nodes.Node):
+             # XXX evil hack
+             # used to avoid Function marker duplication
+             if self._ALLOW_MARKERS:
+-                self.own_markers.extend(get_unpacked_marks(self.obj))
++                self.own_markers.extend(
++                    get_unpacked_marks(self.obj, consider_mro=True)
++                )
+                 # This assumes that `obj` is called before there is a chance
+                 # to add custom keys to `self.keywords`, so no fear of overriding.
+                 self.keywords.update((mark.name, mark) for mark in self.own_markers)

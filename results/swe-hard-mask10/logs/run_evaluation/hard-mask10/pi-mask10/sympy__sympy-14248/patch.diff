@@ -1,0 +1,93 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 8253b2f68..1b779fd05 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -1477,9 +1477,18 @@ def _print_Adjoint(self, expr):
+             return r"%s^\dagger" % self._print(mat)
+ 
+     def _print_MatAdd(self, expr):
+-        terms = list(expr.args)
+-        tex = " + ".join(map(self._print, terms))
+-        return tex
++        terms = []
++        for i, term in enumerate(expr.args):
++            coeff, other = term.as_coeff_mmul()
++            negative = _coeff_isneg(S(coeff))
++            if negative:
++                term = other if coeff == -1 else -coeff*other
++            rendered = self._print(term)
++            if negative:
++                terms.append(('-' if i == 0 else ' - ') + rendered)
++            else:
++                terms.append((' + ' if i else '') + rendered)
++        return ''.join(terms)
+ 
+     def _print_MatMul(self, expr):
+         from sympy import Add, MatAdd, HadamardProduct
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index db24f4c61..f64a8a6fd 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -819,7 +819,31 @@ def _print_BlockMatrix(self, B):
+         return self._print(B.blocks)
+ 
+     def _print_MatAdd(self, expr):
+-        return self._print_seq(expr.args, None, None, ' + ')
++        pforms = []
++
++        def pretty_negative(pform, index):
++            if index == 0:
++                pform_neg = '- ' if pform.height() > 1 else '-'
++            else:
++                pform_neg = ' - '
++            if (pform.binding > prettyForm.NEG or
++                    pform.binding == prettyForm.ADD):
++                p = stringPict(*pform.parens())
++            else:
++                p = pform
++            p = stringPict.next(pform_neg, p)
++            return prettyForm(binding=prettyForm.NEG, *p)
++
++        for i, term in enumerate(expr.args):
++            coeff, other = term.as_coeff_mmul()
++            negative = _coeff_isneg(S(coeff))
++            if negative:
++                term = other if coeff == -1 else -coeff*other
++            pform = self._print(term)
++            if negative:
++                pform = pretty_negative(pform, i)
++            pforms.append(pform)
++        return prettyForm.__add__(*pforms)
+ 
+     def _print_MatMul(self, expr):
+         args = list(expr.args)
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index 0baefe0f7..78d76b960 100644
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -6,6 +6,7 @@
+ 
+ from sympy.core import S, Rational, Pow, Basic, Mul
+ from sympy.core.mul import _keep_coeff
++from sympy.core.function import _coeff_isneg
+ from .printer import Printer
+ from sympy.printing.precedence import precedence, PRECEDENCE
+ 
+@@ -699,6 +700,17 @@ def _print_tuple(self, expr):
+     def _print_Tuple(self, expr):
+         return self._print_tuple(expr)
+ 
++    def _print_MatAdd(self, expr):
++        terms = []
++        for i, term in enumerate(expr.args):
++            coeff, other = term.as_coeff_mmul()
++            negative = _coeff_isneg(S(coeff))
++            if negative:
++                term = other if coeff == -1 else -coeff*other
++            sign = (' - ' if i else '-') if negative else (' + ' if i else '')
++            terms.append(sign + self.parenthesize(term, precedence(expr)))
++        return ''.join(terms)
++
+     def _print_Transpose(self, T):
+         return "%s.T" % self.parenthesize(T.arg, PRECEDENCE["Pow"])
+ 

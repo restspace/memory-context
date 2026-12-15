@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-14011",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/test/testcases.py b/django/test/testcases.py\nindex 92f566b7b0..4beccf9d7d 100644\n--- a/django/test/testcases.py\n+++ b/django/test/testcases.py\n@@ -1473,10 +1473,20 @@ class _MediaFilesHandler(FSFilesHandler):\n         return settings.MEDIA_URL\n \n \n+class _ThreadedWSGIServer(ThreadedWSGIServer):\n+    \"\"\"Threaded WSGI server that closes database connections per request.\"\"\"\n+\n+    def process_request_thread(self, request, client_address):\n+        try:\n+            super().process_request_thread(request, client_address)\n+        finally:\n+            connections.close_all()\n+\n+\n class LiveServerThread(threading.Thread):\n     \"\"\"Thread for running a live http server while the tests are running.\"\"\"\n \n-    server_class = ThreadedWSGIServer\n+    server_class = _ThreadedWSGIServer\n \n     def __init__(self, host, static_handler, connections_override=None, port=0):\n         self.host = host\n",
+  "patch_lines": 27,
+  "summary": "Added a LiveServerTestCase-specific threaded WSGI server that closes database connections in each request thread’s `finally` block, preventing worker connections from remaining open and interfering with test database teardown. The existing live-server-thread tests and the broader `servers` test suite pass.",
+  "totals": {
+    "input": 39,
+    "output": 3549,
+    "cacheRead": 101425,
+    "cacheWrite": 13880,
+    "cost": 0.004527649999999999,
+    "modelCalls": 13
+  },
+  "tool_calls": 12,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 130568
+}

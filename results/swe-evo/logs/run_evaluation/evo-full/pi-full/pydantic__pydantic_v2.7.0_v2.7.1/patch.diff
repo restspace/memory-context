@@ -1,0 +1,870 @@
+diff --git a/tests/test_construction.py b/tests/test_construction.py
+index d8fd06bcf..c5188604d 100644
+--- a/tests/test_construction.py
++++ b/tests/test_construction.py
+@@ -4,7 +4,7 @@ from typing import Any, List, Optional
+ import pytest
+ from pydantic_core import PydanticUndefined, ValidationError
+ 
+-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, PydanticDeprecatedSince20
++from pydantic import AliasChoices, AliasPath, BaseModel, ConfigDict, Field, PrivateAttr, PydanticDeprecatedSince20
+ 
+ 
+ class Model(BaseModel):
+@@ -561,3 +561,29 @@ def test_initialize_with_private_attr():
+ 
+     assert m._a == 'a'
+     assert '_a' in m.__pydantic_private__
++
++
++def test_model_construct_with_alias_choices() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasChoices('aaa', 'AAA'))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa='a_value').a == 'a_value'
++    assert MyModel.model_construct(AAA='a_value').a == 'a_value'
++
++
++def test_model_construct_with_alias_path() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasPath('aaa', 'AAA'))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa={'AAA': 'a_value'}).a == 'a_value'
++
++
++def test_model_construct_with_alias_choices_and_path() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasChoices('aaa', AliasPath('AAA', 'aaa')))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa='a_value').a == 'a_value'
++    assert MyModel.model_construct(AAA={'aaa': 'a_value'}).a == 'a_value'
+diff --git a/tests/test_discriminated_union.py b/tests/test_discriminated_union.py
+index 779ae5f04..804dcbb50 100644
+--- a/tests/test_discriminated_union.py
++++ b/tests/test_discriminated_union.py
+@@ -2031,3 +2031,29 @@ def test_discriminated_union_with_unsubstituted_type_var() -> None:
+     assert ta.validate_python(int_dog).id == 1
+     assert ta.validate_python(int_dog).friends[0].id == 2
+     assert ta.validate_python(int_dog).friends[1].id == 3
++
++
++@pytest.mark.xfail(
++    reason='model_dump does not properly serialize the discriminator field to string if it is using an Enum. Issue: https://github.com/pydantic/pydantic/issues/9235'
++)
++def test_discriminated_union_model_dump_with_nested_class():
++    class SomeEnum(str, Enum):
++        CAT = 'cat'
++        DOG = 'dog'
++
++    class Dog(BaseModel):
++        type: Literal[SomeEnum.DOG] = SomeEnum.DOG
++        name: str
++
++    class Cat(BaseModel):
++        type: Literal[SomeEnum.CAT] = SomeEnum.CAT
++        name: str
++
++    class Yard(BaseModel):
++        pet: Union[Dog, Cat] = Field(discriminator='type')
++
++    yard = Yard(pet=Dog(name='Rex'))
++    yard_dict = yard.model_dump(mode='json')
++    assert isinstance(yard_dict['pet']['type'], str)
++    assert not isinstance(yard_dict['pet']['type'], SomeEnum)
++    assert str(yard_dict['pet']['type']) == 'dog'
+diff --git a/tests/test_json_schema.py b/tests/test_json_schema.py
+index 46637d9da..084728042 100644
+--- a/tests/test_json_schema.py
++++ b/tests/test_json_schema.py
+@@ -1,3 +1,4 @@
++import dataclasses
+ import json
+ import math
+ import re
+@@ -6030,3 +6031,108 @@ def test_default_value_encoding(field_type, default_value, expected_schema):
+ 
+     schema = Model.model_json_schema()
+     assert schema == expected_schema
++
++
++@dataclasses.dataclass
++class BuiltinDataclassParent:
++    name: str
++
++
++@pydantic.dataclasses.dataclass
++class PydanticDataclassParent:
++    name: str
++
++
++class TypedDictParent(TypedDict):
++    name: str
++
++
++class ModelParent(BaseModel):
++    name: str
++
++
++@pytest.mark.parametrize(
++    'pydantic_type,expected_json_schema',
++    [
++        pytest.param(
++            BuiltinDataclassParent,
++            {
++                '$defs': {
++                    'BuiltinDataclassParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'BuiltinDataclassParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/BuiltinDataclassParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='builtin-dataclass',
++        ),
++        pytest.param(
++            PydanticDataclassParent,
++            {
++                '$defs': {
++                    'PydanticDataclassParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'PydanticDataclassParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/PydanticDataclassParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='pydantic-dataclass',
++        ),
++        pytest.param(
++            TypedDictParent,
++            {
++                '$defs': {
++                    'TypedDictParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'TypedDictParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/TypedDictParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='typeddict',
++        ),
++        pytest.param(
++            ModelParent,
++            {
++                '$defs': {
++                    'ModelParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'ModelParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {'parent': {'allOf': [{'$ref': '#/$defs/ModelParent'}], 'default': {'name': 'Jon Doe'}}},
++                'title': 'child',
++                'type': 'object',
++            },
++            id='model',
++        ),
++    ],
++)
++def test_pydantic_types_as_default_values(pydantic_type, expected_json_schema):
++    class Child(BaseModel):
++        model_config = ConfigDict(title='child')
++        parent: pydantic_type = pydantic_type(name='Jon Doe')
++
++    assert Child.model_json_schema() == expected_json_schema
+diff --git a/tests/test_main.py b/tests/test_main.py
+index 555ba3611..1a19c3465 100644
+--- a/tests/test_main.py
++++ b/tests/test_main.py
+@@ -3280,3 +3280,17 @@ def test_validation_works_for_cyclical_forward_refs() -> None:
+         x: Union[X, None]
+ 
+     assert Y(x={'y': None}).x.y is None
++
++
++def test_model_construct_with_model_post_init_and_model_copy() -> None:
++    class Model(BaseModel):
++        id: int
++
++        def model_post_init(self, context: Any) -> None:
++            super().model_post_init(context)
++
++    m = Model.model_construct(id=1)
++    copy = m.model_copy(deep=True)
++
++    assert m == copy
++    assert id(m) != id(copy)
+diff --git a/tests/test_networks.py b/tests/test_networks.py
+index bdd5e6967..d0b18001b 100644
+--- a/tests/test_networks.py
++++ b/tests/test_networks.py
+@@ -12,6 +12,7 @@ from pydantic import (
+     ClickHouseDsn,
+     CockroachDsn,
+     FileUrl,
++    FtpUrl,
+     HttpUrl,
+     KafkaDsn,
+     MariaDBDsn,
+@@ -24,6 +25,7 @@ from pydantic import (
+     Strict,
+     UrlConstraints,
+     ValidationError,
++    WebsocketUrl,
+ )
+ from pydantic.networks import validate_email
+ 
+@@ -368,6 +370,104 @@ def test_http_urls_default_port(url, expected_port, expected_str):
+     assert str(m.v) == expected_str
+ 
+ 
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', 'ws://example.com/'),
++        ('wss://example.com', 'wss://example.com/'),
++        ('wss://ws.example.com/', 'wss://ws.example.com/'),
++        ('ws://ws.example.com/', 'ws://ws.example.com/'),
++        ('ws://example.com:8080', 'ws://example.com:8080/'),
++        ('ws://example.com/path', 'ws://example.com/path'),
++        ('wss://example.com:4433', 'wss://example.com:4433/'),
++        ('wss://example.com/path', 'wss://example.com/path'),
++    ],
++)
++def test_websocket_url_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.unicode_string() == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', 80),
++        ('wss://example.com', 443),
++        ('wss://ws.example.com/', 443),
++        ('ws://ws.example.com/', 80),
++        ('ws://example.com:8080', 8080),
++        ('ws://example.com:9999/path', 9999),
++        ('wss://example.com:4433', 4433),
++        ('wss://example.com/path', 443),
++    ],
++)
++def test_websocket_url_port_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.port == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', '/'),
++        ('wss://example.com', '/'),
++        ('wss://ws.example.com/', '/'),
++        ('ws://ws.example.com/', '/'),
++        ('ws://example.com:8080', '/'),
++        ('ws://example.com:9999/path', '/path'),
++        ('wss://example.com:4433', '/'),
++        ('wss://example.com/path/to/ws', '/path/to/ws'),
++    ],
++)
++def test_websocket_url_path_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.path == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ftp://example.com', 'ftp://example.com/'),
++        ('ftp://example.com/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com:21', 'ftp://example.com/'),
++        ('ftp://example.com:21/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com', 'ftp://example.com/'),
++        ('ftp://example.com/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com:990', 'ftp://example.com:990/'),
++        ('ftp://example.com:990/path/to/ftp', 'ftp://example.com:990/path/to/ftp'),
++    ],
++)
++def test_ftp_url_success(value, expected):
++    class Schema(BaseModel):
++        ftp: FtpUrl
++
++    assert Schema(ftp=value).ftp.unicode_string() == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ftp://example.com', 21),
++        ('ftp://example.com/path/to/ftp', 21),
++        ('ftp://example.com:21', 21),
++        ('ftp://exaMplФ.com:221/path/to/ftp', 221),
++        ('ftp://example.com:144', 144),
++        ('ftp://example.com:990/path/to/ftp', 990),
++    ],
++)
++def test_ftp_url_port_success(value, expected):
++    class Schema(BaseModel):
++        ftp: FtpUrl
++
++    assert Schema(ftp=value).ftp.port == expected
++
++
+ @pytest.mark.parametrize(
+     'dsn',
+     [
+diff --git a/tests/test_root_model.py b/tests/test_root_model.py
+index a4402b693..50793b93d 100644
+--- a/tests/test_root_model.py
++++ b/tests/test_root_model.py
+@@ -657,3 +657,25 @@ def test_model_construction_with_invalid_generic_specification() -> None:
+ 
+         class GenericRootModel(RootModel, Generic[T_]):
+             root: Union[T_, int]
++
++
++def test_model_with_field_description() -> None:
++    class AModel(RootModel):
++        root: int = Field(description='abc')
++
++    assert AModel.model_json_schema() == {'title': 'AModel', 'type': 'integer', 'description': 'abc'}
++
++
++def test_model_with_both_docstring_and_field_description() -> None:
++    """Check if the docstring is used as the description when both are present."""
++
++    class AModel(RootModel):
++        """More detailed description"""
++
++        root: int = Field(description='abc')
++
++    assert AModel.model_json_schema() == {
++        'title': 'AModel',
++        'type': 'integer',
++        'description': 'More detailed description',
++    }
+diff --git a/tests/test_types.py b/tests/test_types.py
+index 34d19a564..8bfadd19c 100644
+--- a/tests/test_types.py
++++ b/tests/test_types.py
+@@ -4463,6 +4463,15 @@ def test_secretdate_idempotent():
+     assert m.value.get_secret_value() == date(2017, 1, 1)
+ 
+ 
++def test_secret_union_serializable() -> None:
++    class Base(BaseModel):
++        x: Union[Secret[int], Secret[str]]
++
++    model = Base(x=1)
++    assert model.model_dump() == {'x': Secret[int](1)}
++    assert model.model_dump_json() == '{"x":"**********"}'
++
++
+ @pytest.mark.parametrize(
+     'pydantic_type',
+     [
+@@ -6649,3 +6658,19 @@ def test_can_serialize_deque_passed_to_sequence() -> None:
+ 
+     assert ta.dump_python(my_dec) == my_dec
+     assert ta.dump_json(my_dec) == b'[1,2,3]'
++
++
++def test_strict_enum_with_use_enum_values() -> None:
++    class SomeEnum(int, Enum):
++        SOME_KEY = 1
++
++    class Foo(BaseModel):
++        model_config = ConfigDict(strict=False, use_enum_values=True)
++        foo: Annotated[SomeEnum, Strict(strict=True)]
++
++    f = Foo(foo=SomeEnum.SOME_KEY)
++    assert f.foo == 1
++
++    # validation error raised bc foo field uses strict mode
++    with pytest.raises(ValidationError):
++        Foo(foo='1')
+diff --git a/pdm.lock b/pdm.lock
+index ce64bd60..3c0a4f79 100644
+--- a/pdm.lock
++++ b/pdm.lock
+@@ -4,8 +4,11 @@
+ [metadata]
+ groups = ["default", "docs", "email", "linting", "memray", "mypy", "testing", "testing-extra"]
+ strategy = ["cross_platform"]
+-lock_version = "4.4.1"
+-content_hash = "sha256:1d8b0d645879375c44d6b986caa1d0f1e6ab6303825552152bae3e20f3a53051"
++lock_version = "4.5.0"
++content_hash = "sha256:04a382521f82ebe2799bfcdeab2678fa5d891c85477121bbd97f3ac7815792b2"
++
++[[metadata.targets]]
++requires_python = ">=3.8"
+ 
+ [[package]]
+ name = "annotated-types"
+@@ -25,6 +28,10 @@ name = "ansi2html"
+ version = "1.9.1"
+ requires_python = ">=3.7"
+ summary = "Convert text with ANSI color codes to HTML or to LaTeX"
++dependencies = [
++    "importlib-metadata; python_version < \"3.8\"",
++    "typing-extensions; python_version < \"3.8\"",
++]
+ files = [
+     {file = "ansi2html-1.9.1-py3-none-any.whl", hash = "sha256:29ccdb1e83520d648ebdc9c9544059ea4d424ecc33d3ef723657f7f5a9ae5225"},
+     {file = "ansi2html-1.9.1.tar.gz", hash = "sha256:5c6837a13ecc1903aab7a545353312049dfedfe5105362ad3a8d9d207871ec71"},
+@@ -36,6 +43,7 @@ version = "2.4.1"
+ summary = "Annotate AST trees with source code positions"
+ dependencies = [
+     "six>=1.12.0",
++    "typing; python_version < \"3.5\"",
+ ]
+ files = [
+     {file = "asttokens-2.4.1-py2.py3-none-any.whl", hash = "sha256:051ed49c3dcae8913ea7cd08e46a606dba30b79993209636c4875bc1d637bc24"},
+@@ -166,6 +174,16 @@ files = [
+     {file = "cffi-1.15.1.tar.gz", hash = "sha256:d400bfb9a37b1351253cb402671cea7e89bdecc294e8016a707f6d1d8ac934f9"},
+ ]
+ 
++[[package]]
++name = "cfgv"
++version = "3.4.0"
++requires_python = ">=3.8"
++summary = "Validate configuration and produce human readable error messages."
++files = [
++    {file = "cfgv-3.4.0-py2.py3-none-any.whl", hash = "sha256:b7265b1f29fd3316bfcd2b330d63d024f2bfd8bcb8b0272f8e19a504856c48f9"},
++    {file = "cfgv-3.4.0.tar.gz", hash = "sha256:e52591d4c5f5dead8e0f673fb16db7949d2cfb3f7da4582893288f0ded8fe560"},
++]
++
+ [[package]]
+ name = "charset-normalizer"
+ version = "3.3.2"
+@@ -258,6 +276,7 @@ requires_python = ">=3.7"
+ summary = "Composable command line interface toolkit"
+ dependencies = [
+     "colorama; platform_system == \"Windows\"",
++    "importlib-metadata; python_version < \"3.8\"",
+ ]
+ files = [
+     {file = "click-8.1.7-py3-none-any.whl", hash = "sha256:ae74fb96c20a0277a1d615f1e4d73c8414f5a98db8b799a7931d1582f3390c28"},
+@@ -437,6 +456,15 @@ files = [
+     {file = "dirty_equals-0.7.1.post0.tar.gz", hash = "sha256:78ff80578a46163831ecb3255cf30d03d1dc2fbca8e67f820105691a1bc556dc"},
+ ]
+ 
++[[package]]
++name = "distlib"
++version = "0.3.8"
++summary = "Distribution utilities"
++files = [
++    {file = "distlib-0.3.8-py2.py3-none-any.whl", hash = "sha256:034db59a0b96f8ca18035f36290806a9a6e6bd9d1ff91e45a7f172eb17e51784"},
++    {file = "distlib-0.3.8.tar.gz", hash = "sha256:1530ea13e350031b6312d8580ddb6b27a104275a31106523b8f123787f494f64"},
++]
++
+ [[package]]
+ name = "dnspython"
+ version = "2.4.2"
+@@ -596,6 +624,16 @@ files = [
+     {file = "griffe-0.38.0.tar.gz", hash = "sha256:9b97487b583042b543d1e28196caee638ecd766c8c4c98135071806cb5333ac2"},
+ ]
+ 
++[[package]]
++name = "identify"
++version = "2.6.1"
++requires_python = ">=3.8"
++summary = "File identification library for Python"
++files = [
++    {file = "identify-2.6.1-py2.py3-none-any.whl", hash = "sha256:53863bcac7caf8d2ed85bd20312ea5dcfc22226800f6d6881f232d861db5a8f0"},
++    {file = "identify-2.6.1.tar.gz", hash = "sha256:91478c5fb7c3aac5ff7bf9b4344f803843dc586832d5f110d672b19aa1984c98"},
++]
++
+ [[package]]
+ name = "idna"
+ version = "3.4"
+@@ -612,6 +650,7 @@ version = "6.8.0"
+ requires_python = ">=3.8"
+ summary = "Read metadata from Python packages"
+ dependencies = [
++    "typing-extensions>=3.6.4; python_version < \"3.8\"",
+     "zipp>=0.5",
+ ]
+ files = [
+@@ -758,6 +797,7 @@ summary = "A memory profiler for Python applications"
+ dependencies = [
+     "jinja2>=2.9",
+     "rich>=11.2.0",
++    "typing-extensions; python_version < \"3.8.0\"",
+ ]
+ files = [
+     {file = "memray-1.10.0-cp310-cp310-macosx_10_14_x86_64.whl", hash = "sha256:843a688877691746f9d1835cfa8a65139948471bdd78720435808d20bc30a1cc"},
+@@ -838,6 +878,7 @@ dependencies = [
+     "platformdirs>=2.2.0",
+     "pyyaml-env-tag>=0.1",
+     "pyyaml>=5.1",
++    "typing-extensions>=3.10; python_version < \"3.8\"",
+     "watchdog>=2.0",
+ ]
+ files = [
+@@ -984,6 +1025,7 @@ summary = "Optional static typing for Python"
+ dependencies = [
+     "mypy-extensions>=1.0.0",
+     "tomli>=1.1.0; python_version < \"3.11\"",
++    "typed-ast<2,>=1.4.0; python_version < \"3.8\"",
+     "typing-extensions>=3.10",
+ ]
+ files = [
+@@ -1021,6 +1063,16 @@ files = [
+     {file = "mypy_extensions-1.0.0.tar.gz", hash = "sha256:75dbf8955dc00442a438fc4d0666508a9a97b6bd41aa2f0ffe9d2f2725af0782"},
+ ]
+ 
++[[package]]
++name = "nodeenv"
++version = "1.9.1"
++requires_python = "!=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,!=3.5.*,!=3.6.*,>=2.7"
++summary = "Node.js virtual environment builder"
++files = [
++    {file = "nodeenv-1.9.1-py2.py3-none-any.whl", hash = "sha256:ba11c9782d29c27c70ffbdda2d7415098754709be8a7056d79a737cd901155c9"},
++    {file = "nodeenv-1.9.1.tar.gz", hash = "sha256:6ec12890a2dab7946721edbfbcd91f3319c6ccc9aec47be7c7e6b7011ee6645f"},
++]
++
+ [[package]]
+ name = "packaging"
+ version = "24.0"
+@@ -1054,6 +1106,9 @@ name = "platformdirs"
+ version = "4.0.0"
+ requires_python = ">=3.7"
+ summary = "A small Python package for determining appropriate platform-specific dirs, e.g. a \"user data dir\"."
++dependencies = [
++    "typing-extensions>=4.7.1; python_version < \"3.8\"",
++]
+ files = [
+     {file = "platformdirs-4.0.0-py3-none-any.whl", hash = "sha256:118c954d7e949b35437270383a3f2531e99dd93cf7ce4dc8340d3356d30f173b"},
+     {file = "platformdirs-4.0.0.tar.gz", hash = "sha256:cb633b2bcf10c51af60beb0ab06d2f1d69064b43abf4c185ca6b28865f3f9731"},
+@@ -1069,6 +1124,23 @@ files = [
+     {file = "pluggy-1.4.0.tar.gz", hash = "sha256:8c85c2876142a764e5b7548e7d9a0e0ddb46f5185161049a79b7e974454223be"},
+ ]
+ 
++[[package]]
++name = "pre-commit"
++version = "3.5.0"
++requires_python = ">=3.8"
++summary = "A framework for managing and maintaining multi-language pre-commit hooks."
++dependencies = [
++    "cfgv>=2.0.0",
++    "identify>=1.0.0",
++    "nodeenv>=0.11.1",
++    "pyyaml>=5.1",
++    "virtualenv>=20.10.0",
++]
++files = [
++    {file = "pre_commit-3.5.0-py2.py3-none-any.whl", hash = "sha256:841dc9aef25daba9a0238cd27984041fa0467b4199fc4852e27950664919f660"},
++    {file = "pre_commit-3.5.0.tar.gz", hash = "sha256:5804465c675b659b0862f07907f96295d490822a450c4c40e747d0b1c6ebcb32"},
++]
++
+ [[package]]
+ name = "py-cpuinfo"
+ version = "9.0.0"
+@@ -1256,6 +1328,7 @@ summary = "pytest: simple powerful testing with Python"
+ dependencies = [
+     "colorama; sys_platform == \"win32\"",
+     "exceptiongroup>=1.0.0rc8; python_version < \"3.11\"",
++    "importlib-metadata>=0.12; python_version < \"3.8\"",
+     "iniconfig",
+     "packaging",
+     "pluggy<2.0,>=0.12",
+@@ -1272,8 +1345,10 @@ version = "4.0.0"
+ requires_python = ">=3.7"
+ summary = "A ``pytest`` fixture for benchmarking code. It will group the tests into rounds that are calibrated to the chosen timer."
+ dependencies = [
++    "pathlib2; python_version < \"3.4\"",
+     "py-cpuinfo",
+     "pytest>=3.8",
++    "statistics; python_version < \"3.4\"",
+ ]
+ files = [
+     {file = "pytest-benchmark-4.0.0.tar.gz", hash = "sha256:fb0785b83efe599a6a956361c0691ae1dbb5318018561af10f3e915caa0048d1"},
+@@ -1622,6 +1697,7 @@ requires_python = ">=3.7"
+ summary = "Database Abstraction Library"
+ dependencies = [
+     "greenlet!=0.4.17; platform_machine == \"win32\" or platform_machine == \"WIN32\" or platform_machine == \"AMD64\" or platform_machine == \"amd64\" or platform_machine == \"x86_64\" or platform_machine == \"ppc64le\" or platform_machine == \"aarch64\"",
++    "importlib-metadata; python_version < \"3.8\"",
+     "typing-extensions>=4.6.0",
+ ]
+ files = [
+@@ -1718,6 +1794,22 @@ files = [
+     {file = "verspec-0.1.0.tar.gz", hash = "sha256:c4504ca697b2056cdb4bfa7121461f5a0e81809255b41c03dda4ba823637c01e"},
+ ]
+ 
++[[package]]
++name = "virtualenv"
++version = "20.26.5"
++requires_python = ">=3.7"
++summary = "Virtual Python Environment builder"
++dependencies = [
++    "distlib<1,>=0.3.7",
++    "filelock<4,>=3.12.2",
++    "importlib-metadata>=6.6; python_version < \"3.8\"",
++    "platformdirs<5,>=3.9.1",
++]
++files = [
++    {file = "virtualenv-20.26.5-py3-none-any.whl", hash = "sha256:4f3ac17b81fba3ce3bd6f4ead2749a72da5929c01774948e243db9ba41df4ff6"},
++    {file = "virtualenv-20.26.5.tar.gz", hash = "sha256:ce489cac131aa58f4b25e321d6d186171f78e6cb13fafbf32a840cee67733ff4"},
++]
++
+ [[package]]
+ name = "watchdog"
+ version = "3.0.0"
+diff --git a/pydantic/__init__.py b/pydantic/__init__.py
+index 929b7f70..de3f13c1 100644
+--- a/pydantic/__init__.py
++++ b/pydantic/__init__.py
+@@ -108,7 +108,9 @@ __all__ = (
+     'AnyUrl',
+     'AnyHttpUrl',
+     'FileUrl',
++    'FtpUrl',
+     'HttpUrl',
++    'WebsocketUrl',
+     'UrlConstraints',
+     'EmailStr',
+     'NameEmail',
+@@ -262,7 +264,9 @@ _dynamic_imports: 'dict[str, tuple[str, str]]' = {
+     'AnyUrl': (__package__, '.networks'),
+     'AnyHttpUrl': (__package__, '.networks'),
+     'FileUrl': (__package__, '.networks'),
++    'FtpUrl': (__package__, '.networks'),
+     'HttpUrl': (__package__, '.networks'),
++    'WebsocketUrl': (__package__, '.networks'),
+     'UrlConstraints': (__package__, '.networks'),
+     'EmailStr': (__package__, '.networks'),
+     'NameEmail': (__package__, '.networks'),
+diff --git a/pydantic/json_schema.py b/pydantic/json_schema.py
+index 3e63ecc0..089095ee 100644
+--- a/pydantic/json_schema.py
++++ b/pydantic/json_schema.py
+@@ -1257,7 +1257,7 @@ class GenerateJsonSchema:
+         if self.mode == 'serialization':
+             named_required_fields.extend(self._name_required_computed_fields(schema.get('computed_fields', [])))
+         cls = _get_typed_dict_cls(schema)
+-        config = _get_typed_dict_config(cls)
++        config = _config.ConfigWrapper(_get_typed_dict_config(cls)).config_dict
+         with self._config_wrapper_stack.push(config):
+             json_schema = self._named_required_fields_schema(named_required_fields)
+ 
+@@ -1391,6 +1391,11 @@ class GenerateJsonSchema:
+         with self._config_wrapper_stack.push(config):
+             json_schema = self.generate_inner(schema['schema'])
+ 
++        if cls.__pydantic_root_model__:
++            root_description = cls.model_fields['root'].description
++            if root_description is not None:
++                json_schema['description'] = root_description
++
+         json_schema_extra = config.get('json_schema_extra')
+         if cls.__pydantic_root_model__:
+             root_json_schema_extra = cls.model_fields['root'].json_schema_extra
+@@ -1559,7 +1564,9 @@ class GenerateJsonSchema:
+             The generated JSON schema.
+         """
+         cls = schema['cls']
+-        config: ConfigDict = getattr(cls, '__pydantic_config__', cast('ConfigDict', {}))
++        config: ConfigDict = _config.ConfigWrapper(
++            getattr(cls, '__pydantic_config__', cast('ConfigDict', {}))
++        ).config_dict
+         title = config.get('title') or cls.__name__
+ 
+         with self._config_wrapper_stack.push(config):
+diff --git a/pydantic/main.py b/pydantic/main.py
+index 647f1350..247675bb 100644
+--- a/pydantic/main.py
++++ b/pydantic/main.py
+@@ -27,6 +27,7 @@ from ._internal import (
+     _utils,
+ )
+ from ._migration import getattr_migration
++from .aliases import AliasChoices, AliasPath
+ from .annotated_handlers import GetCoreSchemaHandler, GetJsonSchemaHandler
+ from .config import ConfigDict
+ from .errors import PydanticUndefinedAnnotation, PydanticUserError
+@@ -62,6 +63,41 @@ __all__ = 'BaseModel', 'create_model'
+ _object_setattr = _model_construction.object_setattr
+ 
+ 
++def _get_value_from_alias(
++    alias: str | AliasPath | AliasChoices, values: dict[str, Any]
++) -> tuple[bool, Any]:
++    if isinstance(alias, str):
++        if alias in values:
++            return True, values.pop(alias)
++        return False, None
++    elif isinstance(alias, AliasChoices):
++        for choice in alias.choices:
++            found, value = _get_value_from_alias(choice, values)
++            if found:
++                return True, value
++        return False, None
++    else:
++        value = values
++        for path_item in alias.path:
++            try:
++                value = value[path_item]
++            except (IndexError, KeyError, TypeError):
++                return False, None
++        return (value is not PydanticUndefined), value
++
++
++def _get_value_from_field(name: str, field: Any, values: dict[str, Any]) -> tuple[bool, Any]:
++    if field.alias is not None and field.alias in values:
++        return True, values.pop(field.alias)
++    if field.validation_alias is not None:
++        found, value = _get_value_from_alias(field.validation_alias, values)
++        if found:
++            return True, value
++    if name in values:
++        return True, values.pop(name)
++    return False, None
++
++
+ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+     """Usage docs: https://docs.pydantic.dev/2.7/concepts/models/
+ 
+@@ -222,14 +258,9 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+         fields_set = set()
+ 
+         for name, field in cls.model_fields.items():
+-            if field.alias is not None and field.alias in values:
+-                fields_values[name] = values.pop(field.alias)
+-                fields_set.add(name)
+-            elif field.validation_alias is not None and field.validation_alias in values:
+-                fields_values[name] = values.pop(field.validation_alias)
+-                fields_set.add(name)
+-            elif name in values:
+-                fields_values[name] = values.pop(name)
++            value_found, field_value = _get_value_from_field(name, field, values)
++            if value_found:
++                fields_values[name] = field_value
+                 fields_set.add(name)
+             elif not field.is_required():
+                 fields_values[name] = field.get_default(call_default_factory=True)
+@@ -245,6 +276,8 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+             _object_setattr(m, '__pydantic_extra__', _extra)
+ 
+         if cls.__pydantic_post_init__:
++            if not cls.__pydantic_root_model__:
++                _object_setattr(m, '__pydantic_private__', None)
+             m.model_post_init(None)
+             # update private attributes with values set
+             if hasattr(m, '__pydantic_private__') and m.__pydantic_private__ is not None:
+diff --git a/pydantic/networks.py b/pydantic/networks.py
+index ece5919b..16753c97 100644
+--- a/pydantic/networks.py
++++ b/pydantic/networks.py
+@@ -28,7 +28,9 @@ __all__ = [
+     'AnyUrl',
+     'AnyHttpUrl',
+     'FileUrl',
++    'FtpUrl',
+     'HttpUrl',
++    'WebsocketUrl',
+     'UrlConstraints',
+     'EmailStr',
+     'NameEmail',
+@@ -184,6 +186,10 @@ print(m3.url)
+     Also, Chrome, Firefox, and Safari all currently accept `http://exam_ple.com` as a URL, so we're in good
+     (or at least big) company.
+ """
++FtpUrl = Annotated[Url, UrlConstraints(allowed_schemes=['ftp', 'ftps'])]
++"""A type that will accept any ftp or ftps URL."""
++WebsocketUrl = Annotated[Url, UrlConstraints(allowed_schemes=['ws', 'wss'])]
++"""A type that will accept any websocket or secure websocket URL."""
+ FileUrl = Annotated[Url, UrlConstraints(allowed_schemes=['file'])]
+ """A type that will accept any file URL.
+ 
+diff --git a/pydantic/root_model.py b/pydantic/root_model.py
+index c579642b..60670c6c 100644
+--- a/pydantic/root_model.py
++++ b/pydantic/root_model.py
+@@ -6,6 +6,7 @@ import typing
+ from copy import copy, deepcopy
+ 
+ from pydantic_core import PydanticUndefined
++from typing_extensions import Literal
+ 
+ from . import PydanticUserError
+ from ._internal import _model_construction, _repr
+@@ -14,7 +15,7 @@ from .main import BaseModel, _object_setattr
+ if typing.TYPE_CHECKING:
+     from typing import Any
+ 
+-    from typing_extensions import Literal, dataclass_transform
++    from typing_extensions import dataclass_transform
+ 
+     from .fields import Field as PydanticModelField
+ 
+diff --git a/pydantic/types.py b/pydantic/types.py
+index 1db3b67c..6119625d 100644
+--- a/pydantic/types.py
++++ b/pydantic/types.py
+@@ -1567,9 +1567,8 @@ class Secret(_SecretBase[SecretType]):
+                 inner_schema,
+                 serialization=core_schema.plain_serializer_function_ser_schema(lambda x: x),
+             ),
+-            json_schema=core_schema.no_info_after_validator_function(
+-                lambda x: cls(x), inner_schema, serialization=core_schema.to_string_ser_schema(when_used='json')
+-            ),
++            json_schema=core_schema.no_info_after_validator_function(lambda x: cls(x), inner_schema),
++            serialization=core_schema.to_string_ser_schema(when_used='json'),
+         )
+ 
+ 
+diff --git a/pydantic/version.py b/pydantic/version.py
+index 83dcf831..b7b87a21 100644
+--- a/pydantic/version.py
++++ b/pydantic/version.py
+@@ -3,7 +3,7 @@ from __future__ import annotations as _annotations
+ 
+ __all__ = 'VERSION', 'version_info'
+ 
+-VERSION = '2.7.0'
++VERSION = '2.7.1'
+ """The version of Pydantic."""
+ 
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index be6e63b1..f602baf2 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -48,7 +48,8 @@ requires-python = '>=3.8'
+ dependencies = [
+     'typing-extensions>=4.6.1',
+     'annotated-types>=0.4.0',
+-    "pydantic-core==2.18.1",
++    "pydantic-core==2.18.2",
++    "pre-commit>=3.5.0",
+ ]
+ dynamic = ['version', 'readme']
+ 

@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-12325",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/base.py b/django/db/models/base.py\nindex 8ea6c05ef9..bd628654fd 100644\n--- a/django/db/models/base.py\n+++ b/django/db/models/base.py\n@@ -204,7 +204,12 @@ class ModelBase(type):\n             for field in base._meta.local_fields:\n                 if isinstance(field, OneToOneField):\n                     related = resolve_relation(new_class, field.remote_field.model)\n-                    parent_links[make_model_tuple(related)] = field\n+                    parent_key = make_model_tuple(related)\n+                    parent_link = parent_links.get(parent_key)\n+                    if (parent_link is None or\n+                            (field.remote_field.parent_link and\n+                             not parent_link.remote_field.parent_link)):\n+                        parent_links[parent_key] = field\n \n         # Track fields inherited from base models.\n         inherited_attributes = set()\n",
+  "patch_lines": 19,
+  "summary": "Updated `django/db/models/base.py` so model construction prefers a `OneToOneField` explicitly marked `parent_link=True` when several one-to-one fields point to the same parent, regardless of declaration order. The existing missing-`parent_link` error remains intact when no explicit parent link is present. Verified both field orders with a reproduction and ran the relevant invalid-model and inheritance tests successfully.",
+  "totals": {
+    "input": 48,
+    "output": 3868,
+    "cacheRead": 117143,
+    "cacheWrite": 12933,
+    "cost": 0.004726854999999999,
+    "modelCalls": 16
+  },
+  "tool_calls": 20,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 124959
+}

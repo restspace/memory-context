@@ -1,0 +1,59 @@
+{
+  "question_id": "60bf93ed_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/01/24 (Tue) 23:58",
+  "question": "How many days did it take for my iPad case to arrive after I bought it?",
+  "answer": "The information provided is not enough. You did not mention buying an iPad case.",
+  "hypothesis": "I don’t see purchase and arrival dates for an iPad case in the conversation. If you meant your laptop backpack, you bought it on January 15 and it arrived January 20—**5 days later**.",
+  "history_messages": 521,
+  "history_chars": 497813,
+  "evidence_seqs": [],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 487,
+    "keptFrom": 453
+  },
+  "build_ms": 186,
+  "query_ms": 20422,
+  "totals": {
+    "input": 18,
+    "output": 2000,
+    "cacheRead": 100172,
+    "cacheWrite": 27426,
+    "cost": 0.005431770000000001,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'iPad OR tablet OR case OR bought OR arriv* OR purchas* OR ship* OR deliver*') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'cover OR iPad OR tablet OR folio OR purchase* OR order* OR deliver* OR arriv* OR received OR bought') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 0 AND 150 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND seq BETWEEN 150 AND 452 AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bought OR bought OR purchase* OR ordered OR order* OR arrived OR arriv* OR deliver* OR received OR got') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR tablet OR folio OR case' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

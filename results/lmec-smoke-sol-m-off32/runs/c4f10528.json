@@ -1,0 +1,49 @@
+{
+  "question_id": "c4f10528",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "I'm planning to visit Bandung again and I was wondering if you could remind me of the name of that restaurant in Cihampelas Walk that serves a great Nasi Goreng?",
+  "answer": "Miss Bee Providore",
+  "hypothesis": "It was **Miss Bee Providore**. You wanted to try Miss Bee’s Nasi Goreng and finish with the chocolate brownie. One location correction: it’s in Ciumbuleuit, not inside Cihampelas Walk.",
+  "history_messages": 4783,
+  "history_chars": 4914184,
+  "evidence_seqs": [
+    2572
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 4756,
+    "keptFrom": 4739
+  },
+  "build_ms": 3427,
+  "query_ms": 15552,
+  "totals": {
+    "input": 12,
+    "output": 404,
+    "cacheRead": 51717,
+    "cacheWrite": 18591,
+    "cost": 0.0557132,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN content ELSE snippet(events_fts,0,'[',']',' … ',45) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bandung OR cihampelas OR \"nasi goreng\" OR ciwalk OR \"fried rice\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, CASE WHEN role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',45) END AS text FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'bandung OR cihampelas OR \"nasi goreng\" OR ciwalk OR \"fried rice\"' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 2569 AND 2574 OR (role='user' AND id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"miss bee\" OR providore OR ranca* OR \"cihampelas walk\"')) ORDER BY seq"
+      }
+    }
+  ]
+}

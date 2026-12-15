@@ -1,0 +1,56 @@
+{
+  "question_id": "80ec1f4f",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:25",
+  "question": "How many different museums or galleries did I visit in the month of February?",
+  "answer": 2,
+  "hypothesis": "You visited **two** different museums or galleries in February: the Natural History Museum on February 8 and The Art Cube on February 15.",
+  "history_messages": 487,
+  "history_chars": 499021,
+  "evidence_seqs": [
+    278,
+    330
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124943,
+      "summaryChars": 3703
+    }
+  ],
+  "build_ms": 1615,
+  "query_ms": 28596,
+  "totals": {
+    "input": 252,
+    "output": 1850,
+    "cacheRead": 52728,
+    "cacheWrite": 111251,
+    "cost": 0.015383854999999998,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'museum OR museums OR gallery OR galleries' AND e.role='user' ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'visited AND February' ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'February OR Feb OR 2/ OR visited OR visit' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'February OR Feb OR visited OR visit' ORDER BY e.seq"
+      }
+    }
+  ]
+}

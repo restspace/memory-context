@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13344",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/middleware/cache.py b/django/middleware/cache.py\nindex e92f768fa3..1de97b5f47 100644\n--- a/django/middleware/cache.py\n+++ b/django/middleware/cache.py\n@@ -71,6 +71,7 @@ class UpdateCacheMiddleware(MiddlewareMixin):\n         self.cache_alias = settings.CACHE_MIDDLEWARE_ALIAS\n         self.cache = caches[self.cache_alias]\n         self.get_response = get_response\n+        self._async_check()\n \n     def _should_update_cache(self, request, response):\n         return hasattr(request, '_cache_update_cache') and request._cache_update_cache\n@@ -133,6 +134,7 @@ class FetchFromCacheMiddleware(MiddlewareMixin):\n         self.cache_alias = settings.CACHE_MIDDLEWARE_ALIAS\n         self.cache = caches[self.cache_alias]\n         self.get_response = get_response\n+        self._async_check()\n \n     def process_request(self, request):\n         \"\"\"\n@@ -201,3 +203,4 @@ class CacheMiddleware(UpdateCacheMiddleware, FetchFromCacheMiddleware):\n         self.cache_timeout = cache_timeout\n         self.page_timeout = page_timeout\n         self.cache = caches[self.cache_alias]\n+        self._async_check()\ndiff --git a/django/middleware/security.py b/django/middleware/security.py\nindex 035c329efb..d292194502 100644\n--- a/django/middleware/security.py\n+++ b/django/middleware/security.py\n@@ -20,6 +20,7 @@ class SecurityMiddleware(MiddlewareMixin):\n         self.redirect_exempt = [re.compile(r) for r in settings.SECURE_REDIRECT_EXEMPT]\n         self.referrer_policy = settings.SECURE_REFERRER_POLICY\n         self.get_response = get_response\n+        self._async_check()\n \n     def process_request(self, request):\n         path = request.path.lstrip(\"/\")\n",
+  "patch_lines": 38,
+  "summary": "Added `_async_check()` after `get_response` is assigned in `SecurityMiddleware` and the cache middleware constructors. This ensures those `MiddlewareMixin` subclasses are recognized as async when their downstream handler is async, so outer middleware receives an `HttpResponse` rather than a coroutine. Reproduced the issue before the fix and verified the response type afterward; the deprecation middleware and ASGI tests pass.",
+  "totals": {
+    "input": 102,
+    "output": 13619,
+    "cacheRead": 558361,
+    "cacheWrite": 32120,
+    "cost": 0.01641831,
+    "modelCalls": 34
+  },
+  "tool_calls": 39,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 396939
+}

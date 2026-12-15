@@ -1,0 +1,56 @@
+{
+  "question_id": "d6062bb9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:57",
+  "question": "What is the total number of views on my most popular videos on YouTube and TikTok?",
+  "answer": "1,998",
+  "hypothesis": "Your most popular TikTok video has **1,456 views**, and your YouTube tutorial has **542 views**—**1,998 views total**.",
+  "history_messages": 532,
+  "history_chars": 508170,
+  "evidence_seqs": [
+    149,
+    201
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 510,
+    "keptFrom": 482
+  },
+  "build_ms": 249,
+  "query_ms": 10649,
+  "totals": {
+    "input": 15,
+    "output": 493,
+    "cacheRead": 88447,
+    "cacheWrite": 24598,
+    "cost": 0.00420722,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'view* OR YouTube OR TikTok OR video* OR popular') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'YouTube AND TikTok AND view*') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'view* AND YouTube') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'view* AND TikTok') ORDER BY e.seq"
+      }
+    }
+  ]
+}

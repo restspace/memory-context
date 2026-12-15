@@ -1,0 +1,23 @@
+diff --git a/django/core/handlers/base.py b/django/core/handlers/base.py
+index 169df6b3cf..d1725546ef 100644
+--- a/django/core/handlers/base.py
++++ b/django/core/handlers/base.py
+@@ -9,6 +9,7 @@ from django.core.exceptions import ImproperlyConfigured, MiddlewareNotUsed
+ from django.core.signals import request_finished
+ from django.db import connections, transaction
+ from django.urls import get_resolver, set_urlconf
++from django.utils.deprecation import MiddlewareMixin
+ from django.utils.log import log_response
+ from django.utils.module_loading import import_string
+ 
+@@ -68,6 +69,10 @@ class BaseHandler:
+                 raise ImproperlyConfigured(
+                     'Middleware factory %s returned None.' % middleware_path
+                 )
++            if isinstance(mw_instance, MiddlewareMixin):
++                # MiddlewareMixin subclasses may override __init__() without
++                # calling super(), so ensure its async mode matches the handler.
++                mw_instance._async_check()
+ 
+             if hasattr(mw_instance, 'process_view'):
+                 self._view_middleware.insert(

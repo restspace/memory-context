@@ -1,0 +1,50 @@
+{
+  "question_id": "d3ab962e",
+  "question_type": "multi-session",
+  "question_date": "2022/09/24 (Sat) 23:49",
+  "question": "What is the total distance of the hikes I did on two consecutive weekends?",
+  "answer": "8 miles",
+  "hypothesis": "You hiked 3 miles at Valley of Fire one weekend and 5 miles at Red Rock Canyon the next, for a total of **8 miles**.",
+  "history_messages": 530,
+  "history_chars": 498456,
+  "evidence_seqs": [
+    76,
+    411
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124807,
+      "summaryChars": 1346
+    }
+  ],
+  "build_ms": 1646,
+  "query_ms": 18893,
+  "totals": {
+    "input": 15,
+    "output": 1136,
+    "cacheRead": 38162,
+    "cacheWrite": 111498,
+    "cost": 0.014888370000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, s.name, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'hike OR hikes OR hiking' ORDER BY bm25(events_fts) LIMIT 80"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid WHERE e.session_id='01a26f42-ec67-757d-b99d-581cad98b29e' AND events_fts MATCH 'miles AND hike' ORDER BY e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events e WHERE e.session_id='01a26f42-ec67-757d-b99d-581cad98b29e' AND e.role='user' AND (lower(e.content) LIKE '%hike%' OR lower(e.content) LIKE '%trail%' OR lower(e.content) LIKE '%weekend%') ORDER BY e.seq"
+      }
+    }
+  ]
+}

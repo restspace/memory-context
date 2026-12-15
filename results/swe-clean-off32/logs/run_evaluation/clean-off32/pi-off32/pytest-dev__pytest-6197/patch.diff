@@ -1,0 +1,38 @@
+diff --git a/src/_pytest/python.py b/src/_pytest/python.py
+index 306e5f217..9f06942a2 100644
+--- a/src/_pytest/python.py
++++ b/src/_pytest/python.py
+@@ -639,15 +639,30 @@ class Package(Module):
+         return path in self.session._initialpaths
+ 
+     def collect(self):
+-        self._mount_obj_if_needed()
+         this_path = self.fspath.dirpath()
+         init_module = this_path.join("__init__.py")
++        python_files = self.config.getini("python_files")
++        paths = list(this_path.visit(rec=self._recurse, bf=True, sort=True))
++        if (
++            self.session.isinitpath(self.fspath)
++            or path_matches_patterns(init_module, python_files)
++            or any(
++                path.isfile()
++                and path.ext == ".py"
++                and (
++                    self.session.isinitpath(path)
++                    or path_matches_patterns(path, python_files)
++                )
++                for path in paths
++            )
++        ):
++            self._mount_obj_if_needed()
+         if init_module.check(file=1) and path_matches_patterns(
+-            init_module, self.config.getini("python_files")
++            init_module, python_files
+         ):
+             yield Module(init_module, self)
+         pkg_prefixes = set()
+-        for path in this_path.visit(rec=self._recurse, bf=True, sort=True):
++        for path in paths:
+             # We will visit our own __init__.py file, in which case we skip it.
+             is_file = path.isfile()
+             if is_file:

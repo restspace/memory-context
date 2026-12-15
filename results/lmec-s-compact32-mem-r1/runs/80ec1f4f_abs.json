@@ -1,0 +1,59 @@
+{
+  "question_id": "80ec1f4f_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/03/03 (Fri) 23:44",
+  "question": "How many different museums or galleries did I visit in December?",
+  "answer": "0. You did not mention visitng any museum in December",
+  "hypothesis": "I can’t determine a December count from the conversation history. The visits I can find are to the Natural History Museum on 8 February and The Art Cube on 15 February—both in February, not December.",
+  "history_messages": 479,
+  "history_chars": 494221,
+  "evidence_seqs": [],
+  "compactions": [
+    {
+      "tokensBefore": 123737,
+      "summaryChars": 3815
+    }
+  ],
+  "build_ms": 156,
+  "query_ms": 30922,
+  "totals": {
+    "input": 309,
+    "output": 3534,
+    "cacheRead": 84344,
+    "cacheWrite": 114906,
+    "cost": 0.01700459,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'December OR Dec OR museum* OR galler* OR exhibit* OR visit*' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'December OR December* OR Dec OR Decem* OR \"in December\" OR \"last December\" OR \"December visit\"' AND e.role='user' ORDER BY s.started_at, e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e WHERE e.session_id='01a26fae-920e-70ea-a88b-daa48c5d7fcd' AND e.role='user' AND (e.content LIKE '%visited%' OR e.content LIKE '%visit%' OR e.content LIKE '%went to%' OR e.content LIKE '%museum%' OR e.content LIKE '%gallery%' OR e.content LIKE '%exhibition%' OR e.content LIKE '%December%' OR e.content LIKE '%Dec %') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM events WHERE session_id='01a26fae-920e-70ea-a88b-daa48c5d7fcd' AND role='user' AND (content LIKE '%12/%' OR content LIKE '%/12%' OR content LIKE '%December%' OR content LIKE '%Dec %' OR content LIKE '%12th%' OR content LIKE '%December%') ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT id, started_at, name FROM sessions ORDER BY started_at"
+      }
+    }
+  ]
+}

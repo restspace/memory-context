@@ -1,0 +1,44 @@
+{
+  "question_id": "5a4f22c0",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/21 (Wed) 13:02",
+  "question": "What company is Rachel, an old colleague from my previous company, currently working at?",
+  "answer": "TechCorp",
+  "hypothesis": "Rachel is currently working at **TechCorp**.",
+  "history_messages": 487,
+  "history_chars": 504529,
+  "evidence_seqs": [
+    87,
+    408
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 461,
+    "keptFrom": 425
+  },
+  "build_ms": 449,
+  "query_ms": 5272,
+  "totals": {
+    "input": 9,
+    "output": 166,
+    "cacheRead": 31865,
+    "cacheWrite": 16445,
+    "cost": 0.002458175,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel OR colleague OR previous company OR currently working OR employer' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Rachel OR TechCorp') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "question_id": "0a995998",
+  "question_type": "multi-session",
+  "question_date": "2023/02/15 (Wed) 23:50",
+  "question": "How many items of clothing do I need to pick up or return from a store?",
+  "answer": 3,
+  "hypothesis": "Two items are awaiting pickup: your navy-blue blazer from the dry cleaner and the replacement pair of boots from Zara. You mentioned no clothing item that still needs to be returned to a store.",
+  "history_messages": 484,
+  "history_chars": 503163,
+  "evidence_seqs": [
+    130,
+    218,
+    350
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 125978,
+      "summaryChars": 2087
+    }
+  ],
+  "build_ms": 1357,
+  "query_ms": 24847,
+  "totals": {
+    "input": 277,
+    "output": 1543,
+    "cacheRead": 136482,
+    "cacheWrite": 23031,
+    "cost": 0.0050428949999999995,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT name FROM sqlite_master WHERE type='table'"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.seq,e.ts,e.role,e.content FROM events e JOIN events_fts f ON e.id=f.rowid WHERE events_fts MATCH '\"clothing\" AND (\"pick up\" OR \"return\" OR \"store\")' ORDER BY e.ts DESC LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,ts,role,content FROM events WHERE session_id='01a26f3b-e482-757d-b99d-57a1815974a6' AND ts<'2023-02-16' AND (content LIKE '%pick up%' OR content LIKE '%return%' OR content LIKE '%exchange%' OR content LIKE '%store%') ORDER BY seq"
+      }
+    }
+  ]
+}

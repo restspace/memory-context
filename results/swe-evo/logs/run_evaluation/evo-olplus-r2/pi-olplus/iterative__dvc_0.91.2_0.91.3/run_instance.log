@@ -1,0 +1,438 @@
+2026-12-13 22:28:06,908 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_0.91.2_0.91.3
+Building instance image sweb.eval.x86_64.iterative__dvc_0.91.2_0.91.3:latest for iterative__dvc_0.91.2_0.91.3
+2026-12-13 22:28:06,919 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.91.2_0.91.3:latest already exists, skipping build.
+2026-12-13 22:28:06,919 - INFO - Creating container for iterative__dvc_0.91.2_0.91.3...
+2026-12-13 22:28:07,048 - INFO - Container for iterative__dvc_0.91.2_0.91.3 created: 9793209bfe23b281d9c7ad050ed94284870474c035488f778b7a7c886dfb761e
+2026-12-13 22:28:07,447 - INFO - Container for iterative__dvc_0.91.2_0.91.3 started: 9793209bfe23b281d9c7ad050ed94284870474c035488f778b7a7c886dfb761e
+2026-12-13 22:28:07,450 - INFO - Intermediate patch for iterative__dvc_0.91.2_0.91.3 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_0.91.2_0.91.3\patch.diff, now applying to container...
+2026-12-13 22:28:08,317 - INFO - >>>>> Applied Patch:
+Checking patch tests/func/test_data_cloud.py...
+Checking patch tests/unit/remote/test_base.py...
+Checking patch tests/unit/remote/test_gdrive.py...
+Checking patch dvc/remote/base.py...
+Checking patch dvc/remote/gdrive.py...
+Checking patch setup.py...
+Applied patch tests/func/test_data_cloud.py cleanly.
+Applied patch tests/unit/remote/test_base.py cleanly.
+Applied patch tests/unit/remote/test_gdrive.py cleanly.
+Applied patch dvc/remote/base.py cleanly.
+Applied patch dvc/remote/gdrive.py cleanly.
+Applied patch setup.py cleanly.
+
+2026-12-13 22:28:08,490 - INFO - Git diff before:
+diff --git a/dvc/remote/base.py b/dvc/remote/base.py
+index fc161d015..6eb1f510c 100644
+--- a/dvc/remote/base.py
++++ b/dvc/remote/base.py
+@@ -862,7 +862,28 @@ class RemoteBASE(object):
+             paths = self.list_cache_paths(
+                 prefix=prefix, progress_callback=update
+             )
+-            remote_checksums = set(map(self.path_to_checksum, paths))
++            remote_checksums = set()
++            for path in paths:
++                try:
++                    remote_checksums.add(self.path_to_checksum(path))
++                except ValueError:
++                    # Ignore files that are not stored in the cache layout.
++                    pass
++
++                # Once a full page of cache objects shows that this is a
++                # large remote, we can stop estimating if object_exists is
++                # already the cheaper option. The exact remote size is not
++                # needed in that case.
++                if len(remote_checksums) == self.LIST_OBJECT_PAGE_SIZE:
++                    estimated_size = total_prefixes * len(remote_checksums)
++                    if estimated_size > self.TRAVERSE_THRESHOLD_SIZE:
++                        traverse_weight = (
++                            estimated_size
++                            / self.LIST_OBJECT_PAGE_SIZE
++                            * self.TRAVERSE_WEIGHT_MULTIPLIER
++                        )
++                        if len(checksums) < traverse_weight:
++                            break
+ 
+         if remote_checksums:
+             remote_size = total_prefixes * len(remote_checksums)
+diff --git a/dvc/remote/gdrive.py b/dvc/remote/gdrive.py
+index de4211641..f99149b4a 100644
+--- a/dvc/remote/gdrive.py
++++ b/dvc/remote/gdrive.py
+@@ -231,7 +231,10 @@ class RemoteGDrive(RemoteBASE):
+             raise DvcException("Google Drive authentication failed") from exc
+         finally:
+             if os.getenv(RemoteGDrive.GDRIVE_CREDENTIALS_DATA):
+-                os.remove(self._gdrive_user_credentials_path)
++                try:
++                    os.remove(self._gdrive_user_credentials_path)
++                except FileNotFoundError:
++                    pass
+ 
+         return GoogleDrive(gauth)
+ 
+@@ -272,9 +275,9 @@ class RemoteGDrive(RemoteBASE):
+         self,
+         parent_id,
+         title,
++        from_file,
++        progress_name=None,
+         no_progress_bar=False,
+-        from_file="",
+-        progress_name="",
+     ):
+         item = self.drive.CreateFile(
+             {"title": title, "parents": [{"id": parent_id}]}
+@@ -298,14 +301,15 @@ class RemoteGDrive(RemoteBASE):
+ 
+     @gdrive_retry
+     def gdrive_download_file(
+-        self, file_id, to_file, progress_name, no_progress_bar
++        self, file_id, to_file, progress_name=None, no_progress_bar=False
+     ):
+         param = {"id": file_id}
+         # it does not create a file on the remote
+         gdrive_file = self.drive.CreateFile(param)
++        file_size = int(gdrive_file.get("fileSize", 0) or 0)
+         bar_format = (
+             "Downloading {desc:{ncols_desc}.{ncols_desc}}... "
+-            + Tqdm.format_sizeof(int(gdrive_file["fileSize"]), "B", 1024)
++            + Tqdm.format_sizeof(file_size, "B", 1024)
+         )
+         with Tqdm(
+             bar_format=bar_format, desc=progress_name, disable=no_progress_bar
+@@ -450,18 +454,27 @@ class RemoteGDrive(RemoteBASE):
+         else:
+             return True
+ 
+-    def _upload(self, from_file, to_info, name, no_progress_bar):
++    def _upload(self, from_file, to_info, name=None, no_progress_bar=False):
+         dirname = to_info.parent
+         assert dirname
+         parent_id = self._get_remote_id(dirname, True)
+ 
+         self.gdrive_upload_file(
+-            parent_id, to_info.name, no_progress_bar, from_file, name
++            parent_id,
++            to_info.name,
++            from_file=from_file,
++            progress_name=name,
++            no_progress_bar=no_progress_bar,
+         )
+ 
+-    def _download(self, from_info, to_file, name, no_progress_bar):
++    def _download(self, from_info, to_file, name=None, no_progress_bar=False):
+         file_id = self._get_remote_id(from_info)
+-        self.gdrive_download_file(file_id, to_file, name, no_progress_bar)
++        self.gdrive_download_file(
++            file_id,
++            to_file,
++            progress_name=name,
++            no_progress_bar=no_progress_bar,
++        )
+ 
+     def list_cache_paths(self, prefix=None, progress_callback=None):
+         if not self.cache["ids"]:
+@@ -481,8 +494,14 @@ class RemoteGDrive(RemoteBASE):
+         for item in self.gdrive_list_item(query):
+             if progress_callback:
+                 progress_callback()
+-            parent_id = item["parents"][0]["id"]
+-            yield posixpath.join(self.cache["ids"][parent_id], item["title"])
++            parents = item.get("parents") or []
++            if not parents:
++                continue
++            parent_path = self.cache["ids"].get(parents[0].get("id"))
++            title = item.get("title")
++            if parent_path is None or title is None:
++                continue
++            yield posixpath.join(parent_path, title)
+ 
+     def remove(self, path_info):
+         remote_id = self._get_remote_id(path_info)
+diff --git a/setup.py b/setup.py
+index 3b57acc4c..7a430fa0c 100644
+--- a/setup.py
++++ b/setup.py
+@@ -128,7 +128,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.6.0",
+-    "moto==1.3.14.dev464",
++    "moto==1.3.14",
+     "rangehttpserver==1.2.0",
+ ]
+ 
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index 57945afeb..1bf93ab7f 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -200,7 +200,7 @@ def setup_gdrive_cloud(remote_url, dvc):
+ 
+     dvc.config = config
+     remote = DataCloud(dvc).get_remote()
+-    remote._create_remote_dir("root", remote.path_info.path)
++    remote._gdrive_create_dir("root", remote.path_info.path)
+ 
+ 
+ class TestRemoteGDrive(GDrive, TestDataCloudBase):
+diff --git a/tests/unit/remote/test_base.py b/tests/unit/remote/test_base.py
+index 64e64bc67..ab799a78d 100644
+--- a/tests/unit/remote/test_base.py
++++ b/tests/unit/remote/test_base.py
+@@ -1,5 +1,6 @@
+ from unittest import TestCase
+ 
++import math
+ import mock
+ 
+ from dvc.path_info import PathInfo
+@@ -76,8 +77,15 @@ def test_cache_exists(path_to_checksum, object_exists, traverse):
+     ):
+         checksums = list(range(1000))
+         remote.cache_exists(checksums)
++        # verify that _cache_paths_with_max() short circuits
++        # before returning all 256 remote checksums
++        max_checksums = math.ceil(
++            remote._max_estimation_size(checksums)
++            / pow(16, remote.TRAVERSE_PREFIX_LEN)
++        )
++        assert max_checksums < 256
+         object_exists.assert_called_with(
+-            frozenset(range(256, 1000)), None, None
++            frozenset(range(max_checksums, 1000)), None, None
+         )
+         traverse.assert_not_called()
+ 
+diff --git a/tests/unit/remote/test_gdrive.py b/tests/unit/remote/test_gdrive.py
+index 72b790ea9..2e9c8f791 100644
+--- a/tests/unit/remote/test_gdrive.py
++++ b/tests/unit/remote/test_gdrive.py
+@@ -35,7 +35,7 @@ class TestRemoteGDrive(object):
+             RemoteGDrive.GDRIVE_CREDENTIALS_DATA
+         ] = USER_CREDS_TOKEN_REFRESH_ERROR
+         with pytest.raises(GDriveAccessTokenRefreshError):
+-            remote.drive
++            remote._drive
+ 
+         os.environ[RemoteGDrive.GDRIVE_CREDENTIALS_DATA] = ""
+         remote = RemoteGDrive(Repo(), self.CONFIG)
+@@ -43,4 +43,4 @@ class TestRemoteGDrive(object):
+             RemoteGDrive.GDRIVE_CREDENTIALS_DATA
+         ] = USER_CREDS_MISSED_KEY_ERROR
+         with pytest.raises(GDriveMissedCredentialKeyError):
+-            remote.drive
++            remote._drive
+2026-12-13 22:28:08,492 - INFO - Eval script for iterative__dvc_0.91.2_0.91.3 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_0.91.2_0.91.3\eval.sh; copying to container...
+2026-12-13 22:29:01,084 - INFO - Test runtime: 52.42 seconds
+2026-12-13 22:29:01,089 - INFO - Test output for iterative__dvc_0.91.2_0.91.3 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_0.91.2_0.91.3\test_output.txt
+2026-12-13 22:29:01,235 - INFO - Git diff after:
+diff --git a/dvc/remote/base.py b/dvc/remote/base.py
+index fc161d015..6eb1f510c 100644
+--- a/dvc/remote/base.py
++++ b/dvc/remote/base.py
+@@ -862,7 +862,28 @@ class RemoteBASE(object):
+             paths = self.list_cache_paths(
+                 prefix=prefix, progress_callback=update
+             )
+-            remote_checksums = set(map(self.path_to_checksum, paths))
++            remote_checksums = set()
++            for path in paths:
++                try:
++                    remote_checksums.add(self.path_to_checksum(path))
++                except ValueError:
++                    # Ignore files that are not stored in the cache layout.
++                    pass
++
++                # Once a full page of cache objects shows that this is a
++                # large remote, we can stop estimating if object_exists is
++                # already the cheaper option. The exact remote size is not
++                # needed in that case.
++                if len(remote_checksums) == self.LIST_OBJECT_PAGE_SIZE:
++                    estimated_size = total_prefixes * len(remote_checksums)
++                    if estimated_size > self.TRAVERSE_THRESHOLD_SIZE:
++                        traverse_weight = (
++                            estimated_size
++                            / self.LIST_OBJECT_PAGE_SIZE
++                            * self.TRAVERSE_WEIGHT_MULTIPLIER
++                        )
++                        if len(checksums) < traverse_weight:
++                            break
+ 
+         if remote_checksums:
+             remote_size = total_prefixes * len(remote_checksums)
+diff --git a/dvc/remote/gdrive.py b/dvc/remote/gdrive.py
+index de4211641..f99149b4a 100644
+--- a/dvc/remote/gdrive.py
++++ b/dvc/remote/gdrive.py
+@@ -231,7 +231,10 @@ class RemoteGDrive(RemoteBASE):
+             raise DvcException("Google Drive authentication failed") from exc
+         finally:
+             if os.getenv(RemoteGDrive.GDRIVE_CREDENTIALS_DATA):
+-                os.remove(self._gdrive_user_credentials_path)
++                try:
++                    os.remove(self._gdrive_user_credentials_path)
++                except FileNotFoundError:
++                    pass
+ 
+         return GoogleDrive(gauth)
+ 
+@@ -272,9 +275,9 @@ class RemoteGDrive(RemoteBASE):
+         self,
+         parent_id,
+         title,
++        from_file,
++        progress_name=None,
+         no_progress_bar=False,
+-        from_file="",
+-        progress_name="",
+     ):
+         item = self.drive.CreateFile(
+             {"title": title, "parents": [{"id": parent_id}]}
+@@ -298,14 +301,15 @@ class RemoteGDrive(RemoteBASE):
+ 
+     @gdrive_retry
+     def gdrive_download_file(
+-        self, file_id, to_file, progress_name, no_progress_bar
++        self, file_id, to_file, progress_name=None, no_progress_bar=False
+     ):
+         param = {"id": file_id}
+         # it does not create a file on the remote
+         gdrive_file = self.drive.CreateFile(param)
++        file_size = int(gdrive_file.get("fileSize", 0) or 0)
+         bar_format = (
+             "Downloading {desc:{ncols_desc}.{ncols_desc}}... "
+-            + Tqdm.format_sizeof(int(gdrive_file["fileSize"]), "B", 1024)
++            + Tqdm.format_sizeof(file_size, "B", 1024)
+         )
+         with Tqdm(
+             bar_format=bar_format, desc=progress_name, disable=no_progress_bar
+@@ -450,18 +454,27 @@ class RemoteGDrive(RemoteBASE):
+         else:
+             return True
+ 
+-    def _upload(self, from_file, to_info, name, no_progress_bar):
++    def _upload(self, from_file, to_info, name=None, no_progress_bar=False):
+         dirname = to_info.parent
+         assert dirname
+         parent_id = self._get_remote_id(dirname, True)
+ 
+         self.gdrive_upload_file(
+-            parent_id, to_info.name, no_progress_bar, from_file, name
++            parent_id,
++            to_info.name,
++            from_file=from_file,
++            progress_name=name,
++            no_progress_bar=no_progress_bar,
+         )
+ 
+-    def _download(self, from_info, to_file, name, no_progress_bar):
++    def _download(self, from_info, to_file, name=None, no_progress_bar=False):
+         file_id = self._get_remote_id(from_info)
+-        self.gdrive_download_file(file_id, to_file, name, no_progress_bar)
++        self.gdrive_download_file(
++            file_id,
++            to_file,
++            progress_name=name,
++            no_progress_bar=no_progress_bar,
++        )
+ 
+     def list_cache_paths(self, prefix=None, progress_callback=None):
+         if not self.cache["ids"]:
+@@ -481,8 +494,14 @@ class RemoteGDrive(RemoteBASE):
+         for item in self.gdrive_list_item(query):
+             if progress_callback:
+                 progress_callback()
+-            parent_id = item["parents"][0]["id"]
+-            yield posixpath.join(self.cache["ids"][parent_id], item["title"])
++            parents = item.get("parents") or []
++            if not parents:
++                continue
++            parent_path = self.cache["ids"].get(parents[0].get("id"))
++            title = item.get("title")
++            if parent_path is None or title is None:
++                continue
++            yield posixpath.join(parent_path, title)
+ 
+     def remove(self, path_info):
+         remote_id = self._get_remote_id(path_info)
+diff --git a/setup.py b/setup.py
+index 3b57acc4c..7a430fa0c 100644
+--- a/setup.py
++++ b/setup.py
+@@ -128,7 +128,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.6.0",
+-    "moto==1.3.14.dev464",
++    "moto==1.3.14",
+     "rangehttpserver==1.2.0",
+ ]
+ 
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index 57945afeb..1bf93ab7f 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -200,7 +200,7 @@ def setup_gdrive_cloud(remote_url, dvc):
+ 
+     dvc.config = config
+     remote = DataCloud(dvc).get_remote()
+-    remote._create_remote_dir("root", remote.path_info.path)
++    remote._gdrive_create_dir("root", remote.path_info.path)
+ 
+ 
+ class TestRemoteGDrive(GDrive, TestDataCloudBase):
+diff --git a/tests/unit/remote/test_base.py b/tests/unit/remote/test_base.py
+index 64e64bc67..ab799a78d 100644
+--- a/tests/unit/remote/test_base.py
++++ b/tests/unit/remote/test_base.py
+@@ -1,5 +1,6 @@
+ from unittest import TestCase
+ 
++import math
+ import mock
+ 
+ from dvc.path_info import PathInfo
+@@ -76,8 +77,15 @@ def test_cache_exists(path_to_checksum, object_exists, traverse):
+     ):
+         checksums = list(range(1000))
+         remote.cache_exists(checksums)
++        # verify that _cache_paths_with_max() short circuits
++        # before returning all 256 remote checksums
++        max_checksums = math.ceil(
++            remote._max_estimation_size(checksums)
++            / pow(16, remote.TRAVERSE_PREFIX_LEN)
++        )
++        assert max_checksums < 256
+         object_exists.assert_called_with(
+-            frozenset(range(256, 1000)), None, None
++            frozenset(range(max_checksums, 1000)), None, None
+         )
+         traverse.assert_not_called()
+ 
+diff --git a/tests/unit/remote/test_gdrive.py b/tests/unit/remote/test_gdrive.py
+index 72b790ea9..2e9c8f791 100644
+--- a/tests/unit/remote/test_gdrive.py
++++ b/tests/unit/remote/test_gdrive.py
+@@ -35,7 +35,7 @@ class TestRemoteGDrive(object):
+             RemoteGDrive.GDRIVE_CREDENTIALS_DATA
+         ] = USER_CREDS_TOKEN_REFRESH_ERROR
+         with pytest.raises(GDriveAccessTokenRefreshError):
+-            remote.drive
++            remote._drive
+ 
+         os.environ[RemoteGDrive.GDRIVE_CREDENTIALS_DATA] = ""
+         remote = RemoteGDrive(Repo(), self.CONFIG)
+@@ -43,4 +43,4 @@ class TestRemoteGDrive(object):
+             RemoteGDrive.GDRIVE_CREDENTIALS_DATA
+         ] = USER_CREDS_MISSED_KEY_ERROR
+         with pytest.raises(GDriveMissedCredentialKeyError):
+-            remote.drive
++            remote._drive
+2026-12-13 22:29:01,235 - INFO - Grading answer for iterative__dvc_0.91.2_0.91.3...
+2026-12-13 22:29:01,255 - INFO - report: {'iterative__dvc_0.91.2_0.91.3': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/unit/remote/test_base.py::test_cache_exists', 'tests/unit/remote/test_gdrive.py::TestRemoteGDrive::test_drive']}, 'PASS_TO_PASS': {'success': ['tests/func/test_data_cloud.py::TestDataCloud::test', 'tests/func/test_data_cloud.py::TestDataCloudErrorCLI::test_error', 'tests/func/test_data_cloud.py::TestRecursiveSyncOperations::test', 'tests/func/test_data_cloud.py::TestRemoteHTTP::test', 'tests/func/test_data_cloud.py::TestRemoteLOCAL::test', 'tests/func/test_data_cloud.py::TestRemoteLOCALCLI::test', 'tests/func/test_data_cloud.py::TestRemoteSSHMocked::test', 'tests/func/test_data_cloud.py::TestShouldWarnOnNoChecksumInLocalAndRemoteCache::test', 'tests/func/test_data_cloud.py::TestWarnOnOutdatedStage::test', 'tests/func/test_data_cloud.py::test_checksum_recalculation', 'tests/func/test_data_cloud.py::test_pull_external_dvc_imports', 'tests/func/test_data_cloud.py::test_pull_git_imports[erepo_dir]', 'tests/func/test_data_cloud.py::test_verify_checksums', 'tests/unit/remote/test_base.py::TestCmdError::test', 'tests/unit/remote/test_base.py::TestMissingDeps::test', 'tests/unit/remote/test_base.py::test_cache_exists_traverse', 'tests/unit/remote/test_gdrive.py::TestRemoteGDrive::test_init'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_0.91.2_0.91.3: resolved: False
+2026-12-13 22:29:01,256 - INFO - Attempting to stop container sweb.eval.iterative__dvc_0.91.2_0.91.3.evo-olplus-r2...
+2026-12-13 22:29:16,810 - INFO - Attempting to remove container sweb.eval.iterative__dvc_0.91.2_0.91.3.evo-olplus-r2...
+2026-12-13 22:29:16,953 - INFO - Container sweb.eval.iterative__dvc_0.91.2_0.91.3.evo-olplus-r2 removed.
+2026-12-13 22:29:16,953 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_0.91.2_0.91.3:latest...
+2026-12-13 22:29:16,988 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.91.2_0.91.3:latest removed.

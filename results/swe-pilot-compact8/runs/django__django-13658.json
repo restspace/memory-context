@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13658",
+  "arm": "compact8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/core/management/__init__.py b/django/core/management/__init__.py\nindex 1ba093e51f..4e30a28f33\n--- a/django/core/management/__init__.py\n+++ b/django/core/management/__init__.py\n@@ -344,7 +344,12 @@ class ManagementUtility:\n         # Preprocess options to extract --settings and --pythonpath.\n         # These options could affect the commands that are available, so they\n         # must be processed early.\n-        parser = CommandParser(usage='%(prog)s subcommand [options] [args]', add_help=False, allow_abbrev=False)\n+        parser = CommandParser(\n+            prog=self.prog_name,\n+            usage='%(prog)s subcommand [options] [args]',\n+            add_help=False,\n+            allow_abbrev=False,\n+        )\n         parser.add_argument('--settings')\n         parser.add_argument('--pythonpath')\n         parser.add_argument('args', nargs='*')  # catch-all\n",
+  "patch_lines": 19,
+  "summary": "Updated `ManagementUtility.execute()` in `django/core/management/__init__.py` to pass its already-computed `self.prog_name` to the preprocessing `CommandParser`, so usage text no longer depends on `sys.argv[0]`. The `user_commands` test suite passes, and I verified execution with `sys.argv[0] = None` and a custom argv.",
+  "totals": {
+    "input": 27,
+    "output": 1013,
+    "cacheRead": 32839,
+    "cacheWrite": 7289,
+    "cost": 0.0017487149999999999,
+    "modelCalls": 9
+  },
+  "tool_calls": 10,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 25235
+}

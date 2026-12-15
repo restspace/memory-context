@@ -1,0 +1,352 @@
+2026-12-11 16:09:20,417 - INFO - Creating container for pytest-dev__pytest-5787...
+2026-12-11 16:09:20,509 - INFO - Container for pytest-dev__pytest-5787 created: 7d6b00f7638e0baa4bc69f876f78399caf9e2704d25a968a86598a3902d3ae14
+2026-12-11 16:09:20,844 - INFO - Container for pytest-dev__pytest-5787 started: 7d6b00f7638e0baa4bc69f876f78399caf9e2704d25a968a86598a3902d3ae14
+2026-12-11 16:09:20,846 - INFO - Intermediate patch for pytest-dev__pytest-5787 written to logs\run_evaluation\hard-compact32\pi-compact32\pytest-dev__pytest-5787\patch.diff, now applying to container...
+2026-12-11 16:09:21,053 - INFO - >>>>> Applied Patch:
+Checking patch src/_pytest/reports.py...
+Applied patch src/_pytest/reports.py cleanly.
+
+2026-12-11 16:09:21,207 - INFO - Git diff before:
+diff --git a/src/_pytest/reports.py b/src/_pytest/reports.py
+index 4682d5b6e..54e1612dd 100644
+--- a/src/_pytest/reports.py
++++ b/src/_pytest/reports.py
+@@ -3,6 +3,7 @@ from typing import Optional
+ 
+ import py
+ 
++from _pytest._code.code import ExceptionChainRepr
+ from _pytest._code.code import ExceptionInfo
+ from _pytest._code.code import ReprEntry
+ from _pytest._code.code import ReprEntryNative
+@@ -161,12 +162,10 @@ class BaseReport:
+         Experimental method.
+         """
+ 
+-        def disassembled_report(rep):
+-            reprtraceback = rep.longrepr.reprtraceback.__dict__.copy()
+-            reprcrash = rep.longrepr.reprcrash.__dict__.copy()
+-
++        def serialize_reprtraceback(reprtraceback):
++            data = reprtraceback.__dict__.copy()
+             new_entries = []
+-            for entry in reprtraceback["reprentries"]:
++            for entry in data["reprentries"]:
+                 entry_data = {
+                     "type": type(entry).__name__,
+                     "data": entry.__dict__.copy(),
+@@ -175,14 +174,29 @@ class BaseReport:
+                     if hasattr(value, "__dict__"):
+                         entry_data["data"][key] = value.__dict__.copy()
+                 new_entries.append(entry_data)
++            data["reprentries"] = new_entries
++            return data
+ 
+-            reprtraceback["reprentries"] = new_entries
++        def serialize_reprcrash(reprcrash):
++            return reprcrash.__dict__.copy() if reprcrash is not None else None
+ 
+-            return {
+-                "reprcrash": reprcrash,
+-                "reprtraceback": reprtraceback,
+-                "sections": rep.longrepr.sections,
++        def disassembled_report(rep):
++            longrepr = rep.longrepr
++            data = {
++                "reprcrash": serialize_reprcrash(longrepr.reprcrash),
++                "reprtraceback": serialize_reprtraceback(longrepr.reprtraceback),
++                "sections": longrepr.sections,
+             }
++            if isinstance(longrepr, ExceptionChainRepr):
++                data["reprchain"] = [
++                    {
++                        "reprtraceback": serialize_reprtraceback(reprtraceback),
++                        "reprcrash": serialize_reprcrash(reprcrash),
++                        "description": description,
++                    }
++                    for reprtraceback, reprcrash, description in longrepr.chain
++                ]
++            return data
+ 
+         d = self.__dict__.copy()
+         if hasattr(self.longrepr, "toterminal"):
+@@ -217,45 +231,66 @@ class BaseReport:
+                 and "reprtraceback" in reportdict["longrepr"]
+             ):
+ 
+-                reprtraceback = reportdict["longrepr"]["reprtraceback"]
+-                reprcrash = reportdict["longrepr"]["reprcrash"]
+-
+-                unserialized_entries = []
+-                reprentry = None
+-                for entry_data in reprtraceback["reprentries"]:
+-                    data = entry_data["data"]
+-                    entry_type = entry_data["type"]
+-                    if entry_type == "ReprEntry":
+-                        reprfuncargs = None
+-                        reprfileloc = None
+-                        reprlocals = None
+-                        if data["reprfuncargs"]:
+-                            reprfuncargs = ReprFuncArgs(**data["reprfuncargs"])
+-                        if data["reprfileloc"]:
+-                            reprfileloc = ReprFileLocation(**data["reprfileloc"])
+-                        if data["reprlocals"]:
+-                            reprlocals = ReprLocals(data["reprlocals"]["lines"])
+-
+-                        reprentry = ReprEntry(
+-                            lines=data["lines"],
+-                            reprfuncargs=reprfuncargs,
+-                            reprlocals=reprlocals,
+-                            filelocrepr=reprfileloc,
+-                            style=data["style"],
+-                        )
+-                    elif entry_type == "ReprEntryNative":
+-                        reprentry = ReprEntryNative(data["lines"])
+-                    else:
+-                        _report_unserialization_failure(entry_type, cls, reportdict)
+-                    unserialized_entries.append(reprentry)
+-                reprtraceback["reprentries"] = unserialized_entries
+-
+-                exception_info = ReprExceptionInfo(
+-                    reprtraceback=ReprTraceback(**reprtraceback),
+-                    reprcrash=ReprFileLocation(**reprcrash),
++                def unserialize_reprtraceback(data):
++                    unserialized_entries = []
++                    for entry_data in data["reprentries"]:
++                        entry_data_value = entry_data["data"]
++                        entry_type = entry_data["type"]
++                        if entry_type == "ReprEntry":
++                            reprfuncargs = None
++                            reprfileloc = None
++                            reprlocals = None
++                            if entry_data_value["reprfuncargs"]:
++                                reprfuncargs = ReprFuncArgs(
++                                    **entry_data_value["reprfuncargs"]
++                                )
++                            if entry_data_value["reprfileloc"]:
++                                reprfileloc = ReprFileLocation(
++                                    **entry_data_value["reprfileloc"]
++                                )
++                            if entry_data_value["reprlocals"]:
++                                reprlocals = ReprLocals(
++                                    entry_data_value["reprlocals"]["lines"]
++                                )
++                            reprentry = ReprEntry(
++                                lines=entry_data_value["lines"],
++                                reprfuncargs=reprfuncargs,
++                                reprlocals=reprlocals,
++                                filelocrepr=reprfileloc,
++                                style=entry_data_value["style"],
++                            )
++                        elif entry_type == "ReprEntryNative":
++                            reprentry = ReprEntryNative(entry_data_value["lines"])
++                        else:
++                            _report_unserialization_failure(
++                                entry_type, cls, reportdict
++                            )
++                        unserialized_entries.append(reprentry)
++                    data["reprentries"] = unserialized_entries
++                    return ReprTraceback(**data)
++
++                def unserialize_reprcrash(data):
++                    return ReprFileLocation(**data) if data is not None else None
++
++                serialized_longrepr = reportdict["longrepr"]
++                reprtraceback = unserialize_reprtraceback(
++                    serialized_longrepr["reprtraceback"]
+                 )
++                reprcrash = unserialize_reprcrash(serialized_longrepr["reprcrash"])
++                if "reprchain" in serialized_longrepr:
++                    chain = [
++                        (
++                            unserialize_reprtraceback(element["reprtraceback"]),
++                            unserialize_reprcrash(element["reprcrash"]),
++                            element["description"],
++                        )
++                        for element in serialized_longrepr["reprchain"]
++                    ]
++                    exception_info = ExceptionChainRepr(chain)
++                else:
++                    exception_info = ReprExceptionInfo(reprtraceback, reprcrash)
+ 
+-                for section in reportdict["longrepr"]["sections"]:
++                for section in serialized_longrepr["sections"]:
+                     exception_info.addsection(*section)
+                 reportdict["longrepr"] = exception_info
+2026-12-11 16:09:21,208 - INFO - Eval script for pytest-dev__pytest-5787 written to logs\run_evaluation\hard-compact32\pi-compact32\pytest-dev__pytest-5787\eval.sh; copying to container...
+2026-12-11 16:09:33,697 - INFO - Test runtime: 12.39 seconds
+2026-12-11 16:09:33,700 - INFO - Test output for pytest-dev__pytest-5787 written to logs\run_evaluation\hard-compact32\pi-compact32\pytest-dev__pytest-5787\test_output.txt
+2026-12-11 16:09:33,805 - INFO - Git diff after:
+diff --git a/src/_pytest/reports.py b/src/_pytest/reports.py
+index 4682d5b6e..54e1612dd 100644
+--- a/src/_pytest/reports.py
++++ b/src/_pytest/reports.py
+@@ -3,6 +3,7 @@ from typing import Optional
+ 
+ import py
+ 
++from _pytest._code.code import ExceptionChainRepr
+ from _pytest._code.code import ExceptionInfo
+ from _pytest._code.code import ReprEntry
+ from _pytest._code.code import ReprEntryNative
+@@ -161,12 +162,10 @@ class BaseReport:
+         Experimental method.
+         """
+ 
+-        def disassembled_report(rep):
+-            reprtraceback = rep.longrepr.reprtraceback.__dict__.copy()
+-            reprcrash = rep.longrepr.reprcrash.__dict__.copy()
+-
++        def serialize_reprtraceback(reprtraceback):
++            data = reprtraceback.__dict__.copy()
+             new_entries = []
+-            for entry in reprtraceback["reprentries"]:
++            for entry in data["reprentries"]:
+                 entry_data = {
+                     "type": type(entry).__name__,
+                     "data": entry.__dict__.copy(),
+@@ -175,14 +174,29 @@ class BaseReport:
+                     if hasattr(value, "__dict__"):
+                         entry_data["data"][key] = value.__dict__.copy()
+                 new_entries.append(entry_data)
++            data["reprentries"] = new_entries
++            return data
+ 
+-            reprtraceback["reprentries"] = new_entries
++        def serialize_reprcrash(reprcrash):
++            return reprcrash.__dict__.copy() if reprcrash is not None else None
+ 
+-            return {
+-                "reprcrash": reprcrash,
+-                "reprtraceback": reprtraceback,
+-                "sections": rep.longrepr.sections,
++        def disassembled_report(rep):
++            longrepr = rep.longrepr
++            data = {
++                "reprcrash": serialize_reprcrash(longrepr.reprcrash),
++                "reprtraceback": serialize_reprtraceback(longrepr.reprtraceback),
++                "sections": longrepr.sections,
+             }
++            if isinstance(longrepr, ExceptionChainRepr):
++                data["reprchain"] = [
++                    {
++                        "reprtraceback": serialize_reprtraceback(reprtraceback),
++                        "reprcrash": serialize_reprcrash(reprcrash),
++                        "description": description,
++                    }
++                    for reprtraceback, reprcrash, description in longrepr.chain
++                ]
++            return data
+ 
+         d = self.__dict__.copy()
+         if hasattr(self.longrepr, "toterminal"):
+@@ -217,45 +231,66 @@ class BaseReport:
+                 and "reprtraceback" in reportdict["longrepr"]
+             ):
+ 
+-                reprtraceback = reportdict["longrepr"]["reprtraceback"]
+-                reprcrash = reportdict["longrepr"]["reprcrash"]
+-
+-                unserialized_entries = []
+-                reprentry = None
+-                for entry_data in reprtraceback["reprentries"]:
+-                    data = entry_data["data"]
+-                    entry_type = entry_data["type"]
+-                    if entry_type == "ReprEntry":
+-                        reprfuncargs = None
+-                        reprfileloc = None
+-                        reprlocals = None
+-                        if data["reprfuncargs"]:
+-                            reprfuncargs = ReprFuncArgs(**data["reprfuncargs"])
+-                        if data["reprfileloc"]:
+-                            reprfileloc = ReprFileLocation(**data["reprfileloc"])
+-                        if data["reprlocals"]:
+-                            reprlocals = ReprLocals(data["reprlocals"]["lines"])
+-
+-                        reprentry = ReprEntry(
+-                            lines=data["lines"],
+-                            reprfuncargs=reprfuncargs,
+-                            reprlocals=reprlocals,
+-                            filelocrepr=reprfileloc,
+-                            style=data["style"],
+-                        )
+-                    elif entry_type == "ReprEntryNative":
+-                        reprentry = ReprEntryNative(data["lines"])
+-                    else:
+-                        _report_unserialization_failure(entry_type, cls, reportdict)
+-                    unserialized_entries.append(reprentry)
+-                reprtraceback["reprentries"] = unserialized_entries
+-
+-                exception_info = ReprExceptionInfo(
+-                    reprtraceback=ReprTraceback(**reprtraceback),
+-                    reprcrash=ReprFileLocation(**reprcrash),
++                def unserialize_reprtraceback(data):
++                    unserialized_entries = []
++                    for entry_data in data["reprentries"]:
++                        entry_data_value = entry_data["data"]
++                        entry_type = entry_data["type"]
++                        if entry_type == "ReprEntry":
++                            reprfuncargs = None
++                            reprfileloc = None
++                            reprlocals = None
++                            if entry_data_value["reprfuncargs"]:
++                                reprfuncargs = ReprFuncArgs(
++                                    **entry_data_value["reprfuncargs"]
++                                )
++                            if entry_data_value["reprfileloc"]:
++                                reprfileloc = ReprFileLocation(
++                                    **entry_data_value["reprfileloc"]
++                                )
++                            if entry_data_value["reprlocals"]:
++                                reprlocals = ReprLocals(
++                                    entry_data_value["reprlocals"]["lines"]
++                                )
++                            reprentry = ReprEntry(
++                                lines=entry_data_value["lines"],
++                                reprfuncargs=reprfuncargs,
++                                reprlocals=reprlocals,
++                                filelocrepr=reprfileloc,
++                                style=entry_data_value["style"],
++                            )
++                        elif entry_type == "ReprEntryNative":
++                            reprentry = ReprEntryNative(entry_data_value["lines"])
++                        else:
++                            _report_unserialization_failure(
++                                entry_type, cls, reportdict
++                            )
++                        unserialized_entries.append(reprentry)
++                    data["reprentries"] = unserialized_entries
++                    return ReprTraceback(**data)
++
++                def unserialize_reprcrash(data):
++                    return ReprFileLocation(**data) if data is not None else None
++
++                serialized_longrepr = reportdict["longrepr"]
++                reprtraceback = unserialize_reprtraceback(
++                    serialized_longrepr["reprtraceback"]
+                 )
++                reprcrash = unserialize_reprcrash(serialized_longrepr["reprcrash"])
++                if "reprchain" in serialized_longrepr:
++                    chain = [
++                        (
++                            unserialize_reprtraceback(element["reprtraceback"]),
++                            unserialize_reprcrash(element["reprcrash"]),
++                            element["description"],
++                        )
++                        for element in serialized_longrepr["reprchain"]
++                    ]
++                    exception_info = ExceptionChainRepr(chain)
++                else:
++                    exception_info = ReprExceptionInfo(reprtraceback, reprcrash)
+ 
+-                for section in reportdict["longrepr"]["sections"]:
++                for section in serialized_longrepr["sections"]:
+                     exception_info.addsection(*section)
+                 reportdict["longrepr"] = exception_info
+2026-12-11 16:09:33,805 - INFO - Grading answer for pytest-dev__pytest-5787...
+2026-12-11 16:09:33,810 - INFO - report: {'pytest-dev__pytest-5787': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['testing/test_reports.py::TestReportSerialization::test_chained_exceptions[TestReport]', 'testing/test_reports.py::TestReportSerialization::test_chained_exceptions[CollectReport]'], 'failure': []}, 'PASS_TO_PASS': {'success': ['testing/code/test_code.py::test_ne', 'testing/code/test_code.py::test_code_gives_back_name_for_not_existing_file', 'testing/code/test_code.py::test_code_with_class', 'testing/code/test_code.py::test_code_fullsource', 'testing/code/test_code.py::test_code_source', 'testing/code/test_code.py::test_frame_getsourcelineno_myself', 'testing/code/test_code.py::test_getstatement_empty_fullsource', 'testing/code/test_code.py::test_code_from_func', 'testing/code/test_code.py::test_unicode_handling', 'testing/code/test_code.py::test_code_getargs', 'testing/code/test_code.py::test_frame_getargs', 'testing/code/test_code.py::TestExceptionInfo::test_bad_getsource', 'testing/code/test_code.py::TestExceptionInfo::test_from_current_with_missing', 'testing/code/test_code.py::TestTracebackEntry::test_getsource', 'testing/code/test_code.py::TestReprFuncArgs::test_not_raise_exception_with_mixed_encoding', 'testing/code/test_excinfo.py::test_excinfo_simple', 'testing/code/test_excinfo.py::test_excinfo_from_exc_info_simple', 'testing/code/test_excinfo.py::test_excinfo_getstatement', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_entries', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_entry_getsource', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_entry_getsource_in_construct', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_cut', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_filter', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_filter_selective[<lambda>-True]', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_filter_selective[<lambda>-False]', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_filter_selective[tracebackhide2-True]', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_filter_selective[tracebackhide3-False]', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_recursion_index', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_only_specific_recursion_errors', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_no_recursion_index', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_getcrashentry', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_getcrashentry_empty', 'testing/code/test_excinfo.py::test_excinfo_exconly', 'testing/code/test_excinfo.py::test_excinfo_repr_str', 'testing/code/test_excinfo.py::test_excinfo_for_later', 'testing/code/test_excinfo.py::test_excinfo_errisinstance', 'testing/code/test_excinfo.py::test_excinfo_no_sourcecode', 'testing/code/test_excinfo.py::test_entrysource_Queue_example', 'testing/code/test_excinfo.py::test_codepath_Queue_example', 'testing/code/test_excinfo.py::test_match_succeeds', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_source', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_source_excinfo', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_source_not_existing', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_many_line_source_not_existing', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_source_failing_fullsource', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_local', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_local_with_error', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_local_with_exception_in_class_property', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_local_truncated', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_tracebackentry_lines', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_tracebackentry_lines2', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_tracebackentry_lines_var_kw_args', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_tracebackentry_short', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_tracebackentry_no', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_traceback_tbfilter', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_traceback_short_no_source', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_traceback_and_excinfo', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_traceback_with_invalid_cwd', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_excinfo_addouterr', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_excinfo_reprcrash', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_repr_traceback_recursion', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_reprexcinfo_getrepr', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_reprexcinfo_unicode', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_toterminal_long', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_toterminal_long_missing_source', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_toterminal_long_incomplete_source', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_toterminal_long_filenames', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions0]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions1]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions2]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions3]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions4]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions5]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions6]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions7]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions8]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions9]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions10]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions11]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions12]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions13]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions14]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions15]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions16]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions17]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions18]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions19]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions20]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions21]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions22]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_format_excinfo[reproptions23]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_traceback_repr_style', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_exc_chain_repr', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_exc_repr_chain_suppression[from_none]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_exc_repr_chain_suppression[explicit_suppress]', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_exc_chain_repr_without_traceback[cause-The', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_exc_chain_repr_without_traceback[context-During', 'testing/code/test_excinfo.py::TestFormattedExcinfo::test_exc_chain_repr_cycle', 'testing/code/test_excinfo.py::test_repr_traceback_with_unicode[None-short]', 'testing/code/test_excinfo.py::test_repr_traceback_with_unicode[None-long]', 'testing/code/test_excinfo.py::test_repr_traceback_with_unicode[utf8-short]', 'testing/code/test_excinfo.py::test_repr_traceback_with_unicode[utf8-long]', 'testing/code/test_excinfo.py::test_repr_traceback_with_unicode[utf16-short]', 'testing/code/test_excinfo.py::test_repr_traceback_with_unicode[utf16-long]', 'testing/code/test_excinfo.py::test_exception_repr_extraction_error_on_recursion', 'testing/code/test_excinfo.py::test_no_recursion_index_on_recursion_error', 'testing/code/test_excinfo.py::TestTraceback_f_g_h::test_traceback_cut_excludepath', 'testing/code/test_excinfo.py::test_match_raises_error', 'testing/code/test_excinfo.py::test_cwd_deleted', 'testing/test_reports.py::TestReportSerialization::test_xdist_longrepr_to_str_issue_241', 'testing/test_reports.py::TestReportSerialization::test_xdist_report_longrepr_reprcrash_130', 'testing/test_reports.py::TestReportSerialization::test_reprentries_serialization_170', 'testing/test_reports.py::TestReportSerialization::test_reprentries_serialization_196', 'testing/test_reports.py::TestReportSerialization::test_itemreport_outcomes', 'testing/test_reports.py::TestReportSerialization::test_collectreport_passed', 'testing/test_reports.py::TestReportSerialization::test_collectreport_fail', 'testing/test_reports.py::TestReportSerialization::test_extended_report_deserialization', 'testing/test_reports.py::TestReportSerialization::test_paths_support', 'testing/test_reports.py::TestReportSerialization::test_deserialization_failure', 'testing/test_reports.py::TestHooks::test_test_report', 'testing/test_reports.py::TestHooks::test_collect_report', 'testing/test_reports.py::TestHooks::test_invalid_report_types[pytest_runtest_logreport]', 'testing/test_reports.py::TestHooks::test_invalid_report_types[pytest_collectreport]'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for pytest-dev__pytest-5787: resolved: True
+2026-12-11 16:09:33,812 - INFO - Attempting to stop container sweb.eval.pytest-dev__pytest-5787.hard-compact32...
+2026-12-11 16:09:49,342 - INFO - Container sweb.eval.pytest-dev__pytest-5787.hard-compact32 stopped successfully.
+2026-12-11 16:09:49,343 - INFO - Attempting to remove container sweb.eval.pytest-dev__pytest-5787.hard-compact32...
+2026-12-11 16:09:49,513 - INFO - Container sweb.eval.pytest-dev__pytest-5787.hard-compact32 removed successfully.

@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-6197",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 306e5f217..a26c93923 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -444,6 +444,12 @@ class Module(nodes.File, PyCollector):\n         return self._importtestmodule()\n \n     def collect(self):\n+        # Package marks need to be available when test items are created, but\n+        # importing every package while traversing directories can fail for\n+        # packages that are unrelated to tests (or platform-specific).\n+        for node in self.listchain():\n+            if isinstance(node, Package):\n+                node._mount_obj_if_needed()\n         self._inject_setup_module_fixture()\n         self._inject_setup_function_fixture()\n         self.session._fixturemanager.parsefactories(self)\n@@ -639,7 +645,6 @@ class Package(Module):\n         return path in self.session._initialpaths\n \n     def collect(self):\n-        self._mount_obj_if_needed()\n         this_path = self.fspath.dirpath()\n         init_module = this_path.join(\"__init__.py\")\n         if init_module.check(file=1) and path_matches_patterns(\n",
+  "patch_lines": 26,
+  "summary": "Updated `src/_pytest/python.py` to defer importing package `__init__.py` files until a Python test module is collected, while still loading package marks before test items are created. This avoids importing unrelated or platform-specific packages during directory traversal. Verified the reported scenario and package-level skip behavior; the focused collection and skipping suites passed (147 passed, 1 xfailed).",
+  "totals": {
+    "input": 57,
+    "output": 6814,
+    "cacheRead": 291981,
+    "cacheWrite": 26837,
+    "cost": 0.009687135,
+    "modelCalls": 19
+  },
+  "tool_calls": 20,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 465547
+}

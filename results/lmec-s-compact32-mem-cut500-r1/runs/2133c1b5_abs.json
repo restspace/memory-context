@@ -1,0 +1,47 @@
+{
+  "question_id": "2133c1b5_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/10/15 (Sun) 10:21",
+  "question": "How long have I been living in my current apartment in Shinjuku?",
+  "answer": "The information provided is not enough. You mentioned living in Harajuku but not Shinjuku.",
+  "hypothesis": "You moved into your new apartment in March, so by October 15 you’d been living there for about **seven months**.",
+  "history_messages": 476,
+  "history_chars": 484262,
+  "evidence_seqs": [],
+  "compactions": [
+    {
+      "tokensBefore": 121239,
+      "summaryChars": 3896
+    }
+  ],
+  "build_ms": 1398,
+  "query_ms": 24661,
+  "totals": {
+    "input": 303,
+    "output": 2284,
+    "cacheRead": 38570,
+    "cacheWrite": 108145,
+    "cost": 0.015076125000000001,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'Shinjuku AND apartment' ORDER BY e.ts DESC LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'Shinjuku OR apartment' ORDER BY e.ts DESC LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events e WHERE e.session_id='01a26f4b-df23-757d-b99d-593c11010071' AND e.role='user' AND (e.content LIKE '%apartment%' OR e.content LIKE '%Shinjuku%' OR e.content LIKE '%March%') ORDER BY e.ts;"
+      }
+    }
+  ]
+}

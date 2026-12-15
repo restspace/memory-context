@@ -1,0 +1,621 @@
+diff --git a/tests/test_checkout.py b/tests/test_checkout.py
+index a07d24bc6..852223da1 100644
+--- a/tests/test_checkout.py
++++ b/tests/test_checkout.py
+@@ -15,12 +15,13 @@ from dvc.system import System
+ from dvc.utils import walk_files
+ from tests.basic_env import TestDvc
+ from tests.test_repro import TestRepro
+-from dvc.stage import Stage
++from dvc.stage import Stage, StageFileBadNameError, StageFileDoesNotExistError
+ from dvc.remote.local import RemoteLOCAL
+ from dvc.exceptions import (
+     DvcException,
+     ConfirmRemoveError,
+     TargetNotDirectoryError,
++    CheckoutErrorSuggestGit,
+ )
+ 
+ from mock import patch
+@@ -385,30 +386,16 @@ class TestCheckoutSuggestGit(TestRepro):
+         try:
+             self.dvc.checkout(target="gitbranch")
+         except DvcException as exc:
+-            msg = str(exc)
+-            self.assertEqual(
+-                msg,
+-                (
+-                    "'gitbranch' does not exist. "
+-                    "Did you mean 'git checkout gitbranch'?"
+-                ),
+-            )
++            self.assertIsInstance(exc, CheckoutErrorSuggestGit)
++            self.assertIsInstance(exc.cause, StageFileDoesNotExistError)
++            self.assertIsNone(exc.cause.cause)
+ 
+         try:
+             self.dvc.checkout(target=self.FOO)
+         except DvcException as exc:
+-            msg = str(exc)
+-            self.assertEqual(
+-                msg,
+-                (
+-                    "bad stage filename '{}'."
+-                    " Stage files should be named 'Dvcfile'"
+-                    " or have a '.dvc' suffix (e.g. '{}.dvc')."
+-                    " Did you mean 'git checkout {}'?".format(
+-                        self.FOO, self.FOO, self.FOO
+-                    )
+-                ),
+-            )
++            self.assertIsInstance(exc, CheckoutErrorSuggestGit)
++            self.assertIsInstance(exc.cause, StageFileBadNameError)
++            self.assertIsNone(exc.cause.cause)
+ 
+ 
+ class TestCheckoutShouldHaveSelfClearingProgressBar(TestDvc):
+diff --git a/tests/test_data_cloud.py b/tests/test_data_cloud.py
+index a4e14152b..e8637defa 100644
+--- a/tests/test_data_cloud.py
++++ b/tests/test_data_cloud.py
+@@ -798,15 +798,18 @@ class TestShouldWarnOnNoChecksumInLocalAndRemoteCache(TestDvc):
+         with ConsoleFontColorsRemover(), MockLoggerHandlers(logger):
+             reset_logger_error_output()
+ 
+-            main(["push"])
++            ret = main(["push"])
++            self.assertEqual(ret, 0)
+             self.stderr_contains_message()
+ 
+             reset_logger_error_output()
+ 
+-            main(["pull"])
++            ret = main(["pull", "-f"])
++            self.assertEqual(ret, 0)
+             self.stderr_contains_message()
+ 
+             reset_logger_error_output()
+ 
+-            main(["status", "-c"])
++            ret = main(["status", "-c"])
++            self.assertEqual(ret, 0)
+             self.stderr_contains_message()
+diff --git a/tests/test_metrics.py b/tests/test_metrics.py
+index 523a72342..bfa34366a 100644
+--- a/tests/test_metrics.py
++++ b/tests/test_metrics.py
+@@ -1,3 +1,4 @@
++# -*- coding: utf-8 -*-
+ import os
+ import json
+ 
+@@ -167,6 +168,119 @@ class TestMetrics(TestDvc):
+         for b in ["foo", "bar", "baz"]:
+             self.assertSequenceEqual(ret[b]["metric_hcsv"], [[b]])
+ 
++    def test_formatted_output(self):
++        with open("metrics.csv", "w") as fobj:
++            # Labels are in Spanish to test unicode characters
++            fobj.write(
++                "valor_mse,desviación_mse,data_set\n"
++                "0.421601,0.173461,entrenamiento\n"
++                "0.67528,0.289545,pruebas\n"
++                "0.671502,0.297848,validación\n"
++            )
++
++        with open("metrics.tsv", "w") as fobj:
++            # Contains quoted newlines to test output correctness
++            fobj.write(
++                "value_mse\tdeviation_mse\tdata_set\n"
++                "0.421601\t0.173461\ttrain\n"
++                '0.67528\t0.289545\t"test\\ning"\n'
++                "0.671502\t0.297848\tvalidation\n"
++            )
++
++        with open("metrics.json", "w") as fobj:
++            fobj.write(
++                "{\n"
++                '     "data_set": [\n'
++                '          "train",\n'
++                '          "testing",\n'
++                '          "validation"\n'
++                "     ],\n"
++                '     "deviation_mse": [\n'
++                '          "0.173461",\n'
++                '          "0.289545",\n'
++                '          "0.297848"\n'
++                "     ],\n"
++                '     "value_mse": [\n'
++                '          "0.421601",\n'
++                '          "0.67528",\n'
++                '          "0.671502"\n'
++                "     ]\n"
++                "}"
++            )
++
++        with open("metrics.txt", "w") as fobj:
++            fobj.write("ROC_AUC: 0.64\nKS: 78.9999999996\nF_SCORE: 77\n")
++
++        self.dvc.run(
++            fname="testing_metrics_output.dvc",
++            metrics_no_cache=[
++                "metrics.csv",
++                "metrics.tsv",
++                "metrics.json",
++                "metrics.txt",
++            ],
++        )
++
++        self.dvc.metrics.modify("metrics.csv", typ="csv")
++        self.dvc.metrics.modify("metrics.tsv", typ="tsv")
++        self.dvc.metrics.modify("metrics.json", typ="json")
++
++        with MockLoggerHandlers(logger.logger):
++            reset_logger_standard_output()
++
++            ret = main(["metrics", "show"])
++            self.assertEqual(ret, 0)
++
++            expected_csv = (
++                u"\tmetrics.csv:\n"
++                u"\t\tvalor_mse   desviación_mse   data_set       \n"
++                u"\t\t0.421601    0.173461         entrenamiento  \n"
++                u"\t\t0.67528     0.289545         pruebas        \n"
++                u"\t\t0.671502    0.297848         validación"
++            )
++
++            expected_tsv = (
++                "\tmetrics.tsv:\n"
++                "\t\tvalue_mse   deviation_mse   data_set    \n"
++                "\t\t0.421601    0.173461        train       \n"
++                "\t\t0.67528     0.289545        test\\ning   \n"
++                "\t\t0.671502    0.297848        validation"
++            )
++
++            expected_txt = (
++                "\tmetrics.txt:\n"
++                "\t\tROC_AUC: 0.64\n"
++                "\t\tKS: 78.9999999996\n"
++                "\t\tF_SCORE: 77\n"
++            )
++
++            expected_json = (
++                "\tmetrics.json:\n"
++                "\t\t{\n"
++                '\t\t     "data_set": [\n'
++                '\t\t          "train",\n'
++                '\t\t          "testing",\n'
++                '\t\t          "validation"\n'
++                "\t\t     ],\n"
++                '\t\t     "deviation_mse": [\n'
++                '\t\t          "0.173461",\n'
++                '\t\t          "0.289545",\n'
++                '\t\t          "0.297848"\n'
++                "\t\t     ],\n"
++                '\t\t     "value_mse": [\n'
++                '\t\t          "0.421601",\n'
++                '\t\t          "0.67528",\n'
++                '\t\t          "0.671502"\n'
++                "\t\t     ]\n"
++                "\t\t}"
++            )
++
++            stdout = logger.logger.handlers[0].stream.getvalue()
++            self.assertIn(expected_tsv, stdout)
++            self.assertIn(expected_csv, stdout)
++            self.assertIn(expected_txt, stdout)
++            self.assertIn(expected_json, stdout)
++
+ 
+ class TestMetricsRecursive(TestDvc):
+     def setUp(self):
+@@ -541,3 +655,58 @@ class TestCachedMetrics(TestDvc):
+ 
+     def test_run(self):
+         self._test_metrics(self._do_run)
++
++
++class TestMetricsType(TestDvc):
++    branches = ["foo", "bar", "baz"]
++    files = [
++        "metric",
++        "metric.txt",
++        "metric.json",
++        "metric.tsv",
++        "metric.htsv",
++        "metric.csv",
++        "metric.hcsv",
++    ]
++    xpaths = [None, None, "branch", "0,0", "0,branch", "0,0", "0,branch"]
++
++    def setUp(self):
++        super(TestMetricsType, self).setUp()
++        self.dvc.scm.commit("init")
++
++        for branch in self.branches:
++            self.dvc.scm.checkout(branch, create_new=True)
++            with open("metric", "w+") as fd:
++                fd.write(branch)
++            with open("metric.txt", "w+") as fd:
++                fd.write(branch)
++            with open("metric.json", "w+") as fd:
++                json.dump({"branch": branch}, fd)
++            with open("metric.csv", "w+") as fd:
++                fd.write(branch)
++            with open("metric.hcsv", "w+") as fd:
++                fd.write("branch\n")
++                fd.write(branch)
++            with open("metric.tsv", "w+") as fd:
++                fd.write(branch)
++            with open("metric.htsv", "w+") as fd:
++                fd.write("branch\n")
++                fd.write(branch)
++            self.dvc.run(metrics_no_cache=self.files, overwrite=True)
++            self.dvc.scm.add(self.files + ["metric.dvc"])
++            self.dvc.scm.commit("metric")
++
++        self.dvc.scm.checkout("master")
++
++    def test_show(self):
++        for file_name, xpath in zip(self.files, self.xpaths):
++            self._do_show(file_name, xpath)
++
++    def _do_show(self, file_name, xpath):
++        ret = self.dvc.metrics.show(file_name, xpath=xpath, all_branches=True)
++        self.assertEqual(len(ret), 3)
++        for branch in self.branches:
++            if isinstance(ret[branch][file_name], list):
++                self.assertSequenceEqual(ret[branch][file_name], [branch])
++            else:
++                self.assertSequenceEqual(ret[branch][file_name], branch)
+diff --git a/tests/test_remote.py b/tests/test_remote.py
+index c2e611732..b298c092e 100644
+--- a/tests/test_remote.py
++++ b/tests/test_remote.py
+@@ -57,6 +57,15 @@ class TestRemote(TestDvc):
+         config = configobj.ConfigObj(self.dvc.config.config_file)
+         self.assertEqual(config['remote "mylocal"']["url"], rel)
+ 
++    def test_overwrite(self):
++        remote_name = "a"
++        remote_url = "s3://bucket/name"
++        self.assertEqual(main(["remote", "add", remote_name, remote_url]), 0)
++        self.assertEqual(main(["remote", "add", remote_name, remote_url]), 1)
++        self.assertEqual(
++            main(["remote", "add", "-f", remote_name, remote_url]), 0
++        )
++
+ 
+ class TestRemoteRemoveDefault(TestDvc):
+     def test(self):
+diff --git a/tests/test_tag.py b/tests/test_tag.py
+new file mode 100644
+index 000000000..07244746e
+--- /dev/null
++++ b/tests/test_tag.py
+@@ -0,0 +1,128 @@
++import os
++import shutil
++import filecmp
++
++from dvc.main import main
++from dvc.logger import logger
++
++from tests.basic_env import TestDvc
++
++from tests.utils import reset_logger_standard_output, reset_logger_error_output
++from tests.utils.logger import MockLoggerHandlers, ConsoleFontColorsRemover
++
++
++class TestTag(TestDvc):
++    def test(self):
++        fname = "file"
++        shutil.copyfile(self.FOO, fname)
++
++        stages = self.dvc.add(fname)
++        self.assertEqual(len(stages), 1)
++        stage = stages[0]
++        self.assertTrue(stage is not None)
++
++        ret = main(["tag", "add", "v1", stage.path])
++        self.assertEqual(ret, 0)
++
++        os.unlink(fname)
++        shutil.copyfile(self.BAR, fname)
++
++        ret = main(["repro", stage.path])
++        self.assertEqual(ret, 0)
++
++        ret = main(["tag", "add", "v2", stage.path])
++        self.assertEqual(ret, 0)
++
++        ret = main(["tag", "list", stage.path])
++        self.assertEqual(ret, 0)
++
++        ret = main(["checkout", stage.path + "@v1"])
++        self.assertEqual(ret, 0)
++
++        self.assertTrue(filecmp.cmp(fname, self.FOO, shallow=False))
++
++        ret = main(["checkout", stage.path + "@v2"])
++        self.assertEqual(ret, 0)
++
++        self.assertTrue(filecmp.cmp(fname, self.BAR, shallow=False))
++
++
++class TestTagAll(TestDvc):
++    def test(self):
++        ret = main(["add", self.FOO, self.BAR])
++        self.assertEqual(ret, 0)
++
++        with MockLoggerHandlers(logger), ConsoleFontColorsRemover():
++            reset_logger_standard_output()
++
++            ret = main(["tag", "list"])
++            self.assertEqual(ret, 0)
++
++            self.assertEqual("", logger.handlers[0].stream.getvalue())
++
++        ret = main(["tag", "add", "v1"])
++        self.assertEqual(ret, 0)
++
++        with MockLoggerHandlers(logger), ConsoleFontColorsRemover():
++            reset_logger_standard_output()
++
++            ret = main(["tag", "list"])
++            self.assertEqual(ret, 0)
++
++            self.assertEqual(
++                logger.handlers[0].stream.getvalue(),
++                "bar.dvc:\n"
++                "  bar:\n"
++                "    v1:\n"
++                "      md5: 8978c98bb5a48c2fb5f2c4c905768afa\n"
++                "foo.dvc:\n"
++                "  foo:\n"
++                "    v1:\n"
++                "      md5: acbd18db4cc2f85cedef654fccc4a4d8\n"
++                "\n",
++            )
++
++        ret = main(["tag", "remove", "v1"])
++        self.assertEqual(ret, 0)
++
++        with MockLoggerHandlers(logger), ConsoleFontColorsRemover():
++            reset_logger_standard_output()
++
++            ret = main(["tag", "list"])
++            self.assertEqual(ret, 0)
++
++            self.assertEqual("", logger.handlers[0].stream.getvalue())
++
++
++class TestTagAddNoChecksumInfo(TestDvc):
++    def test(self):
++        ret = main(["run", "-o", self.FOO, "--no-exec"])
++        self.assertEqual(ret, 0)
++
++        with MockLoggerHandlers(logger), ConsoleFontColorsRemover():
++            reset_logger_error_output()
++
++            ret = main(["tag", "add", "v1", "foo.dvc"])
++            self.assertEqual(ret, 0)
++
++            self.assertEqual(
++                "Warning: missing checksum info for 'foo'\n",
++                logger.handlers[1].stream.getvalue(),
++            )
++
++
++class TestTagRemoveNoTag(TestDvc):
++    def test(self):
++        ret = main(["add", self.FOO])
++        self.assertEqual(ret, 0)
++
++        with MockLoggerHandlers(logger), ConsoleFontColorsRemover():
++            reset_logger_error_output()
++
++            ret = main(["tag", "remove", "v1", "foo.dvc"])
++            self.assertEqual(ret, 0)
++
++            self.assertEqual(
++                "Warning: tag 'v1' not found for 'foo'\n",
++                logger.handlers[1].stream.getvalue(),
++            )
+diff --git a/tests/unit/test_progress.py b/tests/unit/test_progress.py
+index 76e3ce9f8..34de53799 100644
+--- a/tests/unit/test_progress.py
++++ b/tests/unit/test_progress.py
+@@ -1,7 +1,7 @@
+ import mock
+ from unittest import TestCase
+ 
+-from dvc.progress import progress, progress_aware
++from dvc.progress import progress, progress_aware, ProgressCallback
+ 
+ 
+ class TestProgressAware(TestCase):
+@@ -25,3 +25,13 @@ class TestProgressAware(TestCase):
+         self.assertEqual(4, mock_print.call_count)
+ 
+         progress.finish_target("testing")
++
++
++class TestProgressCallback(TestCase):
++    @mock.patch("dvc.progress.progress")
++    def test_should_init_reset_progress(self, progress_mock):
++        total_files_num = 1
++
++        ProgressCallback(total_files_num)
++
++        self.assertEqual([mock.call.reset()], progress_mock.method_calls)
+diff --git a/.dvc/config b/.dvc/config
+index 070ffd4..cc74abe 100644
+--- a/.dvc/config
++++ b/.dvc/config
+@@ -1,4 +1,4 @@
+ ['remote "dvc"']
+-url = s3://dvc-share/dvc/
++url = https://remote.dvc.org/dvc/
+ [core]
+ remote = dvc
+diff --git a/dvc/__init__.py b/dvc/__init__.py
+index 91d4356..818a7b1 100644
+--- a/dvc/__init__.py
++++ b/dvc/__init__.py
+@@ -10,7 +10,7 @@ import os
+ import warnings
+ 
+ 
+-VERSION_BASE = "0.33.1"
++VERSION_BASE = "0.34.0"
+ __version__ = VERSION_BASE
+ 
+ PACKAGEPATH = os.path.abspath(os.path.dirname(__file__))
+diff --git a/dvc/command/metrics.py b/dvc/command/metrics.py
+index 8815c04..7328dfa 100644
+--- a/dvc/command/metrics.py
++++ b/dvc/command/metrics.py
+@@ -1,9 +1,11 @@
+ from __future__ import unicode_literals
+ 
+ import argparse
++import json
+ 
+ import dvc.logger as logger
+ from dvc.exceptions import DvcException
++from dvc.utils.compat import str
+ from dvc.command.base import CmdBase, fix_subparsers, append_doc_link
+ 
+ 
+@@ -13,7 +15,25 @@ def show_metrics(metrics, all_branches=False, all_tags=False):
+             logger.info("{}:".format(branch))
+ 
+         for fname, metric in val.items():
+-            logger.info("\t{}: {}".format(fname, metric))
++            if isinstance(metric, str):
++                try:
++                    parsed = json.loads(metric)
++                    if isinstance(parsed, (dict, list)):
++                        metric = parsed
++                except (TypeError, ValueError):
++                    pass
++
++            if isinstance(metric, (dict, list)):
++                logger.info("\t{}:".format(fname))
++                formatted = json.dumps(metric, indent=4, ensure_ascii=False)
++                for line in formatted.splitlines():
++                    logger.info("\t\t{}".format(line))
++            elif isinstance(metric, str) and "\n" in metric:
++                logger.info("\t{}:".format(fname))
++                for line in metric.splitlines():
++                    logger.info("\t\t{}".format(line))
++            else:
++                logger.info("\t{}: {}".format(fname, metric))
+ 
+ 
+ class CmdMetricsShow(CmdBase):
+diff --git a/dvc/command/remote.py b/dvc/command/remote.py
+index fb03c53..fbc62f7 100644
+--- a/dvc/command/remote.py
++++ b/dvc/command/remote.py
+@@ -39,6 +39,10 @@ class CmdRemoteAdd(CmdConfig):
+             )
+ 
+         section = Config.SECTION_REMOTE_FMT.format(self.args.name)
++        if Config._get_key(self.configobj, section) is not None:
++            logger.error("remote '{}' already exists".format(self.args.name))
++            return 1
++
+         ret = self._set(section, Config.SECTION_REMOTE_URL, self.args.url)
+         if ret != 0:
+             return ret
+diff --git a/dvc/remote/azure.py b/dvc/remote/azure.py
+index 740e57b..91b4a66 100644
+--- a/dvc/remote/azure.py
++++ b/dvc/remote/azure.py
+@@ -77,7 +77,8 @@ class RemoteAzure(RemoteBase):
+                 connection_string=self.connection_string
+             )
+             logger.debug("Container name {}".format(self.bucket))
+-            self.__blob_service.create_container(self.bucket)
++            if not self.__blob_service.exists(self.bucket):
++                self.__blob_service.create_container(self.bucket)
+         return self.__blob_service
+ 
+     def remove(self, path_info):
+diff --git a/dvc/remote/http.py b/dvc/remote/http.py
+index ed587f3..be6c770 100644
+--- a/dvc/remote/http.py
++++ b/dvc/remote/http.py
+@@ -20,9 +20,9 @@ class ProgressBarCallback(object):
+         self.current = 0
+         self.lock = threading.Lock()
+ 
+-    def __call__(self, byts):
++    def __call__(self, current):
+         with self.lock:
+-            self.current += byts
++            self.current = current
+             progress.update_target(self.name, self.current, self.total)
+ 
+ 
+diff --git a/dvc/repo/metrics/show.py b/dvc/repo/metrics/show.py
+index c4667bf..e29da4f 100644
+--- a/dvc/repo/metrics/show.py
++++ b/dvc/repo/metrics/show.py
+@@ -111,6 +111,11 @@ def _collect_metrics(self, path, recursive, typ, xpath, branch):
+             t = typ
+             x = xpath
+ 
++        if t is None:
++            t = _detect_metric_type(o.path)
++            if t and x is None:
++                x = "$" if t == "json" else ","
++
+         res.append((o, t, x))
+ 
+     return res
+@@ -125,6 +130,13 @@ def _read_metrics_filesystem(path, typ, xpath, rel_path, branch):
+         )
+ 
+ 
++def _detect_metric_type(path):
++    extension = os.path.splitext(path)[1].lower().lstrip(".")
++    if extension in ("json", "csv", "tsv", "hcsv", "htsv"):
++        return extension
++    return None
++
++
+ def _read_metrics(self, metrics, branch):
+     res = {}
+     for out, typ, xpath in metrics:
+diff --git a/dvc/state.py b/dvc/state.py
+index 9b20f2f..f266eb8 100644
+--- a/dvc/state.py
++++ b/dvc/state.py
+@@ -503,6 +503,9 @@ class State(object):  # pylint: disable=too-many-instance-attributes
+ 
+     def _update_cache_directory_state(self):
+         cache_path = self.repo.cache.local.cache_dir
++        if not os.path.exists(cache_path):
++            return
++
+         mtime, size = get_mtime_and_size(cache_path)
+         inode = get_inode(cache_path)
+ 
+diff --git a/dvc/system.py b/dvc/system.py
+index fd8befe..87c84d7 100644
+--- a/dvc/system.py
++++ b/dvc/system.py
+@@ -62,7 +62,9 @@ class System(object):
+     def _reflink_darwin(src, dst):
+         import ctypes
+ 
+-        clib = ctypes.CDLL("libc.dylib")
++        # Load libSystem by its absolute path. SIP may ignore the dynamic
++        # library search paths that ctypes relies on for "libc.dylib".
++        clib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+         if not hasattr(clib, "clonefile"):
+             return -1
+ 

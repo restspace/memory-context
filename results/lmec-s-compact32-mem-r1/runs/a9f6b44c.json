@@ -1,0 +1,46 @@
+{
+  "question_id": "a9f6b44c",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:57",
+  "question": "How many bikes did I service or plan to service in March?",
+  "answer": 2,
+  "hypothesis": "Two bikes: your road bike, which you had serviced in March, and your commuter hybrid, for which you planned to replace the worn front tire before April.",
+  "history_messages": 476,
+  "history_chars": 497837,
+  "evidence_seqs": [
+    137,
+    181,
+    375,
+    381
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124635,
+      "summaryChars": 3378
+    }
+  ],
+  "build_ms": 140,
+  "query_ms": 25974,
+  "totals": {
+    "input": 302,
+    "output": 2492,
+    "cacheRead": 28857,
+    "cacheWrite": 113875,
+    "cost": 0.015799145,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH 'bike OR bikes OR bicycle* OR service* OR tune* OR repair*' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(bike OR bicycle* OR road OR mountain OR commuter) AND (March OR service* OR maint* OR repair* OR clean* OR lubricat* OR tune* OR replace*)' AND e.role = 'user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

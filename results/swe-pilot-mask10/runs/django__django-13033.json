@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13033",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex abbb1e37cb..fa30be7f8b\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -727,7 +727,10 @@ class SQLCompiler:\n         # If we get to this point and the field is a relation to another model,\n         # append the default ordering for that model unless it is the pk\n         # shortcut or the attribute name of the field that is specified.\n-        if field.is_relation and opts.ordering and getattr(field, 'attname', None) != name and name != 'pk':\n+        if (\n+            field.is_relation and opts.ordering and\n+            getattr(field, 'attname', None) != pieces[-1] and pieces[-1] != 'pk'\n+        ):\n             # Firstly, avoid infinite loops.\n             already_seen = already_seen or set()\n             join_tuple = tuple(getattr(self.query.alias_map[j], 'join_cols', None) for j in joins)\n",
+  "patch_lines": 17,
+  "summary": "Updated `django/db/models/sql/compiler.py` to compare a relation’s `attname` and the `pk` shortcut against the final path component, so nested paths like `record__root_id` don’t trigger the related model’s default ordering or an unnecessary self-join. The `ordering.tests` and `many_to_one` test suites pass.",
+  "totals": {
+    "input": 57,
+    "output": 2281,
+    "cacheRead": 92551,
+    "cacheWrite": 87862,
+    "cost": 0.013054459999999999,
+    "modelCalls": 19
+  },
+  "tool_calls": 18,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 52858
+}

@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13658",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/core/management/__init__.py b/django/core/management/__init__.py\nindex 1ba093e51f..4e30a28f33\n--- a/django/core/management/__init__.py\n+++ b/django/core/management/__init__.py\n@@ -344,7 +344,12 @@ class ManagementUtility:\n         # Preprocess options to extract --settings and --pythonpath.\n         # These options could affect the commands that are available, so they\n         # must be processed early.\n-        parser = CommandParser(usage='%(prog)s subcommand [options] [args]', add_help=False, allow_abbrev=False)\n+        parser = CommandParser(\n+            prog=self.prog_name,\n+            usage='%(prog)s subcommand [options] [args]',\n+            add_help=False,\n+            allow_abbrev=False,\n+        )\n         parser.add_argument('--settings')\n         parser.add_argument('--pythonpath')\n         parser.add_argument('args', nargs='*')  # catch-all\n",
+  "patch_lines": 19,
+  "summary": "Updated `ManagementUtility.execute()` in `django/core/management/__init__.py` to pass `self.prog_name` to the early `CommandParser`, so usage messages use the program name derived from the supplied `argv` rather than `sys.argv[0]`. Verified that execution succeeds with `sys.argv[0]` set to `None` and a valid explicit `argv`, and that `git diff --check` passes.",
+  "totals": {
+    "input": 21,
+    "output": 925,
+    "cacheRead": 20173,
+    "cacheWrite": 5415,
+    "cost": 0.0013432049999999999,
+    "modelCalls": 7
+  },
+  "tool_calls": 7,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 56799
+}

@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13449",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py\nindex 90d90119d0..fd1981e516 100644\n--- a/django/db/models/expressions.py\n+++ b/django/db/models/expressions.py\n@@ -23,7 +23,10 @@ class SQLiteNumericMixin:\n     def as_sqlite(self, compiler, connection, **extra_context):\n         sql, params = self.as_sql(compiler, connection, **extra_context)\n         try:\n-            if self.output_field.get_internal_type() == 'DecimalField':\n+            if (\n+                self.output_field.get_internal_type() == 'DecimalField' and\n+                not getattr(self, '_skip_sqlite_numeric_cast', False)\n+            ):\n                 sql = 'CAST(%s AS NUMERIC)' % sql\n         except FieldError:\n             pass\n@@ -1253,7 +1256,7 @@ class OrderBy(BaseExpression):\n         self.descending = True\n \n \n-class Window(Expression):\n+class Window(SQLiteNumericMixin, Expression):\n     template = '%(expression)s OVER (%(window)s)'\n     # Although the main expression may either be an aggregate or an\n     # expression with an aggregate function, the GROUP BY that will\n@@ -1302,7 +1305,13 @@ class Window(Expression):\n         connection.ops.check_expression_support(self)\n         if not connection.features.supports_over_clause:\n             raise NotSupportedError('This backend does not support window expressions.')\n-        expr_sql, params = compiler.compile(self.source_expression)\n+        expression = self.source_expression\n+        if connection.vendor == 'sqlite':\n+            # The numeric cast must wrap the complete window expression;\n+            # casting the function before OVER is invalid SQLite syntax.\n+            expression = expression.copy()\n+            expression._skip_sqlite_numeric_cast = True\n+        expr_sql, params = compiler.compile(expression)\n         window_sql, window_params = [], []\n \n         if self.partition_by is not None:\n",
+  "patch_lines": 41,
+  "summary": "Updated `django/db/models/expressions.py` so SQLite applies DecimalField casts to the complete window expression, rather than placing the cast before `OVER` and producing invalid SQL. The DecimalField `Lag()` reproduction now executes and returns `Decimal` values. Checks passed: the window-expression tests (49 tests) and expression tests (154 tests).",
+  "totals": {
+    "input": 72,
+    "output": 10476,
+    "cacheRead": 83329,
+    "cacheWrite": 218713,
+    "cost": 0.033417615,
+    "modelCalls": 24
+  },
+  "tool_calls": 32,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 174815
+}

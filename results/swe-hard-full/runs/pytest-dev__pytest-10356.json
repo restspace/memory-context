@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-10356",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/mark/structures.py b/src/_pytest/mark/structures.py\nindex 800a25c92..399617f3a 100644\n--- a/src/_pytest/mark/structures.py\n+++ b/src/_pytest/mark/structures.py\n@@ -355,8 +355,28 @@ class MarkDecorator:\n         return self.with_args(*args, **kwargs)\n \n \n-def get_unpacked_marks(obj: object) -> Iterable[Mark]:\n+def get_unpacked_marks(obj: object, *, consider_mro: bool = False) -> Iterable[Mark]:\n     \"\"\"Obtain the unpacked marks that are stored on an object.\"\"\"\n+    if isinstance(obj, type) and consider_mro:\n+        # Get marks defined directly on each class, otherwise inherited values\n+        # would be included repeatedly when walking the MRO.\n+        mark_lists = [\n+            base.__dict__.get(\"pytestmark\", base.__dict__.get(\"_pytestmark\", []))\n+            for base in reversed(obj.__mro__)\n+        ]\n+        unpacked_marks: List[Mark] = []\n+        seen_marks: Set[int] = set()\n+        for mark_list in mark_lists:\n+            if not isinstance(mark_list, list):\n+                mark_list = [mark_list]\n+            for mark in normalize_mark_list(mark_list):\n+                # Decorators copy inherited marks onto the subclass; don't\n+                # include those same Mark objects a second time.\n+                if id(mark) not in seen_marks:\n+                    unpacked_marks.append(mark)\n+                    seen_marks.add(id(mark))\n+        return unpacked_marks\n+\n     mark_list = getattr(obj, \"pytestmark\", [])\n     if not isinstance(mark_list, list):\n         mark_list = [mark_list]\ndiff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 3db877506..62f7c1d84 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -311,7 +311,9 @@ class PyobjMixin(nodes.Node):\n             # XXX evil hack\n             # used to avoid Function marker duplication\n             if self._ALLOW_MARKERS:\n-                self.own_markers.extend(get_unpacked_marks(self.obj))\n+                self.own_markers.extend(\n+                    get_unpacked_marks(self.obj, consider_mro=True)\n+                )\n                 # This assumes that `obj` is called before there is a chance\n                 # to add custom keys to `self.keywords`, so no fear of overriding.\n                 self.keywords.update((mark.name, mark) for mark in self.own_markers)\n",
+  "patch_lines": 50,
+  "summary": "Updated class mark collection to gather directly declared marks across the class MRO, preserving marks from multiple base classes while avoiding duplicates copied by decorators. Verified with `testing/test_mark.py` (88 passed, 1 xfailed).",
+  "totals": {
+    "input": 69,
+    "output": 15613,
+    "cacheRead": 458194,
+    "cacheWrite": 33151,
+    "cost": 0.016539214999999996,
+    "modelCalls": 23
+  },
+  "tool_calls": 36,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 299217
+}

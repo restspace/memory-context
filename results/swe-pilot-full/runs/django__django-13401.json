@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13401",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py\nindex 28374272f4..e0f57d4964\n--- a/django/db/models/fields/__init__.py\n+++ b/django/db/models/fields/__init__.py\n@@ -516,17 +516,24 @@ class Field(RegisterLookupMixin):\n     def __eq__(self, other):\n         # Needed for @total_ordering\n         if isinstance(other, Field):\n-            return self.creation_counter == other.creation_counter\n+            return (\n+                self.creation_counter == other.creation_counter and\n+                getattr(self, 'model', None) == getattr(other, 'model', None)\n+            )\n         return NotImplemented\n \n     def __lt__(self, other):\n         # This is needed because bisect does not take a comparison function.\n         if isinstance(other, Field):\n-            return self.creation_counter < other.creation_counter\n+            if self.creation_counter != other.creation_counter:\n+                return self.creation_counter < other.creation_counter\n+            # Models aren't orderable in Python 3. Use their identities to\n+            # break ties between fields copied from the same abstract model.\n+            return id(getattr(self, 'model', None)) < id(getattr(other, 'model', None))\n         return NotImplemented\n \n     def __hash__(self):\n-        return hash(self.creation_counter)\n+        return hash((self.creation_counter, getattr(self, 'model', None)))\n \n     def __deepcopy__(self, memodict):\n         # We don't have to deepcopy very much here, since most things are not\n",
+  "patch_lines": 33,
+  "summary": "Updated `Field` equality and hashing to include the attached model, so abstract-field copies on different models remain distinct in sets. Ordering still prioritizes `creation_counter` and uses model identity only to break ties. The reproduction check and the `model_meta`, `model_fields`, and model inheritance test suites passed.",
+  "totals": {
+    "input": 48,
+    "output": 4595,
+    "cacheRead": 137975,
+    "cacheWrite": 15942,
+    "cost": 0.005674799999999999,
+    "modelCalls": 16
+  },
+  "tool_calls": 17,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 107834
+}

@@ -1,0 +1,34 @@
+{
+  "question_id": "c4f10528",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:59",
+  "question": "I'm planning to visit Bandung again and I was wondering if you could remind me of the name of that restaurant in Cihampelas Walk that serves a great Nasi Goreng?",
+  "answer": "Miss Bee Providore",
+  "hypothesis": "It was **Miss Bee Providore**. You were planning to order Miss Bee’s Nasi Goreng and finish with the chocolate brownie.",
+  "session_count": 472,
+  "turns": 4783,
+  "ingest_ms": 1148,
+  "query_ms": 8343,
+  "totals": {
+    "input": 9,
+    "output": 297,
+    "cacheRead": 4379,
+    "cacheWrite": 3853,
+    "cost": 0.0130584,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts,0,'[',']',' … ',35) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Bandung OR Cihampelas OR Ciwalk OR \"Nasi Goreng\" OR \"fried rice\"' ORDER BY s.started_at,e.seq LIMIT 150"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE (e.session_id='7effa4b1b8d7634e' AND (e.role='user' OR e.seq IN (5,7,9))) OR (e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"Miss Bee\" OR Providore OR \"Miss Bees\" OR Cihampelas OR Ciwalk OR \"Nasi Goreng\" OR Bandung')) ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

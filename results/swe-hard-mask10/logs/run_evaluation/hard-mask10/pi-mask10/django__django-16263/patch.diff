@@ -1,0 +1,70 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9735ce10c8..41ce55223f 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -550,6 +550,65 @@ class Query(BaseExpression):
+         Perform a COUNT() query using the current filter constraints.
+         """
+         obj = self.clone()
++        if obj.annotations and not obj.distinct and not isinstance(
++            obj.group_by, (tuple, list)
++        ):
++            # Annotations that aren't referenced elsewhere don't affect the
++            # number of rows being counted, so don't include them in the
++            # subquery used by get_aggregation(). Keep annotations referenced
++            # by filters, other annotations, or ordering expressions.
++            referenced_annotations = set()
++            annotation_identities = {}
++            unindexed_annotations = []
++            for alias, annotation in obj.annotations.items():
++                if isinstance(annotation, BaseExpression):
++                    try:
++                        identity = annotation.identity
++                        hash(identity)
++                    except (AttributeError, TypeError):
++                        unindexed_annotations.append((alias, annotation))
++                    else:
++                        annotation_identities.setdefault(identity, set()).add(alias)
++
++            def find_annotation_references(expression, exclude=None):
++                if expression is None:
++                    return
++                if isinstance(expression, Ref):
++                    if expression.refs in obj.annotations:
++                        referenced_annotations.add(expression.refs)
++                if isinstance(expression, BaseExpression):
++                    try:
++                        identity = expression.identity
++                        hash(identity)
++                    except (AttributeError, TypeError):
++                        identity = None
++                    if identity is not None:
++                        referenced_annotations.update(
++                            alias
++                            for alias in annotation_identities.get(identity, ())
++                            if alias != exclude
++                        )
++                    for alias, annotation in unindexed_annotations:
++                        if alias != exclude and expression == annotation:
++                            referenced_annotations.add(alias)
++                if hasattr(expression, "get_source_expressions"):
++                    for child in expression.get_source_expressions():
++                        find_annotation_references(child, exclude=exclude)
++
++            find_annotation_references(obj.where)
++            for alias, annotation in obj.annotations.items():
++                find_annotation_references(annotation, exclude=alias)
++            for ordering in obj.order_by + obj.extra_order_by:
++                if isinstance(ordering, str):
++                    alias = ordering.lstrip("-")
++                    if alias in obj.annotations:
++                        referenced_annotations.add(alias)
++                else:
++                    find_annotation_references(ordering)
++
++            obj.set_annotation_mask(
++                set(obj.annotation_select) & referenced_annotations
++            )
+         obj.add_annotation(Count("*"), alias="__count", is_summary=True)
+         return obj.get_aggregation(using, ["__count"])["__count"]
+ 

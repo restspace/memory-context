@@ -1,0 +1,56 @@
+{
+  "question_id": "ef66a6e5",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:36",
+  "question": "How many sports have I played competitively in the past?",
+  "answer": "two",
+  "hypothesis": "You’ve mentioned playing **two sports competitively**: swimming in college and tennis in high school.",
+  "history_messages": 445,
+  "history_chars": 483723,
+  "evidence_seqs": [
+    239,
+    259
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 121101,
+      "summaryChars": 1990
+    }
+  ],
+  "build_ms": 1337,
+  "query_ms": 21864,
+  "totals": {
+    "input": 274,
+    "output": 1515,
+    "cacheRead": 52002,
+    "cacheWrite": 110520,
+    "cost": 0.01511992,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT name, started_at, session_file FROM sessions ORDER BY started_at DESC LIMIT 20;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH '\"played\" AND \"competitively\"' ORDER BY e.ts LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'competitively OR competition OR competitive OR \"high school\"' ORDER BY e.ts LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'swim OR swimming OR tennis OR athlete OR sport' AND e.role='user' ORDER BY e.ts LIMIT 100;"
+      }
+    }
+  ]
+}

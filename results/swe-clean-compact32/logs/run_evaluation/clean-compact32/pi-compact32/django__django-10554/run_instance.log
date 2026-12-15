@@ -1,0 +1,62 @@
+2026-12-11 22:27:02,515 - INFO - Creating container for django__django-10554...
+2026-12-11 22:27:02,591 - INFO - Container for django__django-10554 created: 7d2dd80a154a1116fcfb82bb51c75c21130374f33fe18060a017941310f7cbd5
+2026-12-11 22:27:02,823 - INFO - Container for django__django-10554 started: 7d2dd80a154a1116fcfb82bb51c75c21130374f33fe18060a017941310f7cbd5
+2026-12-11 22:27:02,824 - INFO - Intermediate patch for django__django-10554 written to logs\run_evaluation\clean-compact32\pi-compact32\django__django-10554\patch.diff, now applying to container...
+2026-12-11 22:27:02,990 - INFO - >>>>> Applied Patch:
+Checking patch django/db/models/sql/compiler.py...
+Applied patch django/db/models/sql/compiler.py cleanly.
+
+2026-12-11 22:27:03,958 - INFO - Git diff before:
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index a791908caf..317d769396 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -410,7 +410,7 @@ class SQLCompiler:
+     def get_combinator_sql(self, combinator, all):
+         features = self.connection.features
+         compilers = [
+-            query.get_compiler(self.using, self.connection)
++            query.clone().get_compiler(self.using, self.connection)
+             for query in self.query.combined_queries if not query.is_empty()
+         ]
+         if not features.supports_slicing_ordering_in_compound:
+@@ -426,7 +426,6 @@ class SQLCompiler:
+                 # must have the same columns list. Set the selects defined on
+                 # the query on all combined queries, if not already set.
+                 if not compiler.query.values_select and self.query.values_select:
+-                    compiler.query = compiler.query.clone()
+                     compiler.query.set_values((
+                         *self.query.extra_select,
+                         *self.query.values_select,
+2026-12-11 22:27:03,960 - INFO - Eval script for django__django-10554 written to logs\run_evaluation\clean-compact32\pi-compact32\django__django-10554\eval.sh; copying to container...
+2026-12-11 22:27:10,876 - INFO - Test runtime: 6.83 seconds
+2026-12-11 22:27:10,878 - INFO - Test output for django__django-10554 written to logs\run_evaluation\clean-compact32\pi-compact32\django__django-10554\test_output.txt
+2026-12-11 22:27:10,956 - INFO - Git diff after:
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index a791908caf..317d769396 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -410,7 +410,7 @@ class SQLCompiler:
+     def get_combinator_sql(self, combinator, all):
+         features = self.connection.features
+         compilers = [
+-            query.get_compiler(self.using, self.connection)
++            query.clone().get_compiler(self.using, self.connection)
+             for query in self.query.combined_queries if not query.is_empty()
+         ]
+         if not features.supports_slicing_ordering_in_compound:
+@@ -426,7 +426,6 @@ class SQLCompiler:
+                 # must have the same columns list. Set the selects defined on
+                 # the query on all combined queries, if not already set.
+                 if not compiler.query.values_select and self.query.values_select:
+-                    compiler.query = compiler.query.clone()
+                     compiler.query.set_values((
+                         *self.query.extra_select,
+                         *self.query.values_select,
+2026-12-11 22:27:10,956 - INFO - Grading answer for django__django-10554...
+2026-12-11 22:27:10,960 - INFO - report: {'django__django-10554': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for django__django-10554: resolved: False
+2026-12-11 22:27:10,961 - INFO - Attempting to stop container sweb.eval.django__django-10554.clean-compact32...
+2026-12-11 22:27:26,416 - INFO - Container sweb.eval.django__django-10554.clean-compact32 stopped successfully.
+2026-12-11 22:27:26,416 - INFO - Attempting to remove container sweb.eval.django__django-10554.clean-compact32...
+2026-12-11 22:27:26,499 - INFO - Container sweb.eval.django__django-10554.clean-compact32 removed successfully.

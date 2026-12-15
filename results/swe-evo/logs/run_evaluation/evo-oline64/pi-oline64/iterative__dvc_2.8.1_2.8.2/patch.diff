@@ -1,0 +1,4078 @@
+diff --git a/.github/workflows/tests.yaml b/.github/workflows/tests.yaml
+index ef2cae2f7..5ea7f0556 100644
+--- a/.github/workflows/tests.yaml
++++ b/.github/workflows/tests.yaml
+@@ -20,7 +20,9 @@ jobs:
+       uses: styfle/cancel-workflow-action@0.9.1
+       with:
+         access_token: ${{ github.token }}
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
++      with:
++        fetch-depth: 0
+     - name: Set up Python 3.8
+       uses: actions/setup-python@v2.2.2
+       with:
+@@ -28,7 +30,7 @@ jobs:
+     - name: Install requirements
+       run: |
+         pip install wheel
+-        pip install ".[all,tests,terraform]" Pygments collective.checkdocs pre-commit
++        pip install ".[all,tests,terraform]" pre-commit
+     - name: install temporary dependencies
+       run: |
+         pip install git+https://github.com/isidentical/gdrivefs@service-account
+@@ -43,13 +45,15 @@ jobs:
+       fail-fast: false
+       matrix:
+         os: [ubuntu-20.04, windows-latest, macos-latest]
+-        pyv: ["3.6", "3.7", "3.8", "3.9", "3.10"]
++        pyv: ["3.7", "3.8", "3.9", "3.10"]
+         exclude:
+           # no wheels for pygit2 yet
+           - os: windows-latest
+             pyv: "3.10"
+     steps:
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
++      with:
++        fetch-depth: 0
+     - name: Set up Python
+       uses: actions/setup-python@v2.2.2
+       with:
+@@ -105,7 +109,7 @@ jobs:
+       run: >-
+         python -m tests -n=4
+         --cov-report=xml --cov-report=term
+-        --all ${{ env.extra_test_args }}
++        --enable-ssh ${{ env.extra_test_args }}
+     - name: upload coverage report
+       uses: codecov/codecov-action@v2.1.0
+       with:
+diff --git a/tests/__init__.py b/tests/__init__.py
+index b165b3e39..0de23c02b 100644
+--- a/tests/__init__.py
++++ b/tests/__init__.py
+@@ -5,9 +5,12 @@ import sys
+ if os.name == "nt":
+     import subprocess
+ 
+-    import win32file  # pylint: disable=import-error
+-
+-    win32file._setmaxstdio(4096)
++    try:
++        import win32file  # pylint: disable=import-error
++    except ImportError:
++        pass
++    else:
++        win32file._setmaxstdio(4096)
+ 
+     # Workaround for two bugs:
+     #
+@@ -34,7 +37,7 @@ if os.name == "nt":
+         subprocess._cleanup = noop
+         subprocess._active = None
+ else:
+-    import resource
++    import resource  # pylint: disable=import-error
+ 
+     resource.setrlimit(resource.RLIMIT_NOFILE, (4096, 4096))
+ 
+diff --git a/tests/conftest.py b/tests/conftest.py
+index 69aeab8e8..c9fcd33e7 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -161,10 +161,19 @@ def pytest_configure(config):
+ 
+ @pytest.fixture()
+ def custom_template(tmp_dir, dvc):
+-    import shutil
++    try:
++        import importlib_resources
++    except ImportError:
++        import importlib.resources as importlib_resources
++
++    content = (
++        importlib_resources.files("dvc.repo.plots")
++        / "templates"
++        / "simple.json"
++    ).read_text()
+ 
+     template = tmp_dir / "custom_template.json"
+-    shutil.copy(tmp_dir / ".dvc" / "plots" / "default.json", template)
++    template.write_text(content)
+     return template
+ 
+ 
+diff --git a/tests/dir_helpers.py b/tests/dir_helpers.py
+index e10cd737e..5137fafe5 100644
+--- a/tests/dir_helpers.py
++++ b/tests/dir_helpers.py
+@@ -247,7 +247,7 @@ class TmpDir(pathlib.Path):
+                 path.name: path.read_text(*args, **kwargs)
+                 for path in self.iterdir()
+             }
+-        return super().read_text(*args, **kwargs)
++        return super().read_text(*args, encoding="utf-8", **kwargs)
+ 
+     def hash_to_path_info(self, hash_):
+         return self / hash_[0:2] / hash_[2:]
+diff --git a/tests/docker-compose.yml b/tests/docker-compose.yml
+index d5fb6ad80..2aa6b3a11 100644
+--- a/tests/docker-compose.yml
++++ b/tests/docker-compose.yml
+@@ -37,3 +37,14 @@ services:
+       - 2222
+     volumes:
+       - ./remotes/user.key.pub:/tmp/key
++
++  git-server:
++    image: ghcr.io/linuxserver/openssh-server
++    environment:
++      - USER_NAME=user
++      - PUBLIC_KEY_FILE=/tmp/key
++    ports:
++      - 2222
++    volumes:
++      - ./remotes/user.key.pub:/tmp/key
++      - ./remotes/git-init:/config/custom-cont-init.d
+diff --git a/tests/func/experiments/test_experiments.py b/tests/func/experiments/test_experiments.py
+index a06cedf2e..cf94871f5 100644
+--- a/tests/func/experiments/test_experiments.py
++++ b/tests/func/experiments/test_experiments.py
+@@ -7,6 +7,7 @@ import pytest
+ from funcy import first
+ 
+ from dvc.dvcfile import PIPELINE_FILE
++from dvc.exceptions import DvcException
+ from dvc.repo.experiments.utils import exp_refs_by_rev
+ from dvc.utils.serialize import PythonFileCorruptedError
+ from tests.func.test_repro_multistage import COPY_SCRIPT
+@@ -118,10 +119,6 @@ def test_failed_exp(tmp_dir, scm, dvc, exp_stage, mocker, caplog):
+             ["foo[1]=[baz, goo]"],
+             "{foo: [bar: 1, [baz, goo]], goo: {bag: 3}, lorem: false}",
+         ],
+-        [
+-            ["lorem.ipsum=3"],
+-            "{foo: [bar: 1, baz: 2], goo: {bag: 3}, lorem: {ipsum: 3}}",
+-        ],
+     ],
+ )
+ def test_modify_params(tmp_dir, scm, dvc, mocker, changes, expected):
+@@ -148,6 +145,28 @@ def test_modify_params(tmp_dir, scm, dvc, mocker, changes, expected):
+         assert fobj.read().strip() == expected
+ 
+ 
++@pytest.mark.parametrize(
++    "changes",
++    [["lorem.ipsum=3"], ["foo[0].bazar=3"]],
++)
++def test_add_params(tmp_dir, scm, dvc, changes):
++    tmp_dir.gen("copy.py", COPY_SCRIPT)
++    tmp_dir.gen(
++        "params.yaml", "{foo: [bar: 1, baz: 2], goo: {bag: 3}, lorem: false}"
++    )
++    stage = dvc.run(
++        cmd="python copy.py params.yaml metrics.yaml",
++        metrics_no_cache=["metrics.yaml"],
++        params=["foo", "goo", "lorem"],
++        name="copy-file",
++    )
++    scm.add(["dvc.yaml", "dvc.lock", "copy.py", "params.yaml", "metrics.yaml"])
++    scm.commit("init")
++
++    with pytest.raises(DvcException):
++        dvc.experiments.run(stage.addressing, params=changes)
++
++
+ @pytest.mark.parametrize("queue", [True, False])
+ def test_apply(tmp_dir, scm, dvc, exp_stage, queue):
+     from dvc.exceptions import InvalidArgumentError
+@@ -387,7 +406,7 @@ def test_no_scm(tmp_dir):
+ @pytest.mark.parametrize("workspace", [True, False])
+ def test_untracked(tmp_dir, scm, dvc, caplog, workspace):
+     tmp_dir.gen("copy.py", COPY_SCRIPT)
+-    tmp_dir.gen("params.yaml", "foo: 1")
++    tmp_dir.scm_gen("params.yaml", "foo: 1", commit="track params")
+     stage = dvc.run(
+         cmd="python copy.py params.yaml metrics.yaml",
+         metrics_no_cache=["metrics.yaml"],
+diff --git a/tests/func/experiments/test_remote.py b/tests/func/experiments/test_remote.py
+index 2e8a6cae2..096be54dc 100644
+--- a/tests/func/experiments/test_remote.py
++++ b/tests/func/experiments/test_remote.py
+@@ -242,7 +242,7 @@ def test_push_pull_cache(
+         hash_ = digest(str(x))
+         path = os.path.join(local_remote.url, hash_[:2], hash_[2:])
+         assert os.path.exists(path)
+-        assert open(path).read() == str(x)
++        assert open(path, encoding="utf-8").read() == str(x)
+ 
+     remove(dvc.odb.local.cache_dir)
+ 
+@@ -251,7 +251,7 @@ def test_push_pull_cache(
+         hash_ = digest(str(x))
+         path = os.path.join(dvc.odb.local.cache_dir, hash_[:2], hash_[2:])
+         assert os.path.exists(path)
+-        assert open(path).read() == str(x)
++        assert open(path, encoding="utf-8").read() == str(x)
+ 
+ 
+ def test_auth_error_list(tmp_dir, scm, dvc, http_auth_patch):
+diff --git a/tests/func/experiments/test_show.py b/tests/func/experiments/test_show.py
+index 2620e37f4..2c36eb864 100644
+--- a/tests/func/experiments/test_show.py
++++ b/tests/func/experiments/test_show.py
+@@ -477,7 +477,7 @@ def test_show_with_broken_repo(tmp_dir, scm, dvc, exp_stage, caplog):
+     exp1 = dvc.experiments.run(exp_stage.addressing, params=["foo=2"])
+     exp2 = dvc.experiments.run(exp_stage.addressing, params=["foo=3"])
+ 
+-    with open("dvc.yaml", "a") as fd:
++    with open("dvc.yaml", "a", encoding="utf-8") as fd:
+         fd.write("breaking the yaml!")
+ 
+     result = dvc.experiments.show()
+diff --git a/tests/func/machine/__init__.py b/tests/func/machine/__init__.py
+index e69de29bb..12b6782f5 100644
+--- a/tests/func/machine/__init__.py
++++ b/tests/func/machine/__init__.py
+@@ -0,0 +1,10 @@
++import textwrap
++
++CONFIG_TEXT = textwrap.dedent(
++    """\
++        [feature]
++            machine = true
++        ['machine "foo"']
++            cloud = aws
++    """
++)
+diff --git a/tests/func/machine/test_machine_config.py b/tests/func/machine/test_machine_config.py
+index 6b89d9d99..701c69d33 100644
+--- a/tests/func/machine/test_machine_config.py
++++ b/tests/func/machine/test_machine_config.py
+@@ -2,17 +2,11 @@ import os
+ import textwrap
+ 
+ import pytest
++import tpi
+ 
+ from dvc.main import main
+ 
+-CONFIG_TEXT = textwrap.dedent(
+-    """\
+-        [feature]
+-            machine = true
+-        ['machine \"foo\"']
+-            cloud = aws
+-    """
+-)
++from . import CONFIG_TEXT
+ 
+ 
+ @pytest.mark.parametrize(
+@@ -121,3 +115,62 @@ def test_machine_list(tmp_dir, dvc, capsys):
+         )
+         in cap.out
+     )
++
++
++def test_machine_rename_success(tmp_dir, scm, dvc, capsys, mocker):
++    config_file = tmp_dir / ".dvc" / "config"
++    config_file.write_text(CONFIG_TEXT)
++
++    mocker.patch.object(
++        tpi.terraform.TerraformBackend,
++        "state_mv",
++        autospec=True,
++        return_value=True,
++    )
++
++    os.makedirs((tmp_dir / ".dvc" / "tmp" / "machine" / "terraform" / "foo"))
++
++    assert main(["machine", "rename", "foo", "bar"]) == 0
++    cap = capsys.readouterr()
++    assert "Rename machine 'foo' to 'bar'." in cap.out
++    assert config_file.read_text() == CONFIG_TEXT.replace("foo", "bar")
++    assert not (
++        tmp_dir / ".dvc" / "tmp" / "machine" / "terraform" / "foo"
++    ).exists()
++    assert (
++        tmp_dir / ".dvc" / "tmp" / "machine" / "terraform" / "bar"
++    ).exists()
++
++
++def test_machine_rename_none_exist(tmp_dir, scm, dvc, caplog):
++    config_alice = CONFIG_TEXT.replace("foo", "alice")
++    config_file = tmp_dir / ".dvc" / "config"
++    config_file.write_text(config_alice)
++    assert main(["machine", "rename", "foo", "bar"]) == 251
++    assert config_file.read_text() == config_alice
++    assert "machine 'foo' doesn't exist." in caplog.text
++
++
++def test_machine_rename_exist(tmp_dir, scm, dvc, caplog):
++    config_bar = CONFIG_TEXT + "['machine \"bar\"']\n    cloud = aws"
++    config_file = tmp_dir / ".dvc" / "config"
++    config_file.write_text(config_bar)
++    assert main(["machine", "rename", "foo", "bar"]) == 251
++    assert config_file.read_text() == config_bar
++    assert "Machine 'bar' already exists." in caplog.text
++
++
++def test_machine_rename_error(tmp_dir, scm, dvc, caplog, mocker):
++    config_file = tmp_dir / ".dvc" / "config"
++    config_file.write_text(CONFIG_TEXT)
++
++    os.makedirs((tmp_dir / ".dvc" / "tmp" / "machine" / "terraform" / "foo"))
++
++    def cmd_error(self, source, destination, **kwargs):
++        raise tpi.TPIError("test error")
++
++    mocker.patch.object(tpi.terraform.TerraformBackend, "state_mv", cmd_error)
++
++    assert main(["machine", "rename", "foo", "bar"]) == 251
++    assert config_file.read_text() == CONFIG_TEXT
++    assert "rename failed" in caplog.text
+diff --git a/tests/func/machine/test_machine_status.py b/tests/func/machine/test_machine_status.py
+new file mode 100644
+index 000000000..5c5081e28
+--- /dev/null
++++ b/tests/func/machine/test_machine_status.py
+@@ -0,0 +1,43 @@
++import json
++
++from tpi.terraform import TerraformBackend
++
++from dvc.command.machine import CmdMachineStatus
++from dvc.main import main
++
++from . import CONFIG_TEXT
++
++STATUS = """{
++    "aws_security_group": null,
++    "cloud": "aws",
++    "id": "iterative-2jyhw8j9ieov6",
++    "image": "ubuntu-bionic-18.04-amd64-server-20210818",
++    "instance_gpu": null,
++    "instance_hdd_size": 35,
++    "instance_ip": "123.123.123.123",
++    "instance_launch_time": "2021-08-25T07:13:03Z",
++    "instance_type": "m",
++    "name": "test-resource",
++    "region": "us-west",
++    "spot": false,
++    "spot_price": -1,
++    "ssh_name": null,
++    "ssh_private": "-----BEGIN RSA PRIVATE KEY-----\\n",
++    "startup_script": "IyEvYmluL2Jhc2g=",
++    "timeouts": null
++}"""
++
++
++def test_status(tmp_dir, scm, dvc, mocker, capsys):
++    (tmp_dir / ".dvc" / "config").write_text(CONFIG_TEXT)
++    status = json.loads(STATUS)
++
++    mocker.patch.object(
++        TerraformBackend, "instances", autospec=True, return_value=[status]
++    )
++
++    assert main(["machine", "status", "foo"]) == 0
++    cap = capsys.readouterr()
++    assert "instance_num_1:" in cap.out
++    for key in CmdMachineStatus.SHOWN_FIELD:
++        assert f"\t{key:20}: {status[key]}" in cap.out
+diff --git a/tests/func/metrics/test_diff.py b/tests/func/metrics/test_diff.py
+index 4eac8ffd1..c6f831551 100644
+--- a/tests/func/metrics/test_diff.py
++++ b/tests/func/metrics/test_diff.py
+@@ -187,9 +187,10 @@ def test_metrics_diff_cli(tmp_dir, scm, dvc, run_copy_metrics, caplog, capsys):
+     assert main(["metrics", "diff", "HEAD~2"]) == 0
+ 
+     captured = capsys.readouterr()
++
+     assert captured.out == (
+-        "Path    Metric    Old      New      Change\n"
+-        "m.yaml  foo       1.23457  3.45679  2.22222\n"
++        "Path    Metric    HEAD~2    workspace    Change\n"
++        "m.yaml  foo       1.23457   3.45679      2.22222\n"
+     )
+ 
+ 
+diff --git a/tests/func/metrics/test_show.py b/tests/func/metrics/test_show.py
+index 7cdbb3cc7..bda1db3ea 100644
+--- a/tests/func/metrics/test_show.py
++++ b/tests/func/metrics/test_show.py
+@@ -277,7 +277,7 @@ def test_log_errors(
+     )
+     scm.tag("v1")
+ 
+-    with open(file, "a") as fd:
++    with open(file, "a", encoding="utf-8") as fd:
+         fd.write("\nMALFORMED!")
+ 
+     result = dvc.metrics.show(revs=["v1"])
+diff --git a/tests/func/objects/db/test_index.py b/tests/func/objects/db/test_index.py
+index 7b85aea6a..ead6fe732 100644
+--- a/tests/func/objects/db/test_index.py
++++ b/tests/func/objects/db/test_index.py
+@@ -16,7 +16,7 @@ def index(dvc, local_remote, mocker):
+ def test_indexed_on_status(tmp_dir, dvc, index):
+     foo = tmp_dir.dvc_gen({"foo": "foo content"})[0].outs[0]
+     bar = tmp_dir.dvc_gen({"bar": {"baz": "baz content"}})[0].outs[0]
+-    baz_hash = bar.obj.trie.get(("baz",)).hash_info
++    baz_hash = bar.obj.trie.get(("baz",))[1]
+     clean_staging()
+     dvc.push()
+     index.clear()
+@@ -30,7 +30,7 @@ def test_indexed_on_status(tmp_dir, dvc, index):
+ def test_indexed_on_push(tmp_dir, dvc, index):
+     foo = tmp_dir.dvc_gen({"foo": "foo content"})[0].outs[0]
+     bar = tmp_dir.dvc_gen({"bar": {"baz": "baz content"}})[0].outs[0]
+-    baz_hash = bar.obj.trie.get(("baz",)).hash_info
++    baz_hash = bar.obj.trie.get(("baz",))[1]
+     clean_staging()
+ 
+     dvc.push()
+@@ -60,8 +60,8 @@ def test_clear_on_download_err(tmp_dir, dvc, index, mocker):
+     out = tmp_dir.dvc_gen({"dir": {"foo": "foo content"}})[0].outs[0]
+     dvc.push()
+ 
+-    for _, entry in out.obj:
+-        remove(dvc.odb.local.get(entry.hash_info).path_info)
++    for _, _, oid in out.obj:
++        remove(dvc.odb.local.get(oid).path_info)
+     remove(out.path_info)
+ 
+     assert list(index.hashes())
+diff --git a/tests/func/params/test_show.py b/tests/func/params/test_show.py
+index 47bd7d975..d07cda0b4 100644
+--- a/tests/func/params/test_show.py
++++ b/tests/func/params/test_show.py
+@@ -158,7 +158,7 @@ def test_log_errors(tmp_dir, scm, dvc, capsys, file, error_path):
+     )
+ 
+     rename = (tmp_dir / file).read_text()
+-    with open(tmp_dir / file, "a") as fd:
++    with open(tmp_dir / file, "a", encoding="utf-8") as fd:
+         fd.write("\nmalformed!")
+ 
+     scm.add([PIPELINE_FILE, "params_other.yaml"])
+diff --git a/tests/func/plots/test_show.py b/tests/func/plots/test_show.py
+index e1b1c8a23..b5141ae51 100644
+--- a/tests/func/plots/test_show.py
++++ b/tests/func/plots/test_show.py
+@@ -54,7 +54,7 @@ def test_plot_wrong_metric_type(tmp_dir, scm, dvc, run_copy_metrics):
+     )
+ 
+     assert isinstance(
+-        dvc.plots.collect(targets=["metric.txt"], onerror=onerror_collect)[
++        dvc.plots.show(targets=["metric.txt"], onerror=onerror_collect)[
+             "workspace"
+         ]["data"]["metric.txt"]["error"],
+         PlotMetricTypeError,
+@@ -148,7 +148,7 @@ def test_plots_show_overlap(tmp_dir, dvc, run_copy_metrics, clear_before_run):
+     dvc._reset()
+ 
+     assert isinstance(
+-        dvc.plots.collect(onerror=onerror_collect)["workspace"]["error"],
++        dvc.plots.show(onerror=onerror_collect)["workspace"]["error"],
+         OverlappingOutputPathsError,
+     )
+ 
+@@ -183,12 +183,12 @@ def test_dir_plots(tmp_dir, dvc, run_copy_metrics):
+     assert result["workspace"]["data"][p2]["props"] == props
+ 
+ 
+-def test_ignore_binary_file(tmp_dir, dvc, run_copy_metrics):
+-    with open("file", "wb") as fobj:
++def test_ignore_parsing_error(tmp_dir, dvc, run_copy_metrics):
++    with open("file", "wb", encoding=None) as fobj:
+         fobj.write(b"\xc1")
+ 
+     run_copy_metrics("file", "plot_file.json", plots=["plot_file.json"])
+-    result = dvc.plots.collect(onerror=onerror_collect)
++    result = dvc.plots.show(onerror=onerror_collect)
+ 
+     assert isinstance(
+         result["workspace"]["data"]["plot_file.json"]["error"], EncodingError
+@@ -216,10 +216,10 @@ def test_log_errors(
+     )
+     scm.tag("v1")
+ 
+-    with open(file, "a") as fd:
++    with open(file, "a", encoding="utf-8") as fd:
+         fd.write("\nMALFORMED!")
+ 
+-    result = dvc.plots.collect(onerror=onerror_collect)
++    result = dvc.plots.show(onerror=onerror_collect)
+     _, error = capsys.readouterr()
+ 
+     assert isinstance(get_in(result, error_path), YAMLFileCorruptedError)
+diff --git a/tests/func/test_add.py b/tests/func/test_add.py
+index 6b8768056..eacc44a51 100644
+--- a/tests/func/test_add.py
++++ b/tests/func/test_add.py
+@@ -87,7 +87,7 @@ def test_add_executable(tmp_dir, dvc):
+ 
+ 
+ def test_add_unicode(tmp_dir, dvc):
+-    with open("\xe1", "wb") as fd:
++    with open("\xe1", "wb", encoding=None) as fd:
+         fd.write(b"something")
+ 
+     (stage,) = dvc.add("\xe1")
+@@ -112,7 +112,7 @@ def test_add_directory(tmp_dir, dvc):
+     hash_info = stage.outs[0].hash_info
+ 
+     obj = load(dvc.odb.local, hash_info)
+-    for key, _ in obj:
++    for key, _, _ in obj:
+         for part in key:
+             assert "\\" not in part
+ 
+@@ -143,7 +143,7 @@ class TestAddCmdDirectoryRecursive(TestDvc):
+         # Create a lot of files
+         for iteration in range(LARGE_DIR_SIZE + 1):
+             path = os.path.join("large-dir", str(iteration))
+-            with open(path, "w") as fobj:
++            with open(path, "w", encoding="utf-8") as fobj:
+                 fobj.write(path)
+ 
+         assert main(["add", "--recursive", "large-dir"]) == 0
+@@ -534,7 +534,7 @@ class TestAddCommit(TestDvc):
+ 
+ def test_should_collect_dir_cache_only_once(mocker, tmp_dir, dvc):
+     tmp_dir.gen({"data/data": "foo"})
+-    counter = mocker.spy(dvc_module.objects.stage, "_get_tree_obj")
++    counter = mocker.spy(dvc_module.objects.stage, "_stage_tree")
+     ret = main(["add", "data"])
+     assert ret == 0
+     assert counter.mock.call_count == 2
+@@ -581,7 +581,7 @@ class TestShouldThrowProperExceptionOnCorruptedStageFile(TestDvc):
+         foo_stage = relpath(self.FOO + DVC_FILE_SUFFIX)
+ 
+         # corrupt stage file
+-        with open(foo_stage, "a+") as file:
++        with open(foo_stage, "a+", encoding="utf-8") as file:
+             file.write("this will break yaml file structure")
+ 
+         self._caplog.clear()
+@@ -677,8 +677,12 @@ def temporary_windows_drive(tmp_path_factory):
+     import string
+     from ctypes import windll
+ 
+-    import win32api  # pylint: disable=import-error
+-    from win32con import DDD_REMOVE_DEFINITION  # pylint: disable=import-error
++    try:
++        # pylint: disable=import-error
++        import win32api
++        from win32con import DDD_REMOVE_DEFINITION
++    except ImportError:
++        pytest.skip("pywin32 not installed")
+ 
+     drives = [
+         s[0].upper()
+@@ -999,7 +1003,7 @@ def test_add_preserve_meta(tmp_dir, dvc):
+ # are the same 260 chars, which makes the test unnecessarily complex
+ @pytest.mark.skipif(os.name == "nt", reason="unsupported on Windows")
+ def test_add_long_fname(tmp_dir, dvc):
+-    name_max = os.pathconf(tmp_dir, "PC_NAME_MAX")
++    name_max = os.pathconf(tmp_dir, "PC_NAME_MAX")  # pylint: disable=no-member
+     name = "a" * name_max
+     tmp_dir.gen({"data": {name: "foo"}})
+ 
+@@ -1026,8 +1030,9 @@ def test_add_to_remote(tmp_dir, dvc, local_cloud, local_remote):
+     assert len(stage.outs) == 1
+ 
+     hash_info = stage.outs[0].hash_info
++    meta = stage.outs[0].meta
+     assert local_remote.hash_to_path_info(hash_info.value).read_text() == "foo"
+-    assert hash_info.size == len("foo")
++    assert meta.size == len("foo")
+ 
+ 
+ def test_add_to_remote_absolute(tmp_dir, make_tmp_dir, dvc, local_remote):
+@@ -1071,8 +1076,8 @@ def test_add_to_cache_dir(tmp_dir, dvc, local_cloud):
+     (stage,) = dvc.add(str(local_cloud / "data"), out="data")
+     assert len(stage.deps) == 0
+     assert len(stage.outs) == 1
+-    assert stage.outs[0].hash_info.size == len("foo") + len("bar")
+-    assert stage.outs[0].hash_info.nfiles == 2
++    assert stage.outs[0].meta.size == len("foo") + len("bar")
++    assert stage.outs[0].meta.nfiles == 2
+ 
+     data = tmp_dir / "data"
+     assert data.read_text() == {"foo": "foo", "bar": "bar"}
+diff --git a/tests/func/test_checkout.py b/tests/func/test_checkout.py
+index 1fa4fce82..9c67b8223 100644
+--- a/tests/func/test_checkout.py
++++ b/tests/func/test_checkout.py
+@@ -73,7 +73,7 @@ class TestCheckoutCorruptedCacheFile(TestRepro):
+         cache = self.foo_stage.outs[0].cache_path
+ 
+         os.chmod(cache, 0o644)
+-        with open(cache, "a") as fd:
++        with open(cache, "a", encoding="utf-8") as fd:
+             fd.write("1")
+ 
+         with pytest.raises(CheckoutError):
+@@ -101,13 +101,13 @@ class TestCheckoutCorruptedCacheDir(TestDvc):
+         # NOTE: modifying cache file for one of the files inside the directory
+         # to check if dvc will detect that the cache is corrupted.
+         obj = load(self.dvc.odb.local, out.hash_info)
+-        _, entry_obj = list(obj)[0]
++        _, _, entry_oid = list(obj)[0]
+         cache = os.fspath(
+-            self.dvc.odb.local.hash_to_path_info(entry_obj.hash_info.value)
++            self.dvc.odb.local.hash_to_path_info(entry_oid.value)
+         )
+ 
+         os.chmod(cache, 0o644)
+-        with open(cache, "w+") as fobj:
++        with open(cache, "w+", encoding="utf-8") as fobj:
+             fobj.write("1")
+ 
+         with pytest.raises(CheckoutError):
+@@ -127,7 +127,7 @@ class CheckoutBase(TestDvcGit):
+     GIT_IGNORE = ".gitignore"
+ 
+     def commit_data_file(self, fname, content="random text"):
+-        with open(fname, "w") as fd:
++        with open(fname, "w", encoding="utf-8") as fd:
+             fd.write(content)
+         stages = self.dvc.add(fname)
+         self.assertEqual(len(stages), 1)
+@@ -136,7 +136,7 @@ class CheckoutBase(TestDvcGit):
+         self.dvc.scm.commit("adding " + fname)
+ 
+     def read_ignored(self):
+-        with open(self.GIT_IGNORE) as f:
++        with open(self.GIT_IGNORE, encoding="utf-8") as f:
+             return [s.strip("\n") for s in f.readlines()]
+ 
+     def outs_info(self, stage):
+@@ -188,7 +188,7 @@ class TestCheckoutCleanWorkingDir(CheckoutBase):
+         stage = stages[0]
+ 
+         working_dir_change = os.path.join(self.DATA_DIR, "not_cached.txt")
+-        with open(working_dir_change, "w") as f:
++        with open(working_dir_change, "w", encoding="utf-8") as f:
+             f.write("not_cached")
+ 
+         ret = main(["checkout", stage.relpath])
+@@ -204,7 +204,7 @@ class TestCheckoutCleanWorkingDir(CheckoutBase):
+         stage = stages[0]
+ 
+         working_dir_change = os.path.join(self.DATA_DIR, "not_cached.txt")
+-        with open(working_dir_change, "w") as f:
++        with open(working_dir_change, "w", encoding="utf-8") as f:
+             f.write("not_cached")
+ 
+         ret = main(["checkout", stage.relpath])
+@@ -610,7 +610,7 @@ def test_checkout_stats_on_failure(tmp_dir, dvc, scm):
+     # corrupt cache
+     cache = stage.outs[0].cache_path
+     os.chmod(cache, 0o644)
+-    with open(cache, "a") as fd:
++    with open(cache, "a", encoding="utf-8") as fd:
+         fd.write("destroy cache")
+ 
+     scm.checkout("HEAD~")
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index 82a0f44d8..94b0e17fa 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -57,9 +57,7 @@ def test_cloud(tmp_dir, dvc, remote):  # pylint:disable=unused-argument
+     out_dir = stage_dir.outs[0]
+     cache_dir = out_dir.cache_path
+     dir_hash = out_dir.hash_info
+-    dir_hashes = {dir_hash} | {
+-        entry_obj.hash_info for _, entry_obj in out_dir.obj
+-    }
++    dir_hashes = {dir_hash} | {oid for _, _, oid in out_dir.obj}
+ 
+     def _check_status(status, **kwargs):
+         for key in ("ok", "missing", "new", "deleted"):
+@@ -114,7 +112,7 @@ def test_cloud(tmp_dir, dvc, remote):  # pylint:disable=unused-argument
+     dvc.cloud.pull(foo_hashes)
+     assert os.path.exists(cache)
+     assert os.path.isfile(cache)
+-    with open(cache) as fd:
++    with open(cache, encoding="utf-8") as fd:
+         assert fd.read() == "foo"
+ 
+     dvc.cloud.pull(dir_hashes)
+@@ -168,7 +166,7 @@ def test_cloud_cli(tmp_dir, dvc, remote):
+     assert os.path.isfile("foo")
+     assert os.path.isdir("data_dir")
+ 
+-    with open(cache) as fd:
++    with open(cache, encoding="utf-8") as fd:
+         assert fd.read() == "foo"
+     assert os.path.isfile(cache_dir)
+ 
+diff --git a/tests/func/test_external_repo.py b/tests/func/test_external_repo.py
+index 536894e63..996783735 100644
+--- a/tests/func/test_external_repo.py
++++ b/tests/func/test_external_repo.py
+@@ -203,7 +203,7 @@ def test_subrepos_are_ignored(tmp_dir, erepo_dir):
+         clean_staging()
+         makedirs(cache_dir)
+ 
+-        staging, obj = stage(
++        staging, _, obj = stage(
+             repo.odb.local,
+             PathInfo(repo.root_dir) / "dir",
+             repo.repo_fs,
+diff --git a/tests/func/test_gc.py b/tests/func/test_gc.py
+index 9a25bb7d3..efea4a7c3 100644
+--- a/tests/func/test_gc.py
++++ b/tests/func/test_gc.py
+@@ -60,7 +60,7 @@ class TestGCBranchesTags(TestDvcGit):
+     def test(self):
+         fname = "file"
+ 
+-        with open(fname, "w+") as fobj:
++        with open(fname, "w+", encoding="utf-8") as fobj:
+             fobj.write("v1.0")
+ 
+         stages = self.dvc.add(fname)
+@@ -71,7 +71,7 @@ class TestGCBranchesTags(TestDvcGit):
+ 
+         self.dvc.scm.checkout("test", create_new=True)
+         self.dvc.remove(stages[0].relpath)
+-        with open(fname, "w+") as fobj:
++        with open(fname, "w+", encoding="utf-8") as fobj:
+             fobj.write("test")
+         stages = self.dvc.add(fname)
+         self.assertEqual(len(stages), 1)
+@@ -80,7 +80,7 @@ class TestGCBranchesTags(TestDvcGit):
+ 
+         self.dvc.scm.checkout("master")
+         self.dvc.remove(stages[0].relpath)
+-        with open(fname, "w+") as fobj:
++        with open(fname, "w+", encoding="utf-8") as fobj:
+             fobj.write("trash")
+         stages = self.dvc.add(fname)
+         self.assertEqual(len(stages), 1)
+@@ -88,7 +88,7 @@ class TestGCBranchesTags(TestDvcGit):
+         self.dvc.scm.commit("trash")
+ 
+         self.dvc.remove(stages[0].relpath)
+-        with open(fname, "w+") as fobj:
++        with open(fname, "w+", encoding="utf-8") as fobj:
+             fobj.write("master")
+         stages = self.dvc.add(fname)
+         self.assertEqual(len(stages), 1)
+@@ -138,7 +138,7 @@ class TestGCMultipleDvcRepos(TestDvcGit):
+ 
+         # ADD FILE ONLY IN MAIN PROJECT
+         fname = "only_in_first"
+-        with open(fname, "w+") as fobj:
++        with open(fname, "w+", encoding="utf-8") as fobj:
+             fobj.write("only in main repo")
+ 
+         stages = self.dvc.add(fname)
+@@ -146,7 +146,7 @@ class TestGCMultipleDvcRepos(TestDvcGit):
+ 
+         # ADD FILE IN MAIN PROJECT THAT IS ALSO IN SECOND PROJECT
+         fname = "in_both"
+-        with open(fname, "w+") as fobj:
++        with open(fname, "w+", encoding="utf-8") as fobj:
+             fobj.write("in both repos")
+ 
+         stages = self.dvc.add(fname)
+@@ -156,7 +156,7 @@ class TestGCMultipleDvcRepos(TestDvcGit):
+         os.chdir(self.additional_path)
+         # ADD FILE ONLY IN SECOND PROJECT
+         fname = "only_in_second"
+-        with open(fname, "w+") as fobj:
++        with open(fname, "w+", encoding="utf-8") as fobj:
+             fobj.write("only in additional repo")
+ 
+         stages = self.additional_dvc.add(fname)
+@@ -164,7 +164,7 @@ class TestGCMultipleDvcRepos(TestDvcGit):
+ 
+         # ADD FILE IN SECOND PROJECT THAT IS ALSO IN MAIN PROJECT
+         fname = "in_both"
+-        with open(fname, "w+") as fobj:
++        with open(fname, "w+", encoding="utf-8") as fobj:
+             fobj.write("in both repos")
+ 
+         stages = self.additional_dvc.add(fname)
+diff --git a/tests/func/test_import_url.py b/tests/func/test_import_url.py
+index b005e85da..6367247ac 100644
+--- a/tests/func/test_import_url.py
++++ b/tests/func/test_import_url.py
+@@ -34,13 +34,13 @@ class TestDefaultOutput(TestDvc):
+         filename = str(uuid4())
+         tmpfile = os.path.join(tmpdir, filename)
+ 
+-        with open(tmpfile, "w") as fd:
++        with open(tmpfile, "w", encoding="utf-8") as fd:
+             fd.write("content")
+ 
+         ret = main(["import-url", tmpfile])
+         self.assertEqual(ret, 0)
+         self.assertTrue(os.path.exists(filename))
+-        with open(filename) as fd:
++        with open(filename, encoding="utf-8") as fd:
+             self.assertEqual(fd.read(), "content")
+ 
+ 
+@@ -59,7 +59,7 @@ class TestImportFilename(TestDvc):
+         super().setUp()
+         tmp_dir = self.mkdtemp()
+         self.external_source = os.path.join(tmp_dir, "file")
+-        with open(self.external_source, "w") as fobj:
++        with open(self.external_source, "w", encoding="utf-8") as fobj:
+             fobj.write("content")
+ 
+     def test(self):
+@@ -291,7 +291,7 @@ def test_import_url_to_remote_single_file(
+ 
+     hash_info = stage.outs[0].hash_info
+     assert local_remote.hash_to_path_info(hash_info.value).read_text() == "foo"
+-    assert hash_info.size == len("foo")
++    assert stage.outs[0].meta.size == len("foo")
+ 
+ 
+ @pytest.mark.parametrize(
+@@ -334,7 +334,9 @@ def test_import_url_to_remote_directory(tmp_dir, dvc, workspace, local_remote):
+     assert len(stage.outs) == 1
+ 
+     hash_info = stage.outs[0].hash_info
+-    with open(local_remote.hash_to_path_info(hash_info.value)) as stream:
++    with open(
++        local_remote.hash_to_path_info(hash_info.value), encoding="utf-8"
++    ) as stream:
+         file_parts = json.load(stream)
+ 
+     assert len(file_parts) == 3
+diff --git a/tests/func/test_install.py b/tests/func/test_install.py
+index 345183dec..5f0517523 100644
+--- a/tests/func/test_install.py
++++ b/tests/func/test_install.py
+@@ -30,6 +30,12 @@ class TestInstall:
+             assert hook_path.is_file()
+             assert command in hook_path.read_text()
+ 
++    def test_install_pre_commit_tool(self, scm):
++        scm.install(use_pre_commit_tool=True)
++
++        precommit_path = pathlib.Path(".") / ".pre-commit-config.yaml"
++        assert precommit_path.is_file()
++
+     def test_fail_if_hook_exists(self, scm):
+         self._hook("post-checkout").write_text("hook content")
+ 
+diff --git a/tests/func/test_lockfile.py b/tests/func/test_lockfile.py
+index 549ae75b7..eefeb210f 100644
+--- a/tests/func/test_lockfile.py
++++ b/tests/func/test_lockfile.py
+@@ -23,7 +23,7 @@ FS_STRUCTURE = {
+ 
+ 
+ def read_lock_file(file=PIPELINE_LOCK):
+-    with open(file) as f:
++    with open(file, encoding="utf-8") as f:
+         data = parse_yaml_for_update(f.read(), file)
+     assert isinstance(data, OrderedDict)
+     return data
+@@ -167,14 +167,12 @@ def test_params_dump(tmp_dir, dvc, run_head):
+ def v1_repo_lock(tmp_dir, dvc):
+     """Generates a repo having v1 format lockfile"""
+     size = 5 if os.name == "nt" else 4
+-    hi = HashInfo(
+-        name="md5", size=size, value="c157a79031e1c40f85931829bc5fc552"
+-    )
++    hi = HashInfo(name="md5", value="c157a79031e1c40f85931829bc5fc552")
+     v1_lockdata = {
+         "foo": {"cmd": "echo foo"},
+         "bar": {
+             "cmd": "echo bar>bar.txt",
+-            "outs": [{"path": "bar.txt", **hi.to_dict()}],
++            "outs": [{"path": "bar.txt", **hi.to_dict(), "size": size}],
+         },
+     }
+     dvc.run(cmd="echo foo", name="foo", no_exec=True)
+diff --git a/tests/func/test_ls.py b/tests/func/test_ls.py
+index 1b716e957..e8fb15e58 100644
+--- a/tests/func/test_ls.py
++++ b/tests/func/test_ls.py
+@@ -117,6 +117,18 @@ def test_ls_repo_dvc_only_recursive(tmp_dir, dvc, scm):
+     )
+ 
+ 
++def test_ls_repo_with_new_path_dir(tmp_dir, dvc, scm):
++    tmp_dir.scm_gen(FS_STRUCTURE, commit="init")
++    tmp_dir.dvc_gen({"mysub": {}}, commit="dvc")
++    tmp_dir.gen({"mysub/sub": {"foo": "content"}})
++
++    files = Repo.ls(os.fspath(tmp_dir), path="mysub/sub")
++    match_files(
++        files,
++        ((("foo",), False),),
++    )
++
++
+ def test_ls_repo_with_path_dir(tmp_dir, dvc, scm):
+     tmp_dir.scm_gen(FS_STRUCTURE, commit="init")
+     tmp_dir.dvc_gen(DVC_STRUCTURE, commit="dvc")
+diff --git a/tests/func/test_move.py b/tests/func/test_move.py
+index 6973c8577..1c7fc966b 100644
+--- a/tests/func/test_move.py
++++ b/tests/func/test_move.py
+@@ -66,7 +66,9 @@ class TestMoveNotDataSource(TestRepro):
+ 
+ class TestMoveFileWithExtension(TestDvc):
+     def test(self):
+-        with open(os.path.join(self.dvc.root_dir, "file.csv"), "w") as fd:
++        with open(
++            os.path.join(self.dvc.root_dir, "file.csv"), "w", encoding="utf-8"
++        ) as fd:
+             fd.write("1,2,3\n")
+ 
+         self.dvc.add("file.csv")
+diff --git a/tests/func/test_odb.py b/tests/func/test_odb.py
+index a04c1d4cd..4b09b5c30 100644
+--- a/tests/func/test_odb.py
++++ b/tests/func/test_odb.py
+@@ -106,10 +106,10 @@ class TestSharedCacheDir(TestDir):
+ 
+             self.assertFalse(os.path.exists(os.path.join(".dvc", "cache")))
+ 
+-            with open("common", "w+") as fd:
++            with open("common", "w+", encoding="utf-8") as fd:
+                 fd.write("common")
+ 
+-            with open("unique", "w+") as fd:
++            with open("unique", "w+", encoding="utf-8") as fd:
+                 fd.write(d)
+ 
+             ret = main(["add", "common", "unique"])
+diff --git a/tests/func/test_remote.py b/tests/func/test_remote.py
+index 11729c59f..9c2533915 100644
+--- a/tests/func/test_remote.py
++++ b/tests/func/test_remote.py
+@@ -156,16 +156,16 @@ def test_dir_hash_should_be_key_order_agnostic(tmp_dir, dvc):
+         [{"relpath": "1", "md5": "1"}, {"relpath": "2", "md5": "2"}]
+     )
+     tree.digest()
+-    with patch("dvc.objects.stage._get_tree_obj", return_value=tree):
+-        _, obj = stage(dvc.odb.local, path_info, dvc.odb.local.fs, "md5")
++    with patch("dvc.objects.stage._stage_tree", return_value=(None, tree)):
++        _, _, obj = stage(dvc.odb.local, path_info, dvc.odb.local.fs, "md5")
+         hash1 = obj.hash_info
+ 
+     tree = Tree.from_list(
+         [{"md5": "1", "relpath": "1"}, {"md5": "2", "relpath": "2"}]
+     )
+     tree.digest()
+-    with patch("dvc.objects.stage._get_tree_obj", return_value=tree):
+-        _, obj = stage(dvc.odb.local, path_info, dvc.odb.local.fs, "md5")
++    with patch("dvc.objects.stage._stage_tree", return_value=(None, tree)):
++        _, _, obj = stage(dvc.odb.local, path_info, dvc.odb.local.fs, "md5")
+         hash2 = obj.hash_info
+ 
+     assert hash1 == hash2
+@@ -274,7 +274,7 @@ def test_push_order(tmp_dir, dvc, tmp_path_factory, mocker, local_remote):
+     # foo .dir file should be uploaded after bar
+     odb = dvc.cloud.get_remote_odb("upstream")
+     foo_path = odb.hash_to_path_info(foo.hash_info.value)
+-    bar_path = odb.hash_to_path_info(foo.obj.trie[("bar",)].hash_info.value)
++    bar_path = odb.hash_to_path_info(foo.obj.trie[("bar",)][1].value)
+     paths = [args[1] for args, _ in mocked_upload.call_args_list]
+     assert paths.index(foo_path) > paths.index(bar_path)
+ 
+@@ -424,15 +424,15 @@ def test_push_incomplete_dir(tmp_dir, dvc, mocker, local_remote):
+ 
+     odb = dvc.odb.local
+     out = stage.outs[0]
+-    file_objs = [entry_obj for _, entry_obj in out.obj]
++    file_objs = [entry_obj for _, _, entry_obj in out.obj]
+ 
+     # remove one of the cache files for directory
+-    remove(odb.hash_to_path_info(file_objs[0].hash_info.value))
++    remove(odb.hash_to_path_info(file_objs[0].value))
+ 
+     dvc.push()
+     assert not remote_odb.exists(out.hash_info)
+-    assert not remote_odb.exists(file_objs[0].hash_info)
+-    assert remote_odb.exists(file_objs[1].hash_info)
++    assert not remote_odb.exists(file_objs[0])
++    assert remote_odb.exists(file_objs[1])
+ 
+ 
+ def test_upload_exists(tmp_dir, dvc, local_remote):
+diff --git a/tests/func/test_repo_index.py b/tests/func/test_repo_index.py
+index 31c981a6c..3cfda15ac 100644
+--- a/tests/func/test_repo_index.py
++++ b/tests/func/test_repo_index.py
+@@ -272,7 +272,6 @@ def test_used_objs(tmp_dir, scm, dvc, run_copy, rev):
+         HashInfo(
+             name="md5",
+             value="acbd18db4cc2f85cedef654fccc4a4d8",
+-            size=3,
+             obj_name="bar",
+         ),
+         HashInfo(
+@@ -283,8 +282,6 @@ def test_used_objs(tmp_dir, scm, dvc, run_copy, rev):
+         HashInfo(
+             name="md5",
+             value="d28c9e28591aeb7e303dc6772ffa6f6b.dir",
+-            size=4,
+-            nfiles=1,
+             obj_name="dir",
+         ),
+     ]
+diff --git a/tests/func/test_repro.py b/tests/func/test_repro.py
+index 4481ca00a..b9b90efa6 100644
+--- a/tests/func/test_repro.py
++++ b/tests/func/test_repro.py
+@@ -343,7 +343,7 @@ class TestReproDryNoExec(TestDvc):
+             os.mkdir(idir)
+ 
+             f = os.path.join(idir, "file")
+-            with open(f, "w+") as fobj:
++            with open(f, "w+", encoding="utf-8") as fobj:
+                 fobj.write(str(d))
+ 
+             ret = main(
+@@ -443,7 +443,7 @@ class TestReproForceDownstream(TestDvc):
+         )
+         self.assertTrue(file3_stage is not None)
+ 
+-        with open(code2, "a") as fobj:
++        with open(code2, "a", encoding="utf-8") as fobj:
+             fobj.write("\n\n")
+ 
+         stages = self.dvc.reproduce(file3_stage.path, force_downstream=True)
+@@ -670,7 +670,7 @@ class TestReproChangedDir(SingleStageRun, TestDvc):
+             'shutil.copyfile("{}", os.path.join("{}", "{}"))'
+         )
+ 
+-        with open(dir_code, "w+") as fd:
++        with open(dir_code, "w+", encoding="utf-8") as fd:
+             fd.write(code.format(dir_name, file_name, dir_name, file_name))
+ 
+         stage = self._run(
+@@ -696,7 +696,7 @@ class TestReproChangedDirData(SingleStageRun, TestDvc):
+         dir_name = "dir"
+         dir_code = "dir_code.py"
+ 
+-        with open(dir_code, "w+") as fd:
++        with open(dir_code, "w+", encoding="utf-8") as fd:
+             fd.write(
+                 "import os; import sys; import shutil; "
+                 "shutil.copytree(sys.argv[1], sys.argv[2])"
+@@ -715,7 +715,7 @@ class TestReproChangedDirData(SingleStageRun, TestDvc):
+         stages = self.dvc.reproduce(target)
+         self.assertEqual(len(stages), 0)
+ 
+-        with open(self.DATA_SUB, "a") as fd:
++        with open(self.DATA_SUB, "a", encoding="utf-8") as fd:
+             fd.write("add")
+ 
+         stages = self.dvc.reproduce(target)
+@@ -775,14 +775,14 @@ class TestReproShell(TestDvc):
+             single_stage=True,
+         )
+ 
+-        with open(fname) as fd:
++        with open(fname, encoding="utf-8") as fd:
+             self.assertEqual(os.getenv("SHELL"), fd.read().strip())
+ 
+         os.unlink(fname)
+ 
+         self.dvc.reproduce(stage)
+ 
+-        with open(fname) as fd:
++        with open(fname, encoding="utf-8") as fd:
+             self.assertEqual(os.getenv("SHELL"), fd.read().strip())
+ 
+ 
+@@ -1013,11 +1013,11 @@ def _rewrite_file(path_elements, new_content):
+         path_elements = [path_elements]
+     file = Path(os.sep.join(path_elements))
+     file.unlink()
+-    file.write_text(new_content)
++    file.write_text(new_content, encoding="utf-8")
+ 
+ 
+ def _read_out(stage):
+-    return Path(stage.outs[0].fspath).read_text()
++    return Path(stage.outs[0].fspath).read_text(encoding="utf-8")
+ 
+ 
+ def test_recursive_repro_default(dvc, repro_dir):
+diff --git a/tests/func/test_run_single_stage.py b/tests/func/test_run_single_stage.py
+index a443dc349..9c3f77173 100644
+--- a/tests/func/test_run_single_stage.py
++++ b/tests/func/test_run_single_stage.py
+@@ -112,7 +112,7 @@ class TestRunNoExec(TestDvcGit):
+             single_stage=True,
+         )
+         self.assertFalse(os.path.exists("out"))
+-        with open(".gitignore") as fobj:
++        with open(".gitignore", encoding="utf-8") as fobj:
+             self.assertEqual(fobj.read(), "/out\n")
+ 
+ 
+@@ -269,7 +269,7 @@ class TestRunBadWdir(TestDvc):
+             path = os.path.join(self._root_dir, str(uuid.uuid4()))
+             os.mkdir(path)
+             path = os.path.join(path, str(uuid.uuid4()))
+-            open(path, "a").close()
++            open(path, "a", encoding="utf-8").close()
+             self.dvc.run(cmd="command", wdir=path, single_stage=True)
+ 
+ 
+@@ -304,7 +304,7 @@ class TestRunBadName(TestDvc):
+ 
+ class TestRunRemoveOuts(TestDvc):
+     def test(self):
+-        with open(self.CODE, "w+") as fobj:
++        with open(self.CODE, "w+", encoding="utf-8") as fobj:
+             fobj.write("import sys\n")
+             fobj.write("import os\n")
+             fobj.write("if os.path.exists(sys.argv[1]):\n")
+@@ -321,7 +321,7 @@ class TestRunRemoveOuts(TestDvc):
+ 
+ class TestRunUnprotectOutsCopy(TestDvc):
+     def test(self):
+-        with open(self.CODE, "w+") as fobj:
++        with open(self.CODE, "w+", encoding="utf-8") as fobj:
+             fobj.write("import sys\n")
+             fobj.write("with open(sys.argv[1], 'a+') as fobj:\n")
+             fobj.write("    fobj.write('foo')\n")
+@@ -344,7 +344,7 @@ class TestRunUnprotectOutsCopy(TestDvc):
+         )
+         self.assertEqual(ret, 0)
+         self.assertTrue(os.access(self.FOO, os.W_OK))
+-        with open(self.FOO) as fd:
++        with open(self.FOO, encoding="utf-8") as fd:
+             self.assertEqual(fd.read(), "foo")
+ 
+         ret = main(
+@@ -364,13 +364,13 @@ class TestRunUnprotectOutsCopy(TestDvc):
+         )
+         self.assertEqual(ret, 0)
+         self.assertTrue(os.access(self.FOO, os.W_OK))
+-        with open(self.FOO) as fd:
++        with open(self.FOO, encoding="utf-8") as fd:
+             self.assertEqual(fd.read(), "foo")
+ 
+ 
+ class TestRunUnprotectOutsSymlink(TestDvc):
+     def test(self):
+-        with open(self.CODE, "w+") as fobj:
++        with open(self.CODE, "w+", encoding="utf-8") as fobj:
+             fobj.write("import sys\n")
+             fobj.write("import os\n")
+             fobj.write("with open(sys.argv[1], 'a+') as fobj:\n")
+@@ -402,7 +402,7 @@ class TestRunUnprotectOutsSymlink(TestDvc):
+             self.assertFalse(os.access(self.FOO, os.W_OK))
+ 
+         self.assertTrue(System.is_symlink(self.FOO))
+-        with open(self.FOO) as fd:
++        with open(self.FOO, encoding="utf-8") as fd:
+             self.assertEqual(fd.read(), "foo")
+ 
+         ret = main(
+@@ -429,13 +429,13 @@ class TestRunUnprotectOutsSymlink(TestDvc):
+             self.assertFalse(os.access(self.FOO, os.W_OK))
+ 
+         self.assertTrue(System.is_symlink(self.FOO))
+-        with open(self.FOO) as fd:
++        with open(self.FOO, encoding="utf-8") as fd:
+             self.assertEqual(fd.read(), "foo")
+ 
+ 
+ class TestRunUnprotectOutsHardlink(TestDvc):
+     def test(self):
+-        with open(self.CODE, "w+") as fobj:
++        with open(self.CODE, "w+", encoding="utf-8") as fobj:
+             fobj.write("import sys\n")
+             fobj.write("import os\n")
+             fobj.write("with open(sys.argv[1], 'a+') as fobj:\n")
+@@ -461,7 +461,7 @@ class TestRunUnprotectOutsHardlink(TestDvc):
+         self.assertEqual(ret, 0)
+         self.assertFalse(os.access(self.FOO, os.W_OK))
+         self.assertTrue(System.is_hardlink(self.FOO))
+-        with open(self.FOO) as fd:
++        with open(self.FOO, encoding="utf-8") as fd:
+             self.assertEqual(fd.read(), "foo")
+ 
+         ret = main(
+@@ -482,7 +482,7 @@ class TestRunUnprotectOutsHardlink(TestDvc):
+         self.assertEqual(ret, 0)
+         self.assertFalse(os.access(self.FOO, os.W_OK))
+         self.assertTrue(System.is_hardlink(self.FOO))
+-        with open(self.FOO) as fd:
++        with open(self.FOO, encoding="utf-8") as fd:
+             self.assertEqual(fd.read(), "foo")
+ 
+ 
+@@ -577,7 +577,7 @@ class TestCmdRunCliMetrics(TestDvc):
+             ]
+         )
+         self.assertEqual(ret, 0)
+-        with open("metrics.txt") as fd:
++        with open("metrics.txt", encoding="utf-8") as fd:
+             self.assertEqual(fd.read().rstrip(), "test")
+ 
+     def test_not_cached(self):
+@@ -591,7 +591,7 @@ class TestCmdRunCliMetrics(TestDvc):
+             ]
+         )
+         self.assertEqual(ret, 0)
+-        with open("metrics.txt") as fd:
++        with open("metrics.txt", encoding="utf-8") as fd:
+             self.assertEqual(fd.read().rstrip(), "test")
+ 
+ 
+@@ -698,7 +698,7 @@ def test_rerun_changed_out(tmp_dir, run_copy):
+     tmp_dir.gen("foo", "foo content")
+     assert run_copy("foo", "out", single_stage=True) is not None
+ 
+-    Path("out").write_text("modification")
++    Path("out").write_text("modification", encoding="utf-8")
+     with pytest.raises(StageFileAlreadyExistsError):
+         run_copy("foo", "out", force=False, single_stage=True)
+ 
+@@ -769,7 +769,7 @@ class TestRunPersist(TestDvc):
+         ret = main(["repro", stage_file])
+         self.assertEqual(0, ret)
+ 
+-        with open(file) as fobj:
++        with open(file, encoding="utf-8") as fobj:
+             lines = fobj.readlines()
+         self.assertEqual(2, len(lines))
+ 
+@@ -829,7 +829,7 @@ class TestShouldRaiseOnOverlappingOutputPaths(TestDvc):
+ 
+ class TestRerunWithSameOutputs(TestDvc):
+     def _read_content_only(self, path):
+-        with open(path) as fobj:
++        with open(path, encoding="utf-8") as fobj:
+             return [line.rstrip() for line in fobj]
+ 
+     @property
+@@ -909,7 +909,7 @@ class TestShouldNotCheckoutUponCorruptedLocalHardlinkCache(TestDvc):
+         clean_staging()
+ 
+         os.chmod(self.BAR, 0o644)
+-        with open(self.BAR, "w") as fd:
++        with open(self.BAR, "w", encoding="utf-8") as fd:
+             fd.write("corrupting the output cache")
+ 
+         patch_checkout = mock.patch.object(
+diff --git a/tests/func/test_scm.py b/tests/func/test_scm.py
+index 30dca2f4d..1c3829825 100644
+--- a/tests/func/test_scm.py
++++ b/tests/func/test_scm.py
+@@ -327,4 +327,56 @@ def test_git_stash_clear(tmp_dir, scm, ref):
+     # NOTE: some backends will completely remove reflog file on clear, some
+     # will only truncate it, either case means an empty stash
+     log_path = os.path.join(os.fspath(tmp_dir), ".git", "logs", *parts)
+-    assert not os.path.exists(log_path) or not open(log_path).read()
++    assert (
++        not os.path.exists(log_path)
++        or not open(log_path, encoding="utf-8").read()
++    )
++
++
++@pytest.mark.needs_internet
++@pytest.mark.parametrize("server", [pytest.lazy_fixture("git_ssh")])
++def test_git_ssh(tmp_dir, scm, server):
++    from dulwich.repo import Repo as DulwichRepo
++    from sshfs import SSHFileSystem
++
++    from dvc.utils.fs import remove
++    from tests.remotes.ssh import TEST_SSH_KEY_PATH, TEST_SSH_USER
++
++    fs = SSHFileSystem(
++        host=server.host,
++        port=server.port,
++        username=TEST_SSH_USER,
++        client_keys=[TEST_SSH_KEY_PATH],
++    )
++    server._ssh.execute("git init --bare test-repo.git")
++    url = f"ssh://{TEST_SSH_USER}@{server.host}:{server.port}/~/test-repo.git"
++
++    tmp_dir.scm_gen("foo", "foo", commit="init")
++    rev = scm.get_rev()
++
++    scm.push_refspec(
++        url,
++        "refs/heads/master",
++        "refs/heads/master",
++        force=True,
++        key_filename=TEST_SSH_KEY_PATH,
++    )
++
++    assert (
++        rev.encode("ascii")
++        == fs.open("test-repo.git/refs/heads/master").read().strip()
++    )
++
++    remove(tmp_dir / ".git")
++    remove(tmp_dir / "foo")
++    DulwichRepo.init(str(tmp_dir))
++
++    scm.fetch_refspecs(
++        url,
++        ["refs/heads/master"],
++        force=True,
++        key_filename=TEST_SSH_KEY_PATH,
++    )
++    assert rev == scm.get_ref("refs/heads/master")
++    scm.checkout("master")
++    assert "foo" == (tmp_dir / "foo").read_text()
+diff --git a/tests/func/test_stage.py b/tests/func/test_stage.py
+index a7c5d5126..c53cf7a80 100644
+--- a/tests/func/test_stage.py
++++ b/tests/func/test_stage.py
+@@ -144,7 +144,7 @@ class TestExternalRemoteResolution(TestDvc):
+ 
+         os.makedirs(storage)
+ 
+-        with open(file_path, "w") as fobj:
++        with open(file_path, "w", encoding="utf-8") as fobj:
+             fobj.write("Isle of Dogs")
+ 
+         assert main(["remote", "add", "tmp", tmp_path]) == 0
+@@ -157,7 +157,7 @@ class TestExternalRemoteResolution(TestDvc):
+ def test_md5_ignores_comments(tmp_dir, dvc):
+     (stage,) = tmp_dir.dvc_gen("foo", "foo content")
+ 
+-    with open(stage.path, "a") as f:
++    with open(stage.path, "a", encoding="utf-8") as f:
+         f.write("# End comment\n")
+ 
+     new_stage = SingleStageFile(dvc, stage.path).stage
+diff --git a/tests/func/test_state.py b/tests/func/test_state.py
+index f69afbad6..c0c615371 100644
+--- a/tests/func/test_state.py
++++ b/tests/func/test_state.py
+@@ -17,17 +17,17 @@ def test_state(tmp_dir, dvc):
+     state = State(dvc.root_dir, dvc.tmp_dir, dvc.dvcignore)
+ 
+     state.save(path_info, dvc.fs, hash_info)
+-    assert state.get(path_info, dvc.fs) == hash_info
++    assert state.get(path_info, dvc.fs)[1] == hash_info
+ 
+     path.unlink()
+     path.write_text("1")
+ 
+-    assert state.get(path_info, dvc.fs) is None
++    assert state.get(path_info, dvc.fs) == (None, None)
+ 
+     hash_info = HashInfo("md5", file_md5(path, dvc.fs))
+     state.save(path_info, dvc.fs, hash_info)
+ 
+-    assert state.get(path_info, dvc.fs) == hash_info
++    assert state.get(path_info, dvc.fs)[1] == hash_info
+ 
+ 
+ def test_state_overflow(tmp_dir, dvc):
+diff --git a/tests/func/test_update.py b/tests/func/test_update.py
+index d1e9b6d18..84405cd32 100644
+--- a/tests/func/test_update.py
++++ b/tests/func/test_update.py
+@@ -216,7 +216,7 @@ def test_update_rev(tmp_dir, dvc, scm, git_dir):
+         "rev": "branch1",
+         "rev_lock": branch1_head,
+     }
+-    with open(tmp_dir / "foo") as f:
++    with open(tmp_dir / "foo", encoding="utf-8") as f:
+         assert "foobar" == f.read()
+ 
+     stage = dvc.update(["foo.dvc"], rev="branch2")[0]
+@@ -225,7 +225,7 @@ def test_update_rev(tmp_dir, dvc, scm, git_dir):
+         "rev": "branch2",
+         "rev_lock": branch2_head,
+     }
+-    with open(tmp_dir / "foo") as f:
++    with open(tmp_dir / "foo", encoding="utf-8") as f:
+         assert "foobar foo" == f.read()
+ 
+ 
+diff --git a/tests/func/test_version.py b/tests/func/test_version.py
+index 08937d649..b7dee992e 100644
+--- a/tests/func/test_version.py
++++ b/tests/func/test_version.py
+@@ -1,14 +1,18 @@
+ import re
+ 
+ from dvc.main import main
+-from tests.unit.test_info import PYTHON_VERSION_REGEX, find_supported_remotes
++from tests.unit.test_info import (
++    DVC_VERSION_REGEX,
++    PYTHON_VERSION_REGEX,
++    find_supported_remotes,
++)
+ 
+ 
+ def test_(tmp_dir, dvc, scm, capsys):
+     assert main(["version"]) == 0
+ 
+     out, _ = capsys.readouterr()
+-    assert re.search(r"DVC version: \d+\.\d+\.\d+.*", out)
++    assert re.search(fr"DVC version: {DVC_VERSION_REGEX}", out)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", out)
+     assert find_supported_remotes(out)
+     assert re.search(r"Cache types: .*", out)
+diff --git a/tests/remotes/__init__.py b/tests/remotes/__init__.py
+index 4b86530df..4e9b426a0 100644
+--- a/tests/remotes/__init__.py
++++ b/tests/remotes/__init__.py
+@@ -8,6 +8,7 @@ from .gdrive import (  # noqa: F401; noqa: F401
+     GDrive,
+     gdrive,
+ )
++from .git_server import git_server, git_ssh  # noqa: F401
+ from .gs import (  # noqa: F401; noqa: F401
+     GCP,
+     TEST_GCP_CREDS_FILE,
+diff --git a/tests/remotes/gdrive.py b/tests/remotes/gdrive.py
+index 1357085d9..38bfc3a17 100644
+--- a/tests/remotes/gdrive.py
++++ b/tests/remotes/gdrive.py
+@@ -51,7 +51,7 @@ class GDrive(Base, GDriveURLInfo):
+     @cached_property
+     def config(self):
+         tmp_path = tmp_fname()
+-        with open(tmp_path, "w") as stream:
++        with open(tmp_path, "w", encoding="utf-8") as stream:
+             raw_credentials = os.getenv(
+                 GDriveFileSystem.GDRIVE_CREDENTIALS_DATA
+             )
+diff --git a/tests/remotes/git-init/git.sh b/tests/remotes/git-init/git.sh
+new file mode 100644
+index 000000000..f6e2f273a
+--- /dev/null
++++ b/tests/remotes/git-init/git.sh
+@@ -0,0 +1,2 @@
++#!/bin/bash
++apk add --no-cache git
+diff --git a/tests/remotes/git_server.py b/tests/remotes/git_server.py
+new file mode 100644
+index 000000000..13f470266
+--- /dev/null
++++ b/tests/remotes/git_server.py
+@@ -0,0 +1,60 @@
++import pytest
++
++from .ssh import SSH, TEST_SSH_KEY_PATH, TEST_SSH_USER
++
++
++class GitSSH(SSH):
++    @staticmethod
++    def get_url(host, port):  # pylint: disable=arguments-differ
++        return f"ssh://{host}:{port}/tmp/data/git"
++
++
++@pytest.fixture
++def git_server(test_config, docker_compose, docker_services):
++    import asyncssh
++    from sshfs import SSHFileSystem
++
++    test_config.requires("ssh")
++    conn_info = {
++        "host": "127.0.0.1",
++        "port": docker_services.port_for("git-server", 2222),
++    }
++
++    def get_fs():
++        return SSHFileSystem(
++            **conn_info,
++            username=TEST_SSH_USER,
++            client_keys=[TEST_SSH_KEY_PATH],
++        )
++
++    def _check():
++        try:
++            fs = get_fs()
++            fs.exists("/")
++            fs.execute("git --version")
++        except asyncssh.Error:
++            return False
++        else:
++            return True
++
++    docker_services.wait_until_responsive(timeout=30.0, pause=1, check=_check)
++    return conn_info
++
++
++@pytest.fixture
++def git_ssh_connection(git_server):
++    from sshfs import SSHFileSystem
++
++    yield SSHFileSystem(
++        host=git_server["host"],
++        port=git_server["port"],
++        username=TEST_SSH_USER,
++        client_keys=[TEST_SSH_KEY_PATH],
++    )
++
++
++@pytest.fixture
++def git_ssh(git_server, monkeypatch):
++    url = GitSSH(GitSSH.get_url(**git_server))
++    url.mkdir(exist_ok=True, parents=True)
++    return url
+diff --git a/tests/remotes/s3.py b/tests/remotes/s3.py
+index d3fc9ab88..43de2a0c0 100644
+--- a/tests/remotes/s3.py
++++ b/tests/remotes/s3.py
+@@ -147,15 +147,15 @@ def s3_server(test_config, docker_compose, docker_services):
+ 
+ 
+ @pytest.fixture
+-def s3(s3_server, s3_fake_creds_file):
++def s3(test_config, s3_server, s3_fake_creds_file):
++    test_config.requires("s3")
+     workspace = S3(S3.get_url())
+     workspace._s3.create_bucket(Bucket=TEST_AWS_REPO_BUCKET)
+     yield workspace
+ 
+ 
+ @pytest.fixture
+-def real_s3(test_config):
+-    test_config.requires("s3")
++def real_s3():
+     if not S3.should_test():
+         pytest.skip("no real s3")
+     yield S3(S3.get_url())
+diff --git a/tests/unit/command/test_compat_flag.py b/tests/unit/command/test_compat_flag.py
+index 1c559a017..e01469078 100644
+--- a/tests/unit/command/test_compat_flag.py
++++ b/tests/unit/command/test_compat_flag.py
+@@ -20,6 +20,7 @@ def _id_gen(val) -> str:
+         (["experiments", "diff", "--show-md"], "markdown"),
+         (["experiments", "show", "--show-json"], "json"),
+         (["experiments", "show", "--show-csv"], "csv"),
++        (["experiments", "show", "--show-md"], "markdown"),
+         (["ls", "--show-json", "."], "json"),
+         (["metrics", "diff", "--show-json"], "json"),
+         (["metrics", "diff", "--show-md"], "markdown"),
+diff --git a/tests/unit/command/test_experiments.py b/tests/unit/command/test_experiments.py
+index 1439c9d76..3b00c4716 100644
+--- a/tests/unit/command/test_experiments.py
++++ b/tests/unit/command/test_experiments.py
+@@ -1,3 +1,5 @@
++import csv
++import textwrap
+ from datetime import datetime
+ 
+ import pytest
+@@ -282,104 +284,121 @@ def test_experiments_remove(dvc, scm, mocker, queue, clear_all, remote):
+     )
+ 
+ 
+-all_experiments = {
+-    "workspace": {
+-        "baseline": {
+-            "data": {
+-                "timestamp": None,
+-                "params": {
+-                    "params.yaml": {
+-                        "data": {
+-                            "featurize": {"max_features": 3000, "ngrams": 1},
+-                            "parent": 20170428,
+-                            "train": {
+-                                "n_est": 100,
+-                                "min_split": 36,
+-                            },
++def test_show_experiments_csv(capsys):
++    all_experiments = {
++        "workspace": {
++            "baseline": {
++                "data": {
++                    "timestamp": None,
++                    "params": {
++                        "params.yaml": {
++                            "data": {
++                                "featurize": {
++                                    "max_features": 3000,
++                                    "ngrams": 1,
++                                },
++                                "parent": 20170428,
++                                "train": {
++                                    "n_est": 100,
++                                    "min_split": 36,
++                                },
++                            }
+                         }
+-                    }
+-                },
+-                "queued": False,
+-                "running": False,
+-                "executor": None,
+-                "metrics": {
+-                    "scores.json": {
+-                        "data": {
+-                            "featurize": {"max_features": 3000, "ngrams": 1},
+-                            "avg_prec": 0.5843640011189556,
+-                            "roc_auc": 0.9544670443829399,
++                    },
++                    "queued": False,
++                    "running": False,
++                    "executor": None,
++                    "metrics": {
++                        "scores.json": {
++                            "data": {
++                                "featurize": {
++                                    "max_features": 3000,
++                                    "ngrams": 1,
++                                },
++                                "avg_prec": 0.5843640011189556,
++                                "roc_auc": 0.9544670443829399,
++                            }
+                         }
+-                    }
+-                },
++                    },
++                }
+             }
+-        }
+-    },
+-    "b05eecc666734e899f79af228ff49a7ae5a18cc0": {
+-        "baseline": {
+-            "data": {
+-                "timestamp": datetime(2021, 8, 2, 16, 48, 14),
+-                "params": {
+-                    "params.yaml": {
+-                        "data": {
+-                            "featurize": {"max_features": 3000, "ngrams": 1},
+-                            "parent": 20170428,
+-                            "train": {
+-                                "n_est": 100,
+-                                "min_split": 2,
+-                            },
++        },
++        "b05eecc666734e899f79af228ff49a7ae5a18cc0": {
++            "baseline": {
++                "data": {
++                    "timestamp": datetime(2021, 8, 2, 16, 48, 14),
++                    "params": {
++                        "params.yaml": {
++                            "data": {
++                                "featurize": {
++                                    "max_features": 3000,
++                                    "ngrams": 1,
++                                },
++                                "parent": 20170428,
++                                "train": {
++                                    "n_est": 100,
++                                    "min_split": 2,
++                                },
++                            }
+                         }
+-                    }
+-                },
+-                "queued": False,
+-                "running": False,
+-                "executor": None,
+-                "metrics": {
+-                    "scores.json": {
+-                        "data": {
+-                            "featurize": {"max_features": 3000, "ngrams": 1},
+-                            "avg_prec": 0.5325162867864254,
+-                            "roc_auc": 0.9106964878520005,
++                    },
++                    "queued": False,
++                    "running": False,
++                    "executor": None,
++                    "metrics": {
++                        "scores.json": {
++                            "data": {
++                                "featurize": {
++                                    "max_features": 3000,
++                                    "ngrams": 1,
++                                },
++                                "avg_prec": 0.5325162867864254,
++                                "roc_auc": 0.9106964878520005,
++                            }
+                         }
+-                    }
+-                },
+-                "name": "master",
+-            }
+-        },
+-        "ae99936461d6c3092934160f8beafe66a294f98d": {
+-            "data": {
+-                "timestamp": datetime(2021, 8, 31, 14, 56, 55),
+-                "params": {
+-                    "params.yaml": {
+-                        "data": {
+-                            "featurize": {"max_features": 3000, "ngrams": 1},
+-                            "parent": 20170428,
+-                            "train": {
+-                                "n_est": 100,
+-                                "min_split": 36,
+-                            },
++                    },
++                    "name": "master",
++                }
++            },
++            "ae99936461d6c3092934160f8beafe66a294f98d": {
++                "data": {
++                    "timestamp": datetime(2021, 8, 31, 14, 56, 55),
++                    "params": {
++                        "params.yaml": {
++                            "data": {
++                                "featurize": {
++                                    "max_features": 3000,
++                                    "ngrams": 1,
++                                },
++                                "parent": 20170428,
++                                "train": {
++                                    "n_est": 100,
++                                    "min_split": 36,
++                                },
++                            }
+                         }
+-                    }
+-                },
+-                "queued": True,
+-                "running": True,
+-                "executor": None,
+-                "metrics": {
+-                    "scores.json": {
+-                        "data": {
+-                            "featurize": {"max_features": 3000, "ngrams": 1},
+-                            "avg_prec": 0.5843640011189556,
+-                            "roc_auc": 0.9544670443829399,
++                    },
++                    "queued": True,
++                    "running": True,
++                    "executor": None,
++                    "metrics": {
++                        "scores.json": {
++                            "data": {
++                                "featurize": {
++                                    "max_features": 3000,
++                                    "ngrams": 1,
++                                },
++                                "avg_prec": 0.5843640011189556,
++                                "roc_auc": 0.9544670443829399,
++                            }
+                         }
+-                    }
+-                },
+-                "name": "exp-44136",
+-            }
++                    },
++                    "name": "exp-44136",
++                }
++            },
+         },
+-    },
+-}
+-
++    }
+ 
+-def test_show_experiments(capsys):
+     show_experiments(
+         all_experiments, precision=None, fill_value="", iso=True, csv=True
+     )
+@@ -407,6 +426,152 @@ def test_show_experiments(capsys):
+     )
+ 
+ 
++def test_show_experiments_md(capsys):
++    all_experiments = {
++        "workspace": {
++            "baseline": {
++                "data": {
++                    "timestamp": None,
++                    "params": {"params.yaml": {"data": {"foo": 1}}},
++                    "queued": False,
++                    "running": False,
++                    "executor": None,
++                    "metrics": {
++                        "scores.json": {"data": {"bar": 0.9544670443829399}}
++                    },
++                }
++            }
++        },
++    }
++    show_experiments(
++        all_experiments, precision=None, fill_value="", iso=True, markdown=True
++    )
++    cap = capsys.readouterr()
++
++    assert cap.out == textwrap.dedent(
++        """\
++        | Experiment   | Created   | bar                | foo   |
++        |--------------|-----------|--------------------|-------|
++        | workspace    |           | 0.9544670443829399 | 1     |\n
++    """
++    )
++
++
++@pytest.mark.parametrize("sort_order", ["asc", "desc"])
++def test_show_experiments_sort_by(capsys, sort_order):
++    sort_experiments = {
++        "workspace": {
++            "baseline": {
++                "data": {
++                    "timestamp": None,
++                    "params": {
++                        "params.yaml": {
++                            "data": {
++                                "foo": 1,
++                            }
++                        }
++                    },
++                    "queued": False,
++                    "running": False,
++                    "executor": None,
++                    "metrics": {},
++                }
++            }
++        },
++        "233b132676792d89e848e5c9c12e408d7efde78a": {
++            "baseline": {
++                "data": {
++                    "timestamp": datetime(2021, 8, 2, 16, 48, 14),
++                    "params": {
++                        "params.yaml": {
++                            "data": {
++                                "foo": 0,
++                            }
++                        }
++                    },
++                    "queued": False,
++                    "running": False,
++                    "executor": None,
++                    "metrics": {},
++                    "name": "master",
++                }
++            },
++            "fad0a94": {
++                "data": {
++                    "timestamp": datetime(2021, 8, 31, 14, 56, 55),
++                    "params": {
++                        "params.yaml": {
++                            "data": {
++                                "foo": 1,
++                            }
++                        }
++                    },
++                    "queued": False,
++                    "running": False,
++                    "executor": None,
++                    "metrics": {},
++                    "name": "exp-89140",
++                }
++            },
++            "60fcda8": {
++                "data": {
++                    "timestamp": datetime(2021, 8, 31, 14, 56, 55),
++                    "params": {
++                        "params.yaml": {
++                            "data": {
++                                "foo": 2,
++                            }
++                        }
++                    },
++                    "queued": False,
++                    "running": False,
++                    "executor": None,
++                    "metrics": {},
++                    "name": "exp-43537",
++                }
++            },
++            "a7e9aaf": {
++                "data": {
++                    "timestamp": datetime(2021, 8, 31, 14, 56, 55),
++                    "params": {
++                        "params.yaml": {
++                            "data": {
++                                "foo": 0,
++                            }
++                        }
++                    },
++                    "queued": False,
++                    "running": False,
++                    "executor": None,
++                    "metrics": {},
++                    "name": "exp-4f89e",
++                }
++            },
++        },
++    }
++
++    show_experiments(
++        sort_experiments,
++        precision=None,
++        fill_value="",
++        iso=True,
++        csv=True,
++        sort_by="foo",
++        sort_order=sort_order,
++    )
++
++    cap = capsys.readouterr()
++    rows = list(csv.reader(cap.out.strip().split("\n")))
++    # [3:] To skip header, workspace and baseline(master)
++    # which are not affected by order
++    params = tuple([int(row[-1]) for row in rows[3:]])
++
++    if sort_order == "asc":
++        assert params == (0, 1, 2)
++    else:
++        assert params == (2, 1, 0)
++
++
+ def test_experiments_init_config(dvc, mocker):
+     with dvc.config.edit() as conf:
+         conf["exp"] = {"code": "new_src", "models": "new_models"}
+diff --git a/tests/unit/command/test_machine.py b/tests/unit/command/test_machine.py
+index dd77b9bc5..4177a89ab 100644
+--- a/tests/unit/command/test_machine.py
++++ b/tests/unit/command/test_machine.py
+@@ -8,7 +8,9 @@ from dvc.command.machine import (
+     CmdMachineList,
+     CmdMachineModify,
+     CmdMachineRemove,
++    CmdMachineRename,
+     CmdMachineSsh,
++    CmdMachineStatus,
+ )
+ 
+ DATA = {
+@@ -56,6 +58,19 @@ def test_create(tmp_dir, dvc, mocker):
+     m.assert_called_once_with("foo")
+ 
+ 
++def test_status(tmp_dir, dvc, mocker):
++    cli_args = parse_args(["machine", "status", "foo"])
++    assert cli_args.func == CmdMachineStatus
++
++    cmd = cli_args.func(cli_args)
++    m = mocker.patch.object(
++        cmd.repo.machine, "status", autospec=True, return_value=[]
++    )
++
++    assert cmd.run() == 0
++    m.assert_called_once_with("foo")
++
++
+ def test_destroy(tmp_dir, dvc, mocker):
+     cli_args = parse_args(["machine", "destroy", "foo"])
+     assert cli_args.func == CmdMachineDestroy
+@@ -102,3 +117,13 @@ def test_modified(tmp_dir):
+     assert cmd.run() == 0
+     config = configobj.ConfigObj(str(tmp_dir / ".dvc" / "config"))
+     assert config['machine "foo"']["cloud"] == "azure"
++
++
++def test_rename(tmp_dir, scm, dvc):
++    tmp_dir.gen(DATA)
++    cli_args = parse_args(["machine", "rename", "foo", "bar"])
++    assert cli_args.func == CmdMachineRename
++    cmd = cli_args.func(cli_args)
++    assert cmd.run() == 0
++    config = configobj.ConfigObj(str(tmp_dir / ".dvc" / "config"))
++    assert config['machine "bar"']["cloud"] == "aws"
+diff --git a/tests/unit/command/test_metrics.py b/tests/unit/command/test_metrics.py
+index 63b09778b..9d0912d92 100644
+--- a/tests/unit/command/test_metrics.py
++++ b/tests/unit/command/test_metrics.py
+@@ -47,6 +47,8 @@ def test_metrics_diff(dvc, mocker, capsys):
+         precision=5,
+         markdown=True,
+         round_digits=True,
++        a_rev="HEAD~10",
++        b_rev="HEAD~1",
+     )
+ 
+ 
+diff --git a/tests/unit/command/test_params.py b/tests/unit/command/test_params.py
+index a9ec7e55e..47e2bb3db 100644
+--- a/tests/unit/command/test_params.py
++++ b/tests/unit/command/test_params.py
+@@ -56,7 +56,13 @@ def test_params_diff_from_cli(dvc, mocker):
+         deps=False,
+     )
+     show_diff_mock.assert_called_once_with(
+-        {}, title="Param", markdown=False, no_path=False, show_changes=False
++        {},
++        title="Param",
++        markdown=False,
++        no_path=False,
++        show_changes=False,
++        a_rev=None,
++        b_rev=None,
+     )
+ 
+ 
+diff --git a/tests/unit/fs/test_dvc.py b/tests/unit/fs/test_dvc.py
+index 9c0b789e3..b7595789c 100644
+--- a/tests/unit/fs/test_dvc.py
++++ b/tests/unit/fs/test_dvc.py
+@@ -243,14 +243,14 @@ def test_get_hash_granular(tmp_dir, dvc):
+     fs = DvcFileSystem(repo=dvc)
+     subdir = PathInfo(tmp_dir) / "dir" / "subdir"
+     assert fs.info(subdir).get("md5") is None
+-    _, obj = stage(dvc.odb.local, subdir, fs, "md5", dry_run=True)
++    _, _, obj = stage(dvc.odb.local, subdir, fs, "md5", dry_run=True)
+     assert obj.hash_info == HashInfo(
+         "md5", "af314506f1622d107e0ed3f14ec1a3b5.dir"
+     )
+     assert (
+         fs.info(subdir / "data")["md5"] == "8d777f385d3dfec8815d20f7496026dc"
+     )
+-    _, obj = stage(dvc.odb.local, subdir / "data", fs, "md5", dry_run=True)
++    _, _, obj = stage(dvc.odb.local, subdir / "data", fs, "md5", dry_run=True)
+     assert obj.hash_info == HashInfo("md5", "8d777f385d3dfec8815d20f7496026dc")
+ 
+ 
+@@ -261,7 +261,7 @@ def test_get_hash_dirty_file(tmp_dir, dvc):
+     fs = DvcFileSystem(repo=dvc)
+     expected = "8c7dd922ad47494fc02c388e12c00eac"
+     assert fs.info(PathInfo(tmp_dir) / "file").get("md5") == expected
+-    _, obj = stage(
++    _, _, obj = stage(
+         dvc.odb.local, PathInfo(tmp_dir) / "file", fs, "md5", dry_run=True
+     )
+     assert obj.hash_info == HashInfo("md5", expected)
+@@ -274,7 +274,7 @@ def test_get_hash_dirty_dir(tmp_dir, dvc):
+     fs = DvcFileSystem(repo=dvc)
+     expected = "5ea40360f5b4ec688df672a4db9c17d1.dir"
+     assert fs.info(PathInfo(tmp_dir) / "dir").get("md5") == expected
+-    _, obj = stage(
++    _, _, obj = stage(
+         dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5", dry_run=True
+     )
+     assert obj.hash_info == HashInfo("md5", expected)
+diff --git a/tests/unit/fs/test_repo.py b/tests/unit/fs/test_repo.py
+index e927d32c6..baff82200 100644
+--- a/tests/unit/fs/test_repo.py
++++ b/tests/unit/fs/test_repo.py
+@@ -513,7 +513,7 @@ def test_get_hash_cached_file(tmp_dir, dvc, mocker):
+     fs = RepoFileSystem(repo=dvc)
+     expected = "acbd18db4cc2f85cedef654fccc4a4d8"
+     assert fs.info(PathInfo(tmp_dir) / "foo").get("md5") is None
+-    _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "foo", fs, "md5")
++    _, _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "foo", fs, "md5")
+     assert obj.hash_info == HashInfo("md5", expected)
+     (tmp_dir / "foo").unlink()
+     assert fs.info(PathInfo(tmp_dir) / "foo")["md5"] == expected
+@@ -526,14 +526,14 @@ def test_get_hash_cached_dir(tmp_dir, dvc, mocker):
+     fs = RepoFileSystem(repo=dvc)
+     expected = "8761c4e9acad696bee718615e23e22db.dir"
+     assert fs.info(PathInfo(tmp_dir) / "dir").get("md5") is None
+-    _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5")
++    _, _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5")
+     assert obj.hash_info == HashInfo(
+         "md5", "8761c4e9acad696bee718615e23e22db.dir"
+     )
+ 
+     shutil.rmtree(tmp_dir / "dir")
+     assert fs.info(PathInfo(tmp_dir) / "dir")["md5"] == expected
+-    _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5")
++    _, _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5")
+     assert obj.hash_info == HashInfo(
+         "md5", "8761c4e9acad696bee718615e23e22db.dir"
+     )
+@@ -546,12 +546,12 @@ def test_get_hash_cached_granular(tmp_dir, dvc, mocker):
+     fs = RepoFileSystem(repo=dvc)
+     subdir = PathInfo(tmp_dir) / "dir" / "subdir"
+     assert fs.info(subdir).get("md5") is None
+-    _, obj = stage(dvc.odb.local, subdir, fs, "md5")
++    _, _, obj = stage(dvc.odb.local, subdir, fs, "md5")
+     assert obj.hash_info == HashInfo(
+         "md5", "af314506f1622d107e0ed3f14ec1a3b5.dir"
+     )
+     assert fs.info(subdir / "data").get("md5") is None
+-    _, obj = stage(dvc.odb.local, subdir / "data", fs, "md5")
++    _, _, obj = stage(dvc.odb.local, subdir / "data", fs, "md5")
+     assert obj.hash_info == HashInfo("md5", "8d777f385d3dfec8815d20f7496026dc")
+     (tmp_dir / "dir" / "subdir" / "data").unlink()
+     assert (
+@@ -573,7 +573,7 @@ def test_get_hash_mixed_dir(tmp_dir, scm, dvc):
+     clean_staging()
+ 
+     fs = RepoFileSystem(repo=dvc)
+-    _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5")
++    _, _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5")
+     assert obj.hash_info == HashInfo(
+         "md5", "e1d9e8eae5374860ae025ec84cfd85c7.dir"
+     )
+@@ -596,7 +596,9 @@ def test_get_hash_dirty_file(tmp_dir, dvc):
+     # get_file_hash(file) should return workspace hash, not DVC cached hash
+     fs = RepoFileSystem(repo=dvc)
+     assert fs.info(PathInfo(tmp_dir) / "file").get("md5") is None
+-    staging, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "file", fs, "md5")
++    staging, _, obj = stage(
++        dvc.odb.local, PathInfo(tmp_dir) / "file", fs, "md5"
++    )
+     assert obj.hash_info == something_hash_info
+     check(staging, obj)
+ 
+@@ -608,14 +610,14 @@ def test_get_hash_dirty_file(tmp_dir, dvc):
+ 
+     # get_file_hash(file) should return DVC cached hash
+     assert fs.info(PathInfo(tmp_dir) / "file")["md5"] == file_hash_info.value
+-    hash_info = get_file_hash(
++    _, hash_info = get_file_hash(
+         PathInfo(tmp_dir) / "file", fs, "md5", state=dvc.state
+     )
+     assert hash_info == file_hash_info
+ 
+     # tmp_dir/file can be staged even though it is missing in workspace since
+     # repofs will use the DVC cached hash (and refer to the local cache object)
+-    _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "file", fs, "md5")
++    _, _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "file", fs, "md5")
+     assert obj.hash_info == file_hash_info
+ 
+ 
+@@ -625,11 +627,11 @@ def test_get_hash_dirty_dir(tmp_dir, dvc):
+     clean_staging()
+ 
+     fs = RepoFileSystem(repo=dvc)
+-    _, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5")
++    _, meta, obj = stage(dvc.odb.local, PathInfo(tmp_dir) / "dir", fs, "md5")
+     assert obj.hash_info == HashInfo(
+         "md5", "ba75a2162ca9c29acecb7957105a0bc2.dir"
+     )
+-    assert obj.hash_info.nfiles == 3
++    assert meta.nfiles == 3
+ 
+ 
+ @pytest.mark.parametrize("traverse_subrepos", [True, False])
+diff --git a/tests/unit/objects/db/test_local.py b/tests/unit/objects/db/test_local.py
+index da305b9a1..2c71d3960 100644
+--- a/tests/unit/objects/db/test_local.py
++++ b/tests/unit/objects/db/test_local.py
+@@ -94,7 +94,7 @@ def test_staging_file(tmp_dir, dvc):
+     fs = LocalFileSystem()
+ 
+     local_odb = dvc.odb.local
+-    staging_odb, obj = stage(local_odb, tmp_dir / "foo", fs, "md5")
++    staging_odb, _, obj = stage(local_odb, tmp_dir / "foo", fs, "md5")
+ 
+     assert not local_odb.exists(obj.hash_info)
+     assert staging_odb.exists(obj.hash_info)
+@@ -121,7 +121,7 @@ def test_staging_dir(tmp_dir, dvc):
+     fs = LocalFileSystem()
+     local_odb = dvc.odb.local
+ 
+-    staging_odb, obj = stage(local_odb, tmp_dir / "dir", fs, "md5")
++    staging_odb, _, obj = stage(local_odb, tmp_dir / "dir", fs, "md5")
+ 
+     assert not local_odb.exists(obj.hash_info)
+     assert staging_odb.exists(obj.hash_info)
+diff --git a/tests/unit/objects/test_tree.py b/tests/unit/objects/test_tree.py
+index fc6953451..953d3d8a2 100644
+--- a/tests/unit/objects/test_tree.py
++++ b/tests/unit/objects/test_tree.py
+@@ -3,7 +3,7 @@ from operator import itemgetter
+ import pytest
+ 
+ from dvc.hash_info import HashInfo
+-from dvc.objects.file import HashFile
++from dvc.objects.meta import Meta
+ from dvc.objects.tree import Tree, _merge
+ 
+ 
+@@ -19,10 +19,10 @@ from dvc.objects.tree import Tree, _merge
+                 {"md5": "456", "relpath": "bar"},
+             ],
+             {
+-                ("zzz",): HashFile(None, None, HashInfo("md5", "def")),
+-                ("foo",): HashFile(None, None, HashInfo("md5", "123")),
+-                ("bar",): HashFile(None, None, HashInfo("md5", "456")),
+-                ("aaa",): HashFile(None, None, HashInfo("md5", "abc")),
++                ("zzz",): (None, HashInfo("md5", "def")),
++                ("foo",): (None, HashInfo("md5", "123")),
++                ("bar",): (None, HashInfo("md5", "456")),
++                ("aaa",): (None, HashInfo("md5", "abc")),
+             },
+         ),
+         (
+@@ -38,20 +38,32 @@ from dvc.objects.tree import Tree, _merge
+                 {"md5": "pqr", "relpath": "dir/subdir/a"},
+             ],
+             {
+-                ("dir", "b"): HashFile(None, None, HashInfo("md5", "123")),
+-                ("dir", "z"): HashFile(None, None, HashInfo("md5", "456")),
+-                ("dir", "a"): HashFile(None, None, HashInfo("md5", "789")),
+-                ("b",): HashFile(None, None, HashInfo("md5", "abc")),
+-                ("a",): HashFile(None, None, HashInfo("md5", "def")),
+-                ("z",): HashFile(None, None, HashInfo("md5", "ghi")),
+-                ("dir", "subdir", "b"): HashFile(
+-                    None, None, HashInfo("md5", "jkl")
++                ("dir", "b"): (
++                    None,
++                    HashInfo("md5", "123"),
+                 ),
+-                ("dir", "subdir", "z"): HashFile(
+-                    None, None, HashInfo("md5", "mno")
++                ("dir", "z"): (
++                    None,
++                    HashInfo("md5", "456"),
+                 ),
+-                ("dir", "subdir", "a"): HashFile(
+-                    None, None, HashInfo("md5", "pqr")
++                ("dir", "a"): (
++                    None,
++                    HashInfo("md5", "789"),
++                ),
++                ("b",): (None, HashInfo("md5", "abc")),
++                ("a",): (None, HashInfo("md5", "def")),
++                ("z",): (None, HashInfo("md5", "ghi")),
++                ("dir", "subdir", "b"): (
++                    None,
++                    HashInfo("md5", "jkl"),
++                ),
++                ("dir", "subdir", "z"): (
++                    None,
++                    HashInfo("md5", "mno"),
++                ),
++                ("dir", "subdir", "a"): (
++                    None,
++                    HashInfo("md5", "pqr"),
+                 ),
+             },
+         ),
+@@ -63,64 +75,25 @@ def test_list(lst, trie_dict):
+     assert tree.as_list() == sorted(lst, key=itemgetter("relpath"))
+ 
+ 
+-@pytest.mark.parametrize(
+-    "trie_dict, size",
+-    [
+-        ({}, 0),
+-        (
+-            {
+-                ("a",): HashFile(None, None, HashInfo("md5", "abc", size=1)),
+-                ("b",): HashFile(None, None, HashInfo("md5", "def", size=2)),
+-                ("c",): HashFile(None, None, HashInfo("md5", "ghi", size=3)),
+-                ("dir", "foo"): HashFile(
+-                    None, None, HashInfo("md5", "jkl", size=4)
+-                ),
+-                ("dir", "bar"): HashFile(
+-                    None, None, HashInfo("md5", "mno", size=5)
+-                ),
+-                ("dir", "baz"): HashFile(
+-                    None, None, HashInfo("md5", "pqr", size=6)
+-                ),
+-            },
+-            21,
+-        ),
+-        (
+-            {
+-                ("a",): HashFile(None, None, HashInfo("md5", "abc", size=1)),
+-                ("b",): HashFile(
+-                    None, None, HashInfo("md5", "def", size=None)
+-                ),
+-            },
+-            None,
+-        ),
+-    ],
+-)
+-def test_size(trie_dict, size):
+-    tree = Tree(None, None, None)
+-    tree._dict = trie_dict
+-    tree.digest()
+-    assert tree.size == size
+-
+-
+ @pytest.mark.parametrize(
+     "trie_dict, nfiles",
+     [
+         ({}, 0),
+         (
+             {
+-                ("a",): HashInfo("md5", "abc", size=1),
+-                ("b",): HashInfo("md5", "def", size=2),
+-                ("c",): HashInfo("md5", "ghi", size=3),
+-                ("dir", "foo"): HashInfo("md5", "jkl", size=4),
+-                ("dir", "bar"): HashInfo("md5", "mno", size=5),
+-                ("dir", "baz"): HashInfo("md5", "pqr", size=6),
++                ("a",): (Meta(size=1), HashInfo("md5", "abc")),
++                ("b",): (Meta(size=2), HashInfo("md5", "def")),
++                ("c",): (Meta(size=3), HashInfo("md5", "ghi")),
++                ("dir", "foo"): (Meta(size=4), HashInfo("md5", "jkl")),
++                ("dir", "bar"): (Meta(size=5), HashInfo("md5", "mno")),
++                ("dir", "baz"): (Meta(size=6), HashInfo("md5", "pqr")),
+             },
+             6,
+         ),
+         (
+             {
+-                ("a",): HashInfo("md5", "abc", size=1),
+-                ("b",): HashInfo("md5", "def", size=None),
++                ("a",): (Meta(size=1), HashInfo("md5", "abc")),
++                ("b",): (Meta(), HashInfo("md5", "def")),
+             },
+             2,
+         ),
+@@ -137,22 +110,24 @@ def test_nfiles(trie_dict, nfiles):
+     [
+         {},
+         {
+-            ("a",): HashInfo("md5", "abc"),
+-            ("b",): HashInfo("md5", "def"),
+-            ("c",): HashInfo("md5", "ghi"),
+-            ("dir", "foo"): HashInfo("md5", "jkl"),
+-            ("dir", "bar"): HashInfo("md5", "mno"),
+-            ("dir", "baz"): HashInfo("md5", "pqr"),
+-            ("dir", "subdir", "1"): HashInfo("md5", "stu"),
+-            ("dir", "subdir", "2"): HashInfo("md5", "vwx"),
+-            ("dir", "subdir", "3"): HashInfo("md5", "yz"),
++            ("a",): (None, HashInfo("md5", "abc")),
++            ("b",): (None, HashInfo("md5", "def")),
++            ("c",): (None, HashInfo("md5", "ghi")),
++            ("dir", "foo"): (None, HashInfo("md5", "jkl")),
++            ("dir", "bar"): (None, HashInfo("md5", "mno")),
++            ("dir", "baz"): (None, HashInfo("md5", "pqr")),
++            ("dir", "subdir", "1"): (None, HashInfo("md5", "stu")),
++            ("dir", "subdir", "2"): (None, HashInfo("md5", "vwx")),
++            ("dir", "subdir", "3"): (None, HashInfo("md5", "yz")),
+         },
+     ],
+ )
+ def test_items(trie_dict):
+     tree = Tree(None, None, None)
+     tree._dict = trie_dict
+-    assert list(tree) == list(trie_dict.items())
++    assert list(tree) == [
++        (key, value[0], value[1]) for key, value in trie_dict.items()
++    ]
+ 
+ 
+ @pytest.mark.parametrize(
+diff --git a/tests/unit/output/test_local.py b/tests/unit/output/test_local.py
+index a071eaf01..c78c1bd40 100644
+--- a/tests/unit/output/test_local.py
++++ b/tests/unit/output/test_local.py
+@@ -2,6 +2,7 @@ import os
+ from unittest.mock import patch
+ 
+ from dvc.hash_info import HashInfo
++from dvc.objects.meta import Meta
+ from dvc.output import Output
+ from dvc.stage import Stage
+ from dvc.utils import relpath
+@@ -63,7 +64,8 @@ class TestGetFilesNumber(TestDvc):
+ 
+     def test_return_multiple_for_dir(self):
+         o = self._get_output()
+-        o.hash_info = HashInfo("md5", "12345678.dir", nfiles=2)
++        o.hash_info = HashInfo("md5", "12345678.dir")
++        o.meta = Meta(nfiles=2)
+         self.assertEqual(2, o.get_files_number())
+ 
+     @patch.object(Output, "is_dir_checksum", False)
+diff --git a/tests/unit/render/test_render.py b/tests/unit/render/test_render.py
+index 55496b6f3..3703bf54a 100644
+--- a/tests/unit/render/test_render.py
++++ b/tests/unit/render/test_render.py
+@@ -63,5 +63,9 @@ def test_render(tmp_dir, dvc):
+     index_content = index_path.read_text()
+     file_vega = find_vega(dvc, data, "file.json")
+     some_vega = find_vega(dvc, data, "some.csv")
+-    assert file_vega in index_content.strip()
+-    assert some_vega in index_content.strip()
++
++    def clean(txt: str) -> str:
++        return txt.replace("\n", "").replace("\r", "").replace(" ", "")
++
++    assert clean(file_vega) in clean(index_content)
++    assert clean(some_vega) in clean(index_content)
+diff --git a/tests/unit/render/test_vega.py b/tests/unit/render/test_vega.py
+index 41002e38b..0b3d936c6 100644
+--- a/tests/unit/render/test_vega.py
++++ b/tests/unit/render/test_vega.py
+@@ -3,6 +3,7 @@ import os
+ from collections import OrderedDict
+ 
+ import pytest
++from funcy import first
+ 
+ from dvc.render.utils import find_vega, group_by_filename
+ from dvc.render.vega import (
+@@ -117,10 +118,12 @@ def test_one_column(tmp_dir, scm, dvc):
+         {"val": 2, INDEX_FIELD: 0, REVISION_FIELD: "workspace"},
+         {"val": 3, INDEX_FIELD: 1, REVISION_FIELD: "workspace"},
+     ]
+-    assert plot_content["encoding"]["x"]["field"] == INDEX_FIELD
+-    assert plot_content["encoding"]["y"]["field"] == "val"
+-    assert plot_content["encoding"]["x"]["title"] == "x_title"
+-    assert plot_content["encoding"]["y"]["title"] == "y_title"
++    assert (
++        first(plot_content["layer"])["encoding"]["x"]["field"] == INDEX_FIELD
++    )
++    assert first(plot_content["layer"])["encoding"]["y"]["field"] == "val"
++    assert first(plot_content["layer"])["encoding"]["x"]["title"] == "x_title"
++    assert first(plot_content["layer"])["encoding"]["y"]["title"] == "y_title"
+ 
+ 
+ def test_multiple_columns(tmp_dir, scm, dvc):
+@@ -152,8 +155,10 @@ def test_multiple_columns(tmp_dir, scm, dvc):
+             "second_val": 300,
+         },
+     ]
+-    assert plot_content["encoding"]["x"]["field"] == INDEX_FIELD
+-    assert plot_content["encoding"]["y"]["field"] == "val"
++    assert (
++        first(plot_content["layer"])["encoding"]["x"]["field"] == INDEX_FIELD
++    )
++    assert first(plot_content["layer"])["encoding"]["y"]["field"] == "val"
+ 
+ 
+ def test_choose_axes(tmp_dir, scm, dvc):
+@@ -184,8 +189,12 @@ def test_choose_axes(tmp_dir, scm, dvc):
+             "second_val": 300,
+         },
+     ]
+-    assert plot_content["encoding"]["x"]["field"] == "first_val"
+-    assert plot_content["encoding"]["y"]["field"] == "second_val"
++    assert (
++        first(plot_content["layer"])["encoding"]["x"]["field"] == "first_val"
++    )
++    assert (
++        first(plot_content["layer"])["encoding"]["y"]["field"] == "second_val"
++    )
+ 
+ 
+ def test_confusion(tmp_dir, dvc):
+@@ -250,8 +259,10 @@ def test_multiple_revs_default(tmp_dir, scm, dvc):
+         {"y": 2, INDEX_FIELD: 0, REVISION_FIELD: "v1"},
+         {"y": 3, INDEX_FIELD: 1, REVISION_FIELD: "v1"},
+     ]
+-    assert plot_content["encoding"]["x"]["field"] == INDEX_FIELD
+-    assert plot_content["encoding"]["y"]["field"] == "y"
++    assert (
++        first(plot_content["layer"])["encoding"]["x"]["field"] == INDEX_FIELD
++    )
++    assert first(plot_content["layer"])["encoding"]["y"]["field"] == "y"
+ 
+ 
+ def test_metric_missing(tmp_dir, scm, dvc, caplog):
+@@ -270,8 +281,10 @@ def test_metric_missing(tmp_dir, scm, dvc, caplog):
+         {"y": 2, INDEX_FIELD: 0, REVISION_FIELD: "v2"},
+         {"y": 3, INDEX_FIELD: 1, REVISION_FIELD: "v2"},
+     ]
+-    assert plot_content["encoding"]["x"]["field"] == INDEX_FIELD
+-    assert plot_content["encoding"]["y"]["field"] == "y"
++    assert (
++        first(plot_content["layer"])["encoding"]["x"]["field"] == INDEX_FIELD
++    )
++    assert first(plot_content["layer"])["encoding"]["y"]["field"] == "y"
+ 
+ 
+ def test_custom_template(tmp_dir, scm, dvc, custom_template):
+@@ -353,8 +366,10 @@ def test_plot_default_choose_column(tmp_dir, scm, dvc):
+         {INDEX_FIELD: 0, "b": 2, REVISION_FIELD: "workspace"},
+         {INDEX_FIELD: 1, "b": 3, REVISION_FIELD: "workspace"},
+     ]
+-    assert plot_content["encoding"]["x"]["field"] == INDEX_FIELD
+-    assert plot_content["encoding"]["y"]["field"] == "b"
++    assert (
++        first(plot_content["layer"])["encoding"]["x"]["field"] == INDEX_FIELD
++    )
++    assert first(plot_content["layer"])["encoding"]["y"]["field"] == "b"
+ 
+ 
+ def test_raise_on_wrong_field(tmp_dir, scm, dvc):
+@@ -432,5 +447,7 @@ def test_find_vega(tmp_dir, dvc):
+         {"y": 2, INDEX_FIELD: 0, REVISION_FIELD: "v1"},
+         {"y": 3, INDEX_FIELD: 1, REVISION_FIELD: "v1"},
+     ]
+-    assert plot_content["encoding"]["x"]["field"] == INDEX_FIELD
+-    assert plot_content["encoding"]["y"]["field"] == "y"
++    assert (
++        first(plot_content["layer"])["encoding"]["x"]["field"] == INDEX_FIELD
++    )
++    assert first(plot_content["layer"])["encoding"]["y"]["field"] == "y"
+diff --git a/tests/unit/scm/test_git.py b/tests/unit/scm/test_git.py
+index 80fd9322f..3b86bd527 100644
+--- a/tests/unit/scm/test_git.py
++++ b/tests/unit/scm/test_git.py
+@@ -308,7 +308,7 @@ def test_ignore_remove_empty(tmp_dir, scm, git):
+ 
+     path_to_gitignore = tmp_dir / ".gitignore"
+ 
+-    with open(path_to_gitignore, "a") as f:
++    with open(path_to_gitignore, "a", encoding="utf-8") as f:
+         for entry in test_entries:
+             f.write(entry["entry"] + "\n")
+ 
+diff --git a/tests/unit/test_compare.py b/tests/unit/test_compare.py
+index 8d896cbcd..7fd0e7aeb 100644
+--- a/tests/unit/test_compare.py
++++ b/tests/unit/test_compare.py
+@@ -16,8 +16,8 @@ def test_diff_table(title):
+         {
+             "Path": "metrics.json",
+             title: "a.b.c",
+-            "Old": "1",
+-            "New": "2",
++            "HEAD": "1",
++            "workspace": "2",
+             "Change": "3",
+         }
+     ]
+@@ -46,7 +46,7 @@ def test_no_path():
+         no_path=True,
+     )
+     assert td.as_dict() == [
+-        {"Metric": "a.b.c", "Old": "1", "New": "2", "Change": "3"}
++        {"Metric": "a.b.c", "HEAD": "1", "workspace": "2", "Change": "3"}
+     ]
+ 
+ 
+@@ -57,7 +57,12 @@ def test_do_not_show_changes():
+         show_changes=False,
+     )
+     assert td.as_dict() == [
+-        {"Path": "metrics.json", "Metric": "a.b.c", "Old": "1", "New": "2"}
++        {
++            "Path": "metrics.json",
++            "Metric": "a.b.c",
++            "HEAD": "1",
++            "workspace": "2",
++        }
+     ]
+ 
+ 
+@@ -72,8 +77,8 @@ def test_diff_table_precision():
+         {
+             "Path": "metrics.json",
+             "Metric": "a.b.c",
+-            "Old": "1.12",
+-            "New": "2.23",
++            "HEAD": "1.12",
++            "workspace": "2.23",
+             "Change": "3.35",
+         }
+     ]
+@@ -90,8 +95,8 @@ def test_diff_table_rounding():
+         {
+             "Path": "metrics.json",
+             "Metric": "a.b.c",
+-            "Old": "1.123",
+-            "New": "2.235",
++            "HEAD": "1.123",
++            "workspace": "2.235",
+             "Change": "3.346",
+         }
+     ]
+@@ -110,8 +115,8 @@ def test_diff_unsupported_diff_message(extra, expected):
+         {
+             "Path": "metrics.json",
+             "Metric": "",
+-            "Old": "1",
+-            "New": "2",
++            "HEAD": "1",
++            "workspace": "2",
+             "Change": expected,
+         }
+     ]
+@@ -125,8 +130,8 @@ def test_diff_new():
+         {
+             "Path": "param.json",
+             "Param": "a.b.d",
+-            "Old": "-",
+-            "New": "new",
++            "HEAD": "-",
++            "workspace": "new",
+             "Change": "-",
+         }
+     ]
+@@ -140,8 +145,8 @@ def test_diff_old_deleted():
+         {
+             "Path": "metric.json",
+             "Metric": "a.b.d",
+-            "Old": "old",
+-            "New": "-",
++            "HEAD": "old",
++            "workspace": "-",
+             "Change": "-",
+         }
+     ]
+@@ -172,8 +177,8 @@ def test_diff_falsey_values():
+         {
+             "Path": "metrics.yaml",
+             "Metric": "x.b",
+-            "Old": "0",
+-            "New": "0.0",
++            "HEAD": "0",
++            "workspace": "0.0",
+             "Change": "0.0",
+         }
+     ]
+@@ -191,8 +196,8 @@ def test_diff_list(composite, expected):
+         {
+             "Path": "params.yaml",
+             "Param": "a.b.c",
+-            "Old": "1",
+-            "New": expected,
++            "HEAD": "1",
++            "workspace": expected,
+             "Change": "-",
+         }
+     ]
+@@ -214,6 +219,8 @@ def test_diff_mocked(mocker, markdown):
+         on_empty_diff=None,
+         show_changes=True,
+         round_digits=False,
++        a_rev=None,
++        b_rev=None,
+     )
+     ret.render.assert_called_once_with(markdown=markdown)
+ 
+@@ -230,12 +237,13 @@ def test_diff_default(capsys):
+         "Metric",
+     )
+     out, _ = capsys.readouterr()
++
+     assert out == textwrap.dedent(
+         """\
+-        Path          Metric    Old    New    Change
+-        metrics.yaml  a.b.c     1      2      1
+-        metrics.yaml  a.d.e     3      4      1
+-        metrics.yaml  x.b       5      6      -
++        Path          Metric    HEAD    workspace    Change
++        metrics.yaml  a.b.c     1       2            1
++        metrics.yaml  a.d.e     3       4            1
++        metrics.yaml  x.b       5       6            -
+         """
+     )
+ 
+@@ -253,13 +261,14 @@ def test_metrics_diff_md(capsys):
+         markdown=True,
+     )
+     out, _ = capsys.readouterr()
++
+     assert out == textwrap.dedent(
+         """\
+-        | Path         | Metric   | Old   | New   | Change   |
+-        |--------------|----------|-------|-------|----------|
+-        | metrics.yaml | a.b.c    | 1     | 2     | 1        |
+-        | metrics.yaml | a.d.e    | 3     | 4     | 1        |
+-        | metrics.yaml | x.b      | 5     | 6     | -        |
++        | Path         | Metric   | HEAD   | workspace   | Change   |
++        |--------------|----------|--------|-------------|----------|
++        | metrics.yaml | a.b.c    | 1      | 2           | 1        |
++        | metrics.yaml | a.d.e    | 3      | 4           | 1        |
++        | metrics.yaml | x.b      | 5      | 6           | -        |
+ 
+         """
+     )
+diff --git a/tests/unit/test_dvcfile.py b/tests/unit/test_dvcfile.py
+index c862db323..8291aaaca 100644
+--- a/tests/unit/test_dvcfile.py
++++ b/tests/unit/test_dvcfile.py
+@@ -112,7 +112,7 @@ def test_stage_load_file_exists_but_dvcignored(tmp_dir, dvc, scm, file):
+ 
+ @pytest.mark.parametrize("file", ["foo.dvc", "dvc.yaml"])
+ def test_try_loading_dvcfile_that_is_gitignored(tmp_dir, dvc, scm, file):
+-    with open(tmp_dir / ".gitignore", "a+") as fd:
++    with open(tmp_dir / ".gitignore", "a+", encoding="utf-8") as fd:
+         fd.write(file)
+ 
+     # create a file just to avoid other checks
+diff --git a/tests/unit/test_info.py b/tests/unit/test_info.py
+index 8f01b2c47..22455a54e 100644
+--- a/tests/unit/test_info.py
++++ b/tests/unit/test_info.py
+@@ -11,6 +11,7 @@ from dvc.info import get_dvc_info
+ # `patch` is more than enough for the tests.
+ # Refer PEP-0440 for complete regex just in-case.
+ PYTHON_VERSION_REGEX = r"Python \d\.\d+\.\d+\S*"
++DVC_VERSION_REGEX = r"\d+\.\d+\.(\d+\.)?.*"
+ 
+ 
+ def find_supported_remotes(string):
+@@ -50,7 +51,7 @@ def test_info_in_repo(scm_init, tmp_dir):
+ 
+     dvc_info = get_dvc_info()
+ 
+-    assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
++    assert re.search(fr"DVC version: {DVC_VERSION_REGEX}", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+     assert find_supported_remotes(dvc_info)
+     assert re.search(r"Cache types: .*", dvc_info)
+@@ -125,7 +126,7 @@ def test_fs_info_in_repo(tmp_dir, dvc, caplog):
+ def test_info_outside_of_repo(tmp_dir, caplog):
+     dvc_info = get_dvc_info()
+ 
+-    assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
++    assert re.search(fr"DVC version: {DVC_VERSION_REGEX}", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+     assert find_supported_remotes(dvc_info)
+     assert not re.search(r"Cache types: .*", dvc_info)
+@@ -134,7 +135,7 @@ def test_info_outside_of_repo(tmp_dir, caplog):
+ 
+ def test_fs_info_outside_of_repo(tmp_dir, caplog):
+     dvc_info = get_dvc_info()
+-    assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
++    assert re.search(fr"DVC version: {DVC_VERSION_REGEX}", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+     assert find_supported_remotes(dvc_info)
+ 
+diff --git a/tests/unit/test_pathspec_math.py b/tests/unit/test_pathspec_math.py
+index d843a71a3..9cb309856 100644
+--- a/tests/unit/test_pathspec_math.py
++++ b/tests/unit/test_pathspec_math.py
+@@ -10,62 +10,62 @@ from dvc.pathspec_math import PatternInfo, _change_dirname
+         ("#comment", "/dir", "#comment"),
+         # Put a backslash ("\") in front of the first hash for patterns that
+         # begin with a hash.
+-        ("\\#hash", "/dir", "/dir/**/#hash"),
+-        ("\\#hash", "/#dir", "/#dir/**/#hash"),
++        ("\\#hash", "/dir", "dir/**/#hash"),
++        ("\\#hash", "/#dir", "#dir/**/#hash"),
+         # Trailing spaces are ignored unless they are quoted with
+         # backslash ("\").
+-        (" space", "/dir", "/dir/**/space"),
+-        ("\\ space", "/dir", "/dir/**/ space"),
++        (" space", "/dir", "dir/**/space"),
++        ("\\ space", "/dir", "dir/**/ space"),
+         # An optional prefix "!" which negates the pattern;
+         ("!include", "/dir", "!/dir/**/include"),
+         # Put a backslash ("\") in front of the first "!" for patterns that
+         # begin with a literal "!", for example, "\!important!.txt".
+-        ("\\!important!.txt", "/dir", "/dir/**/!important!.txt"),
++        ("\\!important!.txt", "/dir", "dir/**/!important!.txt"),
+         # If there is a separator at the beginning or middle (or both) of the
+         # pattern, then the pattern is relative to the directory level of the
+         # particular .gitignore file itself.
+-        ("/separator.txt", "/dir", "/dir/separator.txt"),
+-        ("subdir/separator.txt", "/dir", "/dir/subdir/separator.txt"),
++        ("/separator.txt", "/dir", "dir/separator.txt"),
++        ("subdir/separator.txt", "/dir", "dir/subdir/separator.txt"),
+         # Otherwise the pattern may also match at any level below
+         # the .gitignore level.
+-        ("no_sep", "/dir", "/dir/**/no_sep"),
++        ("no_sep", "/dir", "dir/**/no_sep"),
+         # If there is a separator at the end of the pattern then the pattern
+         # will only match directories, otherwise the pattern can match both
+         # files and directories.
+-        ("doc/fortz/", "/dir", "/dir/doc/fortz/"),
+-        ("fortz/", "/dir", "/dir/**/fortz/"),
++        ("doc/fortz/", "/dir", "dir/doc/fortz/"),
++        ("fortz/", "/dir", "dir/**/fortz/"),
+         # An asterisk "*" matches anything except a slash.
+-        ("*aste*risk*", "/dir", "/dir/**/*aste*risk*"),
++        ("*aste*risk*", "/dir", "dir/**/*aste*risk*"),
+         # The character "?" matches any one character except "/".
+-        ("?fi?le?", "/dir", "/dir/**/?fi?le?"),
++        ("?fi?le?", "/dir", "dir/**/?fi?le?"),
+         # The range notation, e.g. [a-zA-Z], can be used to match one of the
+         # characters in a range. See fnmatch(3) and the FNM_PATHNAME flag
+         # for a more detailed description.
+-        ("[a-zA-Z]file[a-zA-Z]", "/dir", "/dir/**/[a-zA-Z]file[a-zA-Z]"),
++        ("[a-zA-Z]file[a-zA-Z]", "/dir", "dir/**/[a-zA-Z]file[a-zA-Z]"),
+         # Two consecutive asterisks ("**") in patterns matched against full
+         # pathname may have special meaning:
+         # A leading "**" followed by a slash means match in all directories.
+         # For example, "**/foo" matches file or directory "foo" anywhere,
+         # the same as pattern "foo".
+-        ("**/foo", "/dir", "/dir/**/foo"),
++        ("**/foo", "/dir", "dir/**/foo"),
+         # "**/foo/bar" matches file or directory "bar" anywhere that is
+         # directly under directory "foo".
+-        ("**/foo/bar", "/dir", "/dir/**/foo/bar"),
++        ("**/foo/bar", "/dir", "dir/**/foo/bar"),
+         # A trailing "/**" matches everything inside.
+         # For example, "abc/**" matches all files inside directory "abc",
+         # relative to the location of the .gitignore file, with infinite depth.
+-        ("abc/**", "/dir", "/dir/abc/**"),
++        ("abc/**", "/dir", "dir/abc/**"),
+         # A slash followed by two consecutive asterisks then a slash matches
+         # zero or more directories. For example, "a/**/b"
+         # matches "a/b", "a/x/b", "a/x/y/b" and so on.
+-        ("a/**/b", "/dir", "/dir/a/**/b"),
++        ("a/**/b", "/dir", "dir/a/**/b"),
+         # Other consecutive asterisks are considered regular asterisks and
+         # will match according to the previous rules.
+-        ("/***.txt", "/dir", "/dir/***.txt"),
+-        ("data/***", "/dir", "/dir/data/***"),
+-        ("***/file.txt", "/dir", "/dir/***/file.txt"),
+-        ("***file", "/dir", "/dir/**/***file"),
+-        ("a/***/b", "/dir", "/dir/a/***/b"),
++        ("/***.txt", "/dir", "dir/***.txt"),
++        ("data/***", "/dir", "dir/data/***"),
++        ("***/file.txt", "/dir", "dir/***/file.txt"),
++        ("***file", "/dir", "dir/**/***file"),
++        ("a/***/b", "/dir", "dir/a/***/b"),
+     ],
+ )
+ def test_dvcignore_pattern_change_dir(tmp_dir, patterns, dirname, changed):
+diff --git a/tests/unit/test_updater.py b/tests/unit/test_updater.py
+index df1c7bc0b..8a5319fbb 100644
+--- a/tests/unit/test_updater.py
++++ b/tests/unit/test_updater.py
+@@ -46,7 +46,7 @@ def test_fetch(mocker, updater):
+     mock_get.assert_called_once_with(Updater.URL, timeout=Updater.TIMEOUT_GET)
+     assert os.path.isfile(updater.updater_file)
+ 
+-    with open(updater.updater_file) as fobj:
++    with open(updater.updater_file, encoding="utf-8") as fobj:
+         info = json.load(fobj)
+ 
+     assert info["version"] == __version__
+@@ -88,7 +88,7 @@ def test_check_updates(mocker, capsys, updater, current, latest, notify):
+     mocker.patch("sys.stdout.isatty", return_value=True)
+ 
+     updater.current = current
+-    with open(updater.updater_file, "w+") as f:
++    with open(updater.updater_file, "w+", encoding="utf-8") as f:
+         json.dump({"version": latest}, f)
+ 
+     updater.check()
+@@ -108,7 +108,7 @@ def test_check_updates(mocker, capsys, updater, current, latest, notify):
+ 
+ def test_check_refetches_each_day(mock_tty, updater, caplog, mocker):
+     updater.current = "0.0.8"
+-    with open(updater.updater_file, "w+") as f:
++    with open(updater.updater_file, "w+", encoding="utf-8") as f:
+         json.dump({"version": "0.0.9"}, f)
+     fetch = mocker.patch.object(updater, "fetch")
+ 
+@@ -127,7 +127,7 @@ def test_check_fetches_on_invalid_data_format(
+     mock_tty, updater, caplog, mocker
+ ):
+     updater.current = "0.0.5"
+-    with open(updater.updater_file, "w+") as f:
++    with open(updater.updater_file, "w+", encoding="utf-8") as f:
+         f.write('"{"version: "0.0.6"')
+     fetch = mocker.patch.object(updater, "fetch")
+     caplog.clear()
+diff --git a/tests/unit/test_version.py b/tests/unit/test_version.py
+deleted file mode 100644
+index 7362ce54d..000000000
+--- a/tests/unit/test_version.py
++++ /dev/null
+@@ -1,20 +0,0 @@
+-import subprocess
+-
+-import dvc.version
+-
+-
+-def test_is_release(mocker):
+-    m = mocker.patch.object(dvc.version.subprocess, "check_output")
+-
+-    m.side_effect = subprocess.CalledProcessError(1, "cmd")
+-    ret = dvc.version._is_release(None, dvc.version._BASE_VERSION)
+-    assert ret is False
+-
+-    m.side_effect = None
+-    m.return_value = dvc.version._BASE_VERSION.encode("ascii")
+-    ret = dvc.version._is_release(None, dvc.version._BASE_VERSION)
+-    assert ret
+-
+-    m.return_value = b"630d1741c2d5dd89a3176bd15b63121b905d35c9"
+-    ret = dvc.version._is_release(None, dvc.version._BASE_VERSION)
+-    assert ret is False
+diff --git a/tests/unit/ui/test_console.py b/tests/unit/ui/test_console.py
+index 237e4bca9..7f72e6712 100644
+--- a/tests/unit/ui/test_console.py
++++ b/tests/unit/ui/test_console.py
+@@ -1,3 +1,4 @@
++import datetime
+ import textwrap
+ 
+ import pytest
+@@ -27,7 +28,8 @@ def test_write(capsys: CaptureFixture[str]):
+             textwrap.dedent(
+                 """\
+         {
+-          "hello": "world"
++          "hello": "world",
++          "date": "1970-01-01 00:00:00"
+         }
+     """
+             ),
+@@ -36,7 +38,7 @@ def test_write(capsys: CaptureFixture[str]):
+             False,
+             textwrap.dedent(
+                 """\
+-        {"hello": "world"}
++        {"hello": "world", "date": "1970-01-01 00:00:00"}
+         """
+             ),
+         ),
+@@ -49,8 +51,8 @@ def test_write_json(
+ 
+     console = Console(enable=True)
+     mocker.patch.object(console, "isatty", return_value=isatty)
+-    message = {"hello": "world"}
+-    console.write_json(message)
++    message = {"hello": "world", "date": datetime.datetime(1970, 1, 1)}
++    console.write_json(message, default=str)
+     captured = capsys.readouterr()
+     assert captured.out == expected_output
+ 
+diff --git a/tests/utils/__init__.py b/tests/utils/__init__.py
+index c14cc7ae3..fd534c768 100644
+--- a/tests/utils/__init__.py
++++ b/tests/utils/__init__.py
+@@ -13,7 +13,7 @@ pytest.register_assert_rewrite("tests.utils.asserts")
+ 
+ 
+ def get_gitignore_content():
+-    with open(Git.GITIGNORE) as gitignore:
++    with open(Git.GITIGNORE, encoding="utf-8") as gitignore:
+         return gitignore.read().splitlines()
+ 
+ 
+diff --git a/tests/utils/httpd.py b/tests/utils/httpd.py
+index 44c0d7bfe..8ca526df6 100644
+--- a/tests/utils/httpd.py
++++ b/tests/utils/httpd.py
+@@ -1,6 +1,5 @@
+ import hashlib
+ import os
+-import sys
+ import threading
+ from contextlib import contextmanager
+ from http import HTTPStatus
+@@ -11,40 +10,8 @@ from RangeHTTPServer import RangeRequestHandler
+ 
+ class TestRequestHandler(RangeRequestHandler):
+     def __init__(self, *args, **kwargs):
+-        # NOTE: `directory` was introduced in 3.7
+-        if sys.version_info < (3, 7):
+-            self.directory = kwargs.pop("directory", None) or os.getcwd()
+         super().__init__(*args, **kwargs)
+ 
+-    def translate_path(self, path):
+-        import posixpath
+-        import urllib
+-
+-        # NOTE: `directory` was introduced in 3.7
+-        if sys.version_info >= (3, 7):
+-            return super().translate_path(path)
+-
+-        path = path.split("?", 1)[0]
+-        path = path.split("#", 1)[0]
+-        # Don't forget explicit trailing slash when normalizing. Issue17324
+-        trailing_slash = path.rstrip().endswith("/")
+-        try:
+-            path = urllib.parse.unquote(path, errors="surrogatepass")
+-        except UnicodeDecodeError:
+-            path = urllib.parse.unquote(path)
+-        path = posixpath.normpath(path)
+-        words = path.split("/")
+-        words = filter(None, words)
+-        path = self.directory
+-        for word in words:
+-            if os.path.dirname(word) or word in (os.curdir, os.pardir):
+-                # Ignore components that are not a simple file/directory name
+-                continue
+-            path = os.path.join(path, word)
+-        if trailing_slash:
+-            path += "/"
+-        return path
+-
+     def end_headers(self):
+         # RangeRequestHandler only sends Accept-Ranges header if Range header
+         # is present, see https://github.com/danvk/RangeHTTPServer/issues/23
+@@ -55,7 +22,7 @@ class TestRequestHandler(RangeRequestHandler):
+         file = self.translate_path(self.path)
+ 
+         if not os.path.isdir(file) and os.path.exists(file):
+-            with open(file) as fd:
++            with open(file, encoding="utf-8") as fd:
+                 encoded_text = fd.read().encode("utf8")
+                 checksum = hashlib.md5(encoded_text).hexdigest()
+                 self.send_header("Content-MD5", checksum)
+diff --git a/.github/workflows/packages.yaml b/.github/workflows/packages.yaml
+index e5e1b987..ffbf83bc 100644
+--- a/.github/workflows/packages.yaml
++++ b/.github/workflows/packages.yaml
+@@ -10,7 +10,7 @@ jobs:
+   deb:
+     runs-on: ubuntu-18.04
+     steps:
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
+     - name: Set up Python 3.8
+       uses: actions/setup-python@v2.2.2
+       with:
+@@ -39,7 +39,7 @@ jobs:
+   rpm:
+     runs-on: ubuntu-18.04
+     steps:
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
+     - name: Set up Python 3.8
+       uses: actions/setup-python@v2.2.2
+       with:
+@@ -68,7 +68,7 @@ jobs:
+   osxpkg:
+     runs-on: macos-10.15
+     steps:
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
+     - name: Set up Python 3.8
+       uses: actions/setup-python@v2.2.2
+       with:
+@@ -100,7 +100,7 @@ jobs:
+   exe:
+     runs-on: windows-2019
+     steps:
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
+     - name: Set up Python 3.8
+       uses: actions/setup-python@v2.2.2
+       with:
+@@ -128,7 +128,7 @@ jobs:
+   pip:
+     runs-on: ubuntu-18.04
+     steps:
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
+     - name: Set up Python 3.7
+       uses: actions/setup-python@v2.2.2
+       with:
+diff --git a/.github/workflows/tests.yaml b/.github/workflows/tests.yaml
+index ef2cae2f..3949ff0c 100644
+--- a/.github/workflows/tests.yaml
++++ b/.github/workflows/tests.yaml
+@@ -20,7 +20,7 @@ jobs:
+       uses: styfle/cancel-workflow-action@0.9.1
+       with:
+         access_token: ${{ github.token }}
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
+     - name: Set up Python 3.8
+       uses: actions/setup-python@v2.2.2
+       with:
+@@ -43,13 +43,13 @@ jobs:
+       fail-fast: false
+       matrix:
+         os: [ubuntu-20.04, windows-latest, macos-latest]
+-        pyv: ["3.6", "3.7", "3.8", "3.9", "3.10"]
++        pyv: ["3.7", "3.8", "3.9", "3.10"]
+         exclude:
+           # no wheels for pygit2 yet
+           - os: windows-latest
+             pyv: "3.10"
+     steps:
+-    - uses: actions/checkout@v2.3.4
++    - uses: actions/checkout@v2.3.5
+     - name: Set up Python
+       uses: actions/setup-python@v2.2.2
+       with:
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+index 8a342db4..5939b5af 100644
+--- a/.pre-commit-config.yaml
++++ b/.pre-commit-config.yaml
+@@ -6,7 +6,7 @@ repos:
+       - id: black
+         language_version: python3
+     repo: https://github.com/ambv/black
+-    rev: 21.9b0
++    rev: 21.10b0
+   - hooks:
+       - id: codespell
+         args: 
+@@ -18,7 +18,7 @@ repos:
+       - id: isort
+         language_version: python3
+     repo: https://github.com/timothycrosley/isort
+-    rev: 5.9.3
++    rev: 5.10.0
+   - hooks:
+       - id: flake8
+         language_version: python3
+@@ -28,7 +28,7 @@ repos:
+           - flake8-debugger
+           - flake8-string-format
+     repo: https://gitlab.com/pycqa/flake8
+-    rev: 3.9.2
++    rev: 4.0.1
+   - hooks:
+       -  id: mypy
+          language_version: python3
+diff --git a/dvc/command/experiments.py b/dvc/command/experiments.py
+index 47d35c35..10dc74a1 100644
+--- a/dvc/command/experiments.py
++++ b/dvc/command/experiments.py
+@@ -386,6 +386,7 @@ def show_experiments(
+ ):
+     from funcy.seqs import flatten as flatten_list
+ 
++    markdown = kwargs.pop("markdown", False)
+     include_metrics = _parse_filter_list(kwargs.pop("include_metrics", []))
+     exclude_metrics = _parse_filter_list(kwargs.pop("exclude_metrics", []))
+     include_params = _parse_filter_list(kwargs.pop("include_params", []))
+@@ -473,6 +474,7 @@ def show_experiments(
+         header_styles=styles,
+         row_styles=row_styles,
+         csv=csv,
++        markdown=markdown,
+     )
+ 
+ 
+@@ -530,6 +532,7 @@ class CmdExperimentsShow(CmdBase):
+                 iso=iso,
+                 pager=not self.args.no_pager,
+                 csv=self.args.csv,
++                markdown=self.args.markdown,
+             )
+         return 0
+ 
+@@ -574,6 +577,8 @@ class CmdExperimentsDiff(CmdBase):
+                 show_diff(
+                     diff[key],
+                     title=title,
++                    a_rev=self.args.a_rev or "HEAD",
++                    b_rev=self.args.b_rev or "workspace",
+                     markdown=self.args.markdown,
+                     no_path=self.args.no_path,
+                     old=self.args.old,
+@@ -986,6 +991,14 @@ def add_parser(subparsers, parent_parser):
+         default=False,
+         help="Print output in csv format instead of a human-readable table.",
+     )
++    experiments_show_parser.add_argument(
++        "--md",
++        "--show-md",
++        action="store_true",
++        default=False,
++        dest="markdown",
++        help="Print output in Markdown table format.",
++    )
+     experiments_show_parser.add_argument(
+         "--precision",
+         type=int,
+diff --git a/dvc/command/machine.py b/dvc/command/machine.py
+index 3554ca9c..78c91460 100644
+--- a/dvc/command/machine.py
++++ b/dvc/command/machine.py
+@@ -161,6 +161,66 @@ class CmdMachineSsh(CmdBase):
+         return 0
+ 
+ 
++class CmdMachineStatus(CmdBase):
++    def run(self):
++        if self.repo.machine is None:
++            raise MachineDisabledError
++
++        instances = self.repo.machine.status(self.args.name)
++        if not instances:
++            ui.write("No machine instances found.")
++            return 0
++
++        for index, instance in enumerate(instances):
++            if index:
++                ui.write(force=True)
++            lines = (f"{key}: {value}" for key, value in instance.items())
++            ui.write("\n".join(lines))
++        return 0
++
++
++class CmdMachineRename(CmdMachineConfig):
++    def run(self):
++        from dvc.machine import validate_name
++        from dvc.repo import Repo
++
++        old_name = self.args.old_name.lower()
++        new_name = self.args.new_name.lower()
++        validate_name(new_name)
++
++        level = self.args.level or "repo"
++        merged = self.config.load_config_to_level()
++        conf = self.config.read(level)
++        if old_name not in merged["machine"]:
++            raise ConfigError(f"machine '{old_name}' doesn't exist.")
++        if new_name in merged["machine"]:
++            raise ConfigError(f"machine '{new_name}' already exists.")
++        if old_name not in conf["machine"]:
++            raise ConfigError(
++                f"machine '{old_name}' must be defined at the selected "
++                "configuration level to be renamed."
++            )
++
++        with Repo() as repo:
++            if repo.machine is None:
++                raise MachineDisabledError
++            repo.machine.rename(old_name, new_name)
++
++        with self.config.edit(level) as conf:
++            conf["machine"][new_name] = conf["machine"].pop(old_name)
++
++        # Update default references in this config scope and any shadowing
++        # configuration levels, just as machine removal does.
++        for config_level in reversed(self.config.LEVELS):
++            with self.config.edit(config_level) as conf:
++                if conf["core"].get("machine") == old_name:
++                    conf["core"]["machine"] = new_name
++            if config_level == level:
++                break
++
++        return 0
++
++
+ def add_parser(subparsers, parent_parser):
+     from dvc.command.config import parent_config_parser
+ 
+@@ -331,3 +391,30 @@ def add_parser(subparsers, parent_parser):
+         "name", help="Name of the machine instance to connect to."
+     )
+     machine_ssh_parser.set_defaults(func=CmdMachineSsh)
++
++    machine_STATUS_HELP = "Show the status of a cloud machine."
++    machine_status_parser = machine_subparsers.add_parser(
++        "status",
++        parents=[parent_config_parser, parent_parser],
++        description=append_doc_link(machine_STATUS_HELP, "machine/status"),
++        help=machine_STATUS_HELP,
++        formatter_class=argparse.RawDescriptionHelpFormatter,
++    )
++    machine_status_parser.add_argument(
++        "name", nargs="?", help="Name of the machine to inspect."
++    )
++    machine_status_parser.set_defaults(func=CmdMachineStatus)
++
++    machine_RENAME_HELP = "Rename a configured machine."
++    machine_rename_parser = machine_subparsers.add_parser(
++        "rename",
++        parents=[parent_config_parser, parent_parser],
++        description=append_doc_link(machine_RENAME_HELP, "machine/rename"),
++        help=machine_RENAME_HELP,
++        formatter_class=argparse.RawDescriptionHelpFormatter,
++    )
++    machine_rename_parser.add_argument(
++        "old_name", help="Current machine name."
++    )
++    machine_rename_parser.add_argument("new_name", help="New machine name.")
++    machine_rename_parser.set_defaults(func=CmdMachineRename)
+diff --git a/dvc/command/metrics.py b/dvc/command/metrics.py
+index d41bc721..aba40aaa 100644
+--- a/dvc/command/metrics.py
++++ b/dvc/command/metrics.py
+@@ -71,6 +71,8 @@ class CmdMetricsDiff(CmdMetricsBase):
+             show_diff(
+                 diff,
+                 title="Metric",
++                a_rev=self.args.a_rev or "HEAD",
++                b_rev=self.args.b_rev or "workspace",
+                 markdown=self.args.markdown,
+                 no_path=self.args.no_path,
+                 precision=self.args.precision or DEFAULT_PRECISION,
+diff --git a/dvc/command/params.py b/dvc/command/params.py
+index 5796cb8c..c8e38a2e 100644
+--- a/dvc/command/params.py
++++ b/dvc/command/params.py
+@@ -33,6 +33,8 @@ class CmdParamsDiff(CmdBase):
+             show_diff(
+                 diff,
+                 title="Param",
++                a_rev=self.args.a_rev or "HEAD",
++                b_rev=self.args.b_rev or "workspace",
+                 markdown=self.args.markdown,
+                 no_path=self.args.no_path,
+                 show_changes=False,
+diff --git a/dvc/compare.py b/dvc/compare.py
+index 27da4904..c1bf1255 100644
+--- a/dvc/compare.py
++++ b/dvc/compare.py
+@@ -205,6 +205,8 @@ def _format_field(
+ def diff_table(
+     diff,
+     title: str,
++    a_rev: str = "a_rev",
++    b_rev: str = "b_rev",
+     old: bool = True,
+     no_path: bool = False,
+     show_changes: bool = True,
+@@ -212,7 +214,7 @@ def diff_table(
+     round_digits: bool = False,
+     on_empty_diff: str = None,
+ ) -> TabularData:
+-    headers: List[str] = ["Path", title, "Old", "New", "Change"]
++    headers: List[str] = ["Path", title, a_rev, b_rev, "Change"]
+     fill_value = "-"
+     td = TabularData(headers, fill_value=fill_value)
+ 
+@@ -240,8 +242,8 @@ def diff_table(
+         td.drop("Change")
+ 
+     if not old:
+-        td.drop("Old")
+-        td.rename("New", "Value")
++        td.drop(a_rev)
++        td.rename(b_rev, "Value")
+ 
+     return td
+ 
+@@ -249,6 +251,8 @@ def diff_table(
+ def show_diff(
+     diff,
+     title: str,
++    a_rev: str = "a_rev",
++    b_rev: str = "b_rev",
+     old: bool = True,
+     no_path: bool = False,
+     show_changes: bool = True,
+@@ -260,6 +264,8 @@ def show_diff(
+     td = diff_table(
+         diff,
+         title=title,
++        a_rev=a_rev,
++        b_rev=b_rev,
+         old=old,
+         no_path=no_path,
+         show_changes=show_changes,
+diff --git a/dvc/fs/dvc.py b/dvc/fs/dvc.py
+index 7623d53d..e33e752b 100644
+--- a/dvc/fs/dvc.py
++++ b/dvc/fs/dvc.py
+@@ -165,6 +165,21 @@ class DvcFileSystem(BaseFileSystem):  # pylint:disable=abstract-method
+         if out and out.is_dir_checksum:
+             self._add_dir(trie, out, **kwargs)
+ 
++        # A directory output may have new subdirectories in the workspace
++        # which are not present in the cached directory object yet. Include
++        # those directories so callers can continue walking the workspace.
++        from dvc.fs.local import LocalFileSystem
++
++        if isinstance(self.repo.fs, LocalFileSystem) and os.path.isdir(
++            root.fspath
++        ):
++            dirs.update(
++                name
++                for name in os.listdir(root.fspath)
++                if not os.path.islink(os.path.join(root.fspath, name))
++                and os.path.isdir(os.path.join(root.fspath, name))
++            )
++
+         root_len = len(root.parts)
+         for key, out in trie.iteritems(prefix=root.parts):  # noqa: B301
+             if key == root.parts:
+diff --git a/dvc/machine/__init__.py b/dvc/machine/__init__.py
+index 8197df4b..0bb33b27 100644
+--- a/dvc/machine/__init__.py
++++ b/dvc/machine/__init__.py
+@@ -193,6 +193,20 @@ class MachineManager:
+         config, backend = self.get_config_and_backend(name)
+         return backend.destroy(**config)
+ 
++    def status(self, name: Optional[str] = None):
++        """Return the Terraform status of the specified machine."""
++        config, backend = self.get_config_and_backend(name)
++        return list(backend.instances(**config))
++
++    def rename(self, old_name: str, new_name: str):
++        """Move existing Terraform state to a renamed machine resource."""
++        config, backend = self.get_config_and_backend(old_name)
++        if list(backend.instances(**config)):
++            backend.state_mv(
++                f"iterative_machine.{old_name}",
++                f"iterative_machine.{new_name}",
++            )
++
+     def get_sshfs(self, name: Optional[str]):
+         config, backend = self.get_config_and_backend(name)
+         return backend.get_sshfs(**config)
+diff --git a/dvc/repo/experiments/__init__.py b/dvc/repo/experiments/__init__.py
+index e3fefc60..80f3a35a 100644
+--- a/dvc/repo/experiments/__init__.py
++++ b/dvc/repo/experiments/__init__.py
+@@ -361,8 +361,12 @@ class Experiments:
+             path = PathInfo(params_fname)
+             suffix = path.suffix.lower()
+             modify_data = MODIFIERS[suffix]
++            overrides = params[params_fname]
+             with modify_data(path, fs=self.repo.fs) as data:
+-                merge_params(data, params[params_fname])
++                self._validate_param_overrides(
++                    data, overrides, params_fname
++                )
++                merge_params(data, overrides)
+ 
+         # Force params file changes to be staged in git
+         # Otherwise in certain situations the changes to params file may be
+@@ -370,6 +374,30 @@ class Experiments:
+         # whether the file is dirty
+         self.scm.add(list(params.keys()))
+ 
++    @staticmethod
++    def _validate_param_overrides(data: dict, overrides: dict, filename: str):
++        from collections.abc import Mapping
++
++        from dvc.exceptions import InvalidArgumentError
++
++        def validate(path, value):
++            current = data
++            parts = path.split(".")
++            for part in parts:
++                if not isinstance(current, Mapping) or part not in current:
++                    raise InvalidArgumentError(
++                        f"Cannot add new parameter '{path}' to '{filename}' "
++                        "with --set-param. Add it to the params file first."
++                    )
++                current = current[part]
++
++            if isinstance(value, Mapping):
++                for key, nested_value in value.items():
++                    validate(f"{path}.{key}", nested_value)
++
++        for key, value in overrides.items():
++            validate(key, value)
++
+     def reproduce_one(
+         self,
+         queue: bool = False,
+diff --git a/dvc/repo/plots/__init__.py b/dvc/repo/plots/__init__.py
+index cdb4dcac..6f987e8c 100644
+--- a/dvc/repo/plots/__init__.py
++++ b/dvc/repo/plots/__init__.py
+@@ -47,33 +47,31 @@ class Plots:
+         recursive: bool = False,
+         onerror: Optional[Callable] = None,
+         props: Optional[Dict] = None,
+-    ) -> Dict[str, Dict]:
+-        """Collects all props and data for plots.
+-
+-        Returns a structure like:
+-            {rev: {plots.csv: {
+-                props: {x: ..., "header": ..., ...},
+-                data: "unstructured data (as stored for given extension)",
+-            }}}
++    ):
++        """Yield plot data for each requested revision.
++
++        Each item is a ``(revision, plots)`` pair, where ``plots`` maps plot
++        paths to their properties and parsed data.
+         """
+         from dvc.utils.collections import ensure_list
+ 
+         targets = ensure_list(targets)
+-        data: Dict[str, Dict] = {}
++        errored = []
+         for rev in self.repo.brancher(revs=revs):
+             # .brancher() adds unwanted workspace
+             if revs is not None and rev not in revs:
+                 continue
+             rev = rev or "workspace"
+-            data[rev] = self._collect_from_revision(
++            plots = self._collect_from_revision(
+                 revision=rev,
+                 targets=targets,
+                 recursive=recursive,
+                 onerror=onerror,
+                 props=props,
+             )
++            errored.extend(errored_revisions({rev: plots}))
++            yield rev, plots
+ 
+-        errored = errored_revisions(data)
+         if errored:
+             from dvc.ui import ui
+ 
+@@ -82,8 +80,6 @@ class Plots:
+                 f"'{', '.join(errored)}'."
+             )
+ 
+-        return data
+-
+     @error_handler
+     def _collect_from_revision(
+         self,
+@@ -135,8 +131,10 @@ class Plots:
+         if onerror is None:
+             onerror = onerror_collect
+ 
+-        return self.collect(
+-            targets, revs, recursive, onerror=onerror, props=props
++        return dict(
++            self.collect(
++                targets, revs, recursive, onerror=onerror, props=props
++            )
+         )
+ 
+     def diff(self, *args, **kwargs):
+diff --git a/dvc/scm/git/__init__.py b/dvc/scm/git/__init__.py
+index 41eef55a..972c9e13 100644
+--- a/dvc/scm/git/__init__.py
++++ b/dvc/scm/git/__init__.py
+@@ -242,6 +242,7 @@ class Git(Base):
+ 
+         config_path = os.path.join(self.root_dir, ".pre-commit-config.yaml")
+         with modify_yaml(config_path) as config:
++            config = config or {}
+             entry = {
+                 "repo": "https://github.com/iterative/dvc",
+                 "rev": "master",
+@@ -265,8 +266,9 @@ class Git(Base):
+                 ],
+             }
+ 
+-            if entry not in config["repos"]:
+-                config["repos"].append(entry)
++            repos = config.setdefault("repos", [])
++            if entry not in repos:
++                repos.append(entry)
+ 
+     def cleanup_ignores(self):
+         for path in self.ignored_paths:
+diff --git a/dvc/scm/git/backend/asyncssh_vendor.py b/dvc/scm/git/backend/asyncssh_vendor.py
+new file mode 100644
+index 00000000..d501c45e
+--- /dev/null
++++ b/dvc/scm/git/backend/asyncssh_vendor.py
+@@ -0,0 +1,160 @@
++"""Dulwich SSH vendor backed by AsyncSSH."""
++
++import asyncio
++import threading
++
++
++class _AsyncStream:
++    def __init__(self, vendor, reader):
++        self.vendor = vendor
++        self.reader = reader
++
++    def read(self, size=-1):
++        async def _read():
++            if size < 0:
++                return await self.reader.read(size)
++
++            chunks = []
++            remaining = size
++            while remaining:
++                chunk = await self.reader.read(remaining)
++                if not chunk:
++                    break
++                chunks.append(chunk)
++                remaining -= len(chunk)
++            return b"".join(chunks)
++
++        return self.vendor._run(_read())
++
++    def readline(self):
++        return self.vendor._run(self.reader.readline())
++
++    def readlines(self):
++        return self.read().splitlines(True)
++
++    def can_read(self):
++        session = self.reader._session
++        return (
++            bool(session._recv_buf[self.reader._datatype])
++            or self.reader.at_eof()
++        )
++
++
++class _AsyncProcess:
++    def __init__(self, loop, thread, connection, process):
++        self.loop = loop
++        self.thread = thread
++        self.connection = connection
++        self.process = process
++        self.stdout = _AsyncStream(self, process.stdout)
++        self.stderr = _AsyncStream(self, process.stderr)
++
++    def _run(self, coro):
++        future = asyncio.run_coroutine_threadsafe(coro, self.loop)
++        return future.result()
++
++    def read(self, size=-1):
++        return self.stdout.read(size)
++
++    def write(self, data):
++        async def _write():
++            self.process.stdin.write(data)
++            await self.process.stdin.drain()
++
++        return self._run(_write())
++
++    def can_read(self):
++        return self.stdout.can_read()
++
++    def close(self):
++        async def _close():
++            try:
++                self.process.stdin.write_eof()
++                await self.process.wait(timeout=10)
++            except (asyncio.TimeoutError, OSError):
++                self.process.close()
++            finally:
++                self.connection.close()
++                await self.connection.wait_closed()
++
++        try:
++            self._run(_close())
++        finally:
++            self.loop.call_soon_threadsafe(self.loop.stop)
++            self.thread.join()
++            self.loop.close()
++
++
++class AsyncSSHVendor:
++    """Synchronous dulwich adapter around AsyncSSH's async streams."""
++
++    def run_command(
++        self,
++        host,
++        command,
++        username=None,
++        port=None,
++        password=None,
++        key_filename=None,
++        ssh_command=None,
++    ):
++        from dulwich.client import SubprocessSSHVendor
++        from dulwich.errors import StrangeHostname
++
++        # Preserve explicit user-provided SSH command behavior.
++        if ssh_command:
++            return SubprocessSSHVendor().run_command(
++                host,
++                command,
++                username=username,
++                port=port,
++                password=password,
++                key_filename=key_filename,
++                ssh_command=ssh_command,
++            )
++
++        if host.startswith("-"):
++            raise StrangeHostname(hostname=host)
++
++        import asyncssh
++
++        loop = asyncio.new_event_loop()
++        ready = threading.Event()
++
++        def run_loop():
++            asyncio.set_event_loop(loop)
++            ready.set()
++            loop.run_forever()
++
++        thread = threading.Thread(target=run_loop, daemon=True)
++        thread.start()
++        ready.wait()
++
++        async def _connect():
++            options = {"username": username, "port": port}
++            if password is not None:
++                options["password"] = password
++            if key_filename is not None:
++                options["client_keys"] = [key_filename]
++            connection = await asyncssh.connect(host, **options)
++            try:
++                process = await connection.create_process(
++                    command, encoding=None
++                )
++            except BaseException:
++                connection.close()
++                await connection.wait_closed()
++                raise
++            return connection, process
++
++        try:
++            connection, process = asyncio.run_coroutine_threadsafe(
++                _connect(), loop
++            ).result()
++        except BaseException:
++            loop.call_soon_threadsafe(loop.stop)
++            thread.join()
++            loop.close()
++            raise
++
++        return _AsyncProcess(loop, thread, connection, process)
+diff --git a/dvc/scm/git/backend/dulwich.py b/dvc/scm/git/backend/dulwich.py
+index 977f842f..8d80e648 100644
+--- a/dvc/scm/git/backend/dulwich.py
++++ b/dvc/scm/git/backend/dulwich.py
+@@ -87,9 +87,14 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+     def __init__(  # pylint:disable=W0231
+         self, root_dir=os.curdir, search_parent_directories=True
+     ):
++        from dulwich import client
+         from dulwich.errors import NotGitRepository
+         from dulwich.repo import Repo
+ 
++        from .asyncssh_vendor import AsyncSSHVendor
++
++        client.get_ssh_vendor = AsyncSSHVendor
++
+         try:
+             if search_parent_directories:
+                 self.repo = Repo.discover(start=root_dir)
+diff --git a/dvc/ui/__init__.py b/dvc/ui/__init__.py
+index f91e87c6..ba31af4f 100644
+--- a/dvc/ui/__init__.py
++++ b/dvc/ui/__init__.py
+@@ -2,7 +2,6 @@ from contextlib import contextmanager
+ from typing import (
+     TYPE_CHECKING,
+     Any,
+-    Callable,
+     Dict,
+     Iterable,
+     Iterator,
+@@ -83,22 +82,21 @@ class Console:
+             styled=styled,
+         )
+ 
+-    def write_json(
+-        self, data: Any, indent: int = 2, default: Callable = None
+-    ) -> None:
++    def write_json(self, data: Any, **kwargs: Any) -> None:
+         import json
+ 
+         if self.isatty():
+             from rich.highlighter import JSONHighlighter
+ 
+-            j = json.dumps(data, indent=indent, default=default)
++            kwargs.setdefault("indent", 2)
++            j = json.dumps(data, **kwargs)
+             highlighter = JSONHighlighter()
+             text = highlighter(j)
+             text.no_wrap = True
+             text.overflow = None
+             return self.write(text, styled=True)
+ 
+-        return self.write(json.dumps(data))
++        return self.write(json.dumps(data, **kwargs))
+ 
+     def write(
+         self,
+diff --git a/dvc/version.py b/dvc/version.py
+index e54b7ad5..682ba869 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -1,74 +1,2 @@
+-# Used in setup.py, so don't pull any additional dependencies
+-#
+-# Based on:
+-#   - https://github.com/python/mypy/blob/master/mypy/version.py
+-#   - https://github.com/python/mypy/blob/master/mypy/git.py
+-import os
+-import subprocess
+-
+-_BASE_VERSION = "2.8.1"
+-
+-
+-def _generate_version(base_version):
+-    """Generate a version with information about the Git repository."""
+-    pkg_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+-
+-    if not _is_git_repo(pkg_dir) or not _have_git():
+-        return base_version
+-
+-    if _is_release(pkg_dir, base_version) and not _is_dirty(pkg_dir):
+-        return base_version
+-
+-    return "{base_version}+{short_sha}{dirty}".format(
+-        base_version=base_version,
+-        short_sha=_git_revision(pkg_dir).decode("utf-8")[0:6],
+-        dirty=".mod" if _is_dirty(pkg_dir) else "",
+-    )
+-
+-
+-def _is_git_repo(dir_path):
+-    """Is the given directory version-controlled with Git?"""
+-    return os.path.exists(os.path.join(dir_path, ".git"))
+-
+-
+-def _have_git():
+-    """Can we run the git executable?"""
+-    try:
+-        subprocess.check_output(["git", "--help"])
+-        return True
+-    except subprocess.CalledProcessError:
+-        return False
+-    except OSError:
+-        return False
+-
+-
+-def _is_release(dir_path, base_version):
+-    try:
+-        output = subprocess.check_output(
+-            ["git", "describe", "--tags", "--exact-match"],
+-            cwd=dir_path,
+-            stderr=subprocess.STDOUT,
+-        ).decode("utf-8")
+-        tag = output.strip()
+-        return tag == base_version
+-    except subprocess.CalledProcessError:
+-        return False
+-
+-
+-def _git_revision(dir_path):
+-    """Get SHA of the HEAD of a Git repository."""
+-    return subprocess.check_output(
+-        ["git", "rev-parse", "HEAD"], cwd=dir_path
+-    ).strip()
+-
+-
+-def _is_dirty(dir_path):
+-    """Check whether a git repository has uncommitted changes."""
+-    try:
+-        subprocess.check_call(["git", "diff", "--quiet"], cwd=dir_path)
+-        return False
+-    except subprocess.CalledProcessError:
+-        return True
+-
+-
+-__version__ = _generate_version(_BASE_VERSION)
++# This file is overwritten by setuptools_scm when building a distribution.
++__version__ = "2.8.2"
+diff --git a/pyproject.toml b/pyproject.toml
+index a4fc8cbe..ee9360ac 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -15,3 +15,34 @@ exclude = '''
+   | dist
+ )/
+ '''
++
++[build-system]
++requires = ["setuptools>=45", "setuptools_scm[toml]>=6.2"]
++build-backend = "setuptools.build_meta"
++
++[tool.setuptools_scm]
++write_to = "dvc/version.py"
++fallback_version = "2.8.2"
++
++[tool.isort]
++profile = "black"
++known_first_party = ["dvc", "tests"]
++line_length = 79
++
++[tool.pytest.ini_options]
++log_level = "debug"
++addopts = "-ra"
++markers = ["needs_internet: Might need network access for the tests"]
++
++[tool.mypy]
++show_column_numbers = true
++show_error_codes = true
++show_error_context = true
++show_traceback = true
++pretty = true
++ignore_missing_imports = true
++check_untyped_defs = false
++warn_no_return = true
++warn_redundant_casts = true
++warn_unreachable = true
++files = ["dvc"]
+diff --git a/setup.cfg b/setup.cfg
+index ee4b4070..c4da55cd 100644
+--- a/setup.cfg
++++ b/setup.cfg
+@@ -19,14 +19,13 @@ keywords = data-science, data-version-control, machine-learning, git
+ classifiers =
+     Development Status :: 4 - Beta
+     Programming Language :: Python :: 3
+-    Programming Language :: Python :: 3.6
+     Programming Language :: Python :: 3.7
+     Programming Language :: Python :: 3.8
+     Programming Language :: Python :: 3.9
+     Programming Language :: Python :: 3.10
+ 
+ [options]
+-python_requires = >=3.6
++python_requires = >=3.7
+ zip_safe = False
+ packages = find:
+ include_package_data = True
+@@ -37,9 +36,7 @@ install_requires =
+     configobj>=5.0.6
+     gitpython>3
+     dulwich>=0.20.23
+-    pygit2>=1.5.0,<1.7; python_version < '3.7'
+-    pygit2>=1.5.0; python_version >= '3.7'
+-    setuptools>=34.0.0
++    pygit2>=1.5.0
+     nanotime>=0.5.2
+     pyasn1>=0.4.1
+     voluptuous>=0.11.7
+@@ -51,12 +48,12 @@ install_requires =
+     ruamel.yaml>=0.17.11
+     toml>=0.10.1
+     funcy>=1.14
+-    pathspec>=0.6.0,<0.9.0
++    pathspec>=0.9.0,<0.10.0
+     shortuuid>=0.5.0
+     tqdm>=4.45.0,<5
+     packaging>=19.0
+     zc.lockfile>=1.2.1
+-    flufl.lock>=3.2,<4
++    flufl.lock>=5
+     win-unicode-console>=0.5; sys_platform == 'win32'
+     networkx>=2.5
+     psutil>=5.8.0
+@@ -74,7 +71,8 @@ install_requires =
+     python-benedict>=0.24.2
+     pyparsing==2.4.7
+     typing_extensions>=3.7.4
+-    fsspec[http]>=2021.10.0
++    asyncssh>=2.7.1
++    fsspec[http]>=2021.10.1
+     aiohttp-retry>=2.4.5
+     diskcache>=5.2.1
+ 
+@@ -101,12 +99,12 @@ azure =
+     azure-identity>=1.4.0
+     knack
+ gdrive = pydrive2[fsspec]>=1.9.4
+-gs = gcsfs==2021.10.0
++gs = gcsfs==2021.10.1
+ hdfs =
+     fsspec[arrow]; python_version < '3.10'
+ oss = ossfs==2021.8.0
+ s3 =
+-    s3fs==2021.10.0
++    s3fs==2021.10.1
+     aiobotocore[boto3]>1.0.1
+ ssh = sshfs[bcrypt]>=2021.8.1
+ ssh_gssapi = sshfs[gssapi]>=2021.8.1
+@@ -129,13 +127,13 @@ tests =
+     rangehttpserver==1.2.0
+     mock-ssh-server==0.9.1
+     wget==3.2
+-    filelock==3.3.0
++    filelock==3.3.1
+     wsgidav==3.1.1
+     crc32c==2.2.post0
+     xmltodict==0.12.0
+     google-compute-engine==2.8.13
+     google-cloud-storage==1.42.3
+-    dvclive==0.4.0
++    dvclive==0.4.1
+     pywin32>=225; sys_platform == 'win32' and python_version < '3.10'
+     hdfs==2.6.0
+     # required by collective.checkdocs
+@@ -152,10 +150,10 @@ tests =
+     pylint-plugin-utils==0.6
+     # type-checking
+     mypy==0.910
+-    types-requests==2.25.9
++    types-requests==2.25.11
+     types-paramiko==2.7.1
+-    types-tabulate==0.8.2
+-    types-toml==0.10.0
++    types-tabulate==0.8.3
++    types-toml==0.10.1
+ 
+ [options.packages.find]
+ exclude =
+@@ -178,32 +176,3 @@ max-complexity = 15
+ select=B,C,E,F,W,T4,B902,T,P
+ show_source=true
+ count=true
+-
+-[isort]
+-profile=black
+-known_first_party=dvc,tests
+-line_length=79
+-
+-[tool:pytest]
+-log_level = debug
+-addopts = -ra
+-markers =
+-    needs_internet: Might need network access for the tests
+-
+-[mypy]
+-# Error output
+-show_column_numbers = True
+-show_error_codes = True
+-show_error_context = True
+-show_traceback = True
+-pretty = True
+-
+-# See https://mypy.readthedocs.io/en/latest/running_mypy.html#missing-imports.
+-ignore_missing_imports = True
+-check_untyped_defs = False
+-
+-# Warnings
+-warn_no_return=True
+-warn_redundant_casts=True
+-warn_unreachable = True
+-files = dvc
+diff --git a/setup.py b/setup.py
+index ff9bfd76..e747b359 100644
+--- a/setup.py
++++ b/setup.py
+@@ -1,12 +1,4 @@
+-import importlib.util
+-import os
+-from pathlib import Path
+-from textwrap import dedent
+-
+-from setuptools import setup
+-from setuptools.command.build_py import build_py as _build_py
+-
+-# Prevents pkg_resources import in entry point script,
++# Prevent pkg_resources import in entry point script,
+ # see https://github.com/ninjaaron/fast-entry_points.
+ # This saves about 200 ms on startup time for non-wheel installs.
+ try:
+@@ -14,53 +6,6 @@ try:
+ except ImportError:
+     pass  # not able to import when installing through pre-commit
+ 
++from setuptools import setup
+ 
+-# Read package meta-data from version.py
+-# see https://packaging.python.org/guides/single-sourcing-package-version/
+-try:
+-    pkg_dir = os.path.dirname(os.path.abspath(__file__))
+-    version_path = os.path.join(pkg_dir, "dvc", "version.py")
+-    spec = importlib.util.spec_from_file_location("dvc.version", version_path)
+-    dvc_version = importlib.util.module_from_spec(spec)
+-    spec.loader.exec_module(dvc_version)
+-    version = dvc_version.__version__  # noqa: F821
+-except Exception as exc:  # pylint: disable=broad-except
+-    # Dependabot seem to stop working when we don't handle this except block.
+-    # Most likely, it's because of the restrictions in execution of the module.
+-    # We workaround it, and print the error message if it also happens on other
+-    # installations (though this message may likely be suppressed by build
+-    # tools, eg: pip only shows this message on `--verbose` mode).
+-    import sys
+-
+-    print("Could not load version info: ", exc, file=sys.stderr)
+-    version = "UNKNOWN"
+-
+-
+-# To achieve consistency between the build version and the one provided
+-# by your package during runtime, you need to **pin** the build version.
+-#
+-# This custom class will replace the version.py module with a **static**
+-# `__version__` that your package can read at runtime, assuring consistency.
+-#
+-# References:
+-#   - https://docs.python.org/3.7/distutils/extending.html
+-#   - https://github.com/python/mypy
+-class build_py(_build_py):
+-    def pin_version(self):
+-        ver_file = Path(self.build_lib) / "dvc" / "version.py"
+-        self.mkpath(os.fspath(ver_file.parent))
+-        ver_file.write_text(
+-            dedent(
+-                f"""\
+-                # AUTOGENERATED at build time by setup.py
+-                __version__ = "{version}"
+-                """
+-            )
+-        )
+-
+-    def run(self):
+-        self.execute(self.pin_version, ())
+-        _build_py.run(self)
+-
+-
+-setup(version=version, cmdclass={"build_py": build_py})
++setup(setup_requires=["setuptools_scm"], use_scm_version=True)

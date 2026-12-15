@@ -1,0 +1,59 @@
+{
+  "question_id": "6aeb4375_abs",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/15 (Thu) 13:37",
+  "question": "How many Italian restaurants have I tried in my city?",
+  "answer": "The information provided is not enough. You mentioned trying Korean restaurants but not Italian restaurants.",
+  "hypothesis": "I don’t see a number for Italian restaurants in our history. You mentioned trying **four Korean restaurants** in your city, but not how many Italian ones.",
+  "history_messages": 521,
+  "history_chars": 494754,
+  "evidence_seqs": [],
+  "compactions": [
+    {
+      "tokensBefore": 123887,
+      "summaryChars": 2088
+    }
+  ],
+  "build_ms": 1506,
+  "query_ms": 29644,
+  "totals": {
+    "input": 296,
+    "output": 1913,
+    "cacheRead": 68252,
+    "cacheWrite": 111898,
+    "cost": 0.015655869999999995,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, substr(e.content,1,1000) AS content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'Italian restaurant OR Italian restaurants OR tried restaurants' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.role,substr(e.content,1,1400) AS content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'Italian' ORDER BY e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, substr(content,1,1800) AS content FROM events WHERE role='user' AND content LIKE '%restaurant%' ORDER BY seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.role,substr(e.content,1,1500) AS content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'tried AND (restaurants OR Italian OR pasta OR pizza)' ORDER BY e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,ts,substr(content,1,1200) AS content FROM events WHERE role='user' AND (content LIKE '%tried%' OR content LIKE '%restaurants%') ORDER BY seq;"
+      }
+    }
+  ]
+}

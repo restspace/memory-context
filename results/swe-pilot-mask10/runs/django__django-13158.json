@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13158",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py\nindex c913267476..99cb9ad3ba\n--- a/django/db/models/sql/query.py\n+++ b/django/db/models/sql/query.py\n@@ -1776,6 +1776,10 @@ class Query(BaseExpression):\n         return condition, needed_inner\n \n     def set_empty(self):\n+        if self.combined_queries:\n+            self.combined_queries = tuple(query.clone() for query in self.combined_queries)\n+            for query in self.combined_queries:\n+                query.set_empty()\n         self.where.add(NothingNode(), AND)\n \n     def is_empty(self):\n",
+  "patch_lines": 16,
+  "summary": "Updated `Query.set_empty()` in `django/db/models/sql/query.py` to clone and mark each branch of a combined query empty, while retaining the empty marker on the outer query. This makes `.none()` on unions and other combined queries return no results without mutating the original queryset. Verified with the `queries` suite (388 tests) and a direct combined-query check; `git diff --check` also passes.",
+  "totals": {
+    "input": 72,
+    "output": 4578,
+    "cacheRead": 45591,
+    "cacheWrite": 193088,
+    "cost": 0.026888110000000003,
+    "modelCalls": 24
+  },
+  "tool_calls": 29,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 84881
+}

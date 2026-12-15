@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-6197",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 306e5f217..96a5913de 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -639,12 +639,12 @@ class Package(Module):\n         return path in self.session._initialpaths\n \n     def collect(self):\n-        self._mount_obj_if_needed()\n         this_path = self.fspath.dirpath()\n         init_module = this_path.join(\"__init__.py\")\n         if init_module.check(file=1) and path_matches_patterns(\n             init_module, self.config.getini(\"python_files\")\n         ):\n+            self._mount_obj_if_needed()\n             yield Module(init_module, self)\n         pkg_prefixes = set()\n         for path in this_path.visit(rec=self._recurse, bf=True, sort=True):\n@@ -662,7 +662,12 @@ class Package(Module):\n                 continue\n \n             if is_file:\n-                yield from self._collectfile(path)\n+                collectors = self._collectfile(path)\n+                if collectors:\n+                    # Load package-level marks only when the package contains\n+                    # something that will actually be collected.\n+                    self._mount_obj_if_needed()\n+                    yield from collectors\n             elif not path.isdir():\n                 # Broken symlink or invalid/missing file.\n                 continue\n",
+  "patch_lines": 33,
+  "summary": "Updated `src/_pytest/python.py` so package `__init__.py` files are imported for package-level marks only when they contain something pytest will collect; package markers are still loaded before child collectors are yielded. The reported reproducer now passes, and `testing/test_skipping.py` plus the package-skip test pass. The broader `testing/python` run was blocked because `hypothesis` is not installed.",
+  "totals": {
+    "input": 75,
+    "output": 7596,
+    "cacheRead": 87717,
+    "cacheWrite": 262492,
+    "cost": 0.03749417,
+    "modelCalls": 25
+  },
+  "tool_calls": 31,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 471745
+}

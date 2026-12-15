@@ -1,0 +1,50 @@
+{
+  "question_id": "60159905",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:40",
+  "question": "How many dinner parties have I attended in the past month?",
+  "answer": "three",
+  "hypothesis": "You’ve mentioned **three** in the past month: Alex’s potluck, Mike’s BBQ, and Sarah’s Italian feast.",
+  "history_messages": 448,
+  "history_chars": 498831,
+  "evidence_seqs": [
+    32,
+    54
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124879,
+      "summaryChars": 1480
+    }
+  ],
+  "build_ms": 1520,
+  "query_ms": 25166,
+  "totals": {
+    "input": 284,
+    "output": 1688,
+    "cacheRead": 40765,
+    "cacheWrite": 115404,
+    "cost": 0.015705550000000002,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"dinner party\" OR \"dinner parties\" OR \"dinner-party\"') ORDER BY e.ts DESC LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events e WHERE e.session_id='01a26f45-96f3-757d-b99d-5873df8765ef' AND e.role='user' AND e.ts >= '2023-04-30' AND e.ts < '2023-05-31' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'dinner OR party OR feast OR potluck OR BBQ') ORDER BY e.ts, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events e WHERE e.session_id='01a26f45-96f3-757d-b99d-5873df8765ef' AND e.role='user' AND e.ts >= '2023-04-30' AND e.ts < '2023-05-31' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'attended OR \"at Sarah\" OR \"at Mike\" OR \"at Alex\" OR potluck OR \"Italian feast\"') ORDER BY e.ts, e.seq LIMIT 200;"
+      }
+    }
+  ]
+}

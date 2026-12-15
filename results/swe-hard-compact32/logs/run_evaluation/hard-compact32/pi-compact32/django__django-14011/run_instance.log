@@ -1,0 +1,62 @@
+2026-12-11 12:12:57,085 - INFO - Creating container for django__django-14011...
+2026-12-11 12:12:57,228 - INFO - Container for django__django-14011 created: 65ae5ed99dbc0d1951afbcb48e4afd20316be75b4092831e1193dd43836060ea
+2026-12-11 12:12:57,945 - INFO - Container for django__django-14011 started: 65ae5ed99dbc0d1951afbcb48e4afd20316be75b4092831e1193dd43836060ea
+2026-12-11 12:12:57,947 - INFO - Intermediate patch for django__django-14011 written to logs\run_evaluation\hard-compact32\pi-compact32\django__django-14011\patch.diff, now applying to container...
+2026-12-11 12:12:58,094 - INFO - >>>>> Applied Patch:
+Checking patch django/core/servers/basehttp.py...
+Applied patch django/core/servers/basehttp.py cleanly.
+
+2026-12-11 12:12:59,619 - INFO - Git diff before:
+diff --git a/django/core/servers/basehttp.py b/django/core/servers/basehttp.py
+index 14dab517c9..0be51afd61 100644
+--- a/django/core/servers/basehttp.py
++++ b/django/core/servers/basehttp.py
+@@ -81,6 +81,16 @@ class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):
+     """A threaded version of the WSGIServer"""
+     daemon_threads = True
+ 
++    def process_request_thread(self, request, client_address):
++        try:
++            super().process_request_thread(request, client_address)
++        finally:
++            # Each request runs in its own thread, so close connections in
++            # that thread when it exits. The main server thread can't close
++            # them because database connections are thread-local.
++            from django.db import connections
++            connections.close_all()
++
+ 
+ class ServerHandler(simple_server.ServerHandler):
+     http_version = '1.1'
+2026-12-11 12:12:59,621 - INFO - Eval script for django__django-14011 written to logs\run_evaluation\hard-compact32\pi-compact32\django__django-14011\eval.sh; copying to container...
+2026-12-11 12:13:09,661 - INFO - Test runtime: 9.95 seconds
+2026-12-11 12:13:09,666 - INFO - Test output for django__django-14011 written to logs\run_evaluation\hard-compact32\pi-compact32\django__django-14011\test_output.txt
+2026-12-11 12:13:09,758 - INFO - Git diff after:
+diff --git a/django/core/servers/basehttp.py b/django/core/servers/basehttp.py
+index 14dab517c9..0be51afd61 100644
+--- a/django/core/servers/basehttp.py
++++ b/django/core/servers/basehttp.py
+@@ -81,6 +81,16 @@ class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):
+     """A threaded version of the WSGIServer"""
+     daemon_threads = True
+ 
++    def process_request_thread(self, request, client_address):
++        try:
++            super().process_request_thread(request, client_address)
++        finally:
++            # Each request runs in its own thread, so close connections in
++            # that thread when it exits. The main server thread can't close
++            # them because database connections are thread-local.
++            from django.db import connections
++            connections.close_all()
++
+ 
+ class ServerHandler(simple_server.ServerHandler):
+     http_version = '1.1'
+2026-12-11 12:13:09,758 - INFO - Grading answer for django__django-14011...
+2026-12-11 12:13:09,762 - INFO - report: {'django__django-14011': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['test_live_server_url_is_class_property (servers.tests.LiveServerAddress)', 'Data written to the database by a view can be read.', 'Fixtures are properly loaded and visible to the live server thread.', 'test_check_model_instance_from_subview (servers.tests.LiveServerThreadedTests)', 'test_view_calls_subview (servers.tests.LiveServerThreadedTests)', 'test_404 (servers.tests.LiveServerViews)', 'A HTTP 1.1 server is supposed to support keep-alive. Since our', 'test_environ (servers.tests.LiveServerViews)', 'test_keep_alive_connection_clears_previous_request_data (servers.tests.LiveServerViews)', 'See `test_closes_connection_without_content_length` for details. This', 'test_media_files (servers.tests.LiveServerViews)', 'LiveServerTestCase reports a 404 status code when HTTP client', 'Launched server serves with HTTP 1.1.', 'test_static_files (servers.tests.LiveServerViews)', 'test_view (servers.tests.LiveServerViews)', 'Each LiveServerTestCase binds to a unique port or fails to start a', "LiveServerTestCase.port customizes the server's port."]}, 'PASS_TO_PASS': {'success': ['test_set_up_class (servers.tests.LiveServerTestCaseSetupTest)', 'Contrast to'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for django__django-14011: resolved: False
+2026-12-11 12:13:09,766 - INFO - Attempting to stop container sweb.eval.django__django-14011.hard-compact32...
+2026-12-11 12:13:26,543 - INFO - Container sweb.eval.django__django-14011.hard-compact32 stopped successfully.
+2026-12-11 12:13:26,543 - INFO - Attempting to remove container sweb.eval.django__django-14011.hard-compact32...
+2026-12-11 12:13:27,549 - INFO - Container sweb.eval.django__django-14011.hard-compact32 removed successfully.

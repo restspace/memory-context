@@ -1,0 +1,622 @@
+2026-12-11 20:36:11,344 - INFO - Environment image sweb.env.py.x86_64.e873378feb6628f2feb506:latest found for dask__dask_2023.6.1_2023.7.0
+Building instance image sweb.eval.x86_64.dask__dask_2023.6.1_2023.7.0:latest for dask__dask_2023.6.1_2023.7.0
+2026-12-11 20:36:11,354 - INFO - Image sweb.eval.x86_64.dask__dask_2023.6.1_2023.7.0:latest already exists, skipping build.
+2026-12-11 20:36:11,354 - INFO - Creating container for dask__dask_2023.6.1_2023.7.0...
+2026-12-11 20:36:11,441 - INFO - Container for dask__dask_2023.6.1_2023.7.0 created: 0de0de40b8f1a4ade85e4799d116464b0a48cbea34ab98355fd792a17d4acd64
+2026-12-11 20:36:11,683 - INFO - Container for dask__dask_2023.6.1_2023.7.0 started: 0de0de40b8f1a4ade85e4799d116464b0a48cbea34ab98355fd792a17d4acd64
+2026-12-11 20:36:11,685 - INFO - Intermediate patch for dask__dask_2023.6.1_2023.7.0 written to logs\run_evaluation\evo-full\pi-full\dask__dask_2023.6.1_2023.7.0\patch.diff, now applying to container...
+2026-12-11 20:36:12,173 - INFO - >>>>> Applied Patch:
+Checking patch dask/dataframe/io/tests/test_io.py...
+Checking patch dask/dataframe/tests/test_dataframe.py...
+Checking patch dask/tests/test_cli.py...
+Checking patch dask/array/rechunk.py...
+Checking patch dask/array/stats.py...
+Checking patch dask/base.py...
+Checking patch dask/cli.py...
+Checking patch dask/dataframe/core.py...
+Checking patch dask/dataframe/io/io.py...
+Checking patch dask/dataframe/partitionquantiles.py...
+Checking patch docs/source/array-chunks.rst...
+Applied patch dask/dataframe/io/tests/test_io.py cleanly.
+Applied patch dask/dataframe/tests/test_dataframe.py cleanly.
+Applied patch dask/tests/test_cli.py cleanly.
+Applied patch dask/array/rechunk.py cleanly.
+Applied patch dask/array/stats.py cleanly.
+Applied patch dask/base.py cleanly.
+Applied patch dask/cli.py cleanly.
+Applied patch dask/dataframe/core.py cleanly.
+Applied patch dask/dataframe/io/io.py cleanly.
+Applied patch dask/dataframe/partitionquantiles.py cleanly.
+Applied patch docs/source/array-chunks.rst cleanly.
+
+2026-12-11 20:36:12,310 - INFO - Git diff before:
+diff --git a/dask/array/rechunk.py b/dask/array/rechunk.py
+index 04f441fb5..2b24eeff2 100644
+--- a/dask/array/rechunk.py
++++ b/dask/array/rechunk.py
+@@ -274,7 +274,8 @@ def rechunk(
+     method=None,
+ ):
+     """
+-    Convert blocks in dask array x for new chunks.
++    Convert blocks in dask array x for new chunks. Rechunking preserves the
++    array's shape; use :func:`dask.array.reshape` to change the shape.
+ 
+     Parameters
+     ----------
+diff --git a/dask/array/stats.py b/dask/array/stats.py
+index e5ec8c320..cfbf3eb66 100644
+--- a/dask/array/stats.py
++++ b/dask/array/stats.py
+@@ -144,8 +144,8 @@ def ttest_rel(a, b, axis=0, nan_policy="propagate"):
+     return delayed(Ttest_relResult, nout=2)(t, prob)
+ 
+ 
+-@derived_from(scipy.stats)
+ def chisquare(f_obs, f_exp=None, ddof=0, axis=0):
++    """Calculate a one-way chi-square test for goodness of fit."""
+     return power_divergence(f_obs, f_exp=f_exp, ddof=ddof, axis=axis, lambda_="pearson")
+ 
+ 
+diff --git a/dask/base.py b/dask/base.py
+index b03140c58..286f4f3cd 100644
+--- a/dask/base.py
++++ b/dask/base.py
+@@ -79,7 +79,7 @@ def _clean_ipython_traceback(self, etype, value, tb, tb_offset=None):
+     stb = self.InteractiveTB.structured_traceback(
+         etype, short_exc, short_tb, tb_offset=tb_offset
+     )
+-    self._showtraceback(type, short_exc, stb)
++    self._showtraceback(etype, short_exc, stb)
+ 
+ 
+ try:
+diff --git a/dask/cli.py b/dask/cli.py
+index b41729267..369f4f416 100644
+--- a/dask/cli.py
++++ b/dask/cli.py
+@@ -94,7 +94,12 @@ def _register_command_ep(interface, entry_point):
+         sub-group in `interface`.
+ 
+     """
+-    command = entry_point.load()
++    try:
++        command = entry_point.load()
++    except Exception as e:
++        warnings.warn(f"Failed to load entry point {entry_point.name!r}: {e}")
++        return
++
+     if not isinstance(command, (click.Command, click.Group)):
+         warnings.warn(
+             "entry points in 'dask_cli' must be instances of "
+diff --git a/dask/dataframe/core.py b/dask/dataframe/core.py
+index 9978de1b3..852bcf323 100644
+--- a/dask/dataframe/core.py
++++ b/dask/dataframe/core.py
+@@ -3465,25 +3465,24 @@ Dask Name: {name}, {layers}"""
+         # categorical dtypes. This operation isn't allowed currently anyway. We
+         # get the metadata with a non-empty frame to throw the error instead of
+         # segfaulting.
+-        if (
+-            is_dataframe_like(self._meta)
+-            and not hasattr(dtype, "items")
+-            and isinstance(pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype)
+-        ):
++        is_dtype_mapping = hasattr(dtype, "items")
++        is_categorical = not is_dtype_mapping and isinstance(
++            pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype
++        )
++        if is_dataframe_like(self._meta) and is_categorical:
+             meta = self._meta_nonempty.astype(dtype)
+         else:
+             meta = self._meta.astype(dtype)
+-        if hasattr(dtype, "items"):
++
++        if is_dtype_mapping:
+             set_unknown = [
+                 k
+                 for k, v in dtype.items()
+-                if (isinstance(pd.api.types.pandas_dtype(v), pd.CategoricalDtype))
++                if isinstance(pd.api.types.pandas_dtype(v), pd.CategoricalDtype)
+                 and getattr(v, "categories", None) is None
+             ]
+             meta = clear_known_categories(meta, cols=set_unknown)
+-        elif (
+-            isinstance(pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype)
+-        ) and getattr(dtype, "categories", None) is None:
++        elif is_categorical and getattr(dtype, "categories", None) is None:
+             meta = clear_known_categories(meta)
+         return self.map_partitions(
+             M.astype, dtype=dtype, meta=meta, enforce_metadata=False
+@@ -3932,16 +3931,17 @@ Dask Name: {name}, {layers}""".format(
+ 
+         import dask.dataframe as dd
+ 
++        if inplace:
++            warnings.warn(
++                "'inplace' argument for dask series will be removed in future versions",
++                PendingDeprecationWarning,
++            )
++
+         if is_scalar(index) or (
+             is_list_like(index)
+             and not is_dict_like(index)
+             and not isinstance(index, dd.Series)
+         ):
+-            if inplace:
+-                warnings.warn(
+-                    "'inplace' argument for dask series will be removed in future versions",
+-                    PendingDeprecationWarning,
+-                )
+             res = self if inplace else self.copy()
+             res.name = index
+         else:
+diff --git a/dask/dataframe/io/io.py b/dask/dataframe/io/io.py
+index 5c344f252..b37b4816c 100644
+--- a/dask/dataframe/io/io.py
++++ b/dask/dataframe/io/io.py
+@@ -260,6 +260,9 @@ def from_pandas(
+     if not has_parallel_type(data):
+         raise TypeError("Input must be a pandas DataFrame or Series.")
+ 
++    # Keep the graph independent of subsequent mutations to the input object.
++    data = data.copy()
++
+     if (npartitions is None) == (chunksize is None):
+         raise ValueError("Exactly one of npartitions and chunksize must be specified.")
+ 
+diff --git a/dask/dataframe/io/tests/test_io.py b/dask/dataframe/io/tests/test_io.py
+index 8b5ac7186..79eb5a1cc 100644
+--- a/dask/dataframe/io/tests/test_io.py
++++ b/dask/dataframe/io/tests/test_io.py
+@@ -335,6 +335,16 @@ def test_from_pandas_convert_string_config_raises():
+             dd.from_pandas(df, npartitions=2)
+ 
+ 
++@pytest.mark.parametrize("index", [[1, 2, 3], [3, 2, 1]])
++@pytest.mark.parametrize("sort", [True, False])
++def test_from_pandas_immutable(sort, index):
++    pdf = pd.DataFrame({"a": [1, 2, 3]}, index=index)
++    expected = pdf.copy()
++    df = dd.from_pandas(pdf, npartitions=2, sort=sort)
++    pdf.iloc[0, 0] = 100
++    assert_eq(df, expected)
++
++
+ @pytest.mark.gpu
+ def test_gpu_from_pandas_npartitions_duplicates():
+     cudf = pytest.importorskip("cudf")
+diff --git a/dask/dataframe/partitionquantiles.py b/dask/dataframe/partitionquantiles.py
+index 6ea134f74..21fd7881f 100644
+--- a/dask/dataframe/partitionquantiles.py
++++ b/dask/dataframe/partitionquantiles.py
+@@ -198,7 +198,7 @@ def tree_groups(N, num_groups):
+     return rv
+ 
+ 
+-def create_merge_tree(func, keys, token):
++def create_merge_tree(func, keys, token, level=0):
+     """Create a task tree that merges all the keys with a reduction function.
+ 
+     Parameters
+@@ -209,6 +209,8 @@ def create_merge_tree(func, keys, token):
+         Keys to reduce from the source dask graph.
+     token: object
+         Included in each key of the returned dict.
++    level: int, default 0
++        The level to use for the first layer of the returned tree.
+ 
+     This creates a k-ary tree where k depends on the current level and is
+     greater the further away a node is from the root node.  This reduces the
+@@ -218,7 +220,6 @@ def create_merge_tree(func, keys, token):
+     For reasonable numbers of keys, N < 1e5, the total number of nodes in the
+     tree is roughly ``N**0.78``.  For 1e5 < N < 2e5, is it roughly ``N**0.8``.
+     """
+-    level = 0
+     prev_width = len(keys)
+     prev_keys = iter(keys)
+     rv = {}
+diff --git a/dask/dataframe/tests/test_dataframe.py b/dask/dataframe/tests/test_dataframe.py
+index 0068b4e91..f4bb03c2e 100644
+--- a/dask/dataframe/tests/test_dataframe.py
++++ b/dask/dataframe/tests/test_dataframe.py
+@@ -397,7 +397,8 @@ def test_rename_series_method_2():
+     assert_eq(res, s.rename(lambda x: x**2))
+     assert not res.known_divisions
+ 
+-    res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
++    with pytest.warns(FutureWarning, match="inplace"):
++        res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
+     assert res is ds
+     s.rename(lambda x: x**2, inplace=True)
+     assert_eq(ds, s)
+@@ -4541,7 +4542,6 @@ def test_first_and_last(method):
+     f = lambda x, offset: getattr(x, method)(offset)
+     freqs = ["12h", "D"]
+     offsets = ["0d", "100h", "20d", "20B", "3W", "3M", "400d", "13M"]
+-    should_warn = PANDAS_GT_210 and method == "first"
+ 
+     for freq in freqs:
+         index = pd.date_range("1/1/2000", "1/1/2001", freq=freq)[::4]
+@@ -4550,15 +4550,15 @@ def test_first_and_last(method):
+         )
+         ddf = dd.from_pandas(df, npartitions=10)
+         for offset in offsets:
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 expected = f(df, offset)
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 actual = f(ddf, offset)
+             assert_eq(actual, expected)
+ 
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 expected = f(df.A, offset)
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 actual = f(ddf.A, offset)
+             assert_eq(actual, expected)
+ 
+@@ -5579,22 +5579,6 @@ def test_attrs_series():
+     assert s.fillna(1).attrs == ds.fillna(1).attrs
+ 
+ 
+-@pytest.mark.xfail(
+-    not PANDAS_GT_150 or pd.options.mode.copy_on_write is False,
+-    reason="df.iloc[:0] does not keep the series attrs without CoW",
+-)
+-def test_attrs_series_in_dataframes():
+-    df = pd.DataFrame({"A": [1, 2], "B": [3, 4], "C": [5, 6]})
+-    df.A.attrs["unit"] = "kg"
+-    ddf = dd.from_pandas(df, 2)
+-
+-    # Fails because the pandas iloc method doesn't currently persist
+-    # the attrs dict for series in a dataframe. Dask uses df.iloc[:0]
+-    # when creating the _meta dataframe in make_meta_pandas(x, index=None).
+-    # Should start xpassing when df.iloc works. Remove the xfail then.
+-    assert df.A.attrs == ddf.A.attrs
+-
+-
+ def test_join_series():
+     df = pd.DataFrame({"x": [1, 2, 3, 4, 5, 6, 7, 8]})
+     ddf = dd.from_pandas(df, npartitions=1)
+diff --git a/dask/tests/test_cli.py b/dask/tests/test_cli.py
+index d22a46e11..11f4ea102 100644
+--- a/dask/tests/test_cli.py
++++ b/dask/tests/test_cli.py
+@@ -104,9 +104,20 @@ def test_register_command_ep():
+         group="dask_cli",
+     )
+ 
++    class ErrorEP:
++        @property
++        def name(self):
++            return "foo"
++
++        def load(self):
++            raise ImportError("Entrypoint could not be imported")
++
+     with pytest.warns(UserWarning, match="must be instances of"):
+         _register_command_ep(dummy_cli, bad_ep)
+ 
++    with pytest.warns(UserWarning, match="exception ocurred"):
++        _register_command_ep(dummy_cli, ErrorEP())
++
+     _register_command_ep(dummy_cli, good_ep)
+     assert "good" in dummy_cli.commands
+     assert dummy_cli.commands["good"] is good_command
+diff --git a/docs/source/array-chunks.rst b/docs/source/array-chunks.rst
+index f490d6295..a3028f6b4 100644
+--- a/docs/source/array-chunks.rst
++++ b/docs/source/array-chunks.rst
+@@ -257,6 +257,9 @@ You can pass rechunk any valid chunking form:
+    x = x.rechunk((50, 1000))
+    x = x.rechunk({0: 50, 1: 1000})
+ 
++Rechunking changes only the chunk layout; it does not change the array's shape.
++To change the shape, use :func:`dask.array.reshape`. Reshaping may itself
++require rechunking the input, as described below.
+ 
+ .. _array-chunks.reshaping:
+2026-12-11 20:36:12,311 - INFO - Eval script for dask__dask_2023.6.1_2023.7.0 written to logs\run_evaluation\evo-full\pi-full\dask__dask_2023.6.1_2023.7.0\eval.sh; copying to container...
+2026-12-11 20:38:02,381 - INFO - Test runtime: 109.95 seconds
+2026-12-11 20:38:02,386 - INFO - Test output for dask__dask_2023.6.1_2023.7.0 written to logs\run_evaluation\evo-full\pi-full\dask__dask_2023.6.1_2023.7.0\test_output.txt
+2026-12-11 20:38:02,509 - INFO - Git diff after:
+diff --git a/dask/array/rechunk.py b/dask/array/rechunk.py
+index 04f441fb5..2b24eeff2 100644
+--- a/dask/array/rechunk.py
++++ b/dask/array/rechunk.py
+@@ -274,7 +274,8 @@ def rechunk(
+     method=None,
+ ):
+     """
+-    Convert blocks in dask array x for new chunks.
++    Convert blocks in dask array x for new chunks. Rechunking preserves the
++    array's shape; use :func:`dask.array.reshape` to change the shape.
+ 
+     Parameters
+     ----------
+diff --git a/dask/array/stats.py b/dask/array/stats.py
+index e5ec8c320..cfbf3eb66 100644
+--- a/dask/array/stats.py
++++ b/dask/array/stats.py
+@@ -144,8 +144,8 @@ def ttest_rel(a, b, axis=0, nan_policy="propagate"):
+     return delayed(Ttest_relResult, nout=2)(t, prob)
+ 
+ 
+-@derived_from(scipy.stats)
+ def chisquare(f_obs, f_exp=None, ddof=0, axis=0):
++    """Calculate a one-way chi-square test for goodness of fit."""
+     return power_divergence(f_obs, f_exp=f_exp, ddof=ddof, axis=axis, lambda_="pearson")
+ 
+ 
+diff --git a/dask/base.py b/dask/base.py
+index b03140c58..286f4f3cd 100644
+--- a/dask/base.py
++++ b/dask/base.py
+@@ -79,7 +79,7 @@ def _clean_ipython_traceback(self, etype, value, tb, tb_offset=None):
+     stb = self.InteractiveTB.structured_traceback(
+         etype, short_exc, short_tb, tb_offset=tb_offset
+     )
+-    self._showtraceback(type, short_exc, stb)
++    self._showtraceback(etype, short_exc, stb)
+ 
+ 
+ try:
+diff --git a/dask/cli.py b/dask/cli.py
+index b41729267..369f4f416 100644
+--- a/dask/cli.py
++++ b/dask/cli.py
+@@ -94,7 +94,12 @@ def _register_command_ep(interface, entry_point):
+         sub-group in `interface`.
+ 
+     """
+-    command = entry_point.load()
++    try:
++        command = entry_point.load()
++    except Exception as e:
++        warnings.warn(f"Failed to load entry point {entry_point.name!r}: {e}")
++        return
++
+     if not isinstance(command, (click.Command, click.Group)):
+         warnings.warn(
+             "entry points in 'dask_cli' must be instances of "
+diff --git a/dask/dataframe/core.py b/dask/dataframe/core.py
+index 9978de1b3..852bcf323 100644
+--- a/dask/dataframe/core.py
++++ b/dask/dataframe/core.py
+@@ -3465,25 +3465,24 @@ Dask Name: {name}, {layers}"""
+         # categorical dtypes. This operation isn't allowed currently anyway. We
+         # get the metadata with a non-empty frame to throw the error instead of
+         # segfaulting.
+-        if (
+-            is_dataframe_like(self._meta)
+-            and not hasattr(dtype, "items")
+-            and isinstance(pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype)
+-        ):
++        is_dtype_mapping = hasattr(dtype, "items")
++        is_categorical = not is_dtype_mapping and isinstance(
++            pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype
++        )
++        if is_dataframe_like(self._meta) and is_categorical:
+             meta = self._meta_nonempty.astype(dtype)
+         else:
+             meta = self._meta.astype(dtype)
+-        if hasattr(dtype, "items"):
++
++        if is_dtype_mapping:
+             set_unknown = [
+                 k
+                 for k, v in dtype.items()
+-                if (isinstance(pd.api.types.pandas_dtype(v), pd.CategoricalDtype))
++                if isinstance(pd.api.types.pandas_dtype(v), pd.CategoricalDtype)
+                 and getattr(v, "categories", None) is None
+             ]
+             meta = clear_known_categories(meta, cols=set_unknown)
+-        elif (
+-            isinstance(pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype)
+-        ) and getattr(dtype, "categories", None) is None:
++        elif is_categorical and getattr(dtype, "categories", None) is None:
+             meta = clear_known_categories(meta)
+         return self.map_partitions(
+             M.astype, dtype=dtype, meta=meta, enforce_metadata=False
+@@ -3932,16 +3931,17 @@ Dask Name: {name}, {layers}""".format(
+ 
+         import dask.dataframe as dd
+ 
++        if inplace:
++            warnings.warn(
++                "'inplace' argument for dask series will be removed in future versions",
++                PendingDeprecationWarning,
++            )
++
+         if is_scalar(index) or (
+             is_list_like(index)
+             and not is_dict_like(index)
+             and not isinstance(index, dd.Series)
+         ):
+-            if inplace:
+-                warnings.warn(
+-                    "'inplace' argument for dask series will be removed in future versions",
+-                    PendingDeprecationWarning,
+-                )
+             res = self if inplace else self.copy()
+             res.name = index
+         else:
+diff --git a/dask/dataframe/io/io.py b/dask/dataframe/io/io.py
+index 5c344f252..b37b4816c 100644
+--- a/dask/dataframe/io/io.py
++++ b/dask/dataframe/io/io.py
+@@ -260,6 +260,9 @@ def from_pandas(
+     if not has_parallel_type(data):
+         raise TypeError("Input must be a pandas DataFrame or Series.")
+ 
++    # Keep the graph independent of subsequent mutations to the input object.
++    data = data.copy()
++
+     if (npartitions is None) == (chunksize is None):
+         raise ValueError("Exactly one of npartitions and chunksize must be specified.")
+ 
+diff --git a/dask/dataframe/io/tests/test_io.py b/dask/dataframe/io/tests/test_io.py
+index 8b5ac7186..79eb5a1cc 100644
+--- a/dask/dataframe/io/tests/test_io.py
++++ b/dask/dataframe/io/tests/test_io.py
+@@ -335,6 +335,16 @@ def test_from_pandas_convert_string_config_raises():
+             dd.from_pandas(df, npartitions=2)
+ 
+ 
++@pytest.mark.parametrize("index", [[1, 2, 3], [3, 2, 1]])
++@pytest.mark.parametrize("sort", [True, False])
++def test_from_pandas_immutable(sort, index):
++    pdf = pd.DataFrame({"a": [1, 2, 3]}, index=index)
++    expected = pdf.copy()
++    df = dd.from_pandas(pdf, npartitions=2, sort=sort)
++    pdf.iloc[0, 0] = 100
++    assert_eq(df, expected)
++
++
+ @pytest.mark.gpu
+ def test_gpu_from_pandas_npartitions_duplicates():
+     cudf = pytest.importorskip("cudf")
+diff --git a/dask/dataframe/partitionquantiles.py b/dask/dataframe/partitionquantiles.py
+index 6ea134f74..21fd7881f 100644
+--- a/dask/dataframe/partitionquantiles.py
++++ b/dask/dataframe/partitionquantiles.py
+@@ -198,7 +198,7 @@ def tree_groups(N, num_groups):
+     return rv
+ 
+ 
+-def create_merge_tree(func, keys, token):
++def create_merge_tree(func, keys, token, level=0):
+     """Create a task tree that merges all the keys with a reduction function.
+ 
+     Parameters
+@@ -209,6 +209,8 @@ def create_merge_tree(func, keys, token):
+         Keys to reduce from the source dask graph.
+     token: object
+         Included in each key of the returned dict.
++    level: int, default 0
++        The level to use for the first layer of the returned tree.
+ 
+     This creates a k-ary tree where k depends on the current level and is
+     greater the further away a node is from the root node.  This reduces the
+@@ -218,7 +220,6 @@ def create_merge_tree(func, keys, token):
+     For reasonable numbers of keys, N < 1e5, the total number of nodes in the
+     tree is roughly ``N**0.78``.  For 1e5 < N < 2e5, is it roughly ``N**0.8``.
+     """
+-    level = 0
+     prev_width = len(keys)
+     prev_keys = iter(keys)
+     rv = {}
+diff --git a/dask/dataframe/tests/test_dataframe.py b/dask/dataframe/tests/test_dataframe.py
+index 0068b4e91..f4bb03c2e 100644
+--- a/dask/dataframe/tests/test_dataframe.py
++++ b/dask/dataframe/tests/test_dataframe.py
+@@ -397,7 +397,8 @@ def test_rename_series_method_2():
+     assert_eq(res, s.rename(lambda x: x**2))
+     assert not res.known_divisions
+ 
+-    res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
++    with pytest.warns(FutureWarning, match="inplace"):
++        res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
+     assert res is ds
+     s.rename(lambda x: x**2, inplace=True)
+     assert_eq(ds, s)
+@@ -4541,7 +4542,6 @@ def test_first_and_last(method):
+     f = lambda x, offset: getattr(x, method)(offset)
+     freqs = ["12h", "D"]
+     offsets = ["0d", "100h", "20d", "20B", "3W", "3M", "400d", "13M"]
+-    should_warn = PANDAS_GT_210 and method == "first"
+ 
+     for freq in freqs:
+         index = pd.date_range("1/1/2000", "1/1/2001", freq=freq)[::4]
+@@ -4550,15 +4550,15 @@ def test_first_and_last(method):
+         )
+         ddf = dd.from_pandas(df, npartitions=10)
+         for offset in offsets:
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 expected = f(df, offset)
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 actual = f(ddf, offset)
+             assert_eq(actual, expected)
+ 
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 expected = f(df.A, offset)
+-            with _check_warning(should_warn, FutureWarning, "first"):
++            with _check_warning(PANDAS_GT_210, FutureWarning, method):
+                 actual = f(ddf.A, offset)
+             assert_eq(actual, expected)
+ 
+@@ -5579,22 +5579,6 @@ def test_attrs_series():
+     assert s.fillna(1).attrs == ds.fillna(1).attrs
+ 
+ 
+-@pytest.mark.xfail(
+-    not PANDAS_GT_150 or pd.options.mode.copy_on_write is False,
+-    reason="df.iloc[:0] does not keep the series attrs without CoW",
+-)
+-def test_attrs_series_in_dataframes():
+-    df = pd.DataFrame({"A": [1, 2], "B": [3, 4], "C": [5, 6]})
+-    df.A.attrs["unit"] = "kg"
+-    ddf = dd.from_pandas(df, 2)
+-
+-    # Fails because the pandas iloc method doesn't currently persist
+-    # the attrs dict for series in a dataframe. Dask uses df.iloc[:0]
+-    # when creating the _meta dataframe in make_meta_pandas(x, index=None).
+-    # Should start xpassing when df.iloc works. Remove the xfail then.
+-    assert df.A.attrs == ddf.A.attrs
+-
+-
+ def test_join_series():
+     df = pd.DataFrame({"x": [1, 2, 3, 4, 5, 6, 7, 8]})
+     ddf = dd.from_pandas(df, npartitions=1)
+diff --git a/dask/tests/test_cli.py b/dask/tests/test_cli.py
+index d22a46e11..11f4ea102 100644
+--- a/dask/tests/test_cli.py
++++ b/dask/tests/test_cli.py
+@@ -104,9 +104,20 @@ def test_register_command_ep():
+         group="dask_cli",
+     )
+ 
++    class ErrorEP:
++        @property
++        def name(self):
++            return "foo"
++
++        def load(self):
++            raise ImportError("Entrypoint could not be imported")
++
+     with pytest.warns(UserWarning, match="must be instances of"):
+         _register_command_ep(dummy_cli, bad_ep)
+ 
++    with pytest.warns(UserWarning, match="exception ocurred"):
++        _register_command_ep(dummy_cli, ErrorEP())
++
+     _register_command_ep(dummy_cli, good_ep)
+     assert "good" in dummy_cli.commands
+     assert dummy_cli.commands["good"] is good_command
+diff --git a/docs/source/array-chunks.rst b/docs/source/array-chunks.rst
+index f490d6295..a3028f6b4 100644
+--- a/docs/source/array-chunks.rst
++++ b/docs/source/array-chunks.rst
+@@ -257,6 +257,9 @@ You can pass rechunk any valid chunking form:
+    x = x.rechunk((50, 1000))
+    x = x.rechunk({0: 50, 1: 1000})
+ 
++Rechunking changes only the chunk layout; it does not change the array's shape.
++To change the shape, use :func:`dask.array.reshape`. Reshaping may itself
++require rechunking the input, as described below.
+ 
+ .. _array-chunks.reshaping:
+2026-12-11 20:38:02,510 - INFO - Grading answer for dask__dask_2023.6.1_2023.7.0...
+2026-12-11 20:38:02,528 - INFO - report: {'dask__dask_2023.6.1_2023.7.0': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['dask/dataframe/io/tests/test_io.py::test_from_pandas_immutable[False-index0]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_immutable[False-index1]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_immutable[True-index0]'], 'failure': ['dask/dataframe/tests/test_dataframe.py::test_rename_series_method_2', 'dask/tests/test_cli.py::test_register_command_ep']}, 'PASS_TO_PASS': {'success': ['dask/dataframe/io/tests/test_io.py::test_DataFrame_from_dask_array', 'dask/dataframe/io/tests/test_io.py::test_DataFrame_from_dask_array_with_blockwise_ops', 'dask/dataframe/io/tests/test_io.py::test_Series_from_dask_array', 'dask/dataframe/io/tests/test_io.py::test_from_array', 'dask/dataframe/io/tests/test_io.py::test_from_array_1d_list_of_columns_gives_dataframe', 'dask/dataframe/io/tests/test_io.py::test_from_array_1d_with_column_names', 'dask/dataframe/io/tests/test_io.py::test_from_array_dispatching[numpy-pandas]', 'dask/dataframe/io/tests/test_io.py::test_from_array_raises_more_than_2D', 'dask/dataframe/io/tests/test_io.py::test_from_array_with_column_names', 'dask/dataframe/io/tests/test_io.py::test_from_array_with_record_dtype', 'dask/dataframe/io/tests/test_io.py::test_from_array_wrong_column_shape_error', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_compat_numpy_array', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_compat_numpy_array_1d', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_empty_chunks[chunksizes0-expected_divisions0]', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_empty_chunks[chunksizes1-expected_divisions1]', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_empty_chunks[chunksizes2-expected_divisions2]', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_index[False]', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_index[True]', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_index_dtype', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_index_raises', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_struct_dtype', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_unknown_chunks', 'dask/dataframe/io/tests/test_io.py::test_from_dask_array_unknown_width_error', 'dask/dataframe/io/tests/test_io.py::test_from_delayed', 'dask/dataframe/io/tests/test_io.py::test_from_delayed_misordered_meta', 'dask/dataframe/io/tests/test_io.py::test_from_delayed_optimize_fusion', 'dask/dataframe/io/tests/test_io.py::test_from_delayed_preserves_hlgs', 'dask/dataframe/io/tests/test_io.py::test_from_delayed_sorted', 'dask/dataframe/io/tests/test_io.py::test_from_delayed_to_dask_array', 'dask/dataframe/io/tests/test_io.py::test_from_dict_backends[pandas]', 'dask/dataframe/io/tests/test_io.py::test_from_map_args', 'dask/dataframe/io/tests/test_io.py::test_from_map_column_projection', 'dask/dataframe/io/tests/test_io.py::test_from_map_custom_name', 'dask/dataframe/io/tests/test_io.py::test_from_map_divisions', 'dask/dataframe/io/tests/test_io.py::test_from_map_meta', 'dask/dataframe/io/tests/test_io.py::test_from_map_multi', 'dask/dataframe/io/tests/test_io.py::test_from_map_other_iterables[_generator]', 'dask/dataframe/io/tests/test_io.py::test_from_map_other_iterables[iterable0]', 'dask/dataframe/io/tests/test_io.py::test_from_map_other_iterables[iterable1]', 'dask/dataframe/io/tests/test_io.py::test_from_map_simple[vals0]', 'dask/dataframe/io/tests/test_io.py::test_from_map_simple[vals1]', 'dask/dataframe/io/tests/test_io.py::test_from_map_simple[vals2]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_chunksize_one', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_convert_string_config_raises', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_dataframe', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_immutable[True-index1]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_non_sorted', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_npartitions_duplicates[index0]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_npartitions_duplicates[index1]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_npartitions_duplicates[index2]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_npartitions_is_accurate[1]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_npartitions_is_accurate[2]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_npartitions_is_accurate[4]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_npartitions_is_accurate[5]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_series', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_single_row', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_small', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_with_datetime_index', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_with_index_nulls[None]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_with_index_nulls[null_value1]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_with_index_nulls[null_value2]', 'dask/dataframe/io/tests/test_io.py::test_from_pandas_with_wrong_args', 'dask/dataframe/io/tests/test_io.py::test_meta_from_1darray', 'dask/dataframe/io/tests/test_io.py::test_meta_from_array', 'dask/dataframe/io/tests/test_io.py::test_meta_from_recarray', 'dask/dataframe/io/tests/test_io.py::test_to_bag', 'dask/dataframe/io/tests/test_io.py::test_to_bag_frame', 'dask/dataframe/io/tests/test_io.py::test_to_delayed', 'dask/dataframe/io/tests/test_io.py::test_to_delayed_optimize_graph', 'dask/dataframe/io/tests/test_io.py::test_to_records', 'dask/dataframe/io/tests/test_io.py::test_to_records_raises', 'dask/dataframe/io/tests/test_io.py::test_to_records_with_lengths[True]', 'dask/dataframe/io/tests/test_io.py::test_to_records_with_lengths[lengths0]', 'dask/dataframe/tests/test_dataframe.py::test_Dataframe', 'dask/dataframe/tests/test_dataframe.py::test_Index', 'dask/dataframe/tests/test_dataframe.py::test_Scalar', 'dask/dataframe/tests/test_dataframe.py::test_Series', 'dask/dataframe/tests/test_dataframe.py::test_abs', 'dask/dataframe/tests/test_dataframe.py::test_aca_meta_infer', 'dask/dataframe/tests/test_dataframe.py::test_aca_split_every', 'dask/dataframe/tests/test_dataframe.py::test_add_prefix', 'dask/dataframe/tests/test_dataframe.py::test_add_suffix', 'dask/dataframe/tests/test_dataframe.py::test_align[inner]', 'dask/dataframe/tests/test_dataframe.py::test_align[left]', 'dask/dataframe/tests/test_dataframe.py::test_align[outer]', 'dask/dataframe/tests/test_dataframe.py::test_align[right]', 'dask/dataframe/tests/test_dataframe.py::test_align_axis[inner]', 'dask/dataframe/tests/test_dataframe.py::test_align_axis[left]', 'dask/dataframe/tests/test_dataframe.py::test_align_axis[outer]', 'dask/dataframe/tests/test_dataframe.py::test_align_axis[right]', 'dask/dataframe/tests/test_dataframe.py::test_align_dataframes', 'dask/dataframe/tests/test_dataframe.py::test_apply_convert_dtype[False]', 'dask/dataframe/tests/test_dataframe.py::test_apply_convert_dtype[None]', 'dask/dataframe/tests/test_dataframe.py::test_apply_convert_dtype[True]', 'dask/dataframe/tests/test_dataframe.py::test_apply_warns', 'dask/dataframe/tests/test_dataframe.py::test_apply_warns_with_invalid_meta', 'dask/dataframe/tests/test_dataframe.py::test_args', 'dask/dataframe/tests/test_dataframe.py::test_array_assignment', 'dask/dataframe/tests/test_dataframe.py::test_assign', 'dask/dataframe/tests/test_dataframe.py::test_assign_callable', 'dask/dataframe/tests/test_dataframe.py::test_assign_dtypes', 'dask/dataframe/tests/test_dataframe.py::test_assign_index', 'dask/dataframe/tests/test_dataframe.py::test_assign_na_float_columns', 'dask/dataframe/tests/test_dataframe.py::test_assign_pandas_series', 'dask/dataframe/tests/test_dataframe.py::test_astype', 'dask/dataframe/tests/test_dataframe.py::test_astype_categoricals', 'dask/dataframe/tests/test_dataframe.py::test_astype_categoricals_known', 'dask/dataframe/tests/test_dataframe.py::test_attribute_assignment', 'dask/dataframe/tests/test_dataframe.py::test_attributes', 'dask/dataframe/tests/test_dataframe.py::test_attrs_dataframe', 'dask/dataframe/tests/test_dataframe.py::test_attrs_series', 'dask/dataframe/tests/test_dataframe.py::test_autocorr', 'dask/dataframe/tests/test_dataframe.py::test_axes', 'dask/dataframe/tests/test_dataframe.py::test_better_errors_object_reductions', 'dask/dataframe/tests/test_dataframe.py::test_bfill', 'dask/dataframe/tests/test_dataframe.py::test_bool', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_empty', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_nonmonotonic', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index0-0-9]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index1--1-None]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index10-left10-None]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index11-None-right11]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index2-None-10]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index3-None-None]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index4--1-None]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index5-None-2]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index6--2-3]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index7-None-None]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index8-left8-None]', 'dask/dataframe/tests/test_dataframe.py::test_boundary_slice_same[index9-None-right9]', 'dask/dataframe/tests/test_dataframe.py::test_broadcast', 'dask/dataframe/tests/test_dataframe.py::test_categorize_info', 'dask/dataframe/tests/test_dataframe.py::test_clip[2-5]', 'dask/dataframe/tests/test_dataframe.py::test_clip[2.5-3.5]', 'dask/dataframe/tests/test_dataframe.py::test_coerce', 'dask/dataframe/tests/test_dataframe.py::test_column_assignment', 'dask/dataframe/tests/test_dataframe.py::test_column_names', 'dask/dataframe/tests/test_dataframe.py::test_columns_assignment', 'dask/dataframe/tests/test_dataframe.py::test_columns_named_divisions_and_meta', 'dask/dataframe/tests/test_dataframe.py::test_combine', 'dask/dataframe/tests/test_dataframe.py::test_combine_first', 'dask/dataframe/tests/test_dataframe.py::test_concat', 'dask/dataframe/tests/test_dataframe.py::test_contains_frame', 'dask/dataframe/tests/test_dataframe.py::test_contains_series_raises_deprecated_warning_preserves_behavior', 'dask/dataframe/tests/test_dataframe.py::test_copy', 'dask/dataframe/tests/test_dataframe.py::test_corr', 'dask/dataframe/tests/test_dataframe.py::test_corr_same_name', 'dask/dataframe/tests/test_dataframe.py::test_cov_corr_meta[1]', 'dask/dataframe/tests/test_dataframe.py::test_cov_corr_meta[2]', 'dask/dataframe/tests/test_dataframe.py::test_cov_corr_mixed[None]', 'dask/dataframe/tests/test_dataframe.py::test_cov_corr_mixed[True]', 'dask/dataframe/tests/test_dataframe.py::test_cov_dataframe[False]', 'dask/dataframe/tests/test_dataframe.py::test_cov_dataframe[None]', 'dask/dataframe/tests/test_dataframe.py::test_cov_dataframe[True]', 'dask/dataframe/tests/test_dataframe.py::test_cov_series', 'dask/dataframe/tests/test_dataframe.py::test_cumulative', 'dask/dataframe/tests/test_dataframe.py::test_cumulative_empty_partitions[func0]', 'dask/dataframe/tests/test_dataframe.py::test_cumulative_empty_partitions[func1]', 'dask/dataframe/tests/test_dataframe.py::test_cumulative_multiple_columns', 'dask/dataframe/tests/test_dataframe.py::test_custom_map_reduce', 'dask/dataframe/tests/test_dataframe.py::test_dask_dataframe_holds_scipy_sparse_containers', 'dask/dataframe/tests/test_dataframe.py::test_dask_layers', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_compute_forward_kwargs', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_doc', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_doc_from_non_pandas', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_explode', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_groupby_cumprod_agg_empty_partitions', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_groupby_cumsum_agg_empty_partitions', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_items[columns0]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_items[columns1]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_items[columns2]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_iterrows', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_itertuples', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_itertuples_with_index_false', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_itertuples_with_name_none', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_map_raises', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_mode', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_picklable', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_quantile[False-dask-expected1]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_quantile[False-tdigest-expected0]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_quantile[None-dask-expected1]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_quantile[None-tdigest-expected0]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_quantile[True-dask-expected1]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_quantile[True-tdigest-expected0]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[all]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[count]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[idxmax]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[idxmin]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[max]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[mean]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[min]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[prod]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[sem]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[std]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[sum]', 'dask/dataframe/tests/test_dataframe.py::test_dataframe_reductions_arithmetic[var]', 'dask/dataframe/tests/test_dataframe.py::test_datetime_loc_open_slicing', 'dask/dataframe/tests/test_dataframe.py::test_del', 'dask/dataframe/tests/test_dataframe.py::test_delayed_roundtrip[False]', 'dask/dataframe/tests/test_dataframe.py::test_delayed_roundtrip[True]', 'dask/dataframe/tests/test_dataframe.py::test_describe[None-None-None-subset0]', 'dask/dataframe/tests/test_dataframe.py::test_describe[None-None-None-subset1]', 'dask/dataframe/tests/test_dataframe.py::test_describe[None-None-None-subset2]', 'dask/dataframe/tests/test_dataframe.py::test_describe[None-None-None-subset3]', 'dask/dataframe/tests/test_dataframe.py::test_describe[None-None-None-subset4]', 'dask/dataframe/tests/test_dataframe.py::test_describe[None-exclude9-None-None]', 'dask/dataframe/tests/test_dataframe.py::test_describe[all-None-None-None]', 'dask/dataframe/tests/test_dataframe.py::test_describe[include10-None-None-None]', 'dask/dataframe/tests/test_dataframe.py::test_describe[include6-None-percentiles6-None]', 'dask/dataframe/tests/test_dataframe.py::test_describe[include7-None-None-None]', 'dask/dataframe/tests/test_dataframe.py::test_describe[include8-None-percentiles8-None]', 'dask/dataframe/tests/test_dataframe.py::test_describe_empty', 'dask/dataframe/tests/test_dataframe.py::test_describe_empty_tdigest', 'dask/dataframe/tests/test_dataframe.py::test_describe_for_possibly_unsorted_q', 'dask/dataframe/tests/test_dataframe.py::test_describe_numeric[dask-test_values1]', 'dask/dataframe/tests/test_dataframe.py::test_describe_numeric[tdigest-test_values0]', 'dask/dataframe/tests/test_dataframe.py::test_describe_without_datetime_is_numeric', 'dask/dataframe/tests/test_dataframe.py::test_deterministic_apply_concat_apply_names', 'dask/dataframe/tests/test_dataframe.py::test_diff', 'dask/dataframe/tests/test_dataframe.py::test_dot', 'dask/dataframe/tests/test_dataframe.py::test_dot_nan', 'dask/dataframe/tests/test_dataframe.py::test_drop_axis_1', 'dask/dataframe/tests/test_dataframe.py::test_drop_columns[columns0]', 'dask/dataframe/tests/test_dataframe.py::test_drop_columns[columns1]', 'dask/dataframe/tests/test_dataframe.py::test_drop_duplicates', 'dask/dataframe/tests/test_dataframe.py::test_drop_duplicates_subset', 'dask/dataframe/tests/test_dataframe.py::test_drop_meta_mismatch', 'dask/dataframe/tests/test_dataframe.py::test_dropna', 'dask/dataframe/tests/test_dataframe.py::test_dtype', 'dask/dataframe/tests/test_dataframe.py::test_dtype_cast', 'dask/dataframe/tests/test_dataframe.py::test_duplicate_columns[describe-kwargs1]', 'dask/dataframe/tests/test_dataframe.py::test_duplicate_columns[nunique-kwargs2]', 'dask/dataframe/tests/test_dataframe.py::test_duplicate_columns[quantile-kwargs3]', 'dask/dataframe/tests/test_dataframe.py::test_duplicate_columns[select_dtypes-kwargs0]', 'dask/dataframe/tests/test_dataframe.py::test_embarrassingly_parallel_operations', 'dask/dataframe/tests/test_dataframe.py::test_empty', 'dask/dataframe/tests/test_dataframe.py::test_empty_max', 'dask/dataframe/tests/test_dataframe.py::test_empty_quantile[dask]', 'dask/dataframe/tests/test_dataframe.py::test_empty_quantile[tdigest]', 'dask/dataframe/tests/test_dataframe.py::test_eval', 'dask/dataframe/tests/test_dataframe.py::test_ffill', 'dask/dataframe/tests/test_dataframe.py::test_ffill_bfill', 'dask/dataframe/tests/test_dataframe.py::test_fillna', 'dask/dataframe/tests/test_dataframe.py::test_fillna_dask_dataframe_input', 'dask/dataframe/tests/test_dataframe.py::test_fillna_duplicate_index', 'dask/dataframe/tests/test_dataframe.py::test_fillna_multi_dataframe', 'dask/dataframe/tests/test_dataframe.py::test_fillna_series_types', 'dask/dataframe/tests/test_dataframe.py::test_first_and_last[first]', 'dask/dataframe/tests/test_dataframe.py::test_first_and_last[last]', 'dask/dataframe/tests/test_dataframe.py::test_from_delayed_empty_meta_provided', 'dask/dataframe/tests/test_dataframe.py::test_from_delayed_lazy_if_meta_provided', 'dask/dataframe/tests/test_dataframe.py::test_from_dict[2-columns-float]', 'dask/dataframe/tests/test_dataframe.py::test_from_dict[2-columns-int]', 'dask/dataframe/tests/test_dataframe.py::test_from_dict[2-index-float]', 'dask/dataframe/tests/test_dataframe.py::test_from_dict[2-index-int]', 'dask/dataframe/tests/test_dataframe.py::test_from_dict[5-columns-float]', 'dask/dataframe/tests/test_dataframe.py::test_from_dict[5-columns-int]', 'dask/dataframe/tests/test_dataframe.py::test_from_dict[5-index-float]', 'dask/dataframe/tests/test_dataframe.py::test_from_dict[5-index-int]', 'dask/dataframe/tests/test_dataframe.py::test_from_dict_raises', 'dask/dataframe/tests/test_dataframe.py::test_fuse_roots', 'dask/dataframe/tests/test_dataframe.py::test_get_partition', 'dask/dataframe/tests/test_dataframe.py::test_getitem_column_types[Index]', 'dask/dataframe/tests/test_dataframe.py::test_getitem_column_types[Series]', 'dask/dataframe/tests/test_dataframe.py::test_getitem_column_types[array]', 'dask/dataframe/tests/test_dataframe.py::test_getitem_column_types[list]', 'dask/dataframe/tests/test_dataframe.py::test_getitem_meta', 'dask/dataframe/tests/test_dataframe.py::test_getitem_multilevel', 'dask/dataframe/tests/test_dataframe.py::test_getitem_string_subclass', 'dask/dataframe/tests/test_dataframe.py::test_getitem_with_bool_dataframe_as_key', 'dask/dataframe/tests/test_dataframe.py::test_getitem_with_non_series', 'dask/dataframe/tests/test_dataframe.py::test_gh580', 'dask/dataframe/tests/test_dataframe.py::test_gh6305', 'dask/dataframe/tests/test_dataframe.py::test_gh_1301', 'dask/dataframe/tests/test_dataframe.py::test_gh_517', 'dask/dataframe/tests/test_dataframe.py::test_groupby_callable', 'dask/dataframe/tests/test_dataframe.py::test_groupby_multilevel_info', 'dask/dataframe/tests/test_dataframe.py::test_has_parallel_type', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[1-2-1]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[1-2-20]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[1-2-4]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[1-5-1]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[1-5-20]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[1-5-4]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[20-2-1]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[20-2-20]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[20-2-4]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[20-5-1]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[20-5-20]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[20-5-4]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[5-2-1]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[5-2-20]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[5-2-4]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[5-5-1]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[5-5-20]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[5-5-4]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[None-2-1]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[None-2-20]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[None-2-4]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[None-5-1]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[None-5-20]', 'dask/dataframe/tests/test_dataframe.py::test_hash_split_unique[None-5-4]', 'dask/dataframe/tests/test_dataframe.py::test_head_npartitions', 'dask/dataframe/tests/test_dataframe.py::test_head_npartitions_warn', 'dask/dataframe/tests/test_dataframe.py::test_head_tail', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin[idx0-False]', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin[idx0-True]', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin[idx1-False]', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin[idx1-True]', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin[idx2-False]', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin[idx2-True]', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin_empty_partitions', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin_numeric_only[idxmax]', 'dask/dataframe/tests/test_dataframe.py::test_idxmaxmin_numeric_only[idxmin]', 'dask/dataframe/tests/test_dataframe.py::test_index', 'dask/dataframe/tests/test_dataframe.py::test_index_divisions', 'dask/dataframe/tests/test_dataframe.py::test_index_errors', 'dask/dataframe/tests/test_dataframe.py::test_index_head', 'dask/dataframe/tests/test_dataframe.py::test_index_is_monotonic_deprecated', 'dask/dataframe/tests/test_dataframe.py::test_index_is_monotonic_dt64', 'dask/dataframe/tests/test_dataframe.py::test_index_is_monotonic_numeric', 'dask/dataframe/tests/test_dataframe.py::test_index_names', 'dask/dataframe/tests/test_dataframe.py::test_index_nulls[None]', 'dask/dataframe/tests/test_dataframe.py::test_index_nulls[null_value1]', 'dask/dataframe/tests/test_dataframe.py::test_index_nulls[null_value2]', 'dask/dataframe/tests/test_dataframe.py::test_index_time_properties', 'dask/dataframe/tests/test_dataframe.py::test_info', 'dask/dataframe/tests/test_dataframe.py::test_inplace_operators', 'dask/dataframe/tests/test_dataframe.py::test_ipython_completion', 'dask/dataframe/tests/test_dataframe.py::test_is_monotonic_deprecated', 'dask/dataframe/tests/test_dataframe.py::test_is_monotonic_dt64', 'dask/dataframe/tests/test_dataframe.py::test_is_monotonic_empty_partitions', 'dask/dataframe/tests/test_dataframe.py::test_is_monotonic_numeric', 'dask/dataframe/tests/test_dataframe.py::test_isin', 'dask/dataframe/tests/test_dataframe.py::test_isna[values0]', 'dask/dataframe/tests/test_dataframe.py::test_isna[values1]', 'dask/dataframe/tests/test_dataframe.py::test_iter', 'dask/dataframe/tests/test_dataframe.py::test_join_series', 'dask/dataframe/tests/test_dataframe.py::test_known_divisions', 'dask/dataframe/tests/test_dataframe.py::test_len', 'dask/dataframe/tests/test_dataframe.py::test_map', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[2BA-2BAS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[2BQ-2BQS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[2M-2MS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[2Q-2QS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[2Q-FEB-2QS-FEB]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[2QS-FEB-2QS-FEB]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[A-AS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[A-JUN-AS-JUN]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[BA-BAS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[BQ-BQS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[BY-BAS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[M-MS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[MS-MS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[Q-FEB-QS-FEB]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[Q-QS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[SM-SMS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[Y-AS]', 'dask/dataframe/tests/test_dataframe.py::test_map_freq_to_period_start[freq17-expected_freq17]', 'dask/dataframe/tests/test_dataframe.py::test_map_index', 'dask/dataframe/tests/test_dataframe.py::test_map_partition_array[asarray]', 'dask/dataframe/tests/test_dataframe.py::test_map_partition_array[func1]', 'dask/dataframe/tests/test_dataframe.py::test_map_partition_sparse', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_column_info', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_delays_large_inputs', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_delays_lists', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_method_names', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_multi_argument', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_names', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_partition_info', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_propagates_index_metadata', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_type', 'dask/dataframe/tests/test_dataframe.py::test_map_partitions_with_delayed_collection', 'dask/dataframe/tests/test_dataframe.py::test_mask_where_array_like[df0-cond0]', 'dask/dataframe/tests/test_dataframe.py::test_mask_where_array_like[df1-cond1]', 'dask/dataframe/tests/test_dataframe.py::test_mask_where_array_like[df2-cond2]', 'dask/dataframe/tests/test_dataframe.py::test_mask_where_array_like[df3-cond3]', 'dask/dataframe/tests/test_dataframe.py::test_mask_where_array_like[df4-cond4]', 'dask/dataframe/tests/test_dataframe.py::test_mask_where_callable', 'dask/dataframe/tests/test_dataframe.py::test_median', 'dask/dataframe/tests/test_dataframe.py::test_median_approximate[dask]', 'dask/dataframe/tests/test_dataframe.py::test_median_approximate[tdigest]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_dataframe[False-False]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_dataframe[False-True]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_dataframe[True-False]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_dataframe[True-True]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_index[False]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_index[True]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_per_partition[False-False]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_per_partition[False-True]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_per_partition[True-False]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_per_partition[True-True]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_series[False-False]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_series[False-True]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_series[True-False]', 'dask/dataframe/tests/test_dataframe.py::test_memory_usage_series[True-True]', 'dask/dataframe/tests/test_dataframe.py::test_meta_error_message', 'dask/dataframe/tests/test_dataframe.py::test_meta_nonempty_uses_meta_value_if_provided', 'dask/dataframe/tests/test_dataframe.py::test_meta_raises', 'dask/dataframe/tests/test_dataframe.py::test_metadata_inference_single_partition_aligned_args', 'dask/dataframe/tests/test_dataframe.py::test_methods_tokenize_differently', 'dask/dataframe/tests/test_dataframe.py::test_mixed_dask_array_multi_dimensional', 'dask/dataframe/tests/test_dataframe.py::test_mixed_dask_array_operations', 'dask/dataframe/tests/test_dataframe.py::test_mixed_dask_array_operations_errors', 'dask/dataframe/tests/test_dataframe.py::test_mod_eq', 'dask/dataframe/tests/test_dataframe.py::test_mode_numeric_only', 'dask/dataframe/tests/test_dataframe.py::test_nbytes', 'dask/dataframe/tests/test_dataframe.py::test_ndim', 'dask/dataframe/tests/test_dataframe.py::test_nlargest_nsmallest', 'dask/dataframe/tests/test_dataframe.py::test_nlargest_nsmallest_raises', 'dask/dataframe/tests/test_dataframe.py::test_nunique[0-False]', 'dask/dataframe/tests/test_dataframe.py::test_nunique[0-True]', 'dask/dataframe/tests/test_dataframe.py::test_nunique[1-False]', 'dask/dataframe/tests/test_dataframe.py::test_nunique[1-True]', 'dask/dataframe/tests/test_dataframe.py::test_partitions_indexer', 'dask/dataframe/tests/test_dataframe.py::test_pipe', 'dask/dataframe/tests/test_dataframe.py::test_pop', 'dask/dataframe/tests/test_dataframe.py::test_pyarrow_conversion_dispatch[False]', 'dask/dataframe/tests/test_dataframe.py::test_pyarrow_conversion_dispatch[True]', 'dask/dataframe/tests/test_dataframe.py::test_pyarrow_decimal_extension_dtype', 'dask/dataframe/tests/test_dataframe.py::test_pyarrow_extension_dtype[float32[pyarrow]]', 'dask/dataframe/tests/test_dataframe.py::test_pyarrow_extension_dtype[float64[pyarrow]]', 'dask/dataframe/tests/test_dataframe.py::test_pyarrow_extension_dtype[int32[pyarrow]]', 'dask/dataframe/tests/test_dataframe.py::test_pyarrow_extension_dtype[int64[pyarrow]]', 'dask/dataframe/tests/test_dataframe.py::test_pyarrow_extension_dtype[uint8[pyarrow]]', 'dask/dataframe/tests/test_dataframe.py::test_quantile[dask-expected1]', 'dask/dataframe/tests/test_dataframe.py::test_quantile_datetime_numeric_only_false', 'dask/dataframe/tests/test_dataframe.py::test_quantile_for_possibly_unsorted_q', 'dask/dataframe/tests/test_dataframe.py::test_quantile_missing[dask]', 'dask/dataframe/tests/test_dataframe.py::test_quantile_missing[tdigest]', 'dask/dataframe/tests/test_dataframe.py::test_quantile_tiny_partitions', 'dask/dataframe/tests/test_dataframe.py::test_quantile_trivial_partitions', 'dask/dataframe/tests/test_dataframe.py::test_query', 'dask/dataframe/tests/test_dataframe.py::test_random_partitions', 'dask/dataframe/tests/test_dataframe.py::test_reduction_method', 'dask/dataframe/tests/test_dataframe.py::test_reduction_method_split_every', 'dask/dataframe/tests/test_dataframe.py::test_rename_columns', 'dask/dataframe/tests/test_dataframe.py::test_rename_dict', 'dask/dataframe/tests/test_dataframe.py::test_rename_function', 'dask/dataframe/tests/test_dataframe.py::test_rename_index', 'dask/dataframe/tests/test_dataframe.py::test_rename_series', 'dask/dataframe/tests/test_dataframe.py::test_rename_series_method', 'dask/dataframe/tests/test_dataframe.py::test_repartition_datetime_tz_index', 'dask/dataframe/tests/test_dataframe.py::test_repartition_divisions', 'dask/dataframe/tests/test_dataframe.py::test_repartition_freq_day', 'dask/dataframe/tests/test_dataframe.py::test_repartition_freq_divisions', 'dask/dataframe/tests/test_dataframe.py::test_repartition_freq_errors', 'dask/dataframe/tests/test_dataframe.py::test_repartition_freq_month', 'dask/dataframe/tests/test_dataframe.py::test_repartition_input_errors', 'dask/dataframe/tests/test_dataframe.py::test_repartition_noop', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-1-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-1-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-1-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-1-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-1-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-1-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-1-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-1-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-2-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-2-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-2-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-2-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-2-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-2-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-2-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-2-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-4-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-4-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-4-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-4-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-4-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-4-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-4-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-4-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-5-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-5-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-5-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-5-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-5-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-5-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-5-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-M8[ns]-5-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-1-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-1-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-1-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-1-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-1-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-1-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-1-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-1-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-2-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-2-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-2-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-2-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-2-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-2-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-2-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-2-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-4-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-4-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-4-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-4-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-4-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-4-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-4-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-4-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-5-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-5-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-5-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-5-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-5-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-5-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-5-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>0-float-5-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-1-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-1-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-1-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-1-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-1-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-1-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-1-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-1-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-2-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-2-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-2-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-2-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-2-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-2-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-2-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-2-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-4-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-4-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-4-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-4-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-4-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-4-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-4-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-4-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-5-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-5-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-5-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-5-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-5-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-5-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-5-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-M8[ns]-5-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-1-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-1-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-1-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-1-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-1-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-1-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-1-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-1-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-2-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-2-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-2-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-2-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-2-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-2-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-2-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-2-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-4-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-4-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-4-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-4-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-4-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-4-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-4-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-4-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-5-1-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-5-1-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-5-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-5-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-5-4-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-5-4-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-5-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions[<lambda>1-float-5-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions_numeric_edge_case', 'dask/dataframe/tests/test_dataframe.py::test_repartition_npartitions_same_limits', 'dask/dataframe/tests/test_dataframe.py::test_repartition_object_index', 'dask/dataframe/tests/test_dataframe.py::test_repartition_on_pandas_dataframe', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>0-1kiB-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>0-1kiB-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>0-1kiB-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>0-1kiB-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>0-379-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>0-379-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>0-379-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>0-379-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>1-1kiB-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>1-1kiB-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>1-1kiB-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>1-1kiB-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>1-379-2-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>1-379-2-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>1-379-5-False]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size[<lambda>1-379-5-True]', 'dask/dataframe/tests/test_dataframe.py::test_repartition_partition_size_arg', 'dask/dataframe/tests/test_dataframe.py::test_replace', 'dask/dataframe/tests/test_dataframe.py::test_repr_html_dataframe_highlevelgraph', 'dask/dataframe/tests/test_dataframe.py::test_repr_materialize', 'dask/dataframe/tests/test_dataframe.py::test_reset_index', 'dask/dataframe/tests/test_dataframe.py::test_round', 'dask/dataframe/tests/test_dataframe.py::test_sample', 'dask/dataframe/tests/test_dataframe.py::test_sample_empty_partitions', 'dask/dataframe/tests/test_dataframe.py::test_sample_raises', 'dask/dataframe/tests/test_dataframe.py::test_sample_without_replacement', 'dask/dataframe/tests/test_dataframe.py::test_scalar_raises', 'dask/dataframe/tests/test_dataframe.py::test_scalar_with_array', 'dask/dataframe/tests/test_dataframe.py::test_select_dtypes[None-exclude1]', 'dask/dataframe/tests/test_dataframe.py::test_select_dtypes[include0-None]', 'dask/dataframe/tests/test_dataframe.py::test_select_dtypes[include2-exclude2]', 'dask/dataframe/tests/test_dataframe.py::test_select_dtypes[include3-None]', 'dask/dataframe/tests/test_dataframe.py::test_series_axes', 'dask/dataframe/tests/test_dataframe.py::test_series_explode', 'dask/dataframe/tests/test_dataframe.py::test_series_iter', 'dask/dataframe/tests/test_dataframe.py::test_series_iteritems', 'dask/dataframe/tests/test_dataframe.py::test_series_map[False-False-1-1]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[False-False-1-4]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[False-False-3-1]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[False-False-3-4]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[False-True-1-1]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[False-True-1-4]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[False-True-3-1]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[False-True-3-4]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[True-False-1-1]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[True-False-1-4]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[True-False-3-1]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[True-False-3-4]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[True-True-1-1]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[True-True-1-4]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[True-True-3-1]', 'dask/dataframe/tests/test_dataframe.py::test_series_map[True-True-3-4]', 'dask/dataframe/tests/test_dataframe.py::test_series_round', 'dask/dataframe/tests/test_dataframe.py::test_set_index_with_index', 'dask/dataframe/tests/test_dataframe.py::test_setitem', 'dask/dataframe/tests/test_dataframe.py::test_setitem_triggering_realign', 'dask/dataframe/tests/test_dataframe.py::test_setitem_with_bool_dataframe_as_key', 'dask/dataframe/tests/test_dataframe.py::test_setitem_with_bool_series_as_key', 'dask/dataframe/tests/test_dataframe.py::test_setitem_with_numeric_column_name_raises_not_implemented', 'dask/dataframe/tests/test_dataframe.py::test_shape', 'dask/dataframe/tests/test_dataframe.py::test_shift', 'dask/dataframe/tests/test_dataframe.py::test_shift_with_freq_DatetimeIndex[B-False]', 'dask/dataframe/tests/test_dataframe.py::test_shift_with_freq_DatetimeIndex[D-True]', 'dask/dataframe/tests/test_dataframe.py::test_shift_with_freq_DatetimeIndex[H-True]', 'dask/dataframe/tests/test_dataframe.py::test_shift_with_freq_PeriodIndex[B-False]', 'dask/dataframe/tests/test_dataframe.py::test_shift_with_freq_PeriodIndex[D-True]', 'dask/dataframe/tests/test_dataframe.py::test_shift_with_freq_PeriodIndex[H-True]', 'dask/dataframe/tests/test_dataframe.py::test_shift_with_freq_TimedeltaIndex', 'dask/dataframe/tests/test_dataframe.py::test_shift_with_freq_errors', 'dask/dataframe/tests/test_dataframe.py::test_simple_map_partitions', 'dask/dataframe/tests/test_dataframe.py::test_size', 'dask/dataframe/tests/test_dataframe.py::test_slice_on_filtered_boundary[0]', 'dask/dataframe/tests/test_dataframe.py::test_slice_on_filtered_boundary[9]', 'dask/dataframe/tests/test_dataframe.py::test_split_out_drop_duplicates[2]', 'dask/dataframe/tests/test_dataframe.py::test_split_out_drop_duplicates[None]', 'dask/dataframe/tests/test_dataframe.py::test_split_out_value_counts[2]', 'dask/dataframe/tests/test_dataframe.py::test_split_out_value_counts[None]', 'dask/dataframe/tests/test_dataframe.py::test_squeeze', 'dask/dataframe/tests/test_dataframe.py::test_timeseries_sorted', 'dask/dataframe/tests/test_dataframe.py::test_to_backend', 'dask/dataframe/tests/test_dataframe.py::test_to_dask_array[True-False-None]', 'dask/dataframe/tests/test_dataframe.py::test_to_dask_array[True-False-meta2]', 'dask/dataframe/tests/test_dataframe.py::test_to_dask_array[lengths0-False-None]', 'dask/dataframe/tests/test_dataframe.py::test_to_dask_array_raises[False0]', 'dask/dataframe/tests/test_dataframe.py::test_to_dask_array_raises[False1]', 'dask/dataframe/tests/test_dataframe.py::test_to_dask_array_unknown[False]', 'dask/dataframe/tests/test_dataframe.py::test_to_dask_array_unknown[True]', 'dask/dataframe/tests/test_dataframe.py::test_to_datetime[False]', 'dask/dataframe/tests/test_dataframe.py::test_to_frame', 'dask/dataframe/tests/test_dataframe.py::test_to_timedelta', 'dask/dataframe/tests/test_dataframe.py::test_to_timestamp', 'dask/dataframe/tests/test_dataframe.py::test_transform_getitem_works[max]', 'dask/dataframe/tests/test_dataframe.py::test_transform_getitem_works[sum]', 'dask/dataframe/tests/test_dataframe.py::test_unique', 'dask/dataframe/tests/test_dataframe.py::test_unknown_divisions', 'dask/dataframe/tests/test_dataframe.py::test_use_of_weakref_proxy', 'dask/dataframe/tests/test_dataframe.py::test_value_counts', 'dask/dataframe/tests/test_dataframe.py::test_value_counts_not_sorted', 'dask/dataframe/tests/test_dataframe.py::test_value_counts_with_dropna', 'dask/dataframe/tests/test_dataframe.py::test_value_counts_with_normalize', 'dask/dataframe/tests/test_dataframe.py::test_value_counts_with_normalize_and_dropna[False]', 'dask/dataframe/tests/test_dataframe.py::test_value_counts_with_normalize_and_dropna[True]', 'dask/dataframe/tests/test_dataframe.py::test_values', 'dask/dataframe/tests/test_dataframe.py::test_values_extension_dtypes', 'dask/dataframe/tests/test_dataframe.py::test_view', 'dask/dataframe/tests/test_dataframe.py::test_where_mask', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[-0.5-None-False-False-drop4]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[-0.5-None-False-True-drop5]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[-1-None-False-False-drop0]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[-1-None-False-True-drop1]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[-1.5-None-False-True-drop6]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[None-2.5-False-False-drop9]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[None-3-False-False-drop2]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[None-3-True-False-drop3]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[None-3.5-False-False-drop7]', 'dask/dataframe/tests/test_dataframe.py::test_with_boundary[None-3.5-True-False-drop8]', 'dask/dataframe/tests/test_dataframe.py::test_with_min_count', 'dask/tests/test_cli.py::test_config_get', 'dask/tests/test_cli.py::test_config_get_bad_value', 'dask/tests/test_cli.py::test_config_get_value', 'dask/tests/test_cli.py::test_config_list', 'dask/tests/test_cli.py::test_info_versions', 'dask/tests/test_cli.py::test_repeated_name_registration_warn', 'dask/tests/test_cli.py::test_version'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for dask__dask_2023.6.1_2023.7.0: resolved: False
+2026-12-11 20:38:02,532 - INFO - Attempting to stop container sweb.eval.dask__dask_2023.6.1_2023.7.0.evo-full...
+2026-12-11 20:38:17,955 - INFO - Attempting to remove container sweb.eval.dask__dask_2023.6.1_2023.7.0.evo-full...
+2026-12-11 20:38:18,008 - INFO - Container sweb.eval.dask__dask_2023.6.1_2023.7.0.evo-full removed.
+2026-12-11 20:38:18,008 - INFO - Attempting to remove image sweb.eval.x86_64.dask__dask_2023.6.1_2023.7.0:latest...
+2026-12-11 20:38:18,027 - INFO - Image sweb.eval.x86_64.dask__dask_2023.6.1_2023.7.0:latest removed.

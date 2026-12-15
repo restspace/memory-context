@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-6197",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 306e5f217..96ef721dd 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -567,6 +567,11 @@ class Package(Module):\n         self._norecursepatterns = session._norecursepatterns\n         self.fspath = fspath\n \n+    def _mount_obj_if_needed(self):\n+        if isinstance(self.parent, Package):\n+            self.parent._mount_obj_if_needed()\n+        super()._mount_obj_if_needed()\n+\n     def setup(self):\n         # not using fixtures to call setup_module here because autouse fixtures\n         # from packages are not called automatically (#4085)\n@@ -633,18 +638,21 @@ class Package(Module):\n         if self.fspath == path:  # __init__.py\n             return [self]\n \n-        return ihook.pytest_collect_file(path=path, parent=self)\n+        collector = ihook.pytest_collect_file(path=path, parent=self)\n+        if collector is not None and not isinstance(collector, Package):\n+            self._mount_obj_if_needed()\n+        return collector\n \n     def isinitpath(self, path):\n         return path in self.session._initialpaths\n \n     def collect(self):\n-        self._mount_obj_if_needed()\n         this_path = self.fspath.dirpath()\n         init_module = this_path.join(\"__init__.py\")\n         if init_module.check(file=1) and path_matches_patterns(\n             init_module, self.config.getini(\"python_files\")\n         ):\n+            self._mount_obj_if_needed()\n             yield Module(init_module, self)\n         pkg_prefixes = set()\n         for path in this_path.visit(rec=self._recurse, bf=True, sort=True):\n",
+  "patch_lines": 41,
+  "summary": "Updated `src/_pytest/python.py` to defer importing package `__init__.py` files until pytest finds a collectable file within the package, while still loading package initializers and their ancestors when needed for package-level marks. The reported reproduction now passes, and the collection and skipping tests pass (147 passed, 1 xfailed). The full suite could not complete because `xmlschema` and `hypothesis` are not installed.",
+  "totals": {
+    "input": 132,
+    "output": 10445,
+    "cacheRead": 163042,
+    "cacheWrite": 504203,
+    "cost": 0.069891495,
+    "modelCalls": 44
+  },
+  "tool_calls": 43,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 247244
+}

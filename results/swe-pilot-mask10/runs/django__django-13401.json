@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13401",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py\nindex 28374272f4..4b0e5a6b52\n--- a/django/db/models/fields/__init__.py\n+++ b/django/db/models/fields/__init__.py\n@@ -516,17 +516,22 @@ class Field(RegisterLookupMixin):\n     def __eq__(self, other):\n         # Needed for @total_ordering\n         if isinstance(other, Field):\n-            return self.creation_counter == other.creation_counter\n+            return (\n+                self.creation_counter == other.creation_counter and\n+                getattr(self, 'model', None) == getattr(other, 'model', None)\n+            )\n         return NotImplemented\n \n     def __lt__(self, other):\n         # This is needed because bisect does not take a comparison function.\n         if isinstance(other, Field):\n-            return self.creation_counter < other.creation_counter\n+            return (self.creation_counter, id(getattr(self, 'model', None))) < (\n+                other.creation_counter, id(getattr(other, 'model', None))\n+            )\n         return NotImplemented\n \n     def __hash__(self):\n-        return hash(self.creation_counter)\n+        return hash((self.creation_counter, getattr(self, 'model', None)))\n \n     def __deepcopy__(self, memodict):\n         # We don't have to deepcopy very much here, since most things are not\n",
+  "patch_lines": 31,
+  "summary": "Updated `Field` equality and hashing to include the attached model, so fields copied from an abstract model into different models remain distinct in sets. Ordering still prioritizes `creation_counter`, using model identity only to break ties. The abstract-field reproduction passed, as did the `model_inheritance` and `model_fields` suites (451 tests; 11 skipped).",
+  "totals": {
+    "input": 36,
+    "output": 3213,
+    "cacheRead": 43247,
+    "cacheWrite": 15670,
+    "cost": 0.00400132,
+    "modelCalls": 12
+  },
+  "tool_calls": 11,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 47088
+}

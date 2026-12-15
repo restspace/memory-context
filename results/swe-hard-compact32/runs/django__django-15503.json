@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-15503",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py\nindex fdca700c9d..7877f86137 100644\n--- a/django/db/models/fields/json.py\n+++ b/django/db/models/fields/json.py\n@@ -172,6 +172,10 @@ class ContainedBy(PostgresOperatorLookup):\n class HasKeyLookup(PostgresOperatorLookup):\n     logical_operator = None\n \n+    def compile_json_path_final_key(self, key):\n+        # The final component is always a key, even if it's a numeric string.\n+        return \".%s\" % json.dumps(str(key))\n+\n     def as_sql(self, compiler, connection, template=None):\n         # Process JSON path from the left-hand side.\n         if isinstance(self.lhs, KeyTransform):\n@@ -194,10 +198,11 @@ class HasKeyLookup(PostgresOperatorLookup):\n             else:\n                 rhs_key_transforms = [key]\n             rhs_params.append(\n-                \"%s%s\"\n+                \"%s%s%s\"\n                 % (\n                     lhs_json_path,\n-                    compile_json_path(rhs_key_transforms, include_root=False),\n+                    compile_json_path(rhs_key_transforms[:-1], include_root=False),\n+                    self.compile_json_path_final_key(rhs_key_transforms[-1]),\n                 )\n             )\n         # Add condition for each key.\n",
+  "patch_lines": 30,
+  "summary": "Updated `django/db/models/fields/json.py` so the final component of a JSON key lookup is always compiled as an object key, including numeric keys, while earlier path components retain array-index behavior. The existing targeted lookup tests and a direct SQLite check for `has_key`, `has_keys`, and `has_any_keys` passed. The full JSONField suite had six failures in unrelated key-transform expression and ordering tests.",
+  "totals": {
+    "input": 57,
+    "output": 4734,
+    "cacheRead": 163639,
+    "cacheWrite": 17038,
+    "cost": 0.00613884,
+    "modelCalls": 19
+  },
+  "tool_calls": 18,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 140102
+}

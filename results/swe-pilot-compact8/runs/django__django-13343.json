@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13343",
+  "arm": "compact8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/files.py b/django/db/models/fields/files.py\nindex e10a5bb6d9..1f9d21f1da 100644\n--- a/django/db/models/fields/files.py\n+++ b/django/db/models/fields/files.py\n@@ -228,8 +228,9 @@ class FileField(Field):\n         self._primary_key_set_explicitly = 'primary_key' in kwargs\n \n         self.storage = storage or default_storage\n-        if callable(self.storage):\n-            self.storage = self.storage()\n+        self._storage_callable = self.storage if callable(self.storage) else None\n+        if self._storage_callable is not None:\n+            self.storage = self._storage_callable()\n             if not isinstance(self.storage, Storage):\n                 raise TypeError(\n                     \"%s.storage must be a subclass/instance of %s.%s\"\n@@ -278,7 +279,9 @@ class FileField(Field):\n         if kwargs.get(\"max_length\") == 100:\n             del kwargs[\"max_length\"]\n         kwargs['upload_to'] = self.upload_to\n-        if self.storage is not default_storage:\n+        if self._storage_callable is not None:\n+            kwargs['storage'] = self._storage_callable\n+        elif self.storage is not default_storage:\n             kwargs['storage'] = self.storage\n         return name, path, args, kwargs\n \n",
+  "patch_lines": 28,
+  "summary": "Updated `FileField` to retain the original callable storage and return it from `deconstruct()` without invoking it again. The callable-storage tests pass, and a direct check confirms deconstruction preserves the callable without re-evaluation. The full `file_storage` suite has one unrelated `UnicodeEncodeError` in `test_content_saving` under this environment.",
+  "totals": {
+    "input": 45,
+    "output": 2526,
+    "cacheRead": 64185,
+    "cacheWrite": 9863,
+    "cost": 0.0031422250000000002,
+    "modelCalls": 15
+  },
+  "tool_calls": 14,
+  "memory_calls": 0,
+  "compactions": 1,
+  "ms": 51783
+}

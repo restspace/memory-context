@@ -1,0 +1,50 @@
+{
+  "question_id": "10d9b85a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/01 (Mon) 23:15",
+  "question": "How many days did I spend attending workshops, lectures, and conferences in April?",
+  "answer": "3 days",
+  "hypothesis": "You mentioned **3 days**: a lecture on April 10 and a two-day workshop on April 17–18. You didn’t mention attending any conferences.",
+  "history_messages": 466,
+  "history_chars": 496985,
+  "evidence_seqs": [
+    318,
+    424
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124424,
+      "summaryChars": 4008
+    }
+  ],
+  "build_ms": 1268,
+  "query_ms": 219913,
+  "totals": {
+    "input": 305,
+    "output": 2388,
+    "cacheRead": 134069,
+    "cacheWrite": 12703,
+    "cost": 0.004153065,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, s.name, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (events_fts MATCH 'workshop OR workshops OR lecture OR lectures OR conference OR conferences') AND events_fts.rowid=e.id ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, s.name, e.ts, e.role, e.content FROM events_fts JOIN events e ON events_fts.rowid=e.id JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND events_fts MATCH 'workshop OR workshops OR lecture OR lectures OR conference OR conferences' ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.content FROM events_fts JOIN events e ON events_fts.rowid=e.id WHERE e.role='user' AND events_fts MATCH 'conference OR conferences' ORDER BY e.ts LIMIT 100"
+      }
+    }
+  ]
+}

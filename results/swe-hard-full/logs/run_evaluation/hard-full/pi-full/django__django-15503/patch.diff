@@ -1,0 +1,32 @@
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index fdca700c9d..b7ab08513e 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -126,9 +126,14 @@ class JSONField(CheckFieldDefaultMixin, Field):
+         )
+ 
+ 
+-def compile_json_path(key_transforms, include_root=True):
++def compile_json_path(key_transforms, include_root=True, final_key=False):
+     path = ["$"] if include_root else []
+-    for key_transform in key_transforms:
++    for i, key_transform in enumerate(key_transforms):
++        # The final component of a has_key path is always an object key.
++        if final_key and i == len(key_transforms) - 1:
++            path.append(".")
++            path.append(json.dumps(str(key_transform)))
++            continue
+         try:
+             num = int(key_transform)
+         except ValueError:  # non-integer
+@@ -197,7 +202,9 @@ class HasKeyLookup(PostgresOperatorLookup):
+                 "%s%s"
+                 % (
+                     lhs_json_path,
+-                    compile_json_path(rhs_key_transforms, include_root=False),
++                    compile_json_path(
++                        rhs_key_transforms, include_root=False, final_key=True
++                    ),
+                 )
+             )
+         # Add condition for each key.

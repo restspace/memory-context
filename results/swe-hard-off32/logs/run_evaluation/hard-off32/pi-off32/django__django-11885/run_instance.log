@@ -1,0 +1,124 @@
+2026-12-11 11:39:53,022 - INFO - Creating container for django__django-11885...
+2026-12-11 11:39:55,227 - INFO - Container for django__django-11885 created: 8aa5f65e74c8a4c4e128a8e6a58155b2d8484131dd38f3b0db298c0a0fbcfb70
+2026-12-11 11:39:56,090 - INFO - Container for django__django-11885 started: 8aa5f65e74c8a4c4e128a8e6a58155b2d8484131dd38f3b0db298c0a0fbcfb70
+2026-12-11 11:39:56,092 - INFO - Intermediate patch for django__django-11885 written to logs\run_evaluation\hard-off32\pi-off32\django__django-11885\patch.diff, now applying to container...
+2026-12-11 11:39:56,473 - INFO - >>>>> Applied Patch:
+Checking patch django/db/models/deletion.py...
+Applied patch django/db/models/deletion.py cleanly.
+
+2026-12-11 11:40:04,421 - INFO - Git diff before:
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index ae82d26340..f7ad277613 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -68,8 +68,10 @@ class Collector:
+         self.data = {}
+         self.field_updates = {}  # {model: {(field, value): {instances}}}
+         # fast_deletes is a list of queryset-likes that can be deleted without
+-        # fetching the objects into memory.
++        # fetching the objects into memory. Keep a mapping to combine queries
++        # for the same model.
+         self.fast_deletes = []
++        self._fast_deletes_by_model = {}
+ 
+         # Tracks deletion-order dependency for databases without transactions
+         # or ability to defer constraint checks. Only concrete model classes
+@@ -105,6 +107,17 @@ class Collector:
+                 source._meta.concrete_model, set()).add(model._meta.concrete_model)
+         return new_objs
+ 
++    def add_fast_delete(self, queryset):
++        """Add a queryset to the fast deletes, combining it with the same model."""
++        if queryset.model in self._fast_deletes_by_model:
++            self._fast_deletes_by_model[queryset.model].query.combine(
++                queryset.query, sql.OR,
++            )
++        else:
++            queryset = queryset._chain()
++            self.fast_deletes.append(queryset)
++            self._fast_deletes_by_model[queryset.model] = queryset
++
+     def add_field_update(self, field, value, objs):
+         """
+         Schedule a field update. 'objs' must be a homogeneous iterable
+@@ -191,7 +204,7 @@ class Collector:
+         If 'keep_parents' is True, data of parent model's will be not deleted.
+         """
+         if self.can_fast_delete(objs):
+-            self.fast_deletes.append(objs)
++            self.add_fast_delete(objs)
+             return
+         new_objs = self.add(objs, source, nullable,
+                             reverse_dependency=reverse_dependency)
+@@ -225,7 +238,7 @@ class Collector:
+                 for batch in batches:
+                     sub_objs = self.related_objects(related, batch)
+                     if self.can_fast_delete(sub_objs, from_field=field):
+-                        self.fast_deletes.append(sub_objs)
++                        self.add_fast_delete(sub_objs)
+                     else:
+                         related_model = related.related_model
+                         # Non-referenced fields can be deferred if no signal
+2026-12-11 11:40:04,423 - INFO - Eval script for django__django-11885 written to logs\run_evaluation\hard-off32\pi-off32\django__django-11885\eval.sh; copying to container...
+2026-12-11 11:40:27,873 - INFO - Test runtime: 23.23 seconds
+2026-12-11 11:40:27,876 - INFO - Test output for django__django-11885 written to logs\run_evaluation\hard-off32\pi-off32\django__django-11885\test_output.txt
+2026-12-11 11:40:27,995 - INFO - Git diff after:
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index ae82d26340..f7ad277613 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -68,8 +68,10 @@ class Collector:
+         self.data = {}
+         self.field_updates = {}  # {model: {(field, value): {instances}}}
+         # fast_deletes is a list of queryset-likes that can be deleted without
+-        # fetching the objects into memory.
++        # fetching the objects into memory. Keep a mapping to combine queries
++        # for the same model.
+         self.fast_deletes = []
++        self._fast_deletes_by_model = {}
+ 
+         # Tracks deletion-order dependency for databases without transactions
+         # or ability to defer constraint checks. Only concrete model classes
+@@ -105,6 +107,17 @@ class Collector:
+                 source._meta.concrete_model, set()).add(model._meta.concrete_model)
+         return new_objs
+ 
++    def add_fast_delete(self, queryset):
++        """Add a queryset to the fast deletes, combining it with the same model."""
++        if queryset.model in self._fast_deletes_by_model:
++            self._fast_deletes_by_model[queryset.model].query.combine(
++                queryset.query, sql.OR,
++            )
++        else:
++            queryset = queryset._chain()
++            self.fast_deletes.append(queryset)
++            self._fast_deletes_by_model[queryset.model] = queryset
++
+     def add_field_update(self, field, value, objs):
+         """
+         Schedule a field update. 'objs' must be a homogeneous iterable
+@@ -191,7 +204,7 @@ class Collector:
+         If 'keep_parents' is True, data of parent model's will be not deleted.
+         """
+         if self.can_fast_delete(objs):
+-            self.fast_deletes.append(objs)
++            self.add_fast_delete(objs)
+             return
+         new_objs = self.add(objs, source, nullable,
+                             reverse_dependency=reverse_dependency)
+@@ -225,7 +238,7 @@ class Collector:
+                 for batch in batches:
+                     sub_objs = self.related_objects(related, batch)
+                     if self.can_fast_delete(sub_objs, from_field=field):
+-                        self.fast_deletes.append(sub_objs)
++                        self.add_fast_delete(sub_objs)
+                     else:
+                         related_model = related.related_model
+                         # Non-referenced fields can be deferred if no signal
+2026-12-11 11:40:27,995 - INFO - Grading answer for django__django-11885...
+2026-12-11 11:40:28,007 - INFO - report: {'django__django-11885': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_fast_delete_combined_relationships (delete.tests.FastDeleteTests)'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_fast_delete_empty_no_update_can_self_select (delete.tests.FastDeleteTests)', 'test_fast_delete_fk (delete.tests.FastDeleteTests)', 'test_fast_delete_inheritance (delete.tests.FastDeleteTests)', 'test_fast_delete_instance_set_pk_none (delete.tests.FastDeleteTests)', 'test_fast_delete_joined_qs (delete.tests.FastDeleteTests)', 'test_fast_delete_large_batch (delete.tests.FastDeleteTests)', 'test_fast_delete_m2m (delete.tests.FastDeleteTests)', 'test_fast_delete_qs (delete.tests.FastDeleteTests)', 'test_fast_delete_revm2m (delete.tests.FastDeleteTests)', 'test_auto (delete.tests.OnDeleteTests)', 'test_auto_nullable (delete.tests.OnDeleteTests)', 'test_cascade (delete.tests.OnDeleteTests)', 'test_cascade_from_child (delete.tests.OnDeleteTests)', 'test_cascade_from_parent (delete.tests.OnDeleteTests)', 'test_cascade_nullable (delete.tests.OnDeleteTests)', 'test_do_nothing (delete.tests.OnDeleteTests)', 'test_do_nothing_qscount (delete.tests.OnDeleteTests)', 'test_inheritance_cascade_down (delete.tests.OnDeleteTests)', 'test_inheritance_cascade_up (delete.tests.OnDeleteTests)', 'test_non_callable (delete.tests.OnDeleteTests)', 'test_o2o_setnull (delete.tests.OnDeleteTests)', 'test_protect (delete.tests.OnDeleteTests)', 'test_setdefault (delete.tests.OnDeleteTests)', 'test_setdefault_none (delete.tests.OnDeleteTests)', 'test_setnull (delete.tests.OnDeleteTests)', 'test_setnull_from_child (delete.tests.OnDeleteTests)', 'test_setnull_from_parent (delete.tests.OnDeleteTests)', 'test_setvalue (delete.tests.OnDeleteTests)', 'test_bulk (delete.tests.DeletionTests)', 'test_can_defer_constraint_checks (delete.tests.DeletionTests)', 'test_delete_with_keeping_parents (delete.tests.DeletionTests)', 'test_delete_with_keeping_parents_relationships (delete.tests.DeletionTests)', 'test_deletion_order (delete.tests.DeletionTests)', 'test_hidden_related (delete.tests.DeletionTests)', 'test_instance_update (delete.tests.DeletionTests)', 'test_m2m (delete.tests.DeletionTests)', 'test_model_delete_returns_num_rows (delete.tests.DeletionTests)', 'test_only_referenced_fields_selected (delete.tests.DeletionTests)', 'test_proxied_model_duplicate_queries (delete.tests.DeletionTests)', 'test_queryset_delete_returns_num_rows (delete.tests.DeletionTests)', 'test_relational_post_delete_signals_happen_before_parent_object (delete.tests.DeletionTests)'], 'failure': ['test_large_delete (delete.tests.DeletionTests)', 'test_large_delete_related (delete.tests.DeletionTests)']}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for django__django-11885: resolved: False
+2026-12-11 11:40:28,009 - INFO - Attempting to stop container sweb.eval.django__django-11885.hard-off32...
+2026-12-11 11:40:44,490 - INFO - Container sweb.eval.django__django-11885.hard-off32 stopped successfully.
+2026-12-11 11:40:44,490 - INFO - Attempting to remove container sweb.eval.django__django-11885.hard-off32...
+2026-12-11 11:40:44,954 - INFO - Container sweb.eval.django__django-11885.hard-off32 removed successfully.

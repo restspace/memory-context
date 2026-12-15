@@ -1,0 +1,45 @@
+{
+  "question_id": "2b8f3739",
+  "question_type": "multi-session",
+  "question_date": "2023/06/01 (Thu) 23:37",
+  "question": "What is the total amount of money I earned from selling my products at the markets?",
+  "answer": "$495",
+  "hypothesis": "You earned **$495 total**: $225 from jam, $150 from 20 potted herb plants ($7.50 each), and $120 from fresh herbs.",
+  "history_messages": 491,
+  "history_chars": 507316,
+  "evidence_seqs": [
+    98,
+    431,
+    479
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 127009,
+      "summaryChars": 1970
+    }
+  ],
+  "build_ms": 1605,
+  "query_ms": 16722,
+  "totals": {
+    "input": 319,
+    "output": 1045,
+    "cacheRead": 24190,
+    "cacheWrite": 112540,
+    "cost": 0.014863799999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.content LIKE '%$120%' ORDER BY e.ts LIMIT 20;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT ts, content FROM events WHERE role='user' AND (content LIKE '%market%' OR content LIKE '%sold%' OR content LIKE '%earned%' OR content LIKE '%$%') ORDER BY ts LIMIT 200;"
+      }
+    }
+  ]
+}

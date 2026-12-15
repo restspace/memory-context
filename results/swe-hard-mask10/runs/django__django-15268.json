@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-15268",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py\nindex c120f5d32d..64344043be 100644\n--- a/django/db/migrations/operations/models.py\n+++ b/django/db/migrations/operations/models.py\n@@ -491,6 +491,15 @@ class AlterTogetherOptionOperation(ModelOptionOperation):\n             kwargs\n         )\n \n+    def reduce(self, operation, app_label):\n+        if (\n+            isinstance(operation, AlterTogetherOptionOperation) and\n+            self.option_name != operation.option_name and\n+            self.name_lower == operation.name_lower\n+        ):\n+            return True\n+        return super().reduce(operation, app_label)\n+\n     def state_forwards(self, app_label, state):\n         state.alter_model_options(\n             app_label,\n",
+  "patch_lines": 21,
+  "summary": "Updated `AlterTogetherOptionOperation.reduce()` in `django/db/migrations/operations/models.py` to let `AlterUniqueTogether` and `AlterIndexTogether` on the same model be optimized across one another, while preserving the existing behavior for operations of the same type. The example sequence now reduces to the two final constraint operations. Verified with `python tests/runtests.py migrations.test_optimizer` (35 tests passed).",
+  "totals": {
+    "input": 36,
+    "output": 3017,
+    "cacheRead": 35687,
+    "cacheWrite": 65737,
+    "cost": 0.010086095,
+    "modelCalls": 12
+  },
+  "tool_calls": 18,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 108757
+}

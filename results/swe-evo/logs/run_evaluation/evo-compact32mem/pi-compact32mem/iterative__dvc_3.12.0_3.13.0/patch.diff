@@ -1,0 +1,430 @@
+diff --git a/tests/func/utils/test_hydra.py b/tests/func/utils/test_hydra.py
+index cc677a1ac..6a448e2a9 100644
+--- a/tests/func/utils/test_hydra.py
++++ b/tests/func/utils/test_hydra.py
+@@ -1,3 +1,5 @@
++from contextlib import nullcontext as does_not_raise
++
+ import pytest
+ 
+ from dvc.exceptions import InvalidArgumentError
+@@ -167,16 +169,70 @@ def hydra_setup(tmp_dir, config_dir, config_name):
+         ),
+     ],
+ )
+-def test_compose_and_dump(tmp_dir, suffix, overrides, expected):
++def test_compose_and_dump_overrides(tmp_dir, suffix, overrides, expected):
+     from dvc.utils.hydra import compose_and_dump
+ 
+     config_name = "config"
+     output_file = tmp_dir / f"params.{suffix}"
+     config_dir = hydra_setup(tmp_dir, "conf", "config")
+-    compose_and_dump(output_file, config_dir, config_name, overrides)
++    config_module = None
++    compose_and_dump(output_file, config_dir, config_module, config_name, overrides)
+     assert output_file.parse() == expected
+ 
+ 
++def hydra_setup_dir_basic(tmp_dir, config_subdir, config_name, config_content):
++    if config_subdir is None:
++        return None
++
++    config_dir = tmp_dir / config_subdir
++    config_dir.mkdir()
++    (config_dir / f"{config_name}.yaml").dump(config_content)
++    return str(config_dir)
++
++
++@pytest.mark.parametrize(
++    "config_subdir,config_module,config_content,error_context",
++    [
++        ("conf", None, {"normal_yaml_config": False}, does_not_raise()),
++        (
++            None,
++            "hydra.test_utils.configs",
++            {"normal_yaml_config": True},
++            does_not_raise(),
++        ),
++        (
++            "conf",
++            "hydra.test_utils.configs",
++            {"normal_yaml_config": False},
++            does_not_raise(),
++        ),
++        (
++            None,
++            None,
++            None,
++            pytest.raises(
++                ValueError,
++                match="Either `config_dir` or `config_module` should be provided.",
++            ),
++        ),
++    ],
++)
++def test_compose_and_dump_dir_module(
++    tmp_dir, config_subdir, config_module, config_content, error_context
++):
++    from dvc.utils.hydra import compose_and_dump
++
++    output_file = tmp_dir / "params.yaml"
++    config_name = "config"
++    config_dir = hydra_setup_dir_basic(
++        tmp_dir, config_subdir, config_name, config_content
++    )
++
++    with error_context:
++        compose_and_dump(output_file, config_dir, config_module, config_name, [])
++        assert output_file.parse() == config_content
++
++
+ def test_compose_and_dump_yaml_handles_string(tmp_dir):
+     """Regression test for https://github.com/iterative/dvc/issues/8583"""
+     from dvc.utils.hydra import compose_and_dump
+@@ -185,7 +241,7 @@ def test_compose_and_dump_yaml_handles_string(tmp_dir):
+     config.parent.mkdir()
+     config.write_text("foo: 'no'\n")
+     output_file = tmp_dir / "params.yaml"
+-    compose_and_dump(output_file, str(config.parent), "config", [])
++    compose_and_dump(output_file, str(config.parent), None, "config", [])
+     assert output_file.read_text() == "foo: 'no'\n"
+ 
+ 
+@@ -197,7 +253,7 @@ def test_compose_and_dump_resolves_interpolation(tmp_dir):
+     config.parent.mkdir()
+     config.dump({"data": {"root": "path/to/root", "raw": "${.root}/raw"}})
+     output_file = tmp_dir / "params.yaml"
+-    compose_and_dump(output_file, str(config.parent), "config", [])
++    compose_and_dump(output_file, str(config.parent), None, "config", [])
+     assert output_file.parse() == {
+         "data": {"root": "path/to/root", "raw": "path/to/root/raw"}
+     }
+diff --git a/tests/unit/repo/experiments/test_utils.py b/tests/unit/repo/experiments/test_utils.py
+index 0cc802c6e..06659de38 100644
+--- a/tests/unit/repo/experiments/test_utils.py
++++ b/tests/unit/repo/experiments/test_utils.py
+@@ -1,8 +1,15 @@
++import re
++
+ import pytest
+ 
+ from dvc.exceptions import InvalidArgumentError
+ from dvc.repo.experiments.refs import EXPS_NAMESPACE, ExpRefInfo
+-from dvc.repo.experiments.utils import check_ref_format, resolve_name, to_studio_params
++from dvc.repo.experiments.utils import (
++    check_ref_format,
++    gen_random_name,
++    resolve_name,
++    to_studio_params,
++)
+ 
+ 
+ def commit_exp_ref(tmp_dir, scm, file="foo", contents="foo", name="foo"):
+@@ -74,3 +81,7 @@ def test_run_check_ref_format(scm, name, result):
+ )
+ def test_to_studio_params(params, expected):
+     assert to_studio_params(params) == expected
++
++
++def test_gen_random_name():
++    assert re.match("[a-zA-Z]+-[a-zA-Z]+", gen_random_name())
+diff --git a/dvc/config_schema.py b/dvc/config_schema.py
+index cb3e9cdb..e11eb9f4 100644
+--- a/dvc/config_schema.py
++++ b/dvc/config_schema.py
+@@ -324,7 +324,8 @@ SCHEMA = {
+     },
+     "hydra": {
+         Optional("enabled", default=False): Bool,
+-        "config_dir": str,
++        Optional("config_dir"): str,
++        Optional("config_module"): str,
+         "config_name": str,
+     },
+     "studio": {
+diff --git a/dvc/repo/experiments/queue/base.py b/dvc/repo/experiments/queue/base.py
+index 452cba2a..c1ba9938 100644
+--- a/dvc/repo/experiments/queue/base.py
++++ b/dvc/repo/experiments/queue/base.py
+@@ -476,15 +476,19 @@ class BaseStashQueue(ABC):
+         hydra_output_file = ParamsDependency.DEFAULT_PARAMS_FILE
+         for path, overrides in params.items():
+             if hydra_enabled and path == hydra_output_file:
+-                config_dir = os.path.join(
+-                    self.repo.root_dir, hydra_config.get("config_dir", "conf")
+-                )
++                config_module = hydra_config.get("config_module")
++                config_dir = None
++                if not config_module:
++                    config_dir = os.path.join(
++                        self.repo.root_dir, hydra_config.get("config_dir", "conf")
++                    )
+                 config_name = hydra_config.get("config_name", "config")
+                 compose_and_dump(
+                     path,
+                     config_dir,
+                     config_name,
+                     overrides,
++                    config_module=config_module,
+                 )
+             else:
+                 apply_overrides(path, overrides)
+diff --git a/dvc/repo/experiments/utils.py b/dvc/repo/experiments/utils.py
+index 79c2f6d4..0307acfe 100644
+--- a/dvc/repo/experiments/utils.py
++++ b/dvc/repo/experiments/utils.py
+@@ -1,5 +1,4 @@
+ import os
+-import random
+ import sys
+ from collections import defaultdict
+ from functools import wraps
+@@ -21,6 +20,7 @@ from dvc.exceptions import InvalidArgumentError
+ from dvc.repo.experiments.exceptions import AmbiguousExpRefInfo
+ from dvc.rwlock import rwlock
+ from dvc.scm import Git
++from dvc.utils.names import generate_name
+ 
+ from .refs import (
+     EXEC_APPLY,
+@@ -301,16 +301,13 @@ def get_random_exp_name(scm, baseline_rev):
+     NOUNS = ('abac', 'abbs', 'aces', 'acid', 'acne', 'acre', 'acts', 'ados', 'adze', 'afro', 'agas', 'aged', 'ages', 'agio', 'agma', 'airs', 'airt', 'aits', 'akes', 'alap', 'albs', 'alga', 'ally', 'alto', 'amah', 'ambo', 'amie', 'amyl', 'ankh', 'apex', 'aqua', 'arcs', 'areg', 'aria', 'aril', 'arks', 'army', 'auks', 'aune', 'aura', 'awls', 'awns', 'axon', 'azan', 'baby', 'bade', 'bael', 'bags', 'bait', 'ball', 'banc', 'bang', 'bani', 'barb', 'bark', 'bate', 'bats', 'bawl', 'beak', 'bean', 'beep', 'belt', 'berk', 'beth', 'bias', 'bice', 'bids', 'bind', 'bise', 'bish', 'bite', 'boar', 'boat', 'body', 'boff', 'bold', 'boll', 'bolo', 'bomb', 'bond', 'book', 'boor', 'boot', 'bort', 'bosk', 'bots', 'bott', 'bout', 'bras', 'bree', 'brig', 'brio', 'buck', 'buhl', 'bump', 'bunk', 'bunt', 'buoy', 'byes', 'byte', 'cane', 'cant', 'caps', 'care', 'cart', 'cats', 'cedi', 'ceps', 'cere', 'chad', 'cham', 'chat', 'chay', 'chic', 'chin', 'chis', 'chiv', 'choc', 'chow', 'chum', 'ciao', 'cigs', 'clay', 'clip', 'clog', 'coal', 'coat', 'code', 'coed', 'cogs', 'coho', 'cole', 'cols', 'colt', 'conk', 'cons', 'cony', 'coof', 'cook', 'cool', 'coos', 'corm', 'cors', 'coth', 'cows', 'coze', 'crag', 'craw', 'cree', 'crib', 'cuds', 'cull', 'cult', 'curb', 'curn', 'curs', 'cusp', 'cuss', 'cwms', 'cyma', 'cyst', 'dabs', 'dado', 'daff', 'dais', 'daks', 'damn', 'dams', 'darg', 'dart', 'data', 'dawk', 'dawn', 'daws', 'daze', 'dean', 'debs', 'debt', 'deep', 'dees', 'dele', 'delf', 'dent', 'deys', 'dhow', 'digs', 'dirk', 'dita', 'diva', 'divs', 'doek', 'doge', 'dogs', 'dogy', 'dohs', 'doit', 'dole', 'doll', 'dolt', 'dona', 'dook', 'door', 'dops', 'doss', 'doxy', 'drab', 'drop', 'drum', 'duad', 'duct', 'duff', 'duke', 'dunk', 'dunt', 'ears', 'ease', 'eggs', 'eild', 'emeu', 'emus', 'envy', 'epha', 'eric', 'erns', 'esne', 'esse', 'ewes', 'expo', 'eyas', 'eyot', 'eyry', 'fare', 'farl', 'farm', 'feds', 'feel', 'fees', 'feme', 'fess', 'fibs', 'fids', 'fils', 'firm', 'fish', 'flab', 'flap', 'flea', 'flew', 'flex', 'flip', 'flit', 'flus', 'flux', 'foil', 'fond', 'food', 'fool', 'ford', 'fore', 'frit', 'friz', 'froe', 'funs', 'furl', 'fuss', 'fuzz', 'gaby', 'gaff', 'gale', 'gang', 'gaol', 'gape', 'gash', 'gaur', 'gaze', 'gear', 'genu', 'gest', 'geum', 'ghat', 'gigs', 'gimp', 'gird', 'girl', 'glee', 'glen', 'glia', 'glop', 'gnat', 'goad', 'goaf', 'gobs', 'gonk', 'good', 'goos', 'gore', 'gram', 'gray', 'grig', 'grip', 'grot', 'grub', 'gude', 'gula', 'gulf', 'guns', 'gust', 'gyms', 'gyro', 'hack', 'haet', 'hajj', 'hake', 'half', 'halm', 'hard', 'harl', 'hask', 'hate', "he'd", 'heck', 'heel', 'heir', 'help', 'hems', 'here', 'hill', 'hips', 'hits', 'hobo', 'hock', 'hogs', 'hold', 'holy', 'hood', 'hoot', 'hope', 'horn', 'hose', 'hour', 'hows', 'huck', 'hugs', 'huia', 'hulk', 'hull', 'hunk', 'hunt', 'huts', 'hymn', 'ibex', 'ices', 'iglu', 'impi', 'inks', 'inti', 'ions', 'iota', 'iron', 'jabs', 'jags', 'jake', 'jass', 'jato', 'jaws', 'jean', 'jeer', 'jerk', 'jest', 'jiao', 'jigs', 'jill', 'jinn', 'jird', 'jive', 'jock', 'joey', 'jogs', 'joss', 'jota', 'jots', 'juba', 'jube', 'judo', 'jump', 'junk', 'jura', 'juts', 'jynx', 'kago', 'kail', 'kaka', 'kale', 'kana', 'keek', 'keep', 'kefs', 'kegs', 'kerf', 'kern', 'keys', 'kibe', 'kick', 'kids', 'kifs', 'kill', 'kina', 'kind', 'kine', 'kite', 'kiwi', 'knap', 'knit', 'koas', 'kobs', 'kyat', 'lack', 'lahs', 'lair', 'lama', 'lamb', 'lame', 'lats', 'lava', 'lays', 'leaf', 'leak', 'leas', 'lees', 'leks', 'leno', 'libs', 'lich', 'lick', 'lien', 'lier', 'lieu', 'life', 'lift', 'limb', 'line', 'link', 'linn', 'lira', 'loft', 'loge', 'loir', 'long', 'loof', 'look', 'loot', 'lore', 'loss', 'lots', 'loup', 'love', 'luce', 'ludo', 'luke', 'lulu', 'lure', 'lush', 'magi', 'maid', 'main', 'mako', 'male', 'mana', 'many', 'mart', 'mash', 'mast', 'mate', 'math', 'mats', 'matt', 'maul', 'maya', 'mays', 'meal', 'mean', 'meed', 'mela', 'mene', 'mere', 'merk', 'mesh', 'mete', 'mice', 'milo', 'mime', 'mina', 'mine', 'mirk', 'miss', 'mobs', 'moit', 'mold', 'molt', 'mome', 'moms', 'monk', 'moot', 'mope', 'more', 'morn', 'mows', 'moxa', 'much', 'mung', 'mush', 'muss', 'myth', 'name', 'nard', 'nark', 'nave', 'navy', 'neck', 'newt', 'nibs', 'nims', 'nine', 'nock', 'noil', 'noma', 'nosh', 'nowt', 'nuke', 'oafs', 'oast', 'oats', 'obit', 'odor', 'okra', 'omer', 'oner', 'ones', 'orcs', 'ords', 'orfe', 'orle', 'ossa', 'outs', 'over', 'owls', 'pail', 'pall', 'palp', 'pams', 'pang', 'pans', 'pant', 'paps', 'pate', 'pats', 'paws', 'pear', 'peba', 'pech', 'pecs', 'peel', 'peer', 'pees', 'pein', 'peri', 'phon', 'pice', 'pita', 'pith', 'play', 'plop', 'plot', 'plow', 'plug', 'plum', 'polo', 'pomp', 'pond', 'pons', 'pony', 'poof', 'pope', 'poss', 'pots', 'pour', 'prad', 'prat', 'prep', 'prob', 'prof', 'prow', 'puck', 'puds', 'puke', 'puku', 'pump', 'puns', 'pupa', 'purl', 'pyre', 'quad', 'quay', 'quey', 'quiz', 'raid', 'rail', 'rain', 'raja', 'rale', 'rams', 'rand', 'rant', 'raps', 'rasp', 'razz', 'rede', 'reef', 'reif', 'rein', 'repp', 'rial', 'ribs', 'rick', 'rift', 'rill', 'rime', 'rims', 'ring', 'rins', 'rise', 'rite', 'rits', 'roam', 'robe', 'rods', 'roma', 'rook', 'rort', 'rotl', 'roup', 'roux', 'rube', 'rubs', 'ruby', 'rues', 'rugs', 'ruin', 'runs', 'ryas', 'sack', 'sacs', 'saga', 'sail', 'sale', 'salp', 'salt', 'sand', 'sang', 'sash', 'saut', 'says', 'scab', 'scow', 'scud', 'scup', 'scut', 'seal', 'seam', 'sech', 'seed', 'seep', 'seer', 'self', 'sena', 'send', 'sera', 'sere', 'shad', 'shah', 'sham', 'shay', 'shes', 'ship', 'shoe', 'sick', 'sida', 'sign', 'sike', 'sima', 'sine', 'sing', 'sinh', 'sink', 'sins', 'site', 'size', 'skat', 'skin', 'skip', 'skis', 'slaw', 'sled', 'slew', 'sley', 'slob', 'slue', 'slug', 'smut', 'snap', 'snib', 'snip', 'snob', 'snog', 'snot', 'snow', 'snub', 'snug', 'soft', 'soja', 'soke', 'song', 'sons', 'sook', 'sorb', 'sori', 'souk', 'soul', 'sous', 'soya', 'spit', 'stay', 'stew', 'stir', 'stob', 'stud', 'suds', 'suer', 'suit', 'sumo', 'sums', 'sups', 'suqs', 'suss', 'sway', 'syce', 'synd', 'taal', 'tach', 'taco', 'tads', 'taka', 'tale', 'tamp', 'tams', 'tang', 'tans', 'tape', 'tare', 'taro', 'tarp', 'tart', 'tass', 'taus', 'teat', 'teds', 'teff', 'tegu', 'tell', 'term', 'thar', 'thaw', 'tics', 'tier', 'tiff', 'tils', 'tilt', 'tint', 'tipi', 'tire', 'tirl', 'toby', 'tods', 'toea', 'toff', 'toga', 'toil', 'toke', 'tola', 'tole', 'tomb', 'toms', 'torc', 'tors', 'tort', 'tosh', 'tote', 'tret', 'trey', 'trio', 'trug', 'tuck', 'tugs', 'tule', 'tune', 'tuns', 'tuts', 'tyke', 'tyne', 'typo', 'ulna', 'umbo', 'unau', 'unit', 'upas', 'user', 'uvea', 'vacs', 'vane', 'vang', 'vans', 'vara', 'vase', 'veep', 'veer', 'vega', 'veil', 'vela', 'vent', 'vies', 'view', 'vina', 'vine', 'vise', 'vlei', 'volt', 'vows', 'wads', 'waft', 'wage', 'wain', 'walk', 'want', 'wart', 'wave', 'waws', 'weal', 'wean', 'weds', 'weep', 'weft', 'weir', 'weka', 'weld', 'wens', 'weys', 'whap', 'whey', 'whin', 'whit', 'whop', 'wide', 'wife', 'wind', 'wine', 'wino', 'wins', 'wire', 'wise', 'woes', 'wont', 'wool', 'work', 'worm', 'wort', 'yack', 'yank', 'yapp', 'yard', 'yate', 'yawl', 'yegg', 'yell', 'yeuk', 'yews', 'yips', 'yobs', 'yogi', 'yoke', 'yolk', 'yoni', 'zack', 'zags', 'zest', 'zhos', 'zigs', 'zila', 'zips', 'ziti', 'zoea', 'zone', 'zoon')  # noqa: E501, Q000, N806
+     ADJECTIVES = ('about', 'above', 'abuzz', 'acerb', 'acold', 'acred', 'added', 'addle', 'adept', 'adult', 'adunc', 'adust', 'afoul', 'after', 'agape', 'agaze', 'agile', 'aging', 'agley', 'aglow', 'ahead', 'ahull', 'aided', 'alary', 'algal', 'alike', 'alive', 'alone', 'aloof', 'alpha', 'amber', 'amiss', 'amort', 'ample', 'amuck', 'angry', 'anile', 'apeak', 'apish', 'arced', 'areal', 'armed', 'aroid', 'ashen', 'aspen', 'astir', 'atilt', 'atrip', 'aulic', 'aural', 'awash', 'awful', 'awing', 'awned', 'axile', 'azoic', 'azure', 'baggy', 'baked', 'balky', 'bally', 'balmy', 'banal', 'bandy', 'bardy', 'bared', 'barer', 'barky', 'basal', 'based', 'baser', 'basic', 'batty', 'bawdy', 'beady', 'beaky', 'beamy', 'beaut', 'beefy', 'beery', 'beige', 'bendy', 'bifid', 'bijou', 'biped', 'birch', 'bitty', 'blame', 'bland', 'blank', 'blear', 'blest', 'blind', 'blond', 'blown', 'blowy', 'bluer', 'bluff', 'blunt', 'boned', 'bonny', 'boozy', 'bored', 'boric', 'bosky', 'bosom', 'bound', 'bovid', 'bowed', 'boxed', 'braky', 'brash', 'brief', 'briny', 'brisk', 'broad', 'broch', 'brood', 'brown', 'brute', 'buggy', 'bulgy', 'bumpy', 'burly', 'burnt', 'burry', 'bushy', 'busty', 'butch', 'buxom', 'cadgy', 'cagey', 'calmy', 'campy', 'canny', 'caped', 'cased', 'catty', 'cauld', 'cedar', 'cered', 'ceric', 'chary', 'cheap', 'cheek', 'chewy', 'chief', 'chill', 'chirk', 'choky', 'cissy', 'civil', 'cleft', 'coaly', 'color', 'comfy', 'comic', 'compo', 'conic', 'couth', 'coxal', 'crack', 'crank', 'crash', 'crass', 'crisp', 'cronk', 'cross', 'crude', 'cruel', 'crumb', 'cured', 'curly', 'curst', 'cushy', 'cutty', 'cynic', 'dated', 'dazed', 'dedal', 'deism', 'diazo', 'dicey', 'dingy', 'direr', 'dirty', 'dishy', 'dizzy', 'dolce', 'doped', 'dopey', 'dormy', 'dorty', 'dosed', 'dotal', 'dotty', 'dowdy', 'dowie', 'downy', 'dozen', 'drawn', 'dread', 'drear', 'dress', 'dried', 'ducky', 'duddy', 'dummy', 'dumpy', 'duple', 'dural', 'dusky', 'dusty', 'dutch', 'dying', 'eager', 'eaten', 'ebony', 'edged', 'eerie', 'eight', 'elder', 'elect', 'elfin', 'elite', 'empty', 'enate', 'enemy', 'epoxy', 'erect', 'ethic', 'every', 'extra', 'faced', 'faery', 'faint', 'famed', 'fancy', 'farci', 'fatal', 'fated', 'fatty', 'fazed', 'felon', 'fenny', 'ferny', 'fetal', 'fetid', 'fewer', 'fiery', 'fifty', 'filar', 'filmy', 'final', 'fined', 'finer', 'finny', 'fired', 'first', 'fishy', 'fixed', 'fizzy', 'flaky', 'flamy', 'flash', 'flawy', 'fleet', 'flory', 'flown', 'fluid', 'fluky', 'flush', 'focal', 'foggy', 'folio', 'forky', 'forte', 'forty', 'found', 'frail', 'frank', 'freed', 'freer', 'fresh', 'fried', 'front', 'frore', 'fuggy', 'funky', 'funny', 'furry', 'fusil', 'fussy', 'fuzzy', 'gabby', 'gamer', 'gamey', 'gamic', 'gammy', 'garni', 'gauge', 'gaunt', 'gauzy', 'gawky', 'gawsy', 'gemmy', 'genal', 'genic', 'ghast', 'gimpy', 'girly', 'glare', 'glary', 'glial', 'glued', 'gluey', 'godly', 'gooey', 'goofy', 'goosy', 'gouty', 'grade', 'grand', 'grapy', 'grave', 'gross', 'group', 'gruff', 'guest', 'gules', 'gulfy', 'gummy', 'gushy', 'gusty', 'gutsy', 'gutta', 'gypsy', 'gyral', 'hadal', 'hammy', 'handy', 'hardy', 'hasty', 'hated', 'hazel', 'heady', 'heapy', 'hefty', 'heigh', 'hempy', 'herby', 'hexed', 'hi-fi', 'hilly', 'hired', 'holey', 'honey', 'hooly', 'hoven', 'huger', 'hulky', 'humid', 'hunky', 'hyoid', 'idled', 'iliac', 'inane', 'incog', 'inert', 'inner', 'inter', 'iodic', 'ionic', 'irate', 'irony', 'itchy', 'jaggy', 'jammy', 'japan', 'jazzy', 'jerky', 'jetty', 'joint', 'jowly', 'juicy', 'jumpy', 'jural', 'kacha', 'kaput', 'kempt', 'keyed', 'kinky', 'known', 'kooky', 'kraal', 'laced', 'laigh', 'lairy', 'lamer', 'lardy', 'larky', 'lated', 'later', 'lathy', 'leady', 'leafy', 'leaky', 'leary', 'least', 'ledgy', 'leery', 'legal', 'leggy', 'lento', 'level', 'licht', 'licit', 'liege', 'light', 'liked', 'liney', 'lippy', 'lived', 'livid', 'loamy', 'loath', 'lobar', 'local', 'loony', 'loose', 'loral', 'losel', 'lousy', 'loved', 'lower', 'lowly', 'lowse', 'loyal', 'lucid', 'lucky', 'lumpy', 'lunar', 'lurid', 'lushy', 'lying', 'lyric', 'macho', 'macro', 'magic', 'major', 'malar', 'mangy', 'manky', 'manly', 'mardy', 'massy', 'mated', 'matte', 'mauve', 'mazed', 'mealy', 'meaty', 'medal', 'melic', 'mesic', 'mesne', 'messy', 'metal', 'miffy', 'milky', 'mined', 'minim', 'minor', 'minus', 'mired', 'mirky', 'misty', 'mixed', 'modal', 'model', 'moire', 'molar', 'moldy', 'moody', 'moony', 'mopey', 'moral', 'mossy', 'mothy', 'motor', 'mousy', 'moved', 'mucid', 'mucky', 'muddy', 'muggy', 'muley', 'mural', 'murky', 'mushy', 'muted', 'muzzy', 'myoid', 'naggy', 'naive', 'naked', 'named', 'nasty', 'natal', 'naval', 'nervy', 'newsy', 'nicer', 'niffy', 'nifty', 'ninth', 'nitty', 'nival', 'noble', 'nodal', 'noisy', 'non-U', 'north', 'nosed', 'noted', 'nowed', 'nubby', 'oaken', 'oared', 'oaten', 'obese', 'ocher', 'ochre', 'often', 'ohmic', 'oiled', 'olden', 'older', 'oleic', 'olive', 'optic', 'ortho', 'osmic', 'other', 'outer', 'ovoid', 'owing', 'owned', 'paced', 'pagan', 'paled', 'paler', 'pally', 'paper', 'pappy', 'parky', 'party', 'pasty', 'pavid', 'pawky', 'peaky', 'pearl', 'peart', 'peaty', 'pedal', 'peppy', 'perdu', 'perky', 'pesky', 'phony', 'piano', 'picky', 'piled', 'piney', 'pious', 'pique', 'pithy', 'platy', 'plump', 'plush', 'podgy', 'potty', 'power', 'prest', 'pricy', 'prima', 'prime', 'print', 'privy', 'prize', 'prone', 'proof', 'prosy', 'proud', 'proxy', 'pseud', 'pucka', 'pudgy', 'puffy', 'pukka', 'pupal', 'purer', 'pursy', 'pushy', 'pyoid', 'quack', 'quare', 'quasi', 'quiet', 'quits', 'rabic', 'rabid', 'radio', 'raked', 'randy', 'rapid', 'rarer', 'raspy', 'rathe', 'ratty', 'ready', 'reedy', 'reeky', 'refer', 'regal', 'riant', 'ridgy', 'right', 'riled', 'rimed', 'rindy', 'risen', 'risky', 'ritzy', 'rival', 'riven', 'robed', 'rocky', 'roily', 'roman', 'rooky', 'ropey', 'round', 'rowdy', 'ruddy', 'ruled', 'rummy', 'runic', 'runny', 'runty', 'rural', 'rusty', 'rutty', 'sable', 'salic', 'sandy', 'sappy', 'sarky', 'sassy', 'sated', 'saved', 'savvy', 'scald', 'scaly', 'scary', 'score', 'scrap', 'sedgy', 'seely', 'seral', 'sewed', 'shaky', 'sharp', 'sheen', 'shier', 'shill', 'shoal', 'shock', 'shoed', 'shore', 'short', 'shyer', 'silky', 'silly', 'silty', 'sixth', 'sixty', 'skint', 'slack', 'slant', 'sleek', 'slier', 'slimy', 'slung', 'small', 'smart', 'smoky', 'snaky', 'sneak', 'snide', 'snowy', 'snuff', 'so-so', 'soapy', 'sober', 'socko', 'solar', 'soled', 'solid', 'sonic', 'sooth', 'sooty', 'soppy', 'sorer', 'sound', 'soupy', 'spent', 'spicy', 'spiky', 'spiny', 'spiry', 'splay', 'split', 'sport', 'spumy', 'squat', 'staid', 'stiff', 'still', 'stoic', 'stone', 'stony', 'store', 'stout', 'straw', 'stray', 'strip', 'stung', 'suave', 'sudsy', 'sulfa', 'sulky', 'sunny', 'super', 'sural', 'surer', 'surfy', 'surgy', 'surly', 'swell', 'swept', 'swish', 'sworn', 'tabby', 'taboo', 'tacit', 'tacky', 'tamed', 'tamer', 'tangy', 'taped', 'tarot', 'tarry', 'tasty', 'tatty', 'taunt', 'tawie', 'teary', 'techy', 'telic', 'tenor', 'tense', 'tenth', 'tenty', 'tepid', 'terse', 'testy', 'third', 'tidal', 'tight', 'tiled', 'timid', 'tinct', 'tined', 'tippy', 'tipsy', 'tonal', 'toned', 'tonic', 'toric', 'total', 'tough', 'toxic', 'trade', 'treed', 'treen', 'trial', 'truer', 'tubal', 'tubby', 'tumid', 'tuned', 'tutti', 'twill', 'typal', 'typed', 'typic', 'umber', 'unapt', 'unbid', 'uncut', 'undue', 'undug', 'unfed', 'unfit', 'union', 'unlet', 'unmet', 'unwed', 'unwet', 'upper', 'upset', 'urban', 'utile', 'uveal', 'vagal', 'valid', 'vapid', 'varus', 'vatic', 'veiny', 'vital', 'vivid', 'vocal', 'vogie', 'volar', 'vying', 'wacky', 'wally', 'waney', 'warty', 'washy', 'waspy', 'waste', 'waugh', 'waxen', 'webby', 'wedgy', 'weeny', 'weepy', 'weest', 'weird', 'welsh', 'wersh', 'whist', 'white', 'whity', 'whole', 'wider', 'wight', 'winey', 'wired', 'wised', 'wiser', 'withy', 'wonky', 'woods', 'woozy', 'world', 'wormy', 'worse', 'worst', 'woven', 'wrath', 'wrier', 'wrong', 'wroth', 'xeric', 'yarer', 'yolky', 'young', 'yucky', 'yummy', 'zesty', 'zingy', 'zinky', 'zippy', 'zonal')  # noqa: E501, Q000, N806
+     # fmt: on
+-    # Use custom random generator to make sure that names are random even if
+-    # global random seed is set (common for ML pipelines).
+-    random_generator = random.Random()
+-    while True:
+-        adjective = random_generator.choice(ADJECTIVES)
+-        noun = random_generator.choice(NOUNS)
+-        name = f"{adjective}-{noun}"
+-        exp_ref = ExpRefInfo(baseline_sha=baseline_rev, name=name)
+-        if not scm.get_ref(str(exp_ref)):
+-            return name
++    return generate_name(
++        ADJECTIVES,
++        NOUNS,
++        lambda name: not scm.get_ref(
++            str(ExpRefInfo(baseline_sha=baseline_rev, name=name))
++        ),
++    )
+ 
+ 
+ def to_studio_params(dvc_params):
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index 130c2764..9cc9bad9 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -1,3 +1,4 @@
++import inspect
+ import logging
+ from typing import List, Tuple
+ 
+@@ -22,6 +23,7 @@ def _collect_indexes(  # noqa: PLR0913
+     max_size=None,
+     types=None,
+     config=None,
++    onerror=None,
+ ):
+     indexes = {}
+     collection_exc = None
+@@ -49,18 +51,21 @@ def _collect_indexes(  # noqa: PLR0913
+                 types=types,
+             )
+ 
+-            def onerror(_entry, _exc):
+-                pass
+-
+             data = idx.data["repo"]
+-            data.onerror = onerror
++            if onerror is not None:
++                data.onerror = onerror
++            else:
++                data.onerror = lambda _entry, _exc: None
+ 
+             indexes[idx.data_tree.hash_info.value] = data
+         except Exception as exc:  # pylint: disable=broad-except
+             collection_exc = exc
+-            logger.exception("failed to collect '%s'", rev or "workspace")
++            if onerror is not None:
++                onerror(rev, exc)
++            else:
++                logger.exception("failed to collect '%s'", rev or "workspace")
+ 
+-    if not indexes and collection_exc:
++    if not indexes and collection_exc and onerror is None:
+         raise collection_exc
+ 
+     return indexes
+@@ -82,6 +87,7 @@ def fetch(  # noqa: C901, PLR0913
+     max_size=None,
+     types=None,
+     config=None,
++    onerror=None,
+ ) -> int:
+     """Download data items from a cloud and imported repositories
+ 
+@@ -89,8 +95,9 @@ def fetch(  # noqa: C901, PLR0913
+         int: number of successfully downloaded files
+ 
+     Raises:
+-        DownloadError: thrown when there are failed downloads, either
+-            during `cloud.pull` or trying to fetch imported files
++        DownloadError: thrown when there are failed downloads and no `onerror`
++            callback is provided, either during `cloud.pull` or trying to fetch
++            imported files
+ 
+         config.NoRemoteError: thrown when downloading only local files and no
+             remote is configured
+@@ -112,6 +119,8 @@ def fetch(  # noqa: C901, PLR0913
+             self.stage_cache.pull(remote)
+     except DownloadError as exc:
+         failed_count += exc.amount
++        if onerror is not None:
++            onerror(None, exc)
+ 
+     indexes = _collect_indexes(
+         self,
+@@ -126,6 +135,7 @@ def fetch(  # noqa: C901, PLR0913
+         max_size=max_size,
+         types=types,
+         config=config,
++        onerror=onerror,
+     )
+ 
+     cache_key = ("fetch", tokenize(sorted(indexes.keys())))
+@@ -149,10 +159,19 @@ def fetch(  # noqa: C901, PLR0913
+         unit="file",
+     ) as cb:
+         try:
++            fetch_kwargs = {"jobs": jobs, "callback": cb}
++            try:
++                fetch_params = inspect.signature(ifetch).parameters
++                supports_onerror = "onerror" in fetch_params or any(
++                    param.kind is inspect.Parameter.VAR_KEYWORD
++                    for param in fetch_params.values()
++                )
++            except (TypeError, ValueError):
++                supports_onerror = False
++            if onerror is not None and supports_onerror:
++                fetch_kwargs["onerror"] = onerror
+             fetch_transferred, fetch_failed = ifetch(
+-                data,
+-                jobs=jobs,
+-                callback=cb,
++                data, **fetch_kwargs
+             )  # pylint: disable=assignment-from-no-return
+         finally:
+             for fs_index in data:
+@@ -164,7 +183,9 @@ def fetch(  # noqa: C901, PLR0913
+ 
+     transferred_count += fetch_transferred
+     failed_count += fetch_failed
+-    if failed_count:
++    if onerror is not None and fetch_failed and not supports_onerror:
++        onerror(None, DownloadError(fetch_failed))
++    if failed_count and onerror is None:
+         raise DownloadError(failed_count)
+ 
+     return transferred_count
+diff --git a/dvc/utils/hydra.py b/dvc/utils/hydra.py
+index aceaa166..4388d285 100644
+--- a/dvc/utils/hydra.py
++++ b/dvc/utils/hydra.py
+@@ -1,6 +1,6 @@
+ import logging
+ from pathlib import Path
+-from typing import TYPE_CHECKING, List
++from typing import TYPE_CHECKING, List, Optional
+ 
+ from dvc.exceptions import InvalidArgumentError
+ 
+@@ -15,16 +15,19 @@ logger = logging.getLogger(__name__)
+ 
+ def compose_and_dump(
+     output_file: "StrPath",
+-    config_dir: str,
+-    config_name: str,
+-    overrides: List[str],
++    config_dir: Optional[str] = None,
++    config_name: str = "config",
++    overrides: Optional[List[str]] = None,
++    config_module: Optional[str] = None,
+ ) -> None:
+     """Compose Hydra config and dumpt it to `output_file`.
+ 
+     Args:
+         output_file: File where the composed config will be dumped.
+         config_dir: Folder containing the Hydra config files.
+-            Must be absolute file system path.
++            Must be absolute file system path. Used when ``config_module`` is
++            not provided.
++        config_module: Python package containing the Hydra config files.
+         config_name: Name of the config file containing defaults,
+             without the .yaml extension.
+         overrides: List of `Hydra Override`_ patterns.
+@@ -32,12 +35,24 @@ def compose_and_dump(
+     .. _Hydra Override:
+         https://hydra.cc/docs/advanced/override_grammar/basic/
+     """
+-    from hydra import compose, initialize_config_dir
++    from hydra import compose, initialize_config_dir, initialize_config_module
+     from omegaconf import OmegaConf
+ 
+     from .serialize import DUMPERS
+ 
+-    with initialize_config_dir(config_dir, version_base=None):
++    overrides = overrides or []
++    if config_module:
++        initialize = initialize_config_module
++        config_source = config_module
++    else:
++        initialize = initialize_config_dir
++        config_source = config_dir
++    if not config_source:
++        raise InvalidArgumentError(
++            "Either Hydra config_dir or config_module is required"
++        )
++
++    with initialize(config_source, version_base=None):
+         cfg = compose(config_name=config_name, overrides=overrides)
+ 
+     OmegaConf.resolve(cfg)
+diff --git a/dvc/utils/names.py b/dvc/utils/names.py
+new file mode 100644
+index 00000000..e6d67160
+--- /dev/null
++++ b/dvc/utils/names.py
+@@ -0,0 +1,19 @@
++import random
++from typing import Callable, Iterable
++
++
++def generate_name(
++    adjectives: Iterable[str],
++    nouns: Iterable[str],
++    is_available: Callable[[str], bool],
++) -> str:
++    """Generate a random adjective-noun name accepted by ``is_available``."""
++    # Use a private generator so a global random seed (common in ML pipelines)
++    # does not make generated names predictable or repeat across runs.
++    generator = random.Random()
++    adjectives = tuple(adjectives)
++    nouns = tuple(nouns)
++    while True:
++        name = f"{generator.choice(adjectives)}-{generator.choice(nouns)}"
++        if is_available(name):
++            return name
+diff --git a/pyproject.toml b/pyproject.toml
+index 3327f3f8..1558f994 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -34,7 +34,7 @@ dependencies = [
+     "configobj>=5.0.6",
+     "distro>=1.3",
+     "dpath<3,>=2.1.0",
+-    "dvc-data>=2.11.0,<2.12.0",
++    "dvc-data>=2.12.0,<2.13.0",
+     "dvc-http>=2.29.0",
+     "dvc-render>=0.3.1,<1",
+     "dvc-studio-client>=0.9.2,<1",

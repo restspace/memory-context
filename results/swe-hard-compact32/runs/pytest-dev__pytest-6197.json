@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-6197",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 306e5f217..18cd1ac8f 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -639,11 +639,32 @@ class Package(Module):\n         return path in self.session._initialpaths\n \n     def collect(self):\n-        self._mount_obj_if_needed()\n         this_path = self.fspath.dirpath()\n+        python_files = self.config.getini(\"python_files\")\n+        needs_mount = self.isinitpath(self.fspath) or path_matches_patterns(\n+            self.fspath, python_files\n+        )\n+        if not needs_mount:\n+            for path in this_path.visit(rec=self._recurse, bf=True, sort=True):\n+                if not path.isfile():\n+                    continue\n+                if not (\n+                    self.isinitpath(path)\n+                    or (path.ext == \".py\" and path_matches_patterns(path, python_files))\n+                ):\n+                    continue\n+                if not self.isinitpath(path):\n+                    ihook = self.gethookproxy(path)\n+                    if ihook.pytest_ignore_collect(path=path, config=self.config):\n+                        continue\n+                needs_mount = True\n+                break\n+        if needs_mount:\n+            self._mount_obj_if_needed()\n+\n         init_module = this_path.join(\"__init__.py\")\n         if init_module.check(file=1) and path_matches_patterns(\n-            init_module, self.config.getini(\"python_files\")\n+            init_module, python_files\n         ):\n             yield Module(init_module, self)\n         pkg_prefixes = set()\n",
+  "patch_lines": 40,
+  "summary": "Updated `src/_pytest/python.py` so package initializers are imported during collection only when the package contains a discoverable test file or was explicitly selected, preserving package-level skip behavior without importing unrelated `__init__.py` files. Verified the regression reproduction and package skip behavior, and ran `testing/test_collection.py` and `testing/test_skipping.py` (147 passed, 1 xfailed); `git diff --check` passed.",
+  "totals": {
+    "input": 105,
+    "output": 23603,
+    "cacheRead": 598695,
+    "cacheWrite": 132850,
+    "cost": 0.0344052,
+    "modelCalls": 35
+  },
+  "tool_calls": 46,
+  "memory_calls": 0,
+  "compactions": 4,
+  "ms": 315864
+}

@@ -1,0 +1,44 @@
+{
+  "question_id": "1f2b8d4f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:36",
+  "question": "What is the difference in price between my luxury boots and the similar pair found at the budget store?",
+  "answer": "$750",
+  "hypothesis": "Your luxury boots cost $800, and the similar pair at the budget store costs $50—a difference of **$750**.",
+  "history_messages": 522,
+  "history_chars": 495061,
+  "evidence_seqs": [
+    120,
+    134
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 123959,
+      "summaryChars": 3848
+    }
+  ],
+  "build_ms": 1533,
+  "query_ms": 21004,
+  "totals": {
+    "input": 351,
+    "output": 1770,
+    "cacheRead": 26332,
+    "cacheWrite": 113388,
+    "cost": 0.01535692,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'boots AND budget store' ORDER BY bm25(events_fts) LIMIT 20;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.role,e.content FROM events e WHERE e.session_id='01a26f43-4b81-757d-b99d-582a9b086b8d' AND e.seq BETWEEN 90 AND 140 ORDER BY e.seq;"
+      }
+    }
+  ]
+}

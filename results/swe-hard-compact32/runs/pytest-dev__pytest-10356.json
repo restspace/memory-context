@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-10356",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/mark/structures.py b/src/_pytest/mark/structures.py\nindex 800a25c92..6c19e978e 100644\n--- a/src/_pytest/mark/structures.py\n+++ b/src/_pytest/mark/structures.py\n@@ -355,9 +355,22 @@ class MarkDecorator:\n         return self.with_args(*args, **kwargs)\n \n \n-def get_unpacked_marks(obj: object) -> Iterable[Mark]:\n+def get_unpacked_marks(obj: object, *, consider_mro: bool = True) -> Iterable[Mark]:\n     \"\"\"Obtain the unpacked marks that are stored on an object.\"\"\"\n-    mark_list = getattr(obj, \"pytestmark\", [])\n+    if isinstance(obj, type):\n+        if any(\"pytestmark\" in base.__dict__ for base in type(obj).__mro__):\n+            mark_list = getattr(obj, \"pytestmark\", [])\n+        elif consider_mro:\n+            mark_list = []\n+            for base in reversed(obj.__mro__):\n+                base_marks = base.__dict__.get(\"pytestmark\", [])\n+                if not isinstance(base_marks, list):\n+                    base_marks = [base_marks]\n+                mark_list.extend(base_marks)\n+        else:\n+            mark_list = obj.__dict__.get(\"pytestmark\", [])\n+    else:\n+        mark_list = getattr(obj, \"pytestmark\", [])\n     if not isinstance(mark_list, list):\n         mark_list = [mark_list]\n     return normalize_mark_list(mark_list)\n@@ -388,7 +401,7 @@ def store_mark(obj, mark: Mark) -> None:\n     assert isinstance(mark, Mark), mark\n     # Always reassign name to avoid updating pytestmark in a reference that\n     # was only borrowed.\n-    obj.pytestmark = [*get_unpacked_marks(obj), mark]\n+    obj.pytestmark = [*get_unpacked_marks(obj, consider_mro=False), mark]\n \n \n # Typing for builtin pytest marks. This is cheating; it gives builtin marks\n",
+  "patch_lines": 39,
+  "summary": "Updated `get_unpacked_marks` in `src/_pytest/mark/structures.py` to collect marks from each class’s own namespace across its MRO, and adjusted mark storage to avoid copying inherited marks into subclasses. This preserves marks from multiple base classes without duplicating inherited marks. Verified with `testing/test_mark.py` (88 passed, 1 xfailed) and a temporary multiple-inheritance collection check.",
+  "totals": {
+    "input": 78,
+    "output": 10579,
+    "cacheRead": 317682,
+    "cacheWrite": 22861,
+    "cost": 0.011331745,
+    "modelCalls": 26
+  },
+  "tool_calls": 32,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 266196
+}

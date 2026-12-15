@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-10554",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex a791908caf..36f73bfe30 100644\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -410,7 +410,9 @@ class SQLCompiler:\n     def get_combinator_sql(self, combinator, all):\n         features = self.connection.features\n         compilers = [\n-            query.get_compiler(self.using, self.connection)\n+            # Compilation can alter a component query (e.g. when applying the\n+            # combined query's select list), so don't mutate the original.\n+            query.clone().get_compiler(self.using, self.connection)\n             for query in self.query.combined_queries if not query.is_empty()\n         ]\n         if not features.supports_slicing_ordering_in_compound:\n",
+  "patch_lines": 16,
+  "summary": "Updated `SQLCompiler.get_combinator_sql()` to compile cloned component queries, preventing compilation of a derived combined queryset from mutating the original queryset’s branches and breaking later evaluation. The queryset combinator tests pass.",
+  "totals": {
+    "input": 78,
+    "output": 17201,
+    "cacheRead": 668854,
+    "cacheWrite": 44216,
+    "cost": 0.020823839999999996,
+    "modelCalls": 26
+  },
+  "tool_calls": 37,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 300984
+}

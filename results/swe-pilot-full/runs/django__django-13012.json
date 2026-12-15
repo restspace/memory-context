@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13012",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py\nindex c1a76584f0..14d6a1e525 100644\n--- a/django/db/models/expressions.py\n+++ b/django/db/models/expressions.py\n@@ -866,6 +866,9 @@ class ExpressionWrapper(Expression):\n     def as_sql(self, compiler, connection):\n         return self.expression.as_sql(compiler, connection)\n \n+    def get_group_by_cols(self, alias=None):\n+        return self.expression.get_group_by_cols(alias=alias)\n+\n     def __repr__(self):\n         return \"{}({})\".format(self.__class__.__name__, self.expression)\n \n",
+  "patch_lines": 15,
+  "summary": "Updated `ExpressionWrapper.get_group_by_cols()` in `django/db/models/expressions.py` to delegate to its wrapped expression, so constant expressions like `Value(3)` are excluded from `GROUP BY`. The expressions test suite passed (145 tests, 2 skipped), and a direct check confirmed the wrapped constant returns no group-by columns.",
+  "totals": {
+    "input": 36,
+    "output": 1714,
+    "cacheRead": 111169,
+    "cacheWrite": 17647,
+    "cost": 0.004178165000000001,
+    "modelCalls": 12
+  },
+  "tool_calls": 16,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 60455
+}

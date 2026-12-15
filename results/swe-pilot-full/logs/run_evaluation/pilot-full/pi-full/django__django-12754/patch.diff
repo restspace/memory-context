@@ -1,0 +1,58 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 30616c0172..def2327fd2 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -558,11 +558,40 @@ class MigrationAutodetector:
+             dependencies = [
+                 (app_label, model_name, None, False),
+             ]
+-            # Depend on all bases
++            # Depend on all bases, as well as removals of fields that are
++            # moved from a concrete base model to this model. Otherwise,
++            # rendering the intermediate state fails if a field is defined in
++            # both the base and subclass.
++            inherited_field_dependencies = {}
+             for base in model_state.bases:
+                 if isinstance(base, str) and "." in base:
+                     base_app_label, base_name = base.split(".", 1)
+                     dependencies.append((base_app_label, base_name, None, True))
++                    try:
++                        old_base_model = self.old_apps.get_model(base_app_label, base_name)
++                    except LookupError:
++                        continue
++                    for field in old_base_model._meta.get_fields():
++                        if not field.concrete or field.name not in model_state.fields:
++                            continue
++                        field_model = field.model
++                        field_app_label = field_model._meta.app_label
++                        field_model_name = field_model._meta.model_name
++                        field_model_name = self.renamed_models.get(
++                            (field_app_label, field_model_name), field_model_name,
++                        )
++                        new_field_model_state = self.to_state.models.get(
++                            (field_app_label, field_model_name),
++                        )
++                        if new_field_model_state and field.name not in new_field_model_state.fields:
++                            inherited_field_dependencies.setdefault(field.name, []).append(
++                                (field_app_label, field_model_name, field.name, False),
++                            )
++            # CreateModel includes non-related fields. Related fields are added
++            # separately below, and require the same dependency on removal.
++            for field_name, field_dependencies in inherited_field_dependencies.items():
++                if field_name not in related_fields:
++                    dependencies.extend(field_dependencies)
+             # Depend on the other end of the primary key if it's a relation
+             if primary_key_rel:
+                 dependencies.append((
+@@ -592,8 +621,10 @@ class MigrationAutodetector:
+             # Generate operations for each related field
+             for name, field in sorted(related_fields.items()):
+                 dependencies = self._get_dependencies_for_foreign_key(field)
+-                # Depend on our own model being created
++                # Depend on our own model being created and on removal of
++                # any same-named field inherited from an old base model.
+                 dependencies.append((app_label, model_name, None, True))
++                dependencies.extend(inherited_field_dependencies.get(name, []))
+                 # Make operation
+                 self.add_operation(
+                     app_label,

@@ -1,0 +1,56 @@
+{
+  "question_id": "ba358f49",
+  "question_type": "multi-session",
+  "question_date": "2022/09/01 (Thu) 23:52",
+  "question": "How many years will I be when my friend Rachel gets married?",
+  "answer": "33",
+  "hypothesis": "You’re 32 now, and Rachel is getting married next year (2023). You’ll be 33 if your birthday falls before the wedding; otherwise, you’ll still be 32.",
+  "history_messages": 409,
+  "history_chars": 491373,
+  "evidence_seqs": [
+    59,
+    269
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 385,
+    "keptFrom": 349
+  },
+  "build_ms": 155,
+  "query_ms": 8575,
+  "totals": {
+    "input": 15,
+    "output": 679,
+    "cacheRead": 93293,
+    "cacheWrite": 29499,
+    "cost": 0.004961305,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE session_id = '01a26ca5-fbfe-71a6-ae40-b0f290caa493' AND role = 'user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq IN (59, 269) ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE role='user' AND (content MATCH 'Rachel OR wedd* OR marri* OR birth* OR age OR 32') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN current_events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'Rachel OR wedd* OR marri* OR birth* OR age OR 32' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

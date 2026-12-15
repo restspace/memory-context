@@ -1,0 +1,56 @@
+{
+  "question_id": "a96c20ee",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:47",
+  "question": "At which university did I present a poster on my thesis research?",
+  "answer": "Harvard University",
+  "hypothesis": "You mentioned **Harvard University** as the site of your first research conference, where you presented your thesis poster.",
+  "history_messages": 489,
+  "history_chars": 491749,
+  "evidence_seqs": [
+    66,
+    100
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 123123,
+      "summaryChars": 2455
+    }
+  ],
+  "build_ms": 1547,
+  "query_ms": 23488,
+  "totals": {
+    "input": 257,
+    "output": 1862,
+    "cacheRead": 52258,
+    "cacheWrite": 110219,
+    "cost": 0.015256655,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.name, s.started_at, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"poster\" AND thesis AND university' AND e.id IN (SELECT rowid FROM events_fts) ORDER BY e.ts DESC LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.name, s.started_at, e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'poster AND thesis AND university' ORDER BY e.ts DESC LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'poster OR thesis OR presented' ORDER BY e.ts DESC LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH '\"research conference\" OR university OR campus' ORDER BY e.ts LIMIT 100;"
+      }
+    }
+  ]
+}

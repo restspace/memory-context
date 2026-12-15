@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13279",
+  "arm": "off8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/contrib/sessions/backends/base.py b/django/contrib/sessions/backends/base.py\nindex b5453160a5..3c8b907980 100644\n--- a/django/contrib/sessions/backends/base.py\n+++ b/django/contrib/sessions/backends/base.py\n@@ -108,11 +108,20 @@ class SessionBase:\n \n     def encode(self, session_dict):\n         \"Return the given session dictionary serialized and encoded as a string.\"\n+        if settings.DEFAULT_HASHING_ALGORITHM == 'sha1':\n+            # RemovedInDjango40Warning: pre-Django 3.1 format will be invalid.\n+            return self._legacy_encode(session_dict)\n         return signing.dumps(\n             session_dict, salt=self.key_salt, serializer=self.serializer,\n             compress=True,\n         )\n \n+    def _legacy_encode(self, session_dict):\n+        # RemovedInDjango40Warning: pre-Django 3.1 format will be invalid.\n+        serialized = self.serializer().dumps(session_dict)\n+        hash = self._hash(serialized)\n+        return base64.b64encode(hash.encode() + b':' + serialized).decode('ascii')\n+\n     def decode(self, session_data):\n         try:\n             return signing.loads(session_data, salt=self.key_salt, serializer=self.serializer)\n",
+  "patch_lines": 26,
+  "summary": "Updated `SessionBase.encode()` to use the legacy session-data format when `DEFAULT_HASHING_ALGORITHM` is set to `'sha1'`, preserving compatibility between Django versions during the transition. The sessions test suite passes: 375 tests run, with 2 skipped and 1 expected failure.",
+  "totals": {
+    "input": 42,
+    "output": 2724,
+    "cacheRead": 90433,
+    "cacheWrite": 17704,
+    "cost": 0.004483530000000001,
+    "modelCalls": 14
+  },
+  "tool_calls": 19,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 46323
+}

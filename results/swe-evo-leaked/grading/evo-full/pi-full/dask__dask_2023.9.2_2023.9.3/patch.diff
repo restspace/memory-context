@@ -1,0 +1,539 @@
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+index 92ebe3f00..81dbae73a 100644
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -55,7 +55,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.0.0
++        uses: actions/checkout@v4.1.0
+         with:
+           fetch-depth: 0  # Needed by codecov.io
+       - name: Setup Java
+diff --git a/dask/array/tests/test_reductions.py b/dask/array/tests/test_reductions.py
+index 40ae460da..4c0d9b472 100644
+--- a/dask/array/tests/test_reductions.py
++++ b/dask/array/tests/test_reductions.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ import os
+ import warnings
++from contextlib import nullcontext as does_not_warn
+ from itertools import permutations, zip_longest
+ 
+ import pytest
+@@ -102,9 +103,12 @@ def reduction_1d_test(da_func, darr, np_func, narr, use_dtype=True, split_every=
+     assert same_keys(da_func(darr), da_func(darr))
+     assert same_keys(da_func(darr, keepdims=True), da_func(darr, keepdims=True))
+     if use_dtype:
+-        assert_eq(da_func(darr, dtype="f8"), np_func(narr, dtype="f8"))
+-        assert_eq(da_func(darr, dtype="i8"), np_func(narr, dtype="i8"))
+-        assert same_keys(da_func(darr, dtype="i8"), da_func(darr, dtype="i8"))
++        with pytest.warns(np.ComplexWarning) if np.iscomplexobj(
++            narr
++        ) else does_not_warn():
++            assert_eq(da_func(darr, dtype="f8"), np_func(narr, dtype="f8"))
++            assert_eq(da_func(darr, dtype="i8"), np_func(narr, dtype="i8"))
++            assert same_keys(da_func(darr, dtype="i8"), da_func(darr, dtype="i8"))
+     if split_every:
+         a1 = da_func(darr, split_every=2)
+         a2 = da_func(darr, split_every={0: 2})
+@@ -116,10 +120,12 @@ def reduction_1d_test(da_func, darr, np_func, narr, use_dtype=True, split_every=
+         )
+ 
+ 
+-@pytest.mark.parametrize("dtype", ["f4", "i4"])
++@pytest.mark.parametrize("dtype", ["f4", "i4", "c8"])
+ def test_reductions_1D(dtype):
+-    x = np.arange(5).astype(dtype)
+-    a = da.from_array(x, chunks=(2,))
++    with warnings.catch_warnings():
++        warnings.simplefilter("ignore", np.ComplexWarning)
++        x = (np.arange(5) + 1j * np.arange(5)).astype(dtype)
++        a = da.from_array(x, chunks=(2,))
+ 
+     reduction_1d_test(da.sum, a, np.sum, x)
+     reduction_1d_test(da.prod, a, np.prod, x)
+@@ -161,8 +167,11 @@ def reduction_2d_test(da_func, darr, np_func, narr, use_dtype=True, split_every=
+     assert same_keys(da_func(darr, axis=(1, 0)), da_func(darr, axis=(1, 0)))
+ 
+     if use_dtype:
+-        assert_eq(da_func(darr, dtype="f8"), np_func(narr, dtype="f8"))
+-        assert_eq(da_func(darr, dtype="i8"), np_func(narr, dtype="i8"))
++        with pytest.warns(np.ComplexWarning) if np.iscomplexobj(
++            narr
++        ) else does_not_warn():
++            assert_eq(da_func(darr, dtype="f8"), np_func(narr, dtype="f8"))
++            assert_eq(da_func(darr, dtype="i8"), np_func(narr, dtype="i8"))
+ 
+     if split_every:
+         a1 = da_func(darr, split_every=4)
+@@ -200,9 +209,11 @@ def test_reduction_errors():
+ 
+ 
+ @pytest.mark.slow
+-@pytest.mark.parametrize("dtype", ["f4", "i4"])
++@pytest.mark.parametrize("dtype", ["f4", "i4", "c8"])
+ def test_reductions_2D(dtype):
+-    x = np.arange(1, 122).reshape((11, 11)).astype(dtype)
++    with warnings.catch_warnings():
++        warnings.simplefilter("ignore", np.ComplexWarning)
++        x = (np.arange(1, 122) + 1j * np.arange(1, 122)).reshape((11, 11)).astype(dtype)
+     a = da.from_array(x, chunks=(4, 4))
+ 
+     b = a.sum(keepdims=True)
+diff --git a/dask/dataframe/io/tests/test_csv.py b/dask/dataframe/io/tests/test_csv.py
+index 1e0dd41a1..67df4c9df 100644
+--- a/dask/dataframe/io/tests/test_csv.py
++++ b/dask/dataframe/io/tests/test_csv.py
+@@ -11,7 +11,9 @@ import pytest
+ pd = pytest.importorskip("pandas")
+ dd = pytest.importorskip("dask.dataframe")
+ 
++import fsspec
+ from fsspec.compression import compr
++from packaging.version import Version
+ from tlz import partition_all, valmap
+ 
+ import dask
+@@ -1525,6 +1527,10 @@ def test_to_csv_gzip():
+             tm.assert_frame_equal(result, df)
+ 
+ 
++@pytest.mark.skipif(
++    Version(fsspec.__version__) == Version("2023.9.1"),
++    reason="https://github.com/dask/dask/issues/10515",
++)
+ def test_to_csv_nodir():
+     # See #6062 https://github.com/intake/filesystem_spec/pull/271 and
+     df0 = pd.DataFrame(
+diff --git a/dask/dataframe/io/tests/test_json.py b/dask/dataframe/io/tests/test_json.py
+index d6372eb67..8eeca100b 100644
+--- a/dask/dataframe/io/tests/test_json.py
++++ b/dask/dataframe/io/tests/test_json.py
+@@ -3,8 +3,10 @@ from __future__ import annotations
+ import json
+ import os
+ 
++import fsspec
+ import pandas as pd
+ import pytest
++from packaging.version import Version
+ 
+ import dask
+ import dask.dataframe as dd
+@@ -231,6 +233,10 @@ def test_read_json_inferred_compression():
+         assert_eq(df, actual, check_index=False)
+ 
+ 
++@pytest.mark.skipif(
++    Version(fsspec.__version__) == Version("2023.9.1"),
++    reason="https://github.com/dask/dask/issues/10515",
++)
+ def test_to_json_results():
+     with tmpfile("json") as f:
+         paths = ddf.to_json(f)
+diff --git a/dask/dataframe/tests/test_dataframe.py b/dask/dataframe/tests/test_dataframe.py
+index 7dc51ff5b..3a8f004e6 100644
+--- a/dask/dataframe/tests/test_dataframe.py
++++ b/dask/dataframe/tests/test_dataframe.py
+@@ -3219,22 +3219,13 @@ def test_apply():
+         warnings.simplefilter("ignore", UserWarning)
+         assert_eq(ddf.apply(lambda xy: xy, axis=1), df.apply(lambda xy: xy, axis=1))
+ 
+-    warning = FutureWarning if PANDAS_GE_210 else None
+     # specify meta
+     func = lambda x: pd.Series([x, x])
+-    with pytest.warns(warning, match="Returning a DataFrame"):
+-        ddf_result = ddf.x.apply(func, meta=[(0, int), (1, int)])
+-    with pytest.warns(warning, match="Returning a DataFrame"):
+-        pdf_result = df.x.apply(func)
+-    assert_eq(ddf_result, pdf_result)
++    assert_eq(ddf.x.apply(func, meta=[(0, int), (1, int)]), df.x.apply(func))
+     # inference
+     with warnings.catch_warnings():
+         warnings.simplefilter("ignore", UserWarning)
+-        with pytest.warns(warning, match="Returning a DataFrame"):
+-            ddf_result = ddf.x.apply(func)
+-        with pytest.warns(warning, match="Returning a DataFrame"):
+-            pdf_result = df.x.apply(func)
+-        assert_eq(ddf_result, pdf_result)
++        assert_eq(ddf.x.apply(func), df.x.apply(func))
+ 
+     # axis=0
+     with pytest.raises(NotImplementedError):
+@@ -3689,16 +3680,13 @@ def test_apply_infer_columns():
+     def return_df2(x):
+         return pd.Series([x * 2, x * 3], index=["x2", "x3"])
+ 
+-    warning = FutureWarning if PANDAS_GE_210 else None
+     # Series to completely different DataFrame
+     with warnings.catch_warnings():
+         warnings.simplefilter("ignore", UserWarning)
+-        with pytest.warns(warning, match="Returning a DataFrame"):
+-            result = ddf.x.apply(return_df2)
++        result = ddf.x.apply(return_df2)
+     assert isinstance(result, dd.DataFrame)
+     tm.assert_index_equal(result.columns, pd.Index(["x2", "x3"]))
+-    with pytest.warns(warning, match="Returning a DataFrame"):
+-        assert_eq(result, df.x.apply(return_df2))
++    assert_eq(result, df.x.apply(return_df2))
+ 
+     # Series to Series
+     with warnings.catch_warnings():
+diff --git a/dask/dataframe/tests/test_merge_column_and_index.py b/dask/dataframe/tests/test_merge_column_and_index.py
+index 2b5aa745d..b7f64b112 100644
+--- a/dask/dataframe/tests/test_merge_column_and_index.py
++++ b/dask/dataframe/tests/test_merge_column_and_index.py
+@@ -5,7 +5,7 @@ import pandas as pd
+ import pytest
+ 
+ import dask.dataframe as dd
+-from dask.dataframe._compat import PANDAS_GE_210, PANDAS_GE_211
++from dask.dataframe._compat import PANDAS_GE_210
+ from dask.dataframe.utils import assert_eq
+ 
+ 
+@@ -230,7 +230,7 @@ def test_merge_known_to_double_bcast_left(
+     result.head(1)
+ 
+ 
+-@pytest.mark.skipif(PANDAS_GE_210 and not PANDAS_GE_211, reason="breaks on 2.1.0")
++@pytest.mark.skipif(PANDAS_GE_210, reason="breaks with pandas=2.1.0+")
+ @pytest.mark.parametrize("repartition", [None, 4])
+ def test_merge_column_with_nulls(repartition):
+     # See: https://github.com/dask/dask/issues/7558
+diff --git a/dask/dataframe/tests/test_multi.py b/dask/dataframe/tests/test_multi.py
+index ba9ee8d0a..3a12ec92b 100644
+--- a/dask/dataframe/tests/test_multi.py
++++ b/dask/dataframe/tests/test_multi.py
+@@ -14,7 +14,6 @@ from dask.dataframe._compat import (
+     PANDAS_GE_150,
+     PANDAS_GE_200,
+     PANDAS_GE_210,
+-    PANDAS_GE_211,
+     tm,
+ )
+ from dask.dataframe.core import _Frame
+@@ -1365,7 +1364,7 @@ def test_merge_by_index_patterns(how, shuffle_method):
+             )
+ 
+ 
+-@pytest.mark.skipif(PANDAS_GE_210 and not PANDAS_GE_211, reason="breaks on 2.1.0")
++@pytest.mark.skipif(PANDAS_GE_210, reason="breaks with pandas=2.1.0+")
+ @pytest.mark.slow
+ @pytest.mark.parametrize("how", ["inner", "outer", "left", "right"])
+ def test_join_by_index_patterns(how, shuffle_method):
+diff --git a/dask/tests/test_config.py b/dask/tests/test_config.py
+index aa44ffaed..6c5bbf272 100644
+--- a/dask/tests/test_config.py
++++ b/dask/tests/test_config.py
+@@ -642,8 +642,9 @@ def test_deprecations_on_yaml(tmp_path, key):
+ 
+ def test_get_override_with():
+     with dask.config.set({"foo": "bar"}):
+-        # If override_with is omitted, get the config key
++        # If override_with is None get the config key
+         assert dask.config.get("foo") == "bar"
++        assert dask.config.get("foo", override_with=None) == "bar"
+ 
+         # Otherwise pass the default straight through
+         assert dask.config.get("foo", override_with="baz") == "baz"
+diff --git a/.github/workflows/additional.yml b/.github/workflows/additional.yml
+index dc72fffb2..6f5620dc7 100644
+--- a/.github/workflows/additional.yml
++++ b/.github/workflows/additional.yml
+@@ -13,7 +13,7 @@ jobs:
+     timeout-minutes: 90
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.0.0
++        uses: actions/checkout@v4.1.0
+ 
+       - name: Setup Conda Environment
+         uses: conda-incubator/setup-miniconda@v2.2.0
+@@ -42,7 +42,7 @@ jobs:
+         python-version: ["3.9", "3.10", "3.11"]
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.0.0
++        uses: actions/checkout@v4.1.0
+ 
+       - name: Setup Conda
+         uses: conda-incubator/setup-miniconda@v2.2.0
+diff --git a/.github/workflows/conda.yml b/.github/workflows/conda.yml
+index 4e9bbb0b2..9fac40abd 100644
+--- a/.github/workflows/conda.yml
++++ b/.github/workflows/conda.yml
+@@ -25,7 +25,7 @@ jobs:
+     name: Build (and upload)
+     runs-on: ubuntu-latest
+     steps:
+-      - uses: actions/checkout@v4.0.0
++      - uses: actions/checkout@v4.1.0
+         with:
+           fetch-depth: 0
+       - name: Set up Python
+diff --git a/.github/workflows/pre-commit.yml b/.github/workflows/pre-commit.yml
+index 007f4cf1e..fa8e8a7c5 100644
+--- a/.github/workflows/pre-commit.yml
++++ b/.github/workflows/pre-commit.yml
+@@ -11,7 +11,7 @@ jobs:
+     name: pre-commit hooks
+     runs-on: ubuntu-latest
+     steps:
+-      - uses: actions/checkout@v4.0.0
++      - uses: actions/checkout@v4.1.0
+       - uses: actions/setup-python@v4
+         with:
+           python-version: '3.9'
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+index 92ebe3f00..81dbae73a 100644
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -55,7 +55,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.0.0
++        uses: actions/checkout@v4.1.0
+         with:
+           fetch-depth: 0  # Needed by codecov.io
+       - name: Setup Java
+diff --git a/.github/workflows/update-gpuci.yml b/.github/workflows/update-gpuci.yml
+index 634945b93..686efabc1 100644
+--- a/.github/workflows/update-gpuci.yml
++++ b/.github/workflows/update-gpuci.yml
+@@ -11,7 +11,7 @@ jobs:
+     if: github.repository == 'dask/dask'
+ 
+     steps:
+-      - uses: actions/checkout@v4.0.0
++      - uses: actions/checkout@v4.1.0
+ 
+       - name: Parse current axis YAML
+         id: rapids_current
+diff --git a/.github/workflows/upstream.yml b/.github/workflows/upstream.yml
+index cf732d757..caadee1a5 100644
+--- a/.github/workflows/upstream.yml
++++ b/.github/workflows/upstream.yml
+@@ -20,7 +20,7 @@ jobs:
+     outputs:
+       test-upstream: ${{ steps.detect-trigger.outputs.trigger-found }}
+     steps:
+-      - uses: actions/checkout@v4.0.0
++      - uses: actions/checkout@v4.1.0
+         with:
+           fetch-depth: 2
+       - uses: xarray-contrib/ci-trigger@v1
+@@ -47,7 +47,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.0.0
++        uses: actions/checkout@v4.1.0
+ 
+       - name: Setup Conda Environment
+         uses: conda-incubator/setup-miniconda@v2.2.0
+diff --git a/continuous_integration/gpuci/axis.yaml b/continuous_integration/gpuci/axis.yaml
+index ea1e6464a..1932b1a2d 100644
+--- a/continuous_integration/gpuci/axis.yaml
++++ b/continuous_integration/gpuci/axis.yaml
+@@ -9,6 +9,6 @@ LINUX_VER:
+ - ubuntu18.04
+ 
+ RAPIDS_VER:
+-- "23.10"
++- "23.12"
+ 
+ excludes:
+diff --git a/dask/array/reductions.py b/dask/array/reductions.py
+index 0a12efc78..42a6c7afc 100644
+--- a/dask/array/reductions.py
++++ b/dask/array/reductions.py
+@@ -385,7 +385,9 @@ def partial_reduce(
+     if np.isscalar(meta):
+         return Array(graph, name, out_chunks, dtype=dtype)
+     else:
+-        with contextlib.suppress(AttributeError):
++        with contextlib.suppress(AttributeError), warnings.catch_warnings():
++            if name.startswith("var") or name.startswith("moment"):
++                warnings.simplefilter("ignore", np.ComplexWarning)
+             meta = meta.astype(dtype)
+         return Array(graph, name, out_chunks, meta=meta)
+ 
+@@ -749,17 +751,31 @@ def nanmean(a, axis=None, dtype=None, keepdims=False, split_every=None, out=None
+ 
+ 
+ def moment_chunk(
+-    A, order=2, sum=chunk.sum, numel=numel, dtype="f8", computing_meta=False, **kwargs
++    A,
++    order=2,
++    sum=chunk.sum,
++    numel=numel,
++    dtype="f8",
++    computing_meta=False,
++    implicit_complex_dtype=False,
++    **kwargs,
+ ):
+     if computing_meta:
+         return A
+     n = numel(A, **kwargs)
+ 
+     n = n.astype(np.int64)
+-    total = sum(A, dtype=dtype, **kwargs)
++    if implicit_complex_dtype:
++        total = sum(A, **kwargs)
++    else:
++        total = sum(A, dtype=dtype, **kwargs)
++
+     with np.errstate(divide="ignore", invalid="ignore"):
+         u = total / n
+-    xs = [sum((A - u) ** i, dtype=dtype, **kwargs) for i in range(2, order + 1)]
++    d = A - u
++    if np.issubdtype(A.dtype, np.complexfloating):
++        d = np.abs(d)
++    xs = [sum(d**i, dtype=dtype, **kwargs) for i in range(2, order + 1)]
+     M = np.stack(xs, axis=-1)
+     return {"total": total, "n": n, "M": M}
+ 
+@@ -787,7 +803,7 @@ def moment_combine(
+     if not isinstance(pairs, list):
+         pairs = [pairs]
+ 
+-    kwargs["dtype"] = dtype
++    kwargs["dtype"] = None
+     kwargs["keepdims"] = True
+ 
+     ns = deepmap(lambda pair: pair["n"], pairs) if not computing_meta else pairs
+@@ -803,8 +819,12 @@ def moment_combine(
+     total = totals.sum(axis=axis, **kwargs)
+ 
+     with np.errstate(divide="ignore", invalid="ignore"):
+-        mu = divide(total, n, dtype=dtype)
+-        inner_term = divide(totals, ns, dtype=dtype) - mu
++        if np.issubdtype(total.dtype, np.complexfloating):
++            mu = divide(total, n)
++            inner_term = np.abs(divide(totals, ns) - mu)
++        else:
++            mu = divide(total, n, dtype=dtype)
++            inner_term = divide(totals, ns, dtype=dtype) - mu
+ 
+     xs = [
+         _moment_helper(Ms, ns, inner_term, o, sum, axis, kwargs)
+@@ -832,6 +852,7 @@ def moment_agg(
+     # part of the calculation.
+     keepdim_kw = kwargs.copy()
+     keepdim_kw["keepdims"] = True
++    keepdim_kw["dtype"] = None
+ 
+     ns = deepmap(lambda pair: pair["n"], pairs) if not computing_meta else pairs
+     ns = _concatenate2(ns, axes=axis)
+@@ -843,10 +864,13 @@ def moment_agg(
+     totals = _concatenate2(deepmap(lambda pair: pair["total"], pairs), axes=axis)
+     Ms = _concatenate2(deepmap(lambda pair: pair["M"], pairs), axes=axis)
+ 
+-    mu = divide(totals.sum(axis=axis, **keepdim_kw), n, dtype=dtype)
++    mu = divide(totals.sum(axis=axis, **keepdim_kw), n)
+ 
+     with np.errstate(divide="ignore", invalid="ignore"):
+-        inner_term = divide(totals, ns, dtype=dtype) - mu
++        if np.issubdtype(totals.dtype, np.complexfloating):
++            inner_term = np.abs(divide(totals, ns) - mu)
++        else:
++            inner_term = divide(totals, ns, dtype=dtype) - mu
+ 
+     M = _moment_helper(Ms, ns, inner_term, order, sum, axis, kwargs)
+ 
+@@ -919,9 +943,14 @@ def moment(
+         dt = dtype
+     else:
+         dt = getattr(np.var(np.ones(shape=(1,), dtype=a.dtype)), "dtype", object)
++
++    implicit_complex_dtype = dtype is None and np.iscomplexobj(a)
++
+     return reduction(
+         a,
+-        partial(moment_chunk, order=order),
++        partial(
++            moment_chunk, order=order, implicit_complex_dtype=implicit_complex_dtype
++        ),
+         partial(moment_agg, order=order, ddof=ddof),
+         axis=axis,
+         keepdims=keepdims,
+@@ -939,9 +968,12 @@ def var(a, axis=None, dtype=None, keepdims=False, ddof=0, split_every=None, out=
+         dt = dtype
+     else:
+         dt = getattr(np.var(np.ones(shape=(1,), dtype=a.dtype)), "dtype", object)
++
++    implicit_complex_dtype = dtype is None and np.iscomplexobj(a)
++
+     return reduction(
+         a,
+-        moment_chunk,
++        partial(moment_chunk, implicit_complex_dtype=implicit_complex_dtype),
+         partial(moment_agg, ddof=ddof),
+         axis=axis,
+         keepdims=keepdims,
+@@ -962,9 +994,17 @@ def nanvar(
+         dt = dtype
+     else:
+         dt = getattr(np.var(np.ones(shape=(1,), dtype=a.dtype)), "dtype", object)
++
++    implicit_complex_dtype = dtype is None and np.iscomplexobj(a)
++
+     return reduction(
+         a,
+-        partial(moment_chunk, sum=chunk.nansum, numel=nannumel),
++        partial(
++            moment_chunk,
++            sum=chunk.nansum,
++            numel=nannumel,
++            implicit_complex_dtype=implicit_complex_dtype,
++        ),
+         partial(moment_agg, sum=np.nansum, ddof=ddof),
+         axis=axis,
+         keepdims=keepdims,
+diff --git a/dask/config.py b/dask/config.py
+index e1ea81e83..ed30ab08f 100644
+--- a/dask/config.py
++++ b/dask/config.py
+@@ -526,7 +526,7 @@ def get(
+     key: str,
+     default: Any = no_default,
+     config: dict = config,
+-    override_with: Any = no_default,
++    override_with: Any = None,
+ ) -> Any:
+     """
+     Get elements from global config
+@@ -558,7 +558,7 @@ def get(
+     --------
+     dask.config.set
+     """
+-    if override_with is not no_default:
++    if override_with is not None:
+         return override_with
+     keys = key.split(".")
+     result = config
+diff --git a/dask/dataframe/core.py b/dask/dataframe/core.py
+index eab447348..868aba6cd 100644
+--- a/dask/dataframe/core.py
++++ b/dask/dataframe/core.py
+@@ -4417,15 +4417,6 @@ Dask Name: {name}, {layers}""".format(
+                     M.apply, self._meta_nonempty, func, args=args, udf=True, **kwds
+                 )
+             warnings.warn(meta_warning(meta))
+-        elif PANDAS_GE_210:
+-            test_meta = make_meta(meta)
+-            if is_dataframe_like(test_meta):
+-                warnings.warn(
+-                    "Returning a DataFrame from Series.apply when the supplied function "
+-                    "returns a Series is deprecated and will be removed in a future version.",
+-                    FutureWarning,
+-                    stacklevel=2,
+-                )
+ 
+         return map_partitions(methods.apply, self, func, args=args, meta=meta, **kwds)
+ 

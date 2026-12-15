@@ -1,0 +1,460 @@
+diff --git a/.github/workflows/test-report.yaml b/.github/workflows/test-report.yaml
+index 35c4d517c..fd5554d8d 100644
+--- a/.github/workflows/test-report.yaml
++++ b/.github/workflows/test-report.yaml
+@@ -21,7 +21,7 @@ jobs:
+       run:
+         shell: bash -l {0}
+     steps:
+-      - uses: actions/checkout@v4.1.1
++      - uses: actions/checkout@v4.1.2
+         with:
+           repository: dask/distributed
+ 
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+index 925de6b31..4f6c5a809 100644
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -59,7 +59,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.1.1
++        uses: actions/checkout@v4.1.2
+         with:
+           fetch-depth: 0  # Needed by codecov.io
+ 
+diff --git a/dask/dataframe/tests/test_dataframe.py b/dask/dataframe/tests/test_dataframe.py
+index 7258b58a0..4a09817ff 100644
+--- a/dask/dataframe/tests/test_dataframe.py
++++ b/dask/dataframe/tests/test_dataframe.py
+@@ -31,6 +31,7 @@ from dask.dataframe._compat import (
+     PANDAS_GE_200,
+     PANDAS_GE_210,
+     PANDAS_GE_220,
++    PANDAS_GE_300,
+     tm,
+ )
+ from dask.dataframe._pyarrow import to_pyarrow_string
+@@ -2633,6 +2634,8 @@ def test_repartition_noop(type_ctor):
+     ],
+ )
+ def test_map_freq_to_period_start(freq, expected_freq):
++    if freq in ("A", "A-JUN", "BA", "2BA") and PANDAS_GE_300:
++        return
+     if PANDAS_GE_220 and freq not in ("ME", "MS", pd.Timedelta(seconds=1), "2QS-FEB"):
+         with pytest.warns(
+             FutureWarning, match="is deprecated and will be removed in a future version"
+@@ -4500,55 +4503,68 @@ def test_idxmaxmin(idx, skipna):
+         (PANDAS_GE_133, skipna is False, isinstance(idx, pd.DatetimeIndex))
+     )
+ 
+-    with warnings.catch_warnings(record=True):
+-        if not skipna and PANDAS_GE_210:
+-            warnings.simplefilter("ignore", category=FutureWarning)
+-        assert_eq(df.idxmax(axis=1, skipna=skipna), ddf.idxmax(axis=1, skipna=skipna))
+-        assert_eq(df.idxmin(axis=1, skipna=skipna), ddf.idxmin(axis=1, skipna=skipna))
++    ctx = contextlib.nullcontext()
++    if PANDAS_GE_300 and not skipna:
++        ctx = pytest.raises(ValueError, match="Encountered an NA")
+ 
+-        assert_eq(
+-            df.idxmax(skipna=skipna), ddf.idxmax(skipna=skipna), check_dtype=check_dtype
+-        )
+-        assert_eq(
+-            df.idxmax(skipna=skipna),
+-            ddf.idxmax(skipna=skipna, split_every=2),
+-            check_dtype=check_dtype,
+-        )
+-        assert (
+-            ddf.idxmax(skipna=skipna)._name
+-            != ddf.idxmax(skipna=skipna, split_every=2)._name
+-        )
++    with ctx:
++        with warnings.catch_warnings(record=True):
++            if not skipna and PANDAS_GE_210:
++                warnings.simplefilter("ignore", category=FutureWarning)
++            assert_eq(
++                df.idxmax(axis=1, skipna=skipna), ddf.idxmax(axis=1, skipna=skipna)
++            )
++            assert_eq(
++                df.idxmin(axis=1, skipna=skipna), ddf.idxmin(axis=1, skipna=skipna)
++            )
+ 
+-        assert_eq(
+-            df.idxmin(skipna=skipna), ddf.idxmin(skipna=skipna), check_dtype=check_dtype
+-        )
+-        assert_eq(
+-            df.idxmin(skipna=skipna),
+-            ddf.idxmin(skipna=skipna, split_every=2),
+-            check_dtype=check_dtype,
+-        )
+-        assert (
+-            ddf.idxmin(skipna=skipna)._name
+-            != ddf.idxmin(skipna=skipna, split_every=2)._name
+-        )
++            assert_eq(
++                df.idxmax(skipna=skipna),
++                ddf.idxmax(skipna=skipna),
++                check_dtype=check_dtype,
++            )
++            assert_eq(
++                df.idxmax(skipna=skipna),
++                ddf.idxmax(skipna=skipna, split_every=2),
++                check_dtype=check_dtype,
++            )
++            assert (
++                ddf.idxmax(skipna=skipna)._name
++                != ddf.idxmax(skipna=skipna, split_every=2)._name
++            )
+ 
+-        assert_eq(df.a.idxmax(skipna=skipna), ddf.a.idxmax(skipna=skipna))
+-        assert_eq(
+-            df.a.idxmax(skipna=skipna), ddf.a.idxmax(skipna=skipna, split_every=2)
+-        )
+-        assert (
+-            ddf.a.idxmax(skipna=skipna)._name
+-            != ddf.a.idxmax(skipna=skipna, split_every=2)._name
+-        )
++            assert_eq(
++                df.idxmin(skipna=skipna),
++                ddf.idxmin(skipna=skipna),
++                check_dtype=check_dtype,
++            )
++            assert_eq(
++                df.idxmin(skipna=skipna),
++                ddf.idxmin(skipna=skipna, split_every=2),
++                check_dtype=check_dtype,
++            )
++            assert (
++                ddf.idxmin(skipna=skipna)._name
++                != ddf.idxmin(skipna=skipna, split_every=2)._name
++            )
+ 
+-        assert_eq(df.a.idxmin(skipna=skipna), ddf.a.idxmin(skipna=skipna))
+-        assert_eq(
+-            df.a.idxmin(skipna=skipna), ddf.a.idxmin(skipna=skipna, split_every=2)
+-        )
+-        assert (
+-            ddf.a.idxmin(skipna=skipna)._name
+-            != ddf.a.idxmin(skipna=skipna, split_every=2)._name
+-        )
++            assert_eq(df.a.idxmax(skipna=skipna), ddf.a.idxmax(skipna=skipna))
++            assert_eq(
++                df.a.idxmax(skipna=skipna), ddf.a.idxmax(skipna=skipna, split_every=2)
++            )
++            assert (
++                ddf.a.idxmax(skipna=skipna)._name
++                != ddf.a.idxmax(skipna=skipna, split_every=2)._name
++            )
++
++            assert_eq(df.a.idxmin(skipna=skipna), ddf.a.idxmin(skipna=skipna))
++            assert_eq(
++                df.a.idxmin(skipna=skipna), ddf.a.idxmin(skipna=skipna, split_every=2)
++            )
++            assert (
++                ddf.a.idxmin(skipna=skipna)._name
++                != ddf.a.idxmin(skipna=skipna, split_every=2)._name
++            )
+ 
+ 
+ @pytest.mark.parametrize("func", ["idxmin", "idxmax"])
+@@ -4599,7 +4615,9 @@ def test_idxmaxmin_empty_partitions():
+         + [dd.from_pandas(empty, npartitions=1)] * 10
+     )
+ 
+-    if PANDAS_GE_210:
++    if PANDAS_GE_300:
++        ctx = pytest.raises(ValueError, match="Encountered all NA values")
++    elif PANDAS_GE_210:
+         ctx = pytest.warns(FutureWarning, match="all-NA values")
+     else:
+         ctx = contextlib.nullcontext()
+@@ -4607,11 +4625,12 @@ def test_idxmaxmin_empty_partitions():
+     for skipna in [True, False]:
+         with ctx:
+             expected = df.idxmin(skipna=skipna)
+-        # No warning at graph construction time because we don't know
+-        # about empty partitions prior to computing
+-        result = ddf.idxmin(skipna=skipna, split_every=3)
+-        with ctx:
+-            assert_eq(result, expected)
++        if not PANDAS_GE_300:
++            # No warning at graph construction time because we don't know
++            # about empty partitions prior to computing
++            result = ddf.idxmin(skipna=skipna, split_every=3)
++            with ctx:
++                assert_eq(result, expected)
+ 
+     assert_eq(
+         ddf[["a", "b", "d"]].idxmin(skipna=True, split_every=3),
+diff --git a/dask/dataframe/tests/test_groupby.py b/dask/dataframe/tests/test_groupby.py
+index 0394767cd..b08bd5ae4 100644
+--- a/dask/dataframe/tests/test_groupby.py
++++ b/dask/dataframe/tests/test_groupby.py
+@@ -2218,7 +2218,10 @@ def test_std_object_dtype(func):
+ def test_std_columns_int():
+     df = pd.DataFrame({0: [5], 1: [5]})
+     ddf = dd.from_pandas(df, npartitions=2)
+-    assert_eq(ddf.groupby(ddf[0]).std(), df.groupby(df[0].copy()).std())
++    if PANDAS_GE_300:
++        assert_eq(ddf.groupby(ddf[0]).std(), df.groupby(df[0]).std())
++    else:
++        assert_eq(ddf.groupby(ddf[0]).std(), df.groupby(df[0].copy()).std())
+ 
+ 
+ def test_timeseries():
+@@ -3828,3 +3831,21 @@ def test_parameter_shuffle_renamed_to_shuffle_method_deprecation(method):
+     msg = "the 'shuffle' keyword is deprecated, use 'shuffle_method' instead."
+     with pytest.warns(FutureWarning, match=msg):
+         getattr(group_obj, method)(*args, shuffle="tasks")
++
++
++def test_groupby_value_counts_all_na_partitions():
++    size = 100
++    na_size = 90
++    npartitions = 10
++
++    df = pd.DataFrame(
++        {
++            "A": np.random.randint(0, 2, size=size, dtype=bool),
++            "B": np.append(np.nan * np.zeros(na_size), np.random.randn(size - na_size)),
++        }
++    )
++    ddf = dd.from_pandas(df, npartitions=npartitions)
++    assert_eq(
++        ddf.groupby("A")["B"].value_counts(),
++        df.groupby("A")["B"].value_counts(),
++    )
+diff --git a/dask/dataframe/tests/test_utils_dataframe.py b/dask/dataframe/tests/test_utils_dataframe.py
+index 4559c351a..3afa84a85 100644
+--- a/dask/dataframe/tests/test_utils_dataframe.py
++++ b/dask/dataframe/tests/test_utils_dataframe.py
+@@ -11,7 +11,7 @@ from packaging.version import Version
+ 
+ import dask
+ import dask.dataframe as dd
+-from dask.dataframe._compat import PANDAS_GE_200, tm
++from dask.dataframe._compat import PANDAS_GE_200, PANDAS_GE_300, tm
+ from dask.dataframe.core import apply_and_enforce
+ from dask.dataframe.utils import (
+     UNKNOWN_CATEGORIES,
+@@ -431,11 +431,12 @@ def test_check_meta():
+     df2 = df[["a", "b", "d", "e"]]
+     with pytest.raises(ValueError) as err:
+         check_meta(df2, meta2, funcname="from_delayed")
++    frame = "pandas.core.frame.DataFrame" if not PANDAS_GE_300 else "pandas.DataFrame"
+ 
+     exp = (
+         "Metadata mismatch found in `from_delayed`.\n"
+         "\n"
+-        "Partition type: `pandas.core.frame.DataFrame`\n"
++        f"Partition type: `{frame}`\n"
+         "+--------+----------+----------+\n"
+         "| Column | Found    | Expected |\n"
+         "+--------+----------+----------+\n"
+diff --git a/.github/workflows/additional.yml b/.github/workflows/additional.yml
+index f4f314e2..8968b318 100644
+--- a/.github/workflows/additional.yml
++++ b/.github/workflows/additional.yml
+@@ -13,7 +13,7 @@ jobs:
+     timeout-minutes: 90
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.1.1
++        uses: actions/checkout@v4.1.2
+ 
+       - name: Setup Conda Environment
+         uses: conda-incubator/setup-miniconda@v3.0.3
+@@ -44,7 +44,7 @@ jobs:
+         python-version: ["3.9", "3.10", "3.11", "3.12"]
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.1.1
++        uses: actions/checkout@v4.1.2
+ 
+       - name: Setup Conda
+         uses: conda-incubator/setup-miniconda@v3.0.3
+diff --git a/.github/workflows/conda.yml b/.github/workflows/conda.yml
+index ebd03026..01db5df1 100644
+--- a/.github/workflows/conda.yml
++++ b/.github/workflows/conda.yml
+@@ -3,6 +3,8 @@ on:
+   push:
+     branches:
+       - main
++    tags:
++      - "*"
+   pull_request:
+     paths:
+       - setup.py
+@@ -25,7 +27,7 @@ jobs:
+     name: Build (and upload)
+     runs-on: ubuntu-latest
+     steps:
+-      - uses: actions/checkout@v4.1.1
++      - uses: actions/checkout@v4.1.2
+         with:
+           fetch-depth: 0
+       - name: Set up Python
+@@ -53,7 +55,7 @@ jobs:
+       - name: Upload conda package
+         if: |
+           github.event_name == 'push'
+-          && github.ref == 'refs/heads/main'
++          && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
+           && github.repository == 'dask/dask'
+         env:
+           ANACONDA_API_TOKEN: ${{ secrets.DASK_CONDA_TOKEN }}
+diff --git a/.github/workflows/pre-commit.yml b/.github/workflows/pre-commit.yml
+index 398ff968..222229c7 100644
+--- a/.github/workflows/pre-commit.yml
++++ b/.github/workflows/pre-commit.yml
+@@ -11,7 +11,7 @@ jobs:
+     name: pre-commit hooks
+     runs-on: ubuntu-latest
+     steps:
+-      - uses: actions/checkout@v4.1.1
++      - uses: actions/checkout@v4.1.2
+       - uses: actions/setup-python@v5
+         with:
+           python-version: '3.9'
+diff --git a/.github/workflows/test-report.yaml b/.github/workflows/test-report.yaml
+index 35c4d517..fd5554d8 100644
+--- a/.github/workflows/test-report.yaml
++++ b/.github/workflows/test-report.yaml
+@@ -21,7 +21,7 @@ jobs:
+       run:
+         shell: bash -l {0}
+     steps:
+-      - uses: actions/checkout@v4.1.1
++      - uses: actions/checkout@v4.1.2
+         with:
+           repository: dask/distributed
+ 
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+index 925de6b3..4f6c5a80 100644
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -59,7 +59,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.1.1
++        uses: actions/checkout@v4.1.2
+         with:
+           fetch-depth: 0  # Needed by codecov.io
+ 
+diff --git a/.github/workflows/update-gpuci.yml b/.github/workflows/update-gpuci.yml
+index 25d0c0e1..21ec9292 100644
+--- a/.github/workflows/update-gpuci.yml
++++ b/.github/workflows/update-gpuci.yml
+@@ -11,7 +11,7 @@ jobs:
+     if: github.repository == 'dask/dask'
+ 
+     steps:
+-      - uses: actions/checkout@v4.1.1
++      - uses: actions/checkout@v4.1.2
+ 
+       - name: Parse current axis YAML
+         id: rapids_current
+diff --git a/.github/workflows/upstream.yml b/.github/workflows/upstream.yml
+index 4ff2ec9e..4bc004fc 100644
+--- a/.github/workflows/upstream.yml
++++ b/.github/workflows/upstream.yml
+@@ -20,7 +20,7 @@ jobs:
+     outputs:
+       test-upstream: ${{ steps.detect-trigger.outputs.trigger-found }}
+     steps:
+-      - uses: actions/checkout@v4.1.1
++      - uses: actions/checkout@v4.1.2
+         with:
+           fetch-depth: 2
+       - uses: xarray-contrib/ci-trigger@v1
+@@ -47,7 +47,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v4.1.1
++        uses: actions/checkout@v4.1.2
+ 
+       - name: Setup Conda Environment
+         uses: conda-incubator/setup-miniconda@v3.0.3
+diff --git a/dask/dataframe/__init__.py b/dask/dataframe/__init__.py
+index 4af3b3f7..815a26c0 100644
+--- a/dask/dataframe/__init__.py
++++ b/dask/dataframe/__init__.py
+@@ -30,7 +30,7 @@ This will raise in a future version.
+         if use_dask_expr is None:
+             warnings.warn(msg, FutureWarning)
+         else:
+-            raise ValueError(msg)
++            raise ImportError(msg)
+     return True
+ 
+ 
+diff --git a/dask/dataframe/methods.py b/dask/dataframe/methods.py
+index 6b82ad91..326f103b 100644
+--- a/dask/dataframe/methods.py
++++ b/dask/dataframe/methods.py
+@@ -377,6 +377,11 @@ def unique(x, series_name=None):
+ 
+ 
+ def value_counts_combine(x, sort=True, ascending=False, **groupby_kwargs):
++    # Empty branches can occur when a partition contains only values excluded by
++    # value_counts (for example, NaNs with dropna=True). Avoid grouping them;
++    # some pandas versions fail when grouping an empty result.
++    if x.empty:
++        return x
+     # sort and ascending don't actually matter until the agg step
+     with check_observed_deprecation():
+         return x.groupby(level=0, **groupby_kwargs).sum()
+diff --git a/docs/source/ecosystem.rst b/docs/source/ecosystem.rst
+index 493615b6..69877e6f 100644
+--- a/docs/source/ecosystem.rst
++++ b/docs/source/ecosystem.rst
+@@ -19,6 +19,8 @@ Array
+ - `xarray <https://xarray.pydata.org>`_:  Wraps Dask
+   Array, offering the same scalability, but with axis labels which add convenience when
+   dealing with complex datasets.
++- `HyperSpy <https://hyperspy.org/>`_: Multidimensional data analysis for
++  microscopy and related fields, with support for lazy computation using Dask.
+ - `cupy <https://docs.cupy.dev/en/stable>`_: Part of the Rapids project, GPU-enabled arrays
+   can be used as the blocks of Dask Arrays. See the section :doc:`gpu` for more information.
+ - `sparse <https://github.com/pydata/sparse>`_: Implements sparse arrays of arbitrary dimension
+diff --git a/docs/source/how-to/connect-to-remote-data.rst b/docs/source/how-to/connect-to-remote-data.rst
+index 16183f8b..0cd61042 100644
+--- a/docs/source/how-to/connect-to-remote-data.rst
++++ b/docs/source/how-to/connect-to-remote-data.rst
+@@ -36,6 +36,9 @@ codebase:
+ 
+ - **HTTP(s)**: ``http://`` or ``https://`` for reading data directly from HTTP web servers.
+ 
++- **Hugging Face Hub**: ``hf://`` for accessing files and datasets hosted on the
++  `Hugging Face Hub <https://huggingface.co/docs/hub>`_ using ``huggingface_hub``.
++
+ `fsspec`_ also provides other file systems that may be of interest to Dask users, such as
+ ssh, ftp, webhdfs and dropbox. See the documentation for more information.
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index 1c058d0d..2a00d382 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -57,7 +57,7 @@ dataframe = [
+     "pandas >= 1.3",
+     "dask-expr >= 1.0, <1.1",  # dask-expr pins the dask version
+ ]
+-distributed = ["distributed == 2024.3.1"]
++distributed = ["distributed == 2024.4.0"]
+ diagnostics = [
+     "bokeh >= 2.4.2",
+     "jinja2 >= 2.10.3",
+@@ -128,7 +128,7 @@ markers = [
+     "skip_with_pyarrow_strings: Tests that should be skipped when pyarrow string conversion is turned on",
+     "xfail_with_pyarrow_strings: Tests that should be xfailed when pyarrow string conversion is turned on",
+ ]
+-addopts = "-v -rsxfE --durations=10 --color=yes --cov-config=pyproject.toml"
++addopts = "-v -rsfE --durations=10 --color=yes --cov-config=pyproject.toml"
+ filterwarnings = [
+     "error:::dask[.*]",
+     "error:::pandas[.*]",

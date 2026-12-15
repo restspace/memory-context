@@ -1,0 +1,24 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 30616c0172..40adc9cce8 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -563,6 +563,19 @@ class MigrationAutodetector:
+                 if isinstance(base, str) and "." in base:
+                     base_app_label, base_name = base.split(".", 1)
+                     dependencies.append((base_app_label, base_name, None, True))
++            # A field moved from a concrete base model to this model must be
++            # removed from the base before this model is created, otherwise
++            # rendering the migration state sees two fields with the same name.
++            for field_name in model_state.fields:
++                for base_model in model_opts.get_parent_list():
++                    base_key = (base_model._meta.app_label, base_model._meta.model_name)
++                    old_base_state = self.from_state.models.get(base_key)
++                    new_base_state = self.to_state.models.get(base_key)
++                    if (
++                        old_base_state and field_name in old_base_state.fields and
++                        (not new_base_state or field_name not in new_base_state.fields)
++                    ):
++                        dependencies.append(base_key + (field_name, False))
+             # Depend on the other end of the primary key if it's a relation
+             if primary_key_rel:
+                 dependencies.append((

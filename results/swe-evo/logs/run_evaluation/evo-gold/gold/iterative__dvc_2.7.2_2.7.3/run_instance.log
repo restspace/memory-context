@@ -1,0 +1,2154 @@
+2026-12-11 17:42:43,403 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_2.7.2_2.7.3
+Building instance image sweb.eval.x86_64.iterative__dvc_2.7.2_2.7.3:latest for iterative__dvc_2.7.2_2.7.3
+2026-12-11 17:42:43,440 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.7.2_2.7.3:latest already exists, skipping build.
+2026-12-11 17:42:43,441 - INFO - Creating container for iterative__dvc_2.7.2_2.7.3...
+2026-12-11 17:42:44,209 - INFO - Container for iterative__dvc_2.7.2_2.7.3 created: dbb4418e25e5f2b54c5fc21630cb4cf50759a96a7fe0665cd89253f87bc83c9a
+2026-12-11 17:42:44,916 - INFO - Container for iterative__dvc_2.7.2_2.7.3 started: dbb4418e25e5f2b54c5fc21630cb4cf50759a96a7fe0665cd89253f87bc83c9a
+2026-12-11 17:42:44,919 - INFO - Intermediate patch for iterative__dvc_2.7.2_2.7.3 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.7.2_2.7.3\patch.diff, now applying to container...
+2026-12-11 17:42:46,050 - INFO - >>>>> Applied Patch:
+Checking patch test_requirements.txt => requirements/tests.txt...
+Checking patch tests/func/experiments/conftest.py...
+Checking patch tests/func/experiments/test_remote.py...
+Checking patch tests/func/test_fs.py...
+Checking patch tests/unit/fs/test_ssh.py...
+Checking patch MANIFEST.in...
+Checking patch dvc/command/experiments.py...
+Checking patch dvc/fs/base.py...
+Checking patch dvc/fs/fsspec_wrapper.py...
+Checking patch dvc/fs/gdrive.py...
+Checking patch dvc/fs/hdfs.py...
+Checking patch dvc/fs/local.py...
+Checking patch dvc/fs/ssh.py...
+Checking patch dvc/fs/utils.py...
+Checking patch dvc/fs/webdav.py...
+Checking patch dvc/fs/webhdfs.py...
+Checking patch dvc/objects/db/reference.py...
+Checking patch dvc/objects/stage.py...
+Checking patch dvc/objects/transfer.py...
+Checking patch dvc/repo/diff.py...
+Checking patch dvc/scm/base.py...
+Checking patch dvc/scm/git/backend/dulwich.py...
+Checking patch dvc/state.py...
+Checking patch dvc/utils/threadpool.py...
+Checking patch dvc/version.py...
+Checking patch requirements/azure.txt...
+Checking patch requirements/default.txt...
+Checking patch requirements/gdrive.txt...
+Checking patch requirements/gs.txt...
+Checking patch requirements/hdfs.txt...
+Checking patch requirements/oss.txt...
+Checking patch requirements/s3.txt...
+Checking patch requirements/ssh.txt...
+Checking patch requirements/ssh_gssapi.txt...
+Checking patch requirements/terraform.txt...
+Checking patch requirements/webdav.txt...
+Checking patch requirements/webhdfs.txt...
+Checking patch setup.py...
+Applied patch test_requirements.txt => requirements/tests.txt cleanly.
+Applied patch tests/func/experiments/conftest.py cleanly.
+Applied patch tests/func/experiments/test_remote.py cleanly.
+Applied patch tests/func/test_fs.py cleanly.
+Applied patch tests/unit/fs/test_ssh.py cleanly.
+Applied patch MANIFEST.in cleanly.
+Applied patch dvc/command/experiments.py cleanly.
+Applied patch dvc/fs/base.py cleanly.
+Applied patch dvc/fs/fsspec_wrapper.py cleanly.
+Applied patch dvc/fs/gdrive.py cleanly.
+Applied patch dvc/fs/hdfs.py cleanly.
+Applied patch dvc/fs/local.py cleanly.
+Applied patch dvc/fs/ssh.py cleanly.
+Applied patch dvc/fs/utils.py cleanly.
+Applied patch dvc/fs/webdav.py cleanly.
+Applied patch dvc/fs/webhdfs.py cleanly.
+Applied patch dvc/objects/db/reference.py cleanly.
+Applied patch dvc/objects/stage.py cleanly.
+Applied patch dvc/objects/transfer.py cleanly.
+Applied patch dvc/repo/diff.py cleanly.
+Applied patch dvc/scm/base.py cleanly.
+Applied patch dvc/scm/git/backend/dulwich.py cleanly.
+Applied patch dvc/state.py cleanly.
+Applied patch dvc/utils/threadpool.py cleanly.
+Applied patch dvc/version.py cleanly.
+Applied patch requirements/azure.txt cleanly.
+Applied patch requirements/default.txt cleanly.
+Applied patch requirements/gdrive.txt cleanly.
+Applied patch requirements/gs.txt cleanly.
+Applied patch requirements/hdfs.txt cleanly.
+Applied patch requirements/oss.txt cleanly.
+Applied patch requirements/s3.txt cleanly.
+Applied patch requirements/ssh.txt cleanly.
+Applied patch requirements/ssh_gssapi.txt cleanly.
+Applied patch requirements/terraform.txt cleanly.
+Applied patch requirements/webdav.txt cleanly.
+Applied patch requirements/webhdfs.txt cleanly.
+Applied patch setup.py cleanly.
+
+2026-12-11 17:42:46,245 - INFO - Git diff before:
+diff --git a/MANIFEST.in b/MANIFEST.in
+index 226626ef5..5099b94cc 100644
+--- a/MANIFEST.in
++++ b/MANIFEST.in
+@@ -1,3 +1,3 @@
+ include fastentrypoints.py
+ include LICENSE
+-include test_requirements.txt
++recursive-include requirements *.txt
+diff --git a/dvc/command/experiments.py b/dvc/command/experiments.py
+index c96037921..1f74cd9f4 100644
+--- a/dvc/command/experiments.py
++++ b/dvc/command/experiments.py
+@@ -1151,9 +1151,9 @@ def add_parser(subparsers, parent_parser):
+         nargs="?",
+         default=None,
+         help=(
+-            "Optional Git remote name or Git URL. If provided, experiments "
+-            "from the specified Git repository will be listed instead of "
+-            "local experiments."
++            "Optional Git remote name or Git URL. "
++            "If provided, experiments from the specified Git repository "
++            " will be listed instead of local ones."
+         ),
+         metavar="[<git_remote>]",
+     )
+diff --git a/dvc/fs/base.py b/dvc/fs/base.py
+index cfb5306a8..f53e6bec5 100644
+--- a/dvc/fs/base.py
++++ b/dvc/fs/base.py
+@@ -217,44 +217,50 @@ class BaseFileSystem:
+             return False
+         return hash_.endswith(cls.CHECKSUM_DIR_SUFFIX)
+ 
+-    def upload(self, from_info, to_info, name=None, no_progress_bar=False):
+-        if not hasattr(self, "_upload"):
+-            raise RemoteActionNotImplemented("upload", self.scheme)
++    def upload(
++        self,
++        from_info,
++        to_info,
++        total=None,
++        desc=None,
++        no_progress_bar=False,
++        **pbar_args,
++    ):
++        is_file_obj = hasattr(from_info, "read")
++        method = "upload_fobj" if is_file_obj else "_upload"
++        if not hasattr(self, method):
++            raise RemoteActionNotImplemented(method, self.scheme)
+ 
+         if to_info.scheme != self.scheme:
+             raise NotImplementedError
+ 
+-        if from_info.scheme != "local":
+-            raise NotImplementedError
+-
+         logger.debug("Uploading '%s' to '%s'", from_info, to_info)
++        if is_file_obj:
++            with Tqdm.wrapattr(
++                from_info,
++                "read",
++                disable=no_progress_bar,
++                bytes=True,
++                total=total,
++                desc=desc,
++                **pbar_args,
++            ) as wrapped:
++                # `size` is used to provide hints to the WebdavFileSystem
++                # for legacy servers.
++                # pylint: disable=no-member
++                return self.upload_fobj(wrapped, to_info, size=total)
+ 
+-        name = name or from_info.name
++        if from_info.scheme != "local":
++            raise NotImplementedError
+ 
+-        self._upload(  # noqa, pylint: disable=no-member
++        name = desc or from_info.name
++        return self._upload(  # noqa, pylint: disable=no-member
+             from_info.fspath,
+             to_info,
+             name=name,
+             no_progress_bar=no_progress_bar,
+-        )
+-
+-    def upload_fobj(
+-        self, fobj, to_info, no_progress_bar=False, size=None, **pbar_args
+-    ):
+-        if not hasattr(self, "_upload_fobj"):
+-            raise RemoteActionNotImplemented("upload_fobj", self.scheme)
+-
+-        with Tqdm.wrapattr(
+-            fobj,
+-            "read",
+-            disable=no_progress_bar,
+-            bytes=True,
+-            total=size,
+             **pbar_args,
+-        ) as wrapped:
+-            self._upload_fobj(  # pylint: disable=no-member
+-                wrapped, to_info, size=size
+-            )
++        )
+ 
+     def download(
+         self,
+diff --git a/dvc/fs/fsspec_wrapper.py b/dvc/fs/fsspec_wrapper.py
+index e784b799b..446085f4f 100644
+--- a/dvc/fs/fsspec_wrapper.py
++++ b/dvc/fs/fsspec_wrapper.py
+@@ -130,7 +130,7 @@ class FSSpecWrapper(BaseFileSystem):
+             self._with_bucket(path_info), exist_ok=kwargs.pop("exist_ok", True)
+         )
+ 
+-    def _upload_fobj(self, fobj, to_info, size=None):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         self.makedirs(to_info.parent)
+         with self.open(to_info, "wb") as fdest:
+             shutil.copyfileobj(fobj, fdest, length=fdest.blocksize)
+@@ -141,13 +141,15 @@ class FSSpecWrapper(BaseFileSystem):
+         self.makedirs(to_info.parent)
+         size = os.path.getsize(from_file)
+         with open(from_file, "rb") as fobj:
+-            self.upload_fobj(
++            with Tqdm.wrapattr(
+                 fobj,
+-                to_info,
+-                size=size,
++                "read",
++                disable=no_progress_bar,
++                bytes=True,
++                total=size,
+                 desc=name,
+-                no_progress_bar=no_progress_bar,
+-            )
++            ) as wrapped:
++                self.upload_fobj(wrapped, to_info, size=size)
+         self.fs.invalidate_cache(self._with_bucket(to_info.parent))
+ 
+     def _download(
+diff --git a/dvc/fs/gdrive.py b/dvc/fs/gdrive.py
+index e622e1619..db504aa6e 100644
+--- a/dvc/fs/gdrive.py
++++ b/dvc/fs/gdrive.py
+@@ -298,7 +298,7 @@ class GDriveFileSystem(
+ 
+         return super()._with_bucket(path)
+ 
+-    def _upload_fobj(self, fobj, to_info, size: int = None):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         rpath = self._with_bucket(to_info)
+         self.makedirs(os.path.dirname(rpath))
+-        return self.fs.upload_fobj(fobj, rpath, size=size)
++        return self.fs.upload_fobj(fobj, rpath, **kwargs)
+diff --git a/dvc/fs/hdfs.py b/dvc/fs/hdfs.py
+index 57dcf6f1a..3812155db 100644
+--- a/dvc/fs/hdfs.py
++++ b/dvc/fs/hdfs.py
+@@ -244,7 +244,7 @@ class HDFSFileSystem(BaseFileSystem):
+             size=self.getsize(path_info),
+         )
+ 
+-    def _upload_fobj(self, fobj, to_info, **kwargs):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         with self.hdfs(to_info) as hdfs:
+             with hdfs.open_output_stream(to_info.path) as fdest:
+                 shutil.copyfileobj(fobj, fdest, self.BLOCK_SIZE)
+diff --git a/dvc/fs/local.py b/dvc/fs/local.py
+index 4253282d9..5e1cbef3c 100644
+--- a/dvc/fs/local.py
++++ b/dvc/fs/local.py
+@@ -108,7 +108,7 @@ class LocalFileSystem(BaseFileSystem):
+             self.remove(tmp_info)
+             raise
+ 
+-    def _upload_fobj(self, fobj, to_info, **kwargs):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         self.makedirs(to_info.parent)
+         tmp_info = to_info.parent / tmp_fname("")
+         try:
+diff --git a/dvc/fs/ssh.py b/dvc/fs/ssh.py
+index 23f15f888..b3b0fbad8 100644
+--- a/dvc/fs/ssh.py
++++ b/dvc/fs/ssh.py
+@@ -67,6 +67,7 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+         )
+ 
+         login_info["password"] = config.get("password")
++        login_info["passphrase"] = config.get("password")
+ 
+         raw_keys = []
+         if config.get("keyfile"):
+@@ -119,9 +120,9 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+     # Ensure that if an interrupt happens during the transfer, we don't
+     # pollute the cache.
+ 
+-    def _upload_fobj(self, fobj, to_info, *args, **kwargs):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         with as_atomic(self, to_info) as tmp_file:
+-            super()._upload_fobj(fobj, tmp_file, *args, **kwargs)
++            super().upload_fobj(fobj, tmp_file, **kwargs)
+ 
+     def _upload(self, from_file, to_info, *args, **kwargs):
+         with as_atomic(self, to_info) as tmp_file:
+diff --git a/dvc/fs/utils.py b/dvc/fs/utils.py
+index c585e6fa4..e683bd1c2 100644
+--- a/dvc/fs/utils.py
++++ b/dvc/fs/utils.py
+@@ -33,7 +33,8 @@ def transfer(
+             return from_fs.download_file(from_info, to_info)
+ 
+         with from_fs.open(from_info, mode="rb") as fobj:
+-            return to_fs.upload_fobj(fobj, to_info)
++            size = from_fs.getsize(from_info)
++            return to_fs.upload(fobj, to_info, total=size)
+     except OSError as exc:
+         # If the target file already exists, we are going to simply
+         # ignore the exception (#4992).
+diff --git a/dvc/fs/webdav.py b/dvc/fs/webdav.py
+index 7f9d6788a..da4d451ae 100644
+--- a/dvc/fs/webdav.py
++++ b/dvc/fs/webdav.py
+@@ -1,5 +1,4 @@
+ import logging
+-import os
+ import threading
+ from functools import lru_cache
+ 
+@@ -71,15 +70,13 @@ class WebDAVFileSystem(FSSpecWrapper):  # pylint:disable=abstract-method
+ 
+         return WebdavFileSystem(**self.fs_args)
+ 
+-    def _upload_fobj(self, fobj, to_info, size: int = None):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         rpath = self.translate_path_info(to_info)
+-        self.makedirs(os.path.dirname(rpath))
++        size = kwargs.get("size")
+         # using upload_fileobj to directly upload fileobj rather than buffering
+         # and using overwrite=True to avoid check for an extra exists call,
+         # as caller should ensure that the file does not exist beforehand.
+-        return self.fs.client.upload_fileobj(
+-            fobj, rpath, overwrite=True, size=size
+-        )
++        return self.fs.upload_fileobj(fobj, rpath, overwrite=True, size=size)
+ 
+     @lru_cache(512)
+     def translate_path_info(self, path):
+diff --git a/dvc/fs/webhdfs.py b/dvc/fs/webhdfs.py
+index f2cda6e8f..fdf9de1b5 100644
+--- a/dvc/fs/webhdfs.py
++++ b/dvc/fs/webhdfs.py
+@@ -141,7 +141,7 @@ class WebHDFSFileSystem(BaseFileSystem):  # pylint:disable=abstract-method
+         self.hdfs_client.makedirs(to_info.parent.path)
+         self.hdfs_client.rename(from_info.path, to_info.path)
+ 
+-    def _upload_fobj(self, fobj, to_info, **kwargs):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         with self.hdfs_client.write(to_info.path) as fdest:
+             shutil.copyfileobj(fobj, fdest)
+ 
+diff --git a/dvc/objects/db/reference.py b/dvc/objects/db/reference.py
+index 0c1654ac0..0332a924c 100644
+--- a/dvc/objects/db/reference.py
++++ b/dvc/objects/db/reference.py
+@@ -70,7 +70,7 @@ class ReferenceObjectDB(ObjectDB):
+         ref_fobj = io.BytesIO(ref_file.to_bytes())
+         ref_fobj.seek(0)
+         try:
+-            self.fs.upload_fobj(ref_fobj, to_info)
++            self.fs.upload(ref_fobj, to_info)
+         except OSError as exc:
+             if isinstance(exc, FileExistsError) or (
+                 os.name == "nt"
+diff --git a/dvc/objects/stage.py b/dvc/objects/stage.py
+index c86fc1b48..4550782d4 100644
+--- a/dvc/objects/stage.py
++++ b/dvc/objects/stage.py
+@@ -34,9 +34,8 @@ def _upload_file(path_info, fs, odb, upload_odb):
+     tmp_info = upload_odb.path_info / tmp_fname()
+     with fs.open(path_info, mode="rb", chunk_size=fs.CHUNK_SIZE) as stream:
+         stream = HashedStreamReader(stream)
+-        upload_odb.fs.upload_fobj(
+-            stream, tmp_info, desc=path_info.name, size=fs.getsize(path_info)
+-        )
++        size = fs.getsize(path_info)
++        upload_odb.fs.upload(stream, tmp_info, desc=path_info.name, total=size)
+ 
+     odb.add(tmp_info, upload_odb.fs, stream.hash_info)
+     return path_info, odb.get(stream.hash_info)
+diff --git a/dvc/objects/transfer.py b/dvc/objects/transfer.py
+index 3c2b151eb..c6ee2c004 100644
+--- a/dvc/objects/transfer.py
++++ b/dvc/objects/transfer.py
+@@ -1,20 +1,19 @@
+ import errno
+-import itertools
+ import logging
+-from concurrent import futures
+-from concurrent.futures import ThreadPoolExecutor
+ from functools import partial, wraps
+-from typing import TYPE_CHECKING, Callable, Iterable, Optional
++from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional
+ 
+ from funcy import split
+ 
+ from dvc.progress import Tqdm
++from dvc.utils.threadpool import ThreadPoolExecutor
+ 
+ if TYPE_CHECKING:
+     from dvc.hash_info import HashInfo
+ 
+     from .db.base import ObjectDB
+     from .db.index import ObjectDBIndexBase
++    from .tree import Tree
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -38,109 +37,48 @@ def _log_exceptions(func):
+     return wrapper
+ 
+ 
+-def _transfer(
+-    src, dest, dir_ids, file_ids, missing_ids, jobs, verify, move, **kwargs
+-):
+-    func = _log_exceptions(dest.add)
+-    total = len(dir_ids) + len(file_ids)
+-    if total == 0:
+-        return 0
+-    with Tqdm(total=total, unit="file", desc="Transferring") as pbar:
+-        func = pbar.wrap_fn(func)
+-        with ThreadPoolExecutor(max_workers=jobs) as executor:
+-            processor = partial(
+-                _create_tasks,
+-                executor,
+-                jobs,
+-                func,
+-                src,
+-                verify,
+-                move,
+-            )
+-            processor.add_func = func
+-            _do_transfer(
+-                src,
+-                dest,
+-                dir_ids,
+-                file_ids,
+-                missing_ids,
+-                processor,
+-                verify=verify,
+-                move=move,
+-                **kwargs,
+-            )
+-    return total
+-
+-
+-def _create_tasks(executor, jobs, func, src, verify, move, obj_ids):
+-    fails = 0
+-    hash_iter = iter(obj_ids)
+-
+-    def submit(hash_info):
+-        obj = src.get(hash_info)
+-        return executor.submit(
+-            func,
+-            obj.path_info,
+-            obj.fs,
+-            obj.hash_info,
+-            verify=verify,
+-            move=move,
+-        )
+-
+-    def create_taskset(amount):
+-        return {
+-            submit(hash_info)
+-            for hash_info in itertools.islice(hash_iter, amount)
+-        }
++def find_tree_by_obj_id(
++    odbs: Iterable[Optional["ObjectDB"]], obj_id: "HashInfo"
++) -> Optional["Tree"]:
++    from .errors import ObjectFormatError
++    from .tree import Tree
+ 
+-    tasks = create_taskset(jobs * 5)
+-    while tasks:
+-        done, tasks = futures.wait(tasks, return_when=futures.FIRST_COMPLETED)
+-        fails += sum(task.result() for task in done)
+-        tasks.update(create_taskset(len(done)))
+-    return fails
++    for odb in odbs:
++        if odb is not None:
++            try:
++                return Tree.load(odb, obj_id)
++            except (FileNotFoundError, ObjectFormatError):
++                pass
++    return None
+ 
+ 
+ def _do_transfer(
+     src: "ObjectDB",
+     dest: "ObjectDB",
+-    dir_ids: Iterable["HashInfo"],
+-    file_ids: Iterable["HashInfo"],
++    obj_ids: Iterable["HashInfo"],
+     missing_ids: Iterable["HashInfo"],
+     processor: Callable,
+     src_index: Optional["ObjectDBIndexBase"] = None,
+     dest_index: Optional["ObjectDBIndexBase"] = None,
+     cache_odb: Optional["ObjectDB"] = None,
+-    **kwargs,
++    **kwargs: Any,
+ ):
+     from dvc.exceptions import FileTransferError
+-    from dvc.objects.errors import ObjectFormatError
+ 
++    dir_ids, file_ids = split(lambda hash_info: hash_info.isdir, obj_ids)
+     total_fails = 0
+     succeeded_dir_objs = []
+     all_file_ids = set(file_ids)
+ 
+     for dir_hash in dir_ids:
+-        from .tree import Tree
+-
+-        bound_file_ids = set()
+-        dir_obj: Optional["Tree"] = None
+-        for odb in (cache_odb, src):
+-            if odb is not None:
+-                try:
+-                    dir_obj = Tree.load(odb, dir_hash)
+-                    break
+-                except (FileNotFoundError, ObjectFormatError):
+-                    pass
++        dir_obj = find_tree_by_obj_id([cache_odb, src], dir_hash)
+         assert dir_obj
+-        entry_ids = {entry.hash_info for _, entry in dir_obj}
+ 
+-        for file_hash in all_file_ids.copy():
+-            if file_hash in entry_ids:
+-                bound_file_ids.add(file_hash)
+-                all_file_ids.remove(file_hash)
++        entry_ids = {entry.hash_info for _, entry in dir_obj}
++        bound_file_ids = all_file_ids & entry_ids
++        all_file_ids -= entry_ids
+ 
+-        dir_fails = processor(bound_file_ids)
++        dir_fails = sum(processor(bound_file_ids))
+         if dir_fails:
+             logger.debug(
+                 "failed to upload full contents of '%s', "
+@@ -164,19 +102,13 @@ def _do_transfer(
+                 dir_obj.name,
+             )
+         else:
+-            raw_obj = src.get(dir_obj.hash_info)
+-            is_dir_failed = processor.add_func(  # type: ignore[attr-defined]
+-                raw_obj.path_info,
+-                raw_obj.fs,
+-                raw_obj.hash_info,
+-                **kwargs,
+-            )
++            is_dir_failed = sum(processor([dir_obj.hash_info]))
+             total_fails += is_dir_failed
+             if not is_dir_failed:
+                 succeeded_dir_objs.append(dir_obj)
+ 
+     # insert the rest
+-    total_fails += processor(all_file_ids)
++    total_fails += sum(processor(all_file_ids))
+     if total_fails:
+         if src_index:
+             src_index.clear()
+@@ -222,18 +154,19 @@ def transfer(
+     if not status.new:
+         return 0
+ 
+-    dir_ids, file_ids = split(lambda hash_info: hash_info.isdir, status.new)
+-    if jobs is None:
+-        jobs = dest.fs.jobs
+-
+-    return _transfer(
+-        src,
+-        dest,
+-        set(dir_ids),
+-        set(file_ids),
+-        status.missing,
+-        jobs,
+-        verify,
+-        move,
+-        **kwargs,
+-    )
++    def func(hash_info: "HashInfo") -> None:
++        obj = src.get(hash_info)
++        return dest.add(
++            obj.path_info, obj.fs, obj.hash_info, verify=verify, move=move
++        )
++
++    total = len(status.new)
++    jobs = jobs or dest.fs.jobs
++    with Tqdm(total=total, unit="file", desc="Transferring") as pbar:
++        with ThreadPoolExecutor(max_workers=jobs) as executor:
++            wrapped_func = pbar.wrap_fn(_log_exceptions(func))
++            processor = partial(executor.imap_unordered, wrapped_func)
++            _do_transfer(
++                src, dest, status.new, status.missing, processor, **kwargs
++            )
++    return total
+diff --git a/dvc/repo/diff.py b/dvc/repo/diff.py
+index ccc31e924..4ee08317c 100644
+--- a/dvc/repo/diff.py
++++ b/dvc/repo/diff.py
+@@ -4,7 +4,6 @@ from collections import defaultdict
+ from typing import Dict, List
+ 
+ from dvc.exceptions import PathMissingError
+-from dvc.objects.stage import get_file_hash
+ from dvc.repo import locked
+ from dvc.repo.experiments.utils import fix_exp_head
+ 
+@@ -45,7 +44,7 @@ def diff(self, a_rev="HEAD", b_rev=None, targets=None):
+                 repo_fs, targets
+             )
+ 
+-        results[rev] = _paths_checksums(self, repo_fs, targets_path_infos)
++        results[rev] = _paths_checksums(self, targets_path_infos)
+ 
+     if targets is not None:
+         # check for overlapping missing targets between a_rev and b_rev
+@@ -98,7 +97,7 @@ def diff(self, a_rev="HEAD", b_rev=None, targets=None):
+     return ret if any(ret.values()) else {}
+ 
+ 
+-def _paths_checksums(repo, repo_fs, targets):
++def _paths_checksums(repo, targets):
+     """
+     A dictionary of checksums addressed by relpaths collected from
+     the current fs outputs.
+@@ -110,10 +109,10 @@ def _paths_checksums(repo, repo_fs, targets):
+         file:      "data"
+     """
+ 
+-    return dict(_output_paths(repo, repo_fs, targets))
++    return dict(_output_paths(repo, targets))
+ 
+ 
+-def _output_paths(repo, repo_fs, targets):
++def _output_paths(repo, targets):
+     from dvc.fs.local import LocalFileSystem
+     from dvc.objects.stage import stage as ostage
+ 
+@@ -131,45 +130,47 @@ def _output_paths(repo, repo_fs, targets):
+             else os.path.join(str(output), "")
+         )
+ 
+-    def _to_checksum(output):
+-        if on_working_fs:
+-            return ostage(
+-                repo.odb.local,
+-                output.path_info,
+-                repo.odb.local.fs,
+-                "md5",
+-                dry_run=True,
+-            )[1].hash_info.value
+-        return output.hash_info.value
+-
+     for output in repo.index.outs:
+         if _exists(output):
+             yield_output = targets is None or any(
+                 output.path_info.isin_or_eq(target) for target in targets
+             )
+ 
++            if on_working_fs:
++                _, obj = ostage(
++                    repo.odb.local,
++                    output.path_info,
++                    repo.odb.local.fs,
++                    "md5",
++                    dry_run=True,
++                    dvcignore=output.dvcignore,
++                )
++                hash_info = obj.hash_info
++            else:
++                hash_info = output.hash_info
++                obj = output.get_obj()
++
+             if yield_output:
+-                yield _to_path(output), _to_checksum(output)
++                yield _to_path(output), hash_info.value
++
++            if not obj:
++                continue
+ 
+             if output.is_dir_checksum and (
+                 yield_output
+                 or any(target.isin(output.path_info) for target in targets)
+             ):
+-                yield from _dir_output_paths(repo_fs, output, targets)
++                yield from _dir_output_paths(output.path_info, obj, targets)
+ 
+ 
+-def _dir_output_paths(repo_fs, output, targets=None):
+-    from dvc.config import NoRemoteError
+-
+-    try:
+-        for fname in repo_fs.walk_files(output.path_info):
+-            if targets is None or any(
+-                fname.isin_or_eq(target) for target in targets
+-            ):
+-                # pylint: disable=no-member
+-                yield str(fname), get_file_hash(fname, repo_fs, "md5").value
+-    except NoRemoteError:
+-        logger.warning("dir cache entry for '%s' is missing", output)
++def _dir_output_paths(path_info, obj, targets=None):
++    for key, entry_obj in obj:
++        fname = path_info.joinpath(*key)
++        if targets is None or any(
++            fname.isin_or_eq(target) for target in targets
++        ):
++            # pylint: disable=no-member
++            yield str(fname), entry_obj.hash_info.value
+ 
+ 
+ def _filter_missing(repo_fs, paths):
+diff --git a/dvc/scm/base.py b/dvc/scm/base.py
+index c4813ea27..30db684db 100644
+--- a/dvc/scm/base.py
++++ b/dvc/scm/base.py
+@@ -47,6 +47,15 @@ class InvalidRemoteSCMRepo(SCMError):
+         super().__init__(msg)
+ 
+ 
++class GitAuthError(SCMError):
++    def __init__(self, url: str):
++        super().__init__(
++            f"HTTP Git authentication is not supported: '{url}'"
++            "\nSee https://dvc.org/doc//user-guide/"
++            "troubleshooting#git-auth"
++        )
++
++
+ class Base:
+     """Base class for source control management driver implementations."""
+ 
+diff --git a/dvc/scm/git/backend/dulwich.py b/dvc/scm/git/backend/dulwich.py
+index 91327206b..977f842f5 100644
+--- a/dvc/scm/git/backend/dulwich.py
++++ b/dvc/scm/git/backend/dulwich.py
+@@ -20,7 +20,7 @@ from funcy import cached_property
+ 
+ from dvc.path_info import PathInfo
+ from dvc.progress import Tqdm
+-from dvc.scm.base import InvalidRemoteSCMRepo, SCMError
++from dvc.scm.base import GitAuthError, InvalidRemoteSCMRepo, SCMError
+ from dvc.utils import relpath
+ 
+ from ..objects import GitObject
+@@ -355,7 +355,7 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                 yield os.fsdecode(key)
+ 
+     def iter_remote_refs(self, url: str, base: Optional[str] = None):
+-        from dulwich.client import get_transport_and_path
++        from dulwich.client import HTTPUnauthorized, get_transport_and_path
+         from dulwich.errors import NotGitRepository
+         from dulwich.porcelain import get_remote_repo
+ 
+@@ -376,6 +376,8 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                 yield from (os.fsdecode(ref) for ref in client.get_refs(path))
+         except NotGitRepository as exc:
+             raise InvalidRemoteSCMRepo(url) from exc
++        except HTTPUnauthorized:
++            raise GitAuthError(url)
+ 
+     def get_refs_containing(self, rev: str, pattern: Optional[str] = None):
+         raise NotImplementedError
+@@ -388,7 +390,7 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+         force: bool = False,
+         on_diverged: Optional[Callable[[str, str], bool]] = None,
+     ):
+-        from dulwich.client import get_transport_and_path
++        from dulwich.client import HTTPUnauthorized, get_transport_and_path
+         from dulwich.errors import NotGitRepository, SendPackError
+         from dulwich.porcelain import (
+             DivergedBranches,
+@@ -447,6 +449,8 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                 )
+         except (NotGitRepository, SendPackError) as exc:
+             raise SCMError("Git failed to push '{src}' to '{url}'") from exc
++        except HTTPUnauthorized:
++            raise GitAuthError(url)
+ 
+     def _push_dest_refs(
+         self, src: Optional[str], dest: str
+diff --git a/dvc/state.py b/dvc/state.py
+index 5b2f55d0a..4881a62ef 100644
+--- a/dvc/state.py
++++ b/dvc/state.py
+@@ -53,7 +53,6 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+         self.tmp_dir = tmp_dir
+         self.root_dir = root_dir
+         self.dvcignore = dvcignore
+-        self.fs = LocalFileSystem()
+ 
+         if not tmp_dir:
+             return
+@@ -85,7 +84,7 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+         assert isinstance(hash_info, HashInfo)
+         assert os.path.exists(path_info)
+ 
+-        mtime, size = get_mtime_and_size(path_info, self.fs, self.dvcignore)
++        mtime, size = get_mtime_and_size(path_info, fs, self.dvcignore)
+         inode = get_inode(path_info)
+ 
+         logger.debug(
+@@ -121,7 +120,7 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+         if not os.path.exists(path):
+             return None
+ 
+-        mtime, size = get_mtime_and_size(path, self.fs, self.dvcignore)
++        mtime, size = get_mtime_and_size(path, fs, self.dvcignore)
+         inode = get_inode(path)
+ 
+         value = self.md5s.get(inode)
+@@ -143,10 +142,10 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+ 
+         assert isinstance(path_info, str) or path_info.scheme == "local"
+ 
+-        if not self.fs.exists(path_info):
++        if not fs.exists(path_info):
+             return
+ 
+-        mtime, _ = get_mtime_and_size(path_info, self.fs, self.dvcignore)
++        mtime, _ = get_mtime_and_size(path_info, fs, self.dvcignore)
+         inode = get_inode(path_info)
+         relative_path = relpath(path_info, self.root_dir)
+ 
+@@ -168,11 +167,11 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+             for relative_path in ref:
+                 path = os.path.join(self.root_dir, relative_path)
+ 
+-                if path in used or not self.fs.exists(path):
++                if path in used or not fs.exists(path):
+                     continue
+ 
+                 inode = get_inode(path)
+-                mtime, _ = get_mtime_and_size(path, self.fs, self.dvcignore)
++                mtime, _ = get_mtime_and_size(path, fs, self.dvcignore)
+ 
+                 if ref[relative_path] == (inode, mtime):
+                     logger.debug("Removing '%s' as unused link.", path)
+diff --git a/dvc/version.py b/dvc/version.py
+index aa2319ac1..f3b172bc0 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "2.7.2"
++_BASE_VERSION = "2.7.3"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/setup.py b/setup.py
+index bede25d4a..748b19bbc 100644
+--- a/setup.py
++++ b/setup.py
+@@ -46,80 +46,25 @@ class build_py(_build_py):
+         _build_py.run(self)
+ 
+ 
+-install_requires = [
+-    "ply>=3.9",  # See https://github.com/pyinstaller/pyinstaller/issues/1945
+-    "colorama>=0.3.9",
+-    "configobj>=5.0.6",
+-    "gitpython>3",
+-    "dulwich>=0.20.23",
+-    "pygit2>=1.5.0",
+-    "setuptools>=34.0.0",
+-    "nanotime>=0.5.2",
+-    "pyasn1>=0.4.1",
+-    "voluptuous>=0.11.7",
+-    "requests>=2.22.0",
+-    "grandalf==0.6",
+-    "distro>=1.3.0",
+-    "appdirs>=1.4.3",
+-    "ruamel.yaml>=0.17.11",
+-    "toml>=0.10.1",
+-    "funcy>=1.14",
+-    "pathspec>=0.6.0,<0.9.0",
+-    "shortuuid>=0.5.0",
+-    "tqdm>=4.45.0,<5",
+-    "packaging>=19.0",
+-    "zc.lockfile>=1.2.1",
+-    "flufl.lock>=3.2,<4",
+-    "win-unicode-console>=0.5; sys_platform == 'win32'",
+-    "pywin32>=225; sys_platform == 'win32' and python_version < '3.10'",
+-    "networkx>=2.5",
+-    "psutil>=5.8.0",
+-    "pydot>=1.2.4",
+-    "speedcopy>=2.0.1; python_version < '3.8' and sys_platform == 'win32'",
+-    "dataclasses==0.7; python_version < '3.7'",
+-    "importlib-metadata>=1.4; python_version < '3.8'",
+-    "flatten_dict>=0.4.1,<1",
+-    "tabulate>=0.8.7",
+-    "pygtrie>=2.3.2",
+-    "dpath>=2.0.1,<3",
+-    "shtab>=1.3.4,<2",
+-    "rich>=10.0.0",
+-    "dictdiffer>=0.8.1",
+-    "python-benedict>=0.21.1",
+-    "pyparsing==2.4.7",
+-    "typing_extensions>=3.7.4; python_version < '3.10'",
+-    # until https://github.com/python/typing/issues/865 is fixed for python3.10
+-    "typing_extensions==3.10.0.0; python_version >= '3.10'",
+-    "fsspec[http]>=2021.8.1",
+-    "aiohttp-retry==2.4.5",
+-    "diskcache>=5.2.1",
+-]
+-
+-
+ # Extra dependencies for remote integrations
++requirements = {
++    path.stem: path.read_text().strip().splitlines()
++    for path in Path("requirements").glob("*.txt")
++}
+ 
+-gs = ["gcsfs==2021.8.1"]
+-gdrive = ["pydrive2[fsspec]>=1.9.2"]
+-s3 = ["s3fs==2021.8.1", "aiobotocore[boto3]>1.0.1"]
+-azure = ["adlfs==2021.8.2", "azure-identity>=1.4.0", "knack"]
+-oss = ["ossfs==2021.8.0"]
+-ssh = ["sshfs>=2021.8.1"]
+-
+-hdfs = ["pyarrow>=2.0.0; python_version < '3.10'"]
+-webhdfs = ["hdfs==2.5.8"]
+-webdav = ["webdav4>=0.9.1"]
+ # gssapi should not be included in all_remotes, because it doesn't have wheels
+ # for linux and mac, so it will fail to compile if user doesn't have all the
+ # requirements, including kerberos itself. Once all the wheels are available,
+ # we can start shipping it by default.
+-ssh_gssapi = ["sshfs[gssapi]>=2021.8.1"]
+-all_remotes = gs + s3 + azure + ssh + oss + gdrive + hdfs + webhdfs + webdav
+-
+-terraform = ["tpi[ssh]>=0.0.0"]
+ 
+-tests_requirements = (
+-    Path("test_requirements.txt").read_text().strip().splitlines()
+-) + terraform
++install_requires = requirements.pop("default")
++requirements["all"] = [
++    requirements
++    for key, requirements in requirements.items()
++    if key not in ("tests", "ssh_gssapi", "terraform")
++]
++requirements["tests"] += requirements["terraform"]
++requirements["dev"] = requirements["all"] + requirements["tests"]
+ 
+ setup(
+     name="dvc",
+@@ -133,21 +78,7 @@ setup(
+     download_url="https://github.com/iterative/dvc",
+     license="Apache License 2.0",
+     install_requires=install_requires,
+-    extras_require={
+-        "all": all_remotes,
+-        "gs": gs,
+-        "gdrive": gdrive,
+-        "s3": s3,
+-        "azure": azure,
+-        "oss": oss,
+-        "ssh": ssh,
+-        "ssh_gssapi": ssh_gssapi,
+-        "hdfs": hdfs,
+-        "webhdfs": webhdfs,
+-        "webdav": webdav,
+-        "terraform": terraform,
+-        "tests": tests_requirements,
+-    },
++    extras_require=requirements,
+     keywords="data-science data-version-control machine-learning git"
+     " developer-tools reproducibility collaboration ai",
+     python_requires=">=3.6",
+diff --git a/test_requirements.txt b/test_requirements.txt
+deleted file mode 100644
+index 5e4b09ce9..000000000
+--- a/test_requirements.txt
++++ /dev/null
+@@ -1,46 +0,0 @@
+-wheel==0.37.0
+-
+-# Test requirements
+-pytest==6.2.5
+-pytest-cov==2.12.1
+-pytest-xdist==2.3.0
+-pytest-mock==3.6.1
+-pytest-lazy-fixture==0.6.3
+-pytest-timeout==1.4.2
+-pytest-docker==0.10.3
+-
+-flaky==3.7.0
+-mock==4.0.3
+-rangehttpserver==1.2.0
+-mock-ssh-server==0.9.0
+-beautifulsoup4==4.9.3
+-wget==3.2
+-filelock==3.0.12
+-wsgidav==3.1.1
+-crc32c==2.2.post0
+-xmltodict==0.12.0
+-google-compute-engine==2.8.13
+-google-cloud-storage==1.42.0
+-urllib3==1.26.6
+-dvclive>=0.2.1
+-
+-# required by collective.checkdocs
+-Pygments==2.10.0
+-collective.checkdocs==0.2
+-pydocstyle==6.1.1
+-jaraco.windows==5.6.0
+-
+-# pylint requirements
+-pylint==2.9.6
+-# we use this to suppress pytest-related false positives in our tests.
+-pylint-pytest==1.0.3
+-# we use this to suppress some messages in tests, eg: foo/bar naming,
+-# and, protected method calls in our tests
+-pylint-plugin-utils==0.6
+-
+-# type-checking
+-mypy==0.910
+-types-requests
+-types-paramiko
+-types-tabulate
+-types-toml
+diff --git a/tests/func/experiments/conftest.py b/tests/func/experiments/conftest.py
+index 455aa687c..67c025802 100644
+--- a/tests/func/experiments/conftest.py
++++ b/tests/func/experiments/conftest.py
+@@ -88,3 +88,17 @@ def checkpoint_stage(tmp_dir, scm, dvc, mocker):
+     scm.commit("init")
+     stage.iterations = DEFAULT_ITERATIONS
+     return stage
++
++
++@pytest.fixture
++def http_auth_patch(mocker):
++    from dulwich.client import HTTPUnauthorized
++
++    url = "https://0.0.0.0"
++    client = mocker.MagicMock()
++    client.get_refs.side_effect = HTTPUnauthorized("", url)
++    client.send_pack.side_effect = HTTPUnauthorized("", url)
++
++    patch = mocker.patch("dulwich.client.get_transport_and_path")
++    patch.return_value = (client, url)
++    return url
+diff --git a/tests/func/experiments/test_remote.py b/tests/func/experiments/test_remote.py
+index dffb1970c..2e8a6cae2 100644
+--- a/tests/func/experiments/test_remote.py
++++ b/tests/func/experiments/test_remote.py
+@@ -252,3 +252,37 @@ def test_push_pull_cache(
+         path = os.path.join(dvc.odb.local.cache_dir, hash_[:2], hash_[2:])
+         assert os.path.exists(path)
+         assert open(path).read() == str(x)
++
++
++def test_auth_error_list(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.ls(git_remote=http_auth_patch)
++
++
++def test_auth_error_pull(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.pull(http_auth_patch, "foo")
++
++
++def test_auth_error_push(tmp_dir, scm, dvc, exp_stage, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    results = dvc.experiments.run(exp_stage.addressing, params=["foo=2"])
++    exp = first(results)
++    ref_info = first(exp_refs_by_rev(scm, exp))
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.push(http_auth_patch, ref_info.name)
+diff --git a/tests/func/test_fs.py b/tests/func/test_fs.py
+index c8034f253..04e016fb8 100644
+--- a/tests/func/test_fs.py
++++ b/tests/func/test_fs.py
+@@ -405,7 +405,7 @@ def test_fs_makedirs_on_upload_and_copy(dvc, cloud):
+     fs = cls(**config)
+ 
+     with io.BytesIO(b"foo") as stream:
+-        fs.upload_fobj(stream, cloud / "dir" / "foo")
++        fs.upload(stream, cloud / "dir" / "foo")
+ 
+     assert fs.isdir(cloud / "dir")
+     assert fs.exists(cloud / "dir" / "foo")
+diff --git a/tests/unit/fs/test_ssh.py b/tests/unit/fs/test_ssh.py
+index da5a544e6..a7372ddd6 100644
+--- a/tests/unit/fs/test_ssh.py
++++ b/tests/unit/fs/test_ssh.py
+@@ -34,10 +34,13 @@ def test_get_kwargs_from_urls():
+ 
+ 
+ def test_init():
+-    fs = SSHFileSystem(user="test", host="12.34.56.78", port="1234")
++    fs = SSHFileSystem(
++        user="test", host="12.34.56.78", port="1234", password="xxx"
++    )
+     assert fs.fs_args["username"] == "test"
+     assert fs.fs_args["host"] == "12.34.56.78"
+     assert fs.fs_args["port"] == "1234"
++    assert fs.fs_args["password"] == fs.fs_args["passphrase"] == "xxx"
+ 
+ 
+ mock_ssh_config = """
+2026-12-11 17:42:46,249 - INFO - Eval script for iterative__dvc_2.7.2_2.7.3 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.7.2_2.7.3\eval.sh; copying to container...
+2026-12-11 17:43:42,558 - INFO - Test runtime: 56.11 seconds
+2026-12-11 17:43:42,569 - INFO - Test output for iterative__dvc_2.7.2_2.7.3 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.7.2_2.7.3\test_output.txt
+2026-12-11 17:43:42,691 - INFO - Git diff after:
+diff --git a/MANIFEST.in b/MANIFEST.in
+index 226626ef5..5099b94cc 100644
+--- a/MANIFEST.in
++++ b/MANIFEST.in
+@@ -1,3 +1,3 @@
+ include fastentrypoints.py
+ include LICENSE
+-include test_requirements.txt
++recursive-include requirements *.txt
+diff --git a/dvc/command/experiments.py b/dvc/command/experiments.py
+index c96037921..1f74cd9f4 100644
+--- a/dvc/command/experiments.py
++++ b/dvc/command/experiments.py
+@@ -1151,9 +1151,9 @@ def add_parser(subparsers, parent_parser):
+         nargs="?",
+         default=None,
+         help=(
+-            "Optional Git remote name or Git URL. If provided, experiments "
+-            "from the specified Git repository will be listed instead of "
+-            "local experiments."
++            "Optional Git remote name or Git URL. "
++            "If provided, experiments from the specified Git repository "
++            " will be listed instead of local ones."
+         ),
+         metavar="[<git_remote>]",
+     )
+diff --git a/dvc/fs/base.py b/dvc/fs/base.py
+index cfb5306a8..f53e6bec5 100644
+--- a/dvc/fs/base.py
++++ b/dvc/fs/base.py
+@@ -217,44 +217,50 @@ class BaseFileSystem:
+             return False
+         return hash_.endswith(cls.CHECKSUM_DIR_SUFFIX)
+ 
+-    def upload(self, from_info, to_info, name=None, no_progress_bar=False):
+-        if not hasattr(self, "_upload"):
+-            raise RemoteActionNotImplemented("upload", self.scheme)
++    def upload(
++        self,
++        from_info,
++        to_info,
++        total=None,
++        desc=None,
++        no_progress_bar=False,
++        **pbar_args,
++    ):
++        is_file_obj = hasattr(from_info, "read")
++        method = "upload_fobj" if is_file_obj else "_upload"
++        if not hasattr(self, method):
++            raise RemoteActionNotImplemented(method, self.scheme)
+ 
+         if to_info.scheme != self.scheme:
+             raise NotImplementedError
+ 
+-        if from_info.scheme != "local":
+-            raise NotImplementedError
+-
+         logger.debug("Uploading '%s' to '%s'", from_info, to_info)
++        if is_file_obj:
++            with Tqdm.wrapattr(
++                from_info,
++                "read",
++                disable=no_progress_bar,
++                bytes=True,
++                total=total,
++                desc=desc,
++                **pbar_args,
++            ) as wrapped:
++                # `size` is used to provide hints to the WebdavFileSystem
++                # for legacy servers.
++                # pylint: disable=no-member
++                return self.upload_fobj(wrapped, to_info, size=total)
+ 
+-        name = name or from_info.name
++        if from_info.scheme != "local":
++            raise NotImplementedError
+ 
+-        self._upload(  # noqa, pylint: disable=no-member
++        name = desc or from_info.name
++        return self._upload(  # noqa, pylint: disable=no-member
+             from_info.fspath,
+             to_info,
+             name=name,
+             no_progress_bar=no_progress_bar,
+-        )
+-
+-    def upload_fobj(
+-        self, fobj, to_info, no_progress_bar=False, size=None, **pbar_args
+-    ):
+-        if not hasattr(self, "_upload_fobj"):
+-            raise RemoteActionNotImplemented("upload_fobj", self.scheme)
+-
+-        with Tqdm.wrapattr(
+-            fobj,
+-            "read",
+-            disable=no_progress_bar,
+-            bytes=True,
+-            total=size,
+             **pbar_args,
+-        ) as wrapped:
+-            self._upload_fobj(  # pylint: disable=no-member
+-                wrapped, to_info, size=size
+-            )
++        )
+ 
+     def download(
+         self,
+diff --git a/dvc/fs/fsspec_wrapper.py b/dvc/fs/fsspec_wrapper.py
+index e784b799b..446085f4f 100644
+--- a/dvc/fs/fsspec_wrapper.py
++++ b/dvc/fs/fsspec_wrapper.py
+@@ -130,7 +130,7 @@ class FSSpecWrapper(BaseFileSystem):
+             self._with_bucket(path_info), exist_ok=kwargs.pop("exist_ok", True)
+         )
+ 
+-    def _upload_fobj(self, fobj, to_info, size=None):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         self.makedirs(to_info.parent)
+         with self.open(to_info, "wb") as fdest:
+             shutil.copyfileobj(fobj, fdest, length=fdest.blocksize)
+@@ -141,13 +141,15 @@ class FSSpecWrapper(BaseFileSystem):
+         self.makedirs(to_info.parent)
+         size = os.path.getsize(from_file)
+         with open(from_file, "rb") as fobj:
+-            self.upload_fobj(
++            with Tqdm.wrapattr(
+                 fobj,
+-                to_info,
+-                size=size,
++                "read",
++                disable=no_progress_bar,
++                bytes=True,
++                total=size,
+                 desc=name,
+-                no_progress_bar=no_progress_bar,
+-            )
++            ) as wrapped:
++                self.upload_fobj(wrapped, to_info, size=size)
+         self.fs.invalidate_cache(self._with_bucket(to_info.parent))
+ 
+     def _download(
+diff --git a/dvc/fs/gdrive.py b/dvc/fs/gdrive.py
+index e622e1619..db504aa6e 100644
+--- a/dvc/fs/gdrive.py
++++ b/dvc/fs/gdrive.py
+@@ -298,7 +298,7 @@ class GDriveFileSystem(
+ 
+         return super()._with_bucket(path)
+ 
+-    def _upload_fobj(self, fobj, to_info, size: int = None):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         rpath = self._with_bucket(to_info)
+         self.makedirs(os.path.dirname(rpath))
+-        return self.fs.upload_fobj(fobj, rpath, size=size)
++        return self.fs.upload_fobj(fobj, rpath, **kwargs)
+diff --git a/dvc/fs/hdfs.py b/dvc/fs/hdfs.py
+index 57dcf6f1a..3812155db 100644
+--- a/dvc/fs/hdfs.py
++++ b/dvc/fs/hdfs.py
+@@ -244,7 +244,7 @@ class HDFSFileSystem(BaseFileSystem):
+             size=self.getsize(path_info),
+         )
+ 
+-    def _upload_fobj(self, fobj, to_info, **kwargs):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         with self.hdfs(to_info) as hdfs:
+             with hdfs.open_output_stream(to_info.path) as fdest:
+                 shutil.copyfileobj(fobj, fdest, self.BLOCK_SIZE)
+diff --git a/dvc/fs/local.py b/dvc/fs/local.py
+index 4253282d9..5e1cbef3c 100644
+--- a/dvc/fs/local.py
++++ b/dvc/fs/local.py
+@@ -108,7 +108,7 @@ class LocalFileSystem(BaseFileSystem):
+             self.remove(tmp_info)
+             raise
+ 
+-    def _upload_fobj(self, fobj, to_info, **kwargs):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         self.makedirs(to_info.parent)
+         tmp_info = to_info.parent / tmp_fname("")
+         try:
+diff --git a/dvc/fs/ssh.py b/dvc/fs/ssh.py
+index 23f15f888..b3b0fbad8 100644
+--- a/dvc/fs/ssh.py
++++ b/dvc/fs/ssh.py
+@@ -67,6 +67,7 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+         )
+ 
+         login_info["password"] = config.get("password")
++        login_info["passphrase"] = config.get("password")
+ 
+         raw_keys = []
+         if config.get("keyfile"):
+@@ -119,9 +120,9 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+     # Ensure that if an interrupt happens during the transfer, we don't
+     # pollute the cache.
+ 
+-    def _upload_fobj(self, fobj, to_info, *args, **kwargs):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         with as_atomic(self, to_info) as tmp_file:
+-            super()._upload_fobj(fobj, tmp_file, *args, **kwargs)
++            super().upload_fobj(fobj, tmp_file, **kwargs)
+ 
+     def _upload(self, from_file, to_info, *args, **kwargs):
+         with as_atomic(self, to_info) as tmp_file:
+diff --git a/dvc/fs/utils.py b/dvc/fs/utils.py
+index c585e6fa4..e683bd1c2 100644
+--- a/dvc/fs/utils.py
++++ b/dvc/fs/utils.py
+@@ -33,7 +33,8 @@ def transfer(
+             return from_fs.download_file(from_info, to_info)
+ 
+         with from_fs.open(from_info, mode="rb") as fobj:
+-            return to_fs.upload_fobj(fobj, to_info)
++            size = from_fs.getsize(from_info)
++            return to_fs.upload(fobj, to_info, total=size)
+     except OSError as exc:
+         # If the target file already exists, we are going to simply
+         # ignore the exception (#4992).
+diff --git a/dvc/fs/webdav.py b/dvc/fs/webdav.py
+index 7f9d6788a..da4d451ae 100644
+--- a/dvc/fs/webdav.py
++++ b/dvc/fs/webdav.py
+@@ -1,5 +1,4 @@
+ import logging
+-import os
+ import threading
+ from functools import lru_cache
+ 
+@@ -71,15 +70,13 @@ class WebDAVFileSystem(FSSpecWrapper):  # pylint:disable=abstract-method
+ 
+         return WebdavFileSystem(**self.fs_args)
+ 
+-    def _upload_fobj(self, fobj, to_info, size: int = None):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         rpath = self.translate_path_info(to_info)
+-        self.makedirs(os.path.dirname(rpath))
++        size = kwargs.get("size")
+         # using upload_fileobj to directly upload fileobj rather than buffering
+         # and using overwrite=True to avoid check for an extra exists call,
+         # as caller should ensure that the file does not exist beforehand.
+-        return self.fs.client.upload_fileobj(
+-            fobj, rpath, overwrite=True, size=size
+-        )
++        return self.fs.upload_fileobj(fobj, rpath, overwrite=True, size=size)
+ 
+     @lru_cache(512)
+     def translate_path_info(self, path):
+diff --git a/dvc/fs/webhdfs.py b/dvc/fs/webhdfs.py
+index f2cda6e8f..fdf9de1b5 100644
+--- a/dvc/fs/webhdfs.py
++++ b/dvc/fs/webhdfs.py
+@@ -141,7 +141,7 @@ class WebHDFSFileSystem(BaseFileSystem):  # pylint:disable=abstract-method
+         self.hdfs_client.makedirs(to_info.parent.path)
+         self.hdfs_client.rename(from_info.path, to_info.path)
+ 
+-    def _upload_fobj(self, fobj, to_info, **kwargs):
++    def upload_fobj(self, fobj, to_info, **kwargs):
+         with self.hdfs_client.write(to_info.path) as fdest:
+             shutil.copyfileobj(fobj, fdest)
+ 
+diff --git a/dvc/objects/db/reference.py b/dvc/objects/db/reference.py
+index 0c1654ac0..0332a924c 100644
+--- a/dvc/objects/db/reference.py
++++ b/dvc/objects/db/reference.py
+@@ -70,7 +70,7 @@ class ReferenceObjectDB(ObjectDB):
+         ref_fobj = io.BytesIO(ref_file.to_bytes())
+         ref_fobj.seek(0)
+         try:
+-            self.fs.upload_fobj(ref_fobj, to_info)
++            self.fs.upload(ref_fobj, to_info)
+         except OSError as exc:
+             if isinstance(exc, FileExistsError) or (
+                 os.name == "nt"
+diff --git a/dvc/objects/stage.py b/dvc/objects/stage.py
+index c86fc1b48..4550782d4 100644
+--- a/dvc/objects/stage.py
++++ b/dvc/objects/stage.py
+@@ -34,9 +34,8 @@ def _upload_file(path_info, fs, odb, upload_odb):
+     tmp_info = upload_odb.path_info / tmp_fname()
+     with fs.open(path_info, mode="rb", chunk_size=fs.CHUNK_SIZE) as stream:
+         stream = HashedStreamReader(stream)
+-        upload_odb.fs.upload_fobj(
+-            stream, tmp_info, desc=path_info.name, size=fs.getsize(path_info)
+-        )
++        size = fs.getsize(path_info)
++        upload_odb.fs.upload(stream, tmp_info, desc=path_info.name, total=size)
+ 
+     odb.add(tmp_info, upload_odb.fs, stream.hash_info)
+     return path_info, odb.get(stream.hash_info)
+diff --git a/dvc/objects/transfer.py b/dvc/objects/transfer.py
+index 3c2b151eb..c6ee2c004 100644
+--- a/dvc/objects/transfer.py
++++ b/dvc/objects/transfer.py
+@@ -1,20 +1,19 @@
+ import errno
+-import itertools
+ import logging
+-from concurrent import futures
+-from concurrent.futures import ThreadPoolExecutor
+ from functools import partial, wraps
+-from typing import TYPE_CHECKING, Callable, Iterable, Optional
++from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional
+ 
+ from funcy import split
+ 
+ from dvc.progress import Tqdm
++from dvc.utils.threadpool import ThreadPoolExecutor
+ 
+ if TYPE_CHECKING:
+     from dvc.hash_info import HashInfo
+ 
+     from .db.base import ObjectDB
+     from .db.index import ObjectDBIndexBase
++    from .tree import Tree
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -38,109 +37,48 @@ def _log_exceptions(func):
+     return wrapper
+ 
+ 
+-def _transfer(
+-    src, dest, dir_ids, file_ids, missing_ids, jobs, verify, move, **kwargs
+-):
+-    func = _log_exceptions(dest.add)
+-    total = len(dir_ids) + len(file_ids)
+-    if total == 0:
+-        return 0
+-    with Tqdm(total=total, unit="file", desc="Transferring") as pbar:
+-        func = pbar.wrap_fn(func)
+-        with ThreadPoolExecutor(max_workers=jobs) as executor:
+-            processor = partial(
+-                _create_tasks,
+-                executor,
+-                jobs,
+-                func,
+-                src,
+-                verify,
+-                move,
+-            )
+-            processor.add_func = func
+-            _do_transfer(
+-                src,
+-                dest,
+-                dir_ids,
+-                file_ids,
+-                missing_ids,
+-                processor,
+-                verify=verify,
+-                move=move,
+-                **kwargs,
+-            )
+-    return total
+-
+-
+-def _create_tasks(executor, jobs, func, src, verify, move, obj_ids):
+-    fails = 0
+-    hash_iter = iter(obj_ids)
+-
+-    def submit(hash_info):
+-        obj = src.get(hash_info)
+-        return executor.submit(
+-            func,
+-            obj.path_info,
+-            obj.fs,
+-            obj.hash_info,
+-            verify=verify,
+-            move=move,
+-        )
+-
+-    def create_taskset(amount):
+-        return {
+-            submit(hash_info)
+-            for hash_info in itertools.islice(hash_iter, amount)
+-        }
++def find_tree_by_obj_id(
++    odbs: Iterable[Optional["ObjectDB"]], obj_id: "HashInfo"
++) -> Optional["Tree"]:
++    from .errors import ObjectFormatError
++    from .tree import Tree
+ 
+-    tasks = create_taskset(jobs * 5)
+-    while tasks:
+-        done, tasks = futures.wait(tasks, return_when=futures.FIRST_COMPLETED)
+-        fails += sum(task.result() for task in done)
+-        tasks.update(create_taskset(len(done)))
+-    return fails
++    for odb in odbs:
++        if odb is not None:
++            try:
++                return Tree.load(odb, obj_id)
++            except (FileNotFoundError, ObjectFormatError):
++                pass
++    return None
+ 
+ 
+ def _do_transfer(
+     src: "ObjectDB",
+     dest: "ObjectDB",
+-    dir_ids: Iterable["HashInfo"],
+-    file_ids: Iterable["HashInfo"],
++    obj_ids: Iterable["HashInfo"],
+     missing_ids: Iterable["HashInfo"],
+     processor: Callable,
+     src_index: Optional["ObjectDBIndexBase"] = None,
+     dest_index: Optional["ObjectDBIndexBase"] = None,
+     cache_odb: Optional["ObjectDB"] = None,
+-    **kwargs,
++    **kwargs: Any,
+ ):
+     from dvc.exceptions import FileTransferError
+-    from dvc.objects.errors import ObjectFormatError
+ 
++    dir_ids, file_ids = split(lambda hash_info: hash_info.isdir, obj_ids)
+     total_fails = 0
+     succeeded_dir_objs = []
+     all_file_ids = set(file_ids)
+ 
+     for dir_hash in dir_ids:
+-        from .tree import Tree
+-
+-        bound_file_ids = set()
+-        dir_obj: Optional["Tree"] = None
+-        for odb in (cache_odb, src):
+-            if odb is not None:
+-                try:
+-                    dir_obj = Tree.load(odb, dir_hash)
+-                    break
+-                except (FileNotFoundError, ObjectFormatError):
+-                    pass
++        dir_obj = find_tree_by_obj_id([cache_odb, src], dir_hash)
+         assert dir_obj
+-        entry_ids = {entry.hash_info for _, entry in dir_obj}
+ 
+-        for file_hash in all_file_ids.copy():
+-            if file_hash in entry_ids:
+-                bound_file_ids.add(file_hash)
+-                all_file_ids.remove(file_hash)
++        entry_ids = {entry.hash_info for _, entry in dir_obj}
++        bound_file_ids = all_file_ids & entry_ids
++        all_file_ids -= entry_ids
+ 
+-        dir_fails = processor(bound_file_ids)
++        dir_fails = sum(processor(bound_file_ids))
+         if dir_fails:
+             logger.debug(
+                 "failed to upload full contents of '%s', "
+@@ -164,19 +102,13 @@ def _do_transfer(
+                 dir_obj.name,
+             )
+         else:
+-            raw_obj = src.get(dir_obj.hash_info)
+-            is_dir_failed = processor.add_func(  # type: ignore[attr-defined]
+-                raw_obj.path_info,
+-                raw_obj.fs,
+-                raw_obj.hash_info,
+-                **kwargs,
+-            )
++            is_dir_failed = sum(processor([dir_obj.hash_info]))
+             total_fails += is_dir_failed
+             if not is_dir_failed:
+                 succeeded_dir_objs.append(dir_obj)
+ 
+     # insert the rest
+-    total_fails += processor(all_file_ids)
++    total_fails += sum(processor(all_file_ids))
+     if total_fails:
+         if src_index:
+             src_index.clear()
+@@ -222,18 +154,19 @@ def transfer(
+     if not status.new:
+         return 0
+ 
+-    dir_ids, file_ids = split(lambda hash_info: hash_info.isdir, status.new)
+-    if jobs is None:
+-        jobs = dest.fs.jobs
+-
+-    return _transfer(
+-        src,
+-        dest,
+-        set(dir_ids),
+-        set(file_ids),
+-        status.missing,
+-        jobs,
+-        verify,
+-        move,
+-        **kwargs,
+-    )
++    def func(hash_info: "HashInfo") -> None:
++        obj = src.get(hash_info)
++        return dest.add(
++            obj.path_info, obj.fs, obj.hash_info, verify=verify, move=move
++        )
++
++    total = len(status.new)
++    jobs = jobs or dest.fs.jobs
++    with Tqdm(total=total, unit="file", desc="Transferring") as pbar:
++        with ThreadPoolExecutor(max_workers=jobs) as executor:
++            wrapped_func = pbar.wrap_fn(_log_exceptions(func))
++            processor = partial(executor.imap_unordered, wrapped_func)
++            _do_transfer(
++                src, dest, status.new, status.missing, processor, **kwargs
++            )
++    return total
+diff --git a/dvc/repo/diff.py b/dvc/repo/diff.py
+index ccc31e924..4ee08317c 100644
+--- a/dvc/repo/diff.py
++++ b/dvc/repo/diff.py
+@@ -4,7 +4,6 @@ from collections import defaultdict
+ from typing import Dict, List
+ 
+ from dvc.exceptions import PathMissingError
+-from dvc.objects.stage import get_file_hash
+ from dvc.repo import locked
+ from dvc.repo.experiments.utils import fix_exp_head
+ 
+@@ -45,7 +44,7 @@ def diff(self, a_rev="HEAD", b_rev=None, targets=None):
+                 repo_fs, targets
+             )
+ 
+-        results[rev] = _paths_checksums(self, repo_fs, targets_path_infos)
++        results[rev] = _paths_checksums(self, targets_path_infos)
+ 
+     if targets is not None:
+         # check for overlapping missing targets between a_rev and b_rev
+@@ -98,7 +97,7 @@ def diff(self, a_rev="HEAD", b_rev=None, targets=None):
+     return ret if any(ret.values()) else {}
+ 
+ 
+-def _paths_checksums(repo, repo_fs, targets):
++def _paths_checksums(repo, targets):
+     """
+     A dictionary of checksums addressed by relpaths collected from
+     the current fs outputs.
+@@ -110,10 +109,10 @@ def _paths_checksums(repo, repo_fs, targets):
+         file:      "data"
+     """
+ 
+-    return dict(_output_paths(repo, repo_fs, targets))
++    return dict(_output_paths(repo, targets))
+ 
+ 
+-def _output_paths(repo, repo_fs, targets):
++def _output_paths(repo, targets):
+     from dvc.fs.local import LocalFileSystem
+     from dvc.objects.stage import stage as ostage
+ 
+@@ -131,45 +130,47 @@ def _output_paths(repo, repo_fs, targets):
+             else os.path.join(str(output), "")
+         )
+ 
+-    def _to_checksum(output):
+-        if on_working_fs:
+-            return ostage(
+-                repo.odb.local,
+-                output.path_info,
+-                repo.odb.local.fs,
+-                "md5",
+-                dry_run=True,
+-            )[1].hash_info.value
+-        return output.hash_info.value
+-
+     for output in repo.index.outs:
+         if _exists(output):
+             yield_output = targets is None or any(
+                 output.path_info.isin_or_eq(target) for target in targets
+             )
+ 
++            if on_working_fs:
++                _, obj = ostage(
++                    repo.odb.local,
++                    output.path_info,
++                    repo.odb.local.fs,
++                    "md5",
++                    dry_run=True,
++                    dvcignore=output.dvcignore,
++                )
++                hash_info = obj.hash_info
++            else:
++                hash_info = output.hash_info
++                obj = output.get_obj()
++
+             if yield_output:
+-                yield _to_path(output), _to_checksum(output)
++                yield _to_path(output), hash_info.value
++
++            if not obj:
++                continue
+ 
+             if output.is_dir_checksum and (
+                 yield_output
+                 or any(target.isin(output.path_info) for target in targets)
+             ):
+-                yield from _dir_output_paths(repo_fs, output, targets)
++                yield from _dir_output_paths(output.path_info, obj, targets)
+ 
+ 
+-def _dir_output_paths(repo_fs, output, targets=None):
+-    from dvc.config import NoRemoteError
+-
+-    try:
+-        for fname in repo_fs.walk_files(output.path_info):
+-            if targets is None or any(
+-                fname.isin_or_eq(target) for target in targets
+-            ):
+-                # pylint: disable=no-member
+-                yield str(fname), get_file_hash(fname, repo_fs, "md5").value
+-    except NoRemoteError:
+-        logger.warning("dir cache entry for '%s' is missing", output)
++def _dir_output_paths(path_info, obj, targets=None):
++    for key, entry_obj in obj:
++        fname = path_info.joinpath(*key)
++        if targets is None or any(
++            fname.isin_or_eq(target) for target in targets
++        ):
++            # pylint: disable=no-member
++            yield str(fname), entry_obj.hash_info.value
+ 
+ 
+ def _filter_missing(repo_fs, paths):
+diff --git a/dvc/scm/base.py b/dvc/scm/base.py
+index c4813ea27..30db684db 100644
+--- a/dvc/scm/base.py
++++ b/dvc/scm/base.py
+@@ -47,6 +47,15 @@ class InvalidRemoteSCMRepo(SCMError):
+         super().__init__(msg)
+ 
+ 
++class GitAuthError(SCMError):
++    def __init__(self, url: str):
++        super().__init__(
++            f"HTTP Git authentication is not supported: '{url}'"
++            "\nSee https://dvc.org/doc//user-guide/"
++            "troubleshooting#git-auth"
++        )
++
++
+ class Base:
+     """Base class for source control management driver implementations."""
+ 
+diff --git a/dvc/scm/git/backend/dulwich.py b/dvc/scm/git/backend/dulwich.py
+index 91327206b..977f842f5 100644
+--- a/dvc/scm/git/backend/dulwich.py
++++ b/dvc/scm/git/backend/dulwich.py
+@@ -20,7 +20,7 @@ from funcy import cached_property
+ 
+ from dvc.path_info import PathInfo
+ from dvc.progress import Tqdm
+-from dvc.scm.base import InvalidRemoteSCMRepo, SCMError
++from dvc.scm.base import GitAuthError, InvalidRemoteSCMRepo, SCMError
+ from dvc.utils import relpath
+ 
+ from ..objects import GitObject
+@@ -355,7 +355,7 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                 yield os.fsdecode(key)
+ 
+     def iter_remote_refs(self, url: str, base: Optional[str] = None):
+-        from dulwich.client import get_transport_and_path
++        from dulwich.client import HTTPUnauthorized, get_transport_and_path
+         from dulwich.errors import NotGitRepository
+         from dulwich.porcelain import get_remote_repo
+ 
+@@ -376,6 +376,8 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                 yield from (os.fsdecode(ref) for ref in client.get_refs(path))
+         except NotGitRepository as exc:
+             raise InvalidRemoteSCMRepo(url) from exc
++        except HTTPUnauthorized:
++            raise GitAuthError(url)
+ 
+     def get_refs_containing(self, rev: str, pattern: Optional[str] = None):
+         raise NotImplementedError
+@@ -388,7 +390,7 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+         force: bool = False,
+         on_diverged: Optional[Callable[[str, str], bool]] = None,
+     ):
+-        from dulwich.client import get_transport_and_path
++        from dulwich.client import HTTPUnauthorized, get_transport_and_path
+         from dulwich.errors import NotGitRepository, SendPackError
+         from dulwich.porcelain import (
+             DivergedBranches,
+@@ -447,6 +449,8 @@ class DulwichBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                 )
+         except (NotGitRepository, SendPackError) as exc:
+             raise SCMError("Git failed to push '{src}' to '{url}'") from exc
++        except HTTPUnauthorized:
++            raise GitAuthError(url)
+ 
+     def _push_dest_refs(
+         self, src: Optional[str], dest: str
+diff --git a/dvc/state.py b/dvc/state.py
+index 5b2f55d0a..4881a62ef 100644
+--- a/dvc/state.py
++++ b/dvc/state.py
+@@ -53,7 +53,6 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+         self.tmp_dir = tmp_dir
+         self.root_dir = root_dir
+         self.dvcignore = dvcignore
+-        self.fs = LocalFileSystem()
+ 
+         if not tmp_dir:
+             return
+@@ -85,7 +84,7 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+         assert isinstance(hash_info, HashInfo)
+         assert os.path.exists(path_info)
+ 
+-        mtime, size = get_mtime_and_size(path_info, self.fs, self.dvcignore)
++        mtime, size = get_mtime_and_size(path_info, fs, self.dvcignore)
+         inode = get_inode(path_info)
+ 
+         logger.debug(
+@@ -121,7 +120,7 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+         if not os.path.exists(path):
+             return None
+ 
+-        mtime, size = get_mtime_and_size(path, self.fs, self.dvcignore)
++        mtime, size = get_mtime_and_size(path, fs, self.dvcignore)
+         inode = get_inode(path)
+ 
+         value = self.md5s.get(inode)
+@@ -143,10 +142,10 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+ 
+         assert isinstance(path_info, str) or path_info.scheme == "local"
+ 
+-        if not self.fs.exists(path_info):
++        if not fs.exists(path_info):
+             return
+ 
+-        mtime, _ = get_mtime_and_size(path_info, self.fs, self.dvcignore)
++        mtime, _ = get_mtime_and_size(path_info, fs, self.dvcignore)
+         inode = get_inode(path_info)
+         relative_path = relpath(path_info, self.root_dir)
+ 
+@@ -168,11 +167,11 @@ class State(StateBase):  # pylint: disable=too-many-instance-attributes
+             for relative_path in ref:
+                 path = os.path.join(self.root_dir, relative_path)
+ 
+-                if path in used or not self.fs.exists(path):
++                if path in used or not fs.exists(path):
+                     continue
+ 
+                 inode = get_inode(path)
+-                mtime, _ = get_mtime_and_size(path, self.fs, self.dvcignore)
++                mtime, _ = get_mtime_and_size(path, fs, self.dvcignore)
+ 
+                 if ref[relative_path] == (inode, mtime):
+                     logger.debug("Removing '%s' as unused link.", path)
+diff --git a/dvc/version.py b/dvc/version.py
+index aa2319ac1..f3b172bc0 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "2.7.2"
++_BASE_VERSION = "2.7.3"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/setup.py b/setup.py
+index bede25d4a..748b19bbc 100644
+--- a/setup.py
++++ b/setup.py
+@@ -46,80 +46,25 @@ class build_py(_build_py):
+         _build_py.run(self)
+ 
+ 
+-install_requires = [
+-    "ply>=3.9",  # See https://github.com/pyinstaller/pyinstaller/issues/1945
+-    "colorama>=0.3.9",
+-    "configobj>=5.0.6",
+-    "gitpython>3",
+-    "dulwich>=0.20.23",
+-    "pygit2>=1.5.0",
+-    "setuptools>=34.0.0",
+-    "nanotime>=0.5.2",
+-    "pyasn1>=0.4.1",
+-    "voluptuous>=0.11.7",
+-    "requests>=2.22.0",
+-    "grandalf==0.6",
+-    "distro>=1.3.0",
+-    "appdirs>=1.4.3",
+-    "ruamel.yaml>=0.17.11",
+-    "toml>=0.10.1",
+-    "funcy>=1.14",
+-    "pathspec>=0.6.0,<0.9.0",
+-    "shortuuid>=0.5.0",
+-    "tqdm>=4.45.0,<5",
+-    "packaging>=19.0",
+-    "zc.lockfile>=1.2.1",
+-    "flufl.lock>=3.2,<4",
+-    "win-unicode-console>=0.5; sys_platform == 'win32'",
+-    "pywin32>=225; sys_platform == 'win32' and python_version < '3.10'",
+-    "networkx>=2.5",
+-    "psutil>=5.8.0",
+-    "pydot>=1.2.4",
+-    "speedcopy>=2.0.1; python_version < '3.8' and sys_platform == 'win32'",
+-    "dataclasses==0.7; python_version < '3.7'",
+-    "importlib-metadata>=1.4; python_version < '3.8'",
+-    "flatten_dict>=0.4.1,<1",
+-    "tabulate>=0.8.7",
+-    "pygtrie>=2.3.2",
+-    "dpath>=2.0.1,<3",
+-    "shtab>=1.3.4,<2",
+-    "rich>=10.0.0",
+-    "dictdiffer>=0.8.1",
+-    "python-benedict>=0.21.1",
+-    "pyparsing==2.4.7",
+-    "typing_extensions>=3.7.4; python_version < '3.10'",
+-    # until https://github.com/python/typing/issues/865 is fixed for python3.10
+-    "typing_extensions==3.10.0.0; python_version >= '3.10'",
+-    "fsspec[http]>=2021.8.1",
+-    "aiohttp-retry==2.4.5",
+-    "diskcache>=5.2.1",
+-]
+-
+-
+ # Extra dependencies for remote integrations
++requirements = {
++    path.stem: path.read_text().strip().splitlines()
++    for path in Path("requirements").glob("*.txt")
++}
+ 
+-gs = ["gcsfs==2021.8.1"]
+-gdrive = ["pydrive2[fsspec]>=1.9.2"]
+-s3 = ["s3fs==2021.8.1", "aiobotocore[boto3]>1.0.1"]
+-azure = ["adlfs==2021.8.2", "azure-identity>=1.4.0", "knack"]
+-oss = ["ossfs==2021.8.0"]
+-ssh = ["sshfs>=2021.8.1"]
+-
+-hdfs = ["pyarrow>=2.0.0; python_version < '3.10'"]
+-webhdfs = ["hdfs==2.5.8"]
+-webdav = ["webdav4>=0.9.1"]
+ # gssapi should not be included in all_remotes, because it doesn't have wheels
+ # for linux and mac, so it will fail to compile if user doesn't have all the
+ # requirements, including kerberos itself. Once all the wheels are available,
+ # we can start shipping it by default.
+-ssh_gssapi = ["sshfs[gssapi]>=2021.8.1"]
+-all_remotes = gs + s3 + azure + ssh + oss + gdrive + hdfs + webhdfs + webdav
+-
+-terraform = ["tpi[ssh]>=0.0.0"]
+ 
+-tests_requirements = (
+-    Path("test_requirements.txt").read_text().strip().splitlines()
+-) + terraform
++install_requires = requirements.pop("default")
++requirements["all"] = [
++    requirements
++    for key, requirements in requirements.items()
++    if key not in ("tests", "ssh_gssapi", "terraform")
++]
++requirements["tests"] += requirements["terraform"]
++requirements["dev"] = requirements["all"] + requirements["tests"]
+ 
+ setup(
+     name="dvc",
+@@ -133,21 +78,7 @@ setup(
+     download_url="https://github.com/iterative/dvc",
+     license="Apache License 2.0",
+     install_requires=install_requires,
+-    extras_require={
+-        "all": all_remotes,
+-        "gs": gs,
+-        "gdrive": gdrive,
+-        "s3": s3,
+-        "azure": azure,
+-        "oss": oss,
+-        "ssh": ssh,
+-        "ssh_gssapi": ssh_gssapi,
+-        "hdfs": hdfs,
+-        "webhdfs": webhdfs,
+-        "webdav": webdav,
+-        "terraform": terraform,
+-        "tests": tests_requirements,
+-    },
++    extras_require=requirements,
+     keywords="data-science data-version-control machine-learning git"
+     " developer-tools reproducibility collaboration ai",
+     python_requires=">=3.6",
+diff --git a/test_requirements.txt b/test_requirements.txt
+deleted file mode 100644
+index 5e4b09ce9..000000000
+--- a/test_requirements.txt
++++ /dev/null
+@@ -1,46 +0,0 @@
+-wheel==0.37.0
+-
+-# Test requirements
+-pytest==6.2.5
+-pytest-cov==2.12.1
+-pytest-xdist==2.3.0
+-pytest-mock==3.6.1
+-pytest-lazy-fixture==0.6.3
+-pytest-timeout==1.4.2
+-pytest-docker==0.10.3
+-
+-flaky==3.7.0
+-mock==4.0.3
+-rangehttpserver==1.2.0
+-mock-ssh-server==0.9.0
+-beautifulsoup4==4.9.3
+-wget==3.2
+-filelock==3.0.12
+-wsgidav==3.1.1
+-crc32c==2.2.post0
+-xmltodict==0.12.0
+-google-compute-engine==2.8.13
+-google-cloud-storage==1.42.0
+-urllib3==1.26.6
+-dvclive>=0.2.1
+-
+-# required by collective.checkdocs
+-Pygments==2.10.0
+-collective.checkdocs==0.2
+-pydocstyle==6.1.1
+-jaraco.windows==5.6.0
+-
+-# pylint requirements
+-pylint==2.9.6
+-# we use this to suppress pytest-related false positives in our tests.
+-pylint-pytest==1.0.3
+-# we use this to suppress some messages in tests, eg: foo/bar naming,
+-# and, protected method calls in our tests
+-pylint-plugin-utils==0.6
+-
+-# type-checking
+-mypy==0.910
+-types-requests
+-types-paramiko
+-types-tabulate
+-types-toml
+diff --git a/tests/func/experiments/conftest.py b/tests/func/experiments/conftest.py
+index 455aa687c..67c025802 100644
+--- a/tests/func/experiments/conftest.py
++++ b/tests/func/experiments/conftest.py
+@@ -88,3 +88,17 @@ def checkpoint_stage(tmp_dir, scm, dvc, mocker):
+     scm.commit("init")
+     stage.iterations = DEFAULT_ITERATIONS
+     return stage
++
++
++@pytest.fixture
++def http_auth_patch(mocker):
++    from dulwich.client import HTTPUnauthorized
++
++    url = "https://0.0.0.0"
++    client = mocker.MagicMock()
++    client.get_refs.side_effect = HTTPUnauthorized("", url)
++    client.send_pack.side_effect = HTTPUnauthorized("", url)
++
++    patch = mocker.patch("dulwich.client.get_transport_and_path")
++    patch.return_value = (client, url)
++    return url
+diff --git a/tests/func/experiments/test_remote.py b/tests/func/experiments/test_remote.py
+index dffb1970c..2e8a6cae2 100644
+--- a/tests/func/experiments/test_remote.py
++++ b/tests/func/experiments/test_remote.py
+@@ -252,3 +252,37 @@ def test_push_pull_cache(
+         path = os.path.join(dvc.odb.local.cache_dir, hash_[:2], hash_[2:])
+         assert os.path.exists(path)
+         assert open(path).read() == str(x)
++
++
++def test_auth_error_list(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.ls(git_remote=http_auth_patch)
++
++
++def test_auth_error_pull(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.pull(http_auth_patch, "foo")
++
++
++def test_auth_error_push(tmp_dir, scm, dvc, exp_stage, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    results = dvc.experiments.run(exp_stage.addressing, params=["foo=2"])
++    exp = first(results)
++    ref_info = first(exp_refs_by_rev(scm, exp))
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.push(http_auth_patch, ref_info.name)
+diff --git a/tests/func/test_fs.py b/tests/func/test_fs.py
+index c8034f253..04e016fb8 100644
+--- a/tests/func/test_fs.py
++++ b/tests/func/test_fs.py
+@@ -405,7 +405,7 @@ def test_fs_makedirs_on_upload_and_copy(dvc, cloud):
+     fs = cls(**config)
+ 
+     with io.BytesIO(b"foo") as stream:
+-        fs.upload_fobj(stream, cloud / "dir" / "foo")
++        fs.upload(stream, cloud / "dir" / "foo")
+ 
+     assert fs.isdir(cloud / "dir")
+     assert fs.exists(cloud / "dir" / "foo")
+diff --git a/tests/unit/fs/test_ssh.py b/tests/unit/fs/test_ssh.py
+index da5a544e6..a7372ddd6 100644
+--- a/tests/unit/fs/test_ssh.py
++++ b/tests/unit/fs/test_ssh.py
+@@ -34,10 +34,13 @@ def test_get_kwargs_from_urls():
+ 
+ 
+ def test_init():
+-    fs = SSHFileSystem(user="test", host="12.34.56.78", port="1234")
++    fs = SSHFileSystem(
++        user="test", host="12.34.56.78", port="1234", password="xxx"
++    )
+     assert fs.fs_args["username"] == "test"
+     assert fs.fs_args["host"] == "12.34.56.78"
+     assert fs.fs_args["port"] == "1234"
++    assert fs.fs_args["password"] == fs.fs_args["passphrase"] == "xxx"
+ 
+ 
+ mock_ssh_config = """
+2026-12-11 17:43:42,692 - INFO - Grading answer for iterative__dvc_2.7.2_2.7.3...
+2026-12-11 17:43:42,746 - INFO - report: {'iterative__dvc_2.7.2_2.7.3': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/func/experiments/test_remote.py::test_auth_error_list', 'tests/func/experiments/test_remote.py::test_auth_error_pull', 'tests/func/test_fs.py::test_fs_makedirs_on_upload_and_copy[webdav]', 'tests/unit/fs/test_ssh.py::test_init'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/func/test_fs.py::TestLocalFileSystem::test_exists', 'tests/func/test_fs.py::TestLocalFileSystem::test_isdir', 'tests/func/test_fs.py::TestLocalFileSystem::test_isfile', 'tests/func/test_fs.py::TestLocalFileSystem::test_open', 'tests/func/test_fs.py::TestWalkInGit::test_nobranch', 'tests/func/test_fs.py::TestWalkInNoSCM::test', 'tests/func/test_fs.py::TestWalkInNoSCM::test_subdir', 'tests/func/test_fs.py::test_cleanfs_subrepo', 'tests/func/test_fs.py::test_fs_find[webdav]', 'tests/func/test_fs.py::test_fs_find_with_etag[webdav]', 'tests/func/test_fs.py::test_fs_getsize[http]', 'tests/func/test_fs.py::test_fs_getsize[local_cloud]', 'tests/func/test_fs.py::test_fs_upload_fobj[local_cloud]', 'tests/func/test_fs.py::test_fs_upload_fobj[ssh]', 'tests/func/test_fs.py::test_fs_upload_fobj[webhdfs]', 'tests/unit/fs/test_ssh.py::test_get_kwargs_from_urls', 'tests/unit/fs/test_ssh.py::test_ssh_gss_auth[config0-True]', 'tests/unit/fs/test_ssh.py::test_ssh_gss_auth[config1-False]', 'tests/unit/fs/test_ssh.py::test_ssh_gss_auth[config2-False]', 'tests/unit/fs/test_ssh.py::test_ssh_host_override_from_config[config0-1.2.3.4]', 'tests/unit/fs/test_ssh.py::test_ssh_host_override_from_config[config1-not_in_ssh_config.com]', 'tests/unit/fs/test_ssh.py::test_ssh_keyfile[config0-expected_keyfile0]', 'tests/unit/fs/test_ssh.py::test_ssh_keyfile[config1-expected_keyfile1]', 'tests/unit/fs/test_ssh.py::test_ssh_keyfile[config2-expected_keyfile2]', 'tests/unit/fs/test_ssh.py::test_ssh_keyfile[config3-None]', 'tests/unit/fs/test_ssh.py::test_ssh_multi_identity_files', 'tests/unit/fs/test_ssh.py::test_ssh_port[config0-1234]', 'tests/unit/fs/test_ssh.py::test_ssh_port[config1-4321]', 'tests/unit/fs/test_ssh.py::test_ssh_port[config2-22]', 'tests/unit/fs/test_ssh.py::test_ssh_port[config3-2222]', 'tests/unit/fs/test_ssh.py::test_ssh_user[config0-test1]', 'tests/unit/fs/test_ssh.py::test_ssh_user[config1-ubuntu]', 'tests/unit/fs/test_ssh.py::test_ssh_user[config2-test1]', 'tests/unit/fs/test_ssh.py::test_ssh_user[config3-root]'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_2.7.2_2.7.3: resolved: True
+2026-12-11 17:43:42,750 - INFO - Attempting to stop container sweb.eval.iterative__dvc_2.7.2_2.7.3.evo-gold...
+2026-12-11 17:43:58,279 - INFO - Attempting to remove container sweb.eval.iterative__dvc_2.7.2_2.7.3.evo-gold...
+2026-12-11 17:43:58,554 - INFO - Container sweb.eval.iterative__dvc_2.7.2_2.7.3.evo-gold removed.
+2026-12-11 17:43:58,555 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_2.7.2_2.7.3:latest...
+2026-12-11 17:43:58,592 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.7.2_2.7.3:latest removed.

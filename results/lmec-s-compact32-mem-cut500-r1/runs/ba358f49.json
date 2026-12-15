@@ -1,0 +1,62 @@
+{
+  "question_id": "ba358f49",
+  "question_type": "multi-session",
+  "question_date": "2022/09/01 (Thu) 23:52",
+  "question": "How many years will I be when my friend Rachel gets married?",
+  "answer": "33",
+  "hypothesis": "Rachel is getting married next year, in 2023, but I don’t have your age or birthday in our conversation, so I can’t tell how old you’ll be then.",
+  "history_messages": 409,
+  "history_chars": 491373,
+  "evidence_seqs": [
+    59,
+    269
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 123002,
+      "summaryChars": 1637
+    }
+  ],
+  "build_ms": 1302,
+  "query_ms": 24131,
+  "totals": {
+    "input": 260,
+    "output": 1698,
+    "cacheRead": 69102,
+    "cacheWrite": 112833,
+    "cost": 0.015670145,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Rachel AND (married OR wedding OR gets married)' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE e.session_id='01a26f45-64ff-757d-b99d-586ed1cf900e' AND events_fts MATCH 'Rachel' ORDER BY e.seq LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE e.session_id='01a26f45-64ff-757d-b99d-586ed1cf900e' AND e.role='user' AND events_fts MATCH '(years OR age OR birthday OR born OR turning)' ORDER BY e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id JOIN events_fts f ON f.rowid=e.id WHERE e.role='user' AND events_fts MATCH '\"I am\" AND (years OR old OR age OR birthday)' ORDER BY s.started_at LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM events WHERE session_id='01a26f45-64ff-757d-b99d-586ed1cf900e' AND seq BETWEEN 45 AND 65 ORDER BY seq;"
+      }
+    }
+  ]
+}

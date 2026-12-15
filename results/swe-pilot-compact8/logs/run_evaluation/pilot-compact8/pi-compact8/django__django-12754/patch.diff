@@ -1,0 +1,18 @@
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 30616c0172..a4d3f7c25b 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -563,6 +563,13 @@ class MigrationAutodetector:
+                 if isinstance(base, str) and "." in base:
+                     base_app_label, base_name = base.split(".", 1)
+                     dependencies.append((base_app_label, base_name, None, True))
++                    base_key = (base_app_label, base_name.lower())
++                    old_base_model_state = self.from_state.models.get(base_key)
++                    new_base_model_state = self.to_state.models.get(base_key)
++                    if old_base_model_state and new_base_model_state:
++                        for field_name in old_base_model_state.fields:
++                            if field_name in model_state.fields and field_name not in new_base_model_state.fields:
++                                dependencies.append((base_app_label, base_name, field_name, False))
+             # Depend on the other end of the primary key if it's a relation
+             if primary_key_rel:
+                 dependencies.append((

@@ -1,0 +1,44 @@
+{
+  "question_id": "4d6b87c8",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/03 (Sat) 15:47",
+  "question": "How many titles are currently on my to-watch list?",
+  "answer": "25",
+  "hypothesis": "You last said your to-watch list had **25 titles**. You’d also said you planned to add *Amistad* and *Hotel Rwanda*, so it’s unclear whether those were included in that count.",
+  "history_messages": 516,
+  "history_chars": 488174,
+  "evidence_seqs": [
+    163,
+    456
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 122236,
+      "summaryChars": 2247
+    }
+  ],
+  "build_ms": 171,
+  "query_ms": 18472,
+  "totals": {
+    "input": 262,
+    "output": 2073,
+    "cacheRead": 26805,
+    "cacheWrite": 114005,
+    "cost": 0.015581374999999998,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'watchlist OR \"to-watch\" OR \"watch list\" OR title* OR movie* OR show*' AND e.role='user' ORDER BY s.started_at,e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, substr(content,1,2500) AS content FROM events WHERE session_id='01a26fb3-c8c9-70ea-a88b-db584d540d16' AND seq BETWEEN 450 AND 468 ORDER BY seq;"
+      }
+    }
+  ]
+}

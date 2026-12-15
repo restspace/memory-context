@@ -1,0 +1,48 @@
+2026-12-11 12:12:20,311 - INFO - Creating container for django__django-14011...
+2026-12-11 12:12:21,457 - INFO - Container for django__django-14011 created: ffad3ddc209fa851709786f94d105ddcb54775e65b67b83a54120fba7df7b4bb
+2026-12-11 12:12:21,877 - INFO - Container for django__django-14011 started: ffad3ddc209fa851709786f94d105ddcb54775e65b67b83a54120fba7df7b4bb
+2026-12-11 12:12:21,880 - INFO - Intermediate patch for django__django-14011 written to logs\run_evaluation\hard-off32\pi-off32\django__django-14011\patch.diff, now applying to container...
+2026-12-11 12:12:22,009 - INFO - >>>>> Applied Patch:
+Checking patch django/test/testcases.py...
+Applied patch django/test/testcases.py cleanly.
+
+2026-12-11 12:12:23,015 - INFO - Git diff before:
+diff --git a/django/test/testcases.py b/django/test/testcases.py
+index 92f566b7b0..4beccf9d7d 100644
+--- a/django/test/testcases.py
++++ b/django/test/testcases.py
+@@ -1473,10 +1473,20 @@ class _MediaFilesHandler(FSFilesHandler):
+         return settings.MEDIA_URL
+ 
+ 
++class _ThreadedWSGIServer(ThreadedWSGIServer):
++    """Threaded WSGI server that closes database connections per request."""
++
++    def process_request_thread(self, request, client_address):
++        try:
++            super().process_request_thread(request, client_address)
++        finally:
++            connections.close_all()
++
++
+ class LiveServerThread(threading.Thread):
+     """Thread for running a live http server while the tests are running."""
+ 
+-    server_class = ThreadedWSGIServer
++    server_class = _ThreadedWSGIServer
+ 
+     def __init__(self, host, static_handler, connections_override=None, port=0):
+         self.host = host
+2026-12-11 12:12:23,017 - INFO - Eval script for django__django-14011 written to logs\run_evaluation\hard-off32\pi-off32\django__django-14011\eval.sh; copying to container...
+2026-12-11 12:12:32,915 - INFO - Test runtime: 9.81 seconds
+2026-12-11 12:12:32,917 - INFO - Test output for django__django-14011 written to logs\run_evaluation\hard-off32\pi-off32\django__django-14011\test_output.txt
+2026-12-11 12:12:32,986 - INFO - Git diff after:
+
+2026-12-11 12:12:32,986 - INFO - Git diff changed after running eval script
+2026-12-11 12:12:32,986 - INFO - Grading answer for django__django-14011...
+2026-12-11 12:12:32,990 - INFO - report: {'django__django-14011': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['test_live_server_url_is_class_property (servers.tests.LiveServerAddress)', 'Data written to the database by a view can be read.', 'Fixtures are properly loaded and visible to the live server thread.', 'test_check_model_instance_from_subview (servers.tests.LiveServerThreadedTests)', 'test_view_calls_subview (servers.tests.LiveServerThreadedTests)', 'test_404 (servers.tests.LiveServerViews)', 'A HTTP 1.1 server is supposed to support keep-alive. Since our', 'test_environ (servers.tests.LiveServerViews)', 'test_keep_alive_connection_clears_previous_request_data (servers.tests.LiveServerViews)', 'See `test_closes_connection_without_content_length` for details. This', 'test_media_files (servers.tests.LiveServerViews)', 'LiveServerTestCase reports a 404 status code when HTTP client', 'Launched server serves with HTTP 1.1.', 'test_static_files (servers.tests.LiveServerViews)', 'test_view (servers.tests.LiveServerViews)', 'Each LiveServerTestCase binds to a unique port or fails to start a', "LiveServerTestCase.port customizes the server's port."]}, 'PASS_TO_PASS': {'success': ['test_set_up_class (servers.tests.LiveServerTestCaseSetupTest)', 'Contrast to'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for django__django-14011: resolved: False
+2026-12-11 12:12:32,992 - INFO - Attempting to stop container sweb.eval.django__django-14011.hard-off32...
+2026-12-11 12:12:48,781 - INFO - Container sweb.eval.django__django-14011.hard-off32 stopped successfully.
+2026-12-11 12:12:48,782 - INFO - Attempting to remove container sweb.eval.django__django-14011.hard-off32...
+2026-12-11 12:12:49,065 - INFO - Container sweb.eval.django__django-14011.hard-off32 removed successfully.

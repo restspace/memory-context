@@ -1,0 +1,17 @@
+diff --git a/django/core/handlers/base.py b/django/core/handlers/base.py
+index 169df6b3cf..c22ecb0cbf 100644
+--- a/django/core/handlers/base.py
++++ b/django/core/handlers/base.py
+@@ -69,6 +69,12 @@ class BaseHandler:
+                     'Middleware factory %s returned None.' % middleware_path
+                 )
+ 
++            # MiddlewareMixin subclasses may override __init__() without
++            # calling super(), so ensure async mode is enabled after
++            # initialization.
++            if hasattr(mw_instance, '_async_check'):
++                mw_instance._async_check()
++
+             if hasattr(mw_instance, 'process_view'):
+                 self._view_middleware.insert(
+                     0,

@@ -1,0 +1,56 @@
+{
+  "question_id": "d6062bb9",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:57",
+  "question": "What is the total number of views on my most popular videos on YouTube and TikTok?",
+  "answer": "1,998",
+  "hypothesis": "Your most popular YouTube video had **542 views**, and your TikTok video had **1,456 views**—**1,998 views combined**. These are the counts you mentioned previously.",
+  "history_messages": 532,
+  "history_chars": 508170,
+  "evidence_seqs": [
+    149,
+    201
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 127244,
+      "summaryChars": 2194
+    }
+  ],
+  "build_ms": 1497,
+  "query_ms": 21701,
+  "totals": {
+    "input": 18,
+    "output": 1616,
+    "cacheRead": 55015,
+    "cacheWrite": 117132,
+    "cost": 0.01600145,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'YouTube TikTok views' ORDER BY bm25(events_fts) LIMIT 30"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'YouTube' ORDER BY bm25(events_fts) LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'TikTok' ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'views' ORDER BY e.seq"
+      }
+    }
+  ]
+}

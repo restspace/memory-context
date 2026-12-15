@@ -1,0 +1,44 @@
+{
+  "question_id": "6c49646a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:17",
+  "question": "What is the total distance I covered in my four road trips?",
+  "answer": "3,000 miles",
+  "hypothesis": "You covered **3,000 miles** in total: 1,800 miles across your three trips to Durango, Breckenridge, and Santa Fe, plus 1,200 miles on your Yellowstone trip.",
+  "history_messages": 429,
+  "history_chars": 504238,
+  "evidence_seqs": [
+    163,
+    281
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 126224,
+      "summaryChars": 2633
+    }
+  ],
+  "build_ms": 1423,
+  "query_ms": 25192,
+  "totals": {
+    "input": 252,
+    "output": 2025,
+    "cacheRead": 27094,
+    "cacheWrite": 115224,
+    "cost": 0.01571164,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"road trips\" OR \"road trip\" OR \"four trips\" OR \"distance\"' ORDER BY s.started_at DESC, e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e JOIN events_fts f ON e.id=f.rowid WHERE e.session_id='01a26f45-02b2-757d-b99d-5864eb93f78e' AND events_fts MATCH '\"Durango\" OR \"Breckenridge\" OR \"Santa Fe\" OR \"Yellowstone\" OR \"miles\"' ORDER BY e.seq"
+      }
+    }
+  ]
+}

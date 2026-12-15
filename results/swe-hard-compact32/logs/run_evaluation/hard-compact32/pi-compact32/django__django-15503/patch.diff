@@ -1,0 +1,29 @@
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index fdca700c9d..7877f86137 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -172,6 +172,10 @@ class ContainedBy(PostgresOperatorLookup):
+ class HasKeyLookup(PostgresOperatorLookup):
+     logical_operator = None
+ 
++    def compile_json_path_final_key(self, key):
++        # The final component is always a key, even if it's a numeric string.
++        return ".%s" % json.dumps(str(key))
++
+     def as_sql(self, compiler, connection, template=None):
+         # Process JSON path from the left-hand side.
+         if isinstance(self.lhs, KeyTransform):
+@@ -194,10 +198,11 @@ class HasKeyLookup(PostgresOperatorLookup):
+             else:
+                 rhs_key_transforms = [key]
+             rhs_params.append(
+-                "%s%s"
++                "%s%s%s"
+                 % (
+                     lhs_json_path,
+-                    compile_json_path(rhs_key_transforms, include_root=False),
++                    compile_json_path(rhs_key_transforms[:-1], include_root=False),
++                    self.compile_json_path_final_key(rhs_key_transforms[-1]),
+                 )
+             )
+         # Add condition for each key.

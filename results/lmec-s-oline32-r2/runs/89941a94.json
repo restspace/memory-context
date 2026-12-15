@@ -1,0 +1,56 @@
+{
+  "question_id": "89941a94",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/21 (Wed) 02:24",
+  "question": "Before I purchased the gravel bike, do I have other bikes in addition to my mountain bike and my commuter bike?",
+  "answer": "Yes. (You have a road bike too.)",
+  "hypothesis": "Yes. Before the gravel bike, you had a **road bike** in addition to your mountain bike and commuter bike—three bikes total. You mentioned using the road bike for long weekend rides, the mountain bike for trails, and the commuter for daily rides.",
+  "history_messages": 523,
+  "history_chars": 504960,
+  "evidence_seqs": [
+    336,
+    501
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 491,
+    "keptFrom": 468
+  },
+  "build_ms": 421,
+  "query_ms": 11900,
+  "totals": {
+    "input": 15,
+    "output": 714,
+    "cacheRead": 67428,
+    "cacheWrite": 18729,
+    "cost": 0.003373905,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"gravel bike\" OR mountain bike OR commuter bike OR road bike OR hybrid bike') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'gravel OR hybrid OR road bike OR \"three bikes\" OR \"four bikes\"') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bike OR bicycle OR purchased OR purchase') AND role='user' ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,e.session_id,e.seq,e.role,e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'gravel OR \"mountain bike\" OR \"commuter bike\" OR \"road bike\"' AND e.role='user' ORDER BY s.started_at,e.seq LIMIT 100"
+      }
+    }
+  ]
+}

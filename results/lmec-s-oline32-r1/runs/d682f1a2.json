@@ -1,0 +1,45 @@
+{
+  "question_id": "d682f1a2",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:30",
+  "question": "How many different types of food delivery services have I used recently?",
+  "answer": 3,
+  "hypothesis": "You mentioned **two**: Domino’s Pizza and Fresh Fusion.",
+  "history_messages": 469,
+  "history_chars": 488453,
+  "evidence_seqs": [
+    76,
+    283,
+    405
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 445,
+    "keptFrom": 403
+  },
+  "build_ms": 235,
+  "query_ms": 5337,
+  "totals": {
+    "input": 9,
+    "output": 295,
+    "cacheRead": 31769,
+    "cacheWrite": 17364,
+    "cost": 0.00263659,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND (e.content LIKE '%delivery%' OR e.content LIKE '%food service%' OR e.content LIKE '%food-delivery%' OR e.content LIKE '%Fresh Fusion%') ORDER BY e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM current_events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Domino* OR \"Fresh Fusion\" OR takeout OR takeaway OR \"food delivery\" OR UberEats OR DoorDash OR Grubhub OR delivery OR restaurant*') ORDER BY e.seq;"
+      }
+    }
+  ]
+}

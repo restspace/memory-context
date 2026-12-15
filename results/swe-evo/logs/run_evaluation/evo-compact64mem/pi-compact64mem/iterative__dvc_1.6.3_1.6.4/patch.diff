@@ -1,0 +1,444 @@
+diff --git a/tests/func/experiments/test_experiments.py b/tests/func/experiments/test_experiments.py
+index 52330df0a..7ebf71a3f 100644
+--- a/tests/func/experiments/test_experiments.py
++++ b/tests/func/experiments/test_experiments.py
+@@ -76,3 +76,27 @@ def test_checkout(tmp_dir, scm, dvc):
+     dvc.experiments.checkout(exp_b)
+     assert (tmp_dir / "params.yaml").read_text().strip() == "foo: 3"
+     assert (tmp_dir / "metrics.yaml").read_text().strip() == "foo: 3"
++
++
++def test_get_baseline(tmp_dir, scm, dvc):
++    tmp_dir.gen("copy.py", COPY_SCRIPT)
++    tmp_dir.gen("params.yaml", "foo: 1")
++    stage = dvc.run(
++        cmd="python copy.py params.yaml metrics.yaml",
++        metrics_no_cache=["metrics.yaml"],
++        params=["foo"],
++        name="copy-file",
++    )
++    scm.add(["dvc.yaml", "dvc.lock", "copy.py", "params.yaml", "metrics.yaml"])
++    scm.commit("init")
++    expected = scm.get_rev()
++    assert dvc.experiments.get_baseline(expected) is None
++
++    dvc.reproduce(stage.addressing, experiment=True, params=["foo=2"])
++    rev = dvc.experiments.scm.get_rev()
++    assert dvc.experiments.get_baseline(rev) == expected
++
++    dvc.reproduce(
++        stage.addressing, experiment=True, params=["foo=3"], queue=True
++    )
++    assert dvc.experiments.get_baseline("stash@{0}") == expected
+diff --git a/tests/unit/command/test_plots.py b/tests/unit/command/test_plots.py
+index 1cc7543ee..219b9d543 100644
+--- a/tests/unit/command/test_plots.py
++++ b/tests/unit/command/test_plots.py
+@@ -2,7 +2,7 @@ from dvc.cli import parse_args
+ from dvc.command.plots import CmdPlotsDiff, CmdPlotsShow
+ 
+ 
+-def test_metrics_diff(dvc, mocker):
++def test_plots_diff(dvc, mocker):
+     cli_args = parse_args(
+         [
+             "plots",
+@@ -24,6 +24,7 @@ def test_metrics_diff(dvc, mocker):
+             "x_title",
+             "--y-label",
+             "y_title",
++            "--experiment",
+             "HEAD",
+             "tag1",
+             "tag2",
+@@ -50,10 +51,11 @@ def test_metrics_diff(dvc, mocker):
+             "x_label": "x_title",
+             "y_label": "y_title",
+         },
++        experiment=True,
+     )
+ 
+ 
+-def test_metrics_show(dvc, mocker):
++def test_plots_show(dvc, mocker):
+     cli_args = parse_args(
+         [
+             "plots",
+diff --git a/tests/unit/repo/plots/test_diff.py b/tests/unit/repo/plots/test_diff.py
+index f3525384d..9a0e80404 100644
+--- a/tests/unit/repo/plots/test_diff.py
++++ b/tests/unit/repo/plots/test_diff.py
+@@ -13,4 +13,27 @@ from dvc.repo.plots.diff import _revisions
+     ],
+ )
+ def test_revisions(mocker, arg_revisions, is_dirty, expected_revisions):
+-    assert _revisions(arg_revisions, is_dirty) == expected_revisions
++    mock_scm = mocker.Mock()
++    mock_scm.configure_mock(**{"is_dirty.return_value": is_dirty})
++    mock_repo = mocker.Mock(scm=mock_scm)
++    assert _revisions(mock_repo, arg_revisions, False) == expected_revisions
++
++
++@pytest.mark.parametrize(
++    "arg_revisions,baseline,expected_revisions",
++    [
++        (["v1"], "v0", ["v1", "v0"]),
++        (["v1"], None, ["v1", "workspace"]),
++        (["v1", "v2"], "v0", ["v1", "v2"]),
++        (["v1", "v2"], None, ["v1", "v2"]),
++    ],
++)
++def test_revisions_experiment(
++    mocker, arg_revisions, baseline, expected_revisions
++):
++    mock_scm = mocker.Mock()
++    mock_scm.configure_mock(**{"is_dirty.return_value": False})
++    mock_experiments = mocker.Mock()
++    mock_experiments.configure_mock(**{"get_baseline.return_value": baseline})
++    mock_repo = mocker.Mock(scm=mock_scm, experiments=mock_experiments)
++    assert _revisions(mock_repo, arg_revisions, True) == expected_revisions
+diff --git a/tests/unit/tree/test_dvc.py b/tests/unit/tree/test_dvc.py
+index 4c3a428d1..6d32d96c7 100644
+--- a/tests/unit/tree/test_dvc.py
++++ b/tests/unit/tree/test_dvc.py
+@@ -201,3 +201,41 @@ def test_isdvc(tmp_dir, dvc):
+     tree = DvcTree(dvc)
+     assert tree.isdvc("foo")
+     assert not tree.isdvc("bar")
++
++
++def test_get_hash_file(tmp_dir, dvc):
++    tmp_dir.dvc_gen({"foo": "foo"})
++    tree = DvcTree(dvc)
++    assert tree.get_hash(PathInfo(tmp_dir) / "foo") == (
++        "md5",
++        "acbd18db4cc2f85cedef654fccc4a4d8",
++    )
++
++
++def test_get_hash_dir(tmp_dir, dvc, mocker):
++    tmp_dir.dvc_gen(
++        {"dir": {"foo": "foo", "bar": "bar", "subdir": {"data": "data"}}}
++    )
++    tree = DvcTree(dvc)
++    get_file_hash_spy = mocker.spy(tree, "get_file_hash")
++    assert tree.get_hash(PathInfo(tmp_dir) / "dir") == (
++        "md5",
++        "8761c4e9acad696bee718615e23e22db.dir",
++    )
++    assert not get_file_hash_spy.called
++
++
++def test_get_hash_granular(tmp_dir, dvc):
++    tmp_dir.dvc_gen(
++        {"dir": {"foo": "foo", "bar": "bar", "subdir": {"data": "data"}}}
++    )
++    tree = DvcTree(dvc, fetch=True)
++    subdir = PathInfo(tmp_dir) / "dir" / "subdir"
++    assert tree.get_hash(subdir) == (
++        "md5",
++        "af314506f1622d107e0ed3f14ec1a3b5.dir",
++    )
++    assert tree.get_hash(subdir / "data") == (
++        "md5",
++        "8d777f385d3dfec8815d20f7496026dc",
++    )
+diff --git a/tests/unit/tree/test_repo.py b/tests/unit/tree/test_repo.py
+index 23d683944..8d1a348aa 100644
+--- a/tests/unit/tree/test_repo.py
++++ b/tests/unit/tree/test_repo.py
+@@ -357,3 +357,47 @@ def test_repo_tree_no_subrepos(tmp_dir, dvc, scm):
+ 
+     assert tree.exists(tmp_dir / "dir" / "repo.txt") is True
+     assert tree.exists(tmp_dir / "repo" / "ipsum") is False
++
++
++def test_get_hash_cached_file(tmp_dir, dvc, mocker):
++    tmp_dir.dvc_gen({"foo": "foo"})
++    tree = RepoTree(dvc)
++    dvc_tree_spy = mocker.spy(tree._dvctrees[dvc.root_dir], "get_file_hash")
++    assert tree.get_hash(PathInfo(tmp_dir) / "foo") == (
++        "md5",
++        "acbd18db4cc2f85cedef654fccc4a4d8",
++    )
++    assert dvc_tree_spy.called
++
++
++def test_get_hash_cached_dir(tmp_dir, dvc, mocker):
++    tmp_dir.dvc_gen(
++        {"dir": {"foo": "foo", "bar": "bar", "subdir": {"data": "data"}}}
++    )
++    tree = RepoTree(dvc)
++    get_file_hash_spy = mocker.spy(tree, "get_file_hash")
++    dvc_tree_spy = mocker.spy(tree._dvctrees[dvc.root_dir], "get_dir_hash")
++    assert tree.get_hash(PathInfo(tmp_dir) / "dir") == (
++        "md5",
++        "8761c4e9acad696bee718615e23e22db.dir",
++    )
++    assert not get_file_hash_spy.called
++    assert dvc_tree_spy.called
++
++
++def test_get_hash_cached_granular(tmp_dir, dvc, mocker):
++    tmp_dir.dvc_gen(
++        {"dir": {"foo": "foo", "bar": "bar", "subdir": {"data": "data"}}}
++    )
++    tree = RepoTree(dvc, fetch=True)
++    dvc_tree_spy = mocker.spy(tree._dvctrees[dvc.root_dir], "get_file_hash")
++    subdir = PathInfo(tmp_dir) / "dir" / "subdir"
++    assert tree.get_hash(subdir) == (
++        "md5",
++        "af314506f1622d107e0ed3f14ec1a3b5.dir",
++    )
++    assert tree.get_hash(subdir / "data") == (
++        "md5",
++        "8d777f385d3dfec8815d20f7496026dc",
++    )
++    assert dvc_tree_spy.called
+diff --git a/dvc/command/plots.py b/dvc/command/plots.py
+index 8aaf07d8..c4a23e90 100644
+--- a/dvc/command/plots.py
++++ b/dvc/command/plots.py
+@@ -81,11 +81,15 @@ class CmdPlots(CmdBase):
+ 
+ class CmdPlotsShow(CmdPlots):
+     def _func(self, *args, **kwargs):
++        if self.args.experiment:
++            kwargs["experiment"] = True
+         return self.repo.plots.show(*args, **kwargs)
+ 
+ 
+ class CmdPlotsDiff(CmdPlots):
+     def _func(self, *args, **kwargs):
++        if self.args.experiment:
++            kwargs["experiment"] = True
+         return self.repo.plots.diff(*args, revs=self.args.revisions, **kwargs)
+ 
+ 
+@@ -131,6 +135,7 @@ def add_parser(subparsers, parent_parser):
+         help="Plots files to visualize. Shows all plots by default.",
+     ).complete = completion.FILE
+     _add_props_arguments(plots_show_parser)
++    _add_experiment_argument(plots_show_parser)
+     _add_output_arguments(plots_show_parser)
+     plots_show_parser.set_defaults(func=CmdPlotsShow)
+ 
+@@ -155,6 +160,7 @@ def add_parser(subparsers, parent_parser):
+         "revisions", nargs="*", default=None, help="Git commits to plot from",
+     )
+     _add_props_arguments(plots_diff_parser)
++    _add_experiment_argument(plots_diff_parser)
+     _add_output_arguments(plots_diff_parser)
+     plots_diff_parser.set_defaults(func=CmdPlotsDiff)
+ 
+@@ -217,6 +223,16 @@ def _add_props_arguments(parser):
+     )
+ 
+ 
++def _add_experiment_argument(parser):
++    parser.add_argument(
++        "-e",
++        "--experiment",
++        action="store_true",
++        default=False,
++        help="Show plots for all experiments based on the selected revision.",
++    )
++
++
+ def _add_output_arguments(parser):
+     parser.add_argument(
+         "-o",
+diff --git a/dvc/dependency/repo.py b/dvc/dependency/repo.py
+index 015297dc..5133e245 100644
+--- a/dvc/dependency/repo.py
++++ b/dvc/dependency/repo.py
+@@ -50,26 +50,35 @@ class RepoDependency(LocalDependency):
+         return external_repo(d["url"], rev=rev)
+ 
+     def _get_checksum(self, locked=True):
++        with self._make_repo(locked=locked) as repo:
++            return self._get_checksum_from_repo(repo)
++
++    def _get_checksum_from_repo(self, repo):
+         from dvc.tree.repo import RepoTree
+ 
+-        with self._make_repo(locked=locked) as repo:
+-            try:
+-                return repo.find_out_by_relpath(self.def_path).info["md5"]
+-            except OutputNotFoundError:
+-                path = PathInfo(os.path.join(repo.root_dir, self.def_path))
+-
+-                # we want stream but not fetch, so DVC out directories are
+-                # walked, but dir contents is not fetched
+-                tree = RepoTree(repo, stream=True)
+-
+-                # We are polluting our repo cache with some dir listing here
+-                if tree.isdir(path):
+-                    return self.repo.cache.local.tree.get_hash(
+-                        path, tree=tree
+-                    )[1]
+-                return tree.get_file_hash(path)
++        try:
++            return repo.find_out_by_relpath(self.def_path).info["md5"]
++        except OutputNotFoundError:
++            path = PathInfo(os.path.join(repo.root_dir, self.def_path))
++
++            # we want stream but not fetch, so DVC out directories are
++            # walked, but dir contents is not fetched
++            tree = RepoTree(repo, stream=True)
++
++            # We are polluting our repo cache with some dir listing here
++            if tree.isdir(path):
++                return self.repo.cache.local.tree.get_hash(
++                    path, tree=tree
++                )[1]
++            return tree.get_file_hash(path)
+ 
+     def workspace_status(self):
++        rev_lock = self.def_repo.get(self.PARAM_REV_LOCK)
++        if rev_lock:
++            with self._make_repo(locked=False) as repo:
++                if repo.get_rev() == rev_lock:
++                    return {}
++
+         current_checksum = self._get_checksum(locked=True)
+         updated_checksum = self._get_checksum(locked=False)
+ 
+diff --git a/dvc/repo/plots/__init__.py b/dvc/repo/plots/__init__.py
+index a3222b39..2a629b91 100644
+--- a/dvc/repo/plots/__init__.py
++++ b/dvc/repo/plots/__init__.py
+@@ -26,7 +26,7 @@ class Plots:
+     def __init__(self, repo):
+         self.repo = repo
+ 
+-    def collect(self, targets=None, revs=None):
++    def collect(self, targets=None, revs=None, experiment=False):
+         """Collects all props and data for plots.
+ 
+         Returns a structure like:
+@@ -42,23 +42,16 @@ class Plots:
+             # .brancher() adds unwanted workspace
+             if revs is not None and rev not in revs:
+                 continue
+-            rev = rev or "workspace"
+-
+-            tree = RepoTree(self.repo)
+-            plots = _collect_plots(self.repo, targets, rev)
+-            for path_info, props in plots.items():
+-                datafile = relpath(path_info, self.repo.root_dir)
+-                if rev not in data:
+-                    data[rev] = {}
+-                data[rev].update({datafile: {"props": props}})
+-
+-                # Load data from git or dvc cache
+-                try:
+-                    with tree.open(path_info) as fd:
+-                        data[rev][datafile]["data"] = fd.read()
+-                except FileNotFoundError:
+-                    # This might happen simply because cache is absent
+-                    pass
++            _collect_revision(self.repo, targets, rev or "workspace", data)
++
++        if experiment:
++            exp_repo = getattr(self.repo.experiments, "exp_dvc", None)
++            for exp_rev in _experiment_revisions(self.repo, revs):
++                for rev in exp_repo.brancher(revs=[exp_rev]):
++                    # .brancher() always yields the workspace first.
++                    if rev == "workspace":
++                        continue
++                    _collect_revision(exp_repo, targets, rev, data)
+ 
+         return data
+ 
+@@ -75,10 +68,10 @@ class Plots:
+             for datafile, desc in plots.items()
+         }
+ 
+-    def show(self, targets=None, revs=None, props=None):
++    def show(self, targets=None, revs=None, props=None, experiment=False):
+         from .data import NoMetricInHistoryError
+ 
+-        data = self.collect(targets, revs)
++        data = self.collect(targets, revs, experiment=experiment)
+ 
+         # If any mentioned plot doesn't have any data then that's an error
+         targets = [targets] if isinstance(targets, str) else targets or []
+@@ -90,6 +83,9 @@ class Plots:
+         if not data:
+             raise NoPlotsError()
+ 
++        if experiment and revs is not None:
++            revs = list(revs) + [rev for rev in data if rev not in revs]
++
+         return self.render(data, revs, props, self.repo.plot_templates)
+ 
+     def diff(self, *args, **kwargs):
+@@ -139,6 +135,54 @@ class Plots:
+         dvcfile.dump(out.stage, update_pipeline=True, no_lock=True)
+ 
+ 
++def _collect_revision(repo, targets, rev, data):
++    tree = RepoTree(repo)
++    plots = _collect_plots(repo, targets, rev)
++    for path_info, props in plots.items():
++        datafile = relpath(path_info, repo.root_dir)
++        if rev not in data:
++            data[rev] = {}
++        data[rev].update({datafile: {"props": props}})
++
++        # Load data from git or dvc cache
++        try:
++            with tree.open(path_info) as fd:
++                data[rev][datafile]["data"] = fd.read()
++        except FileNotFoundError:
++            # This might happen simply because cache is absent
++            pass
++
++
++def _experiment_revisions(repo, revs=None):
++    """Return experiment branches based on the requested revisions."""
++    experiments = repo.experiments
++    if not experiments:
++        return []
++
++    from dvc.repo.experiments.show import EXP_RE
++
++    baseline_revs = set()
++    for rev in revs or [repo.scm.get_rev()]:
++        if rev == "workspace":
++            rev = repo.scm.get_rev()
++        if rev is not None:
++            baseline_revs.add(repo.scm.resolve_rev(rev))
++
++    if not baseline_revs:
++        return []
++
++    exp_revs = []
++    for branch in experiments.scm.list_branches():
++        match = EXP_RE.match(branch)
++        if not match:
++            continue
++        baseline_rev = repo.scm.resolve_rev(match.group("rev_sha"))
++        if baseline_rev in baseline_revs:
++            exp_revs.append(experiments.scm.resolve_rev(branch))
++
++    return exp_revs
++
++
+ def _collect_plots(repo, targets=None, rev=None):
+     def _targets_to_outs(targets):
+         for t in targets:
+diff --git a/setup.py b/setup.py
+index bdd357dd..20f01fca 100644
+--- a/setup.py
++++ b/setup.py
+@@ -126,7 +126,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.8.2",
+-    "moto==1.3.14.dev464",
++    "moto==1.3.14",
+     "rangehttpserver==1.2.0",
+     "beautifulsoup4==4.4.0",
+     "flake8-bugbear",

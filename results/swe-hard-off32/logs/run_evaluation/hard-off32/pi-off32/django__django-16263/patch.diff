@@ -1,0 +1,108 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 9735ce10c8..857b9f6bda 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -550,6 +550,103 @@ class Query(BaseExpression):
+         Perform a COUNT() query using the current filter constraints.
+         """
+         obj = self.clone()
++        if obj.annotations:
++            annotation_aliases = {}
++            for alias, annotation in obj.annotations.items():
++                annotation_aliases.setdefault(id(annotation), set()).add(alias)
++            referenced_annotations = set()
++
++            def add_annotation_ref(name):
++                parts = name.split(LOOKUP_SEP)
++                for pos in range(1, len(parts) + 1):
++                    alias = LOOKUP_SEP.join(parts[:pos])
++                    if alias in obj.annotations:
++                        referenced_annotations.add(alias)
++                        break
++
++            def collect_annotation_refs(expression):
++                if expression is None:
++                    return
++                if isinstance(expression, Ref):
++                    add_annotation_ref(expression.refs)
++                elif isinstance(expression, F):
++                    add_annotation_ref(expression.name)
++                referenced_annotations.update(
++                    annotation_aliases.get(id(expression), ())
++                )
++                get_source_expressions = getattr(
++                    expression, "get_source_expressions", None
++                )
++                if get_source_expressions:
++                    for source_expression in get_source_expressions():
++                        collect_annotation_refs(source_expression)
++
++            collect_annotation_refs(obj.where)
++            for expression in obj.select:
++                collect_annotation_refs(expression)
++            for item in chain(obj.order_by, obj.extra_order_by):
++                if isinstance(item, str):
++                    add_annotation_ref(item.lstrip("-"))
++                else:
++                    collect_annotation_refs(item)
++            if isinstance(obj.group_by, tuple):
++                for expression in obj.group_by:
++                    if isinstance(expression, str):
++                        add_annotation_ref(expression)
++                    else:
++                        collect_annotation_refs(expression)
++            if obj.distinct:
++                # Annotations are part of the selected row for DISTINCT.
++                referenced_annotations.update(obj.annotation_select)
++            for field in obj.distinct_fields:
++                add_annotation_ref(field)
++
++            processed_annotations = set()
++            while referenced_annotations - processed_annotations:
++                for alias in referenced_annotations - processed_annotations:
++                    processed_annotations.add(alias)
++                    annotation = obj.annotations[alias]
++                    collect_annotation_refs(annotation)
++
++            if len(processed_annotations) != len(obj.annotations):
++                obj.annotations = {
++                    alias: annotation
++                    for alias, annotation in obj.annotations.items()
++                    if alias in processed_annotations
++                }
++                if obj.annotation_select_mask is not None:
++                    obj.set_annotation_mask(
++                        obj.annotation_select_mask & processed_annotations
++                    )
++                else:
++                    obj._annotation_select_cache = None
++                if obj.group_by is True and not any(
++                    annotation.contains_aggregate
++                    for annotation in obj.annotations.values()
++                ):
++                    obj.group_by = None
++
++                # Joins are reference-counted when expressions are added. Drop
++                # joins that were only used by the discarded annotations.
++                expressions = [obj.where, *obj.select, *obj.annotations.values()]
++                if isinstance(obj.group_by, tuple):
++                    expressions.extend(obj.group_by)
++                expressions.extend(
++                    item
++                    for item in chain(obj.order_by, obj.extra_order_by)
++                    if not isinstance(item, str)
++                )
++                used_aliases = set(obj._gen_col_aliases(expressions))
++                for alias in tuple(used_aliases):
++                    while alias in obj.alias_map:
++                        join = obj.alias_map[alias]
++                        alias = getattr(join, "parent_alias", None)
++                        if alias is not None:
++                            used_aliases.add(alias)
++                obj.alias_refcount = {
++                    alias: int(alias in used_aliases) for alias in obj.alias_map
++                }
++
+         obj.add_annotation(Count("*"), alias="__count", is_summary=True)
+         return obj.get_aggregation(using, ["__count"])["__count"]
+ 

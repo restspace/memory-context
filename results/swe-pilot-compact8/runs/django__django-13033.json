@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13033",
+  "arm": "compact8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex abbb1e37cb..a8f5b61fbe\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -727,7 +727,7 @@ class SQLCompiler:\n         # If we get to this point and the field is a relation to another model,\n         # append the default ordering for that model unless it is the pk\n         # shortcut or the attribute name of the field that is specified.\n-        if field.is_relation and opts.ordering and getattr(field, 'attname', None) != name and name != 'pk':\n+        if field.is_relation and opts.ordering and getattr(field, 'attname', None) != pieces[-1] and name != 'pk':\n             # Firstly, avoid infinite loops.\n             already_seen = already_seen or set()\n             join_tuple = tuple(getattr(self.query.alias_map[j], 'join_cols', None) for j in joins)\n",
+  "patch_lines": 14,
+  "summary": "Updated `django/db/models/sql/compiler.py` so default-ordering suppression compares a relation’s `attname` with the final path component, correctly recognizing nested `_id` ordering such as `record__root_id`. No tests were changed. Validation passed: the existing infinite-loop ordering test, `py_compile`, and `git diff --check`; an ad hoc query check also produced SQL with only the required relation join and no appended default ordering.",
+  "totals": {
+    "input": 129,
+    "output": 14136,
+    "cacheRead": 134630,
+    "cacheWrite": 76292,
+    "cost": 0.017963699999999996,
+    "modelCalls": 43
+  },
+  "tool_calls": 37,
+  "memory_calls": 0,
+  "compactions": 10,
+  "ms": 139188
+}

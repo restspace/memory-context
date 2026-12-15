@@ -1,0 +1,564 @@
+2026-12-13 22:49:00,917 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_1.0.1_1.0.2
+Building instance image sweb.eval.x86_64.iterative__dvc_1.0.1_1.0.2:latest for iterative__dvc_1.0.1_1.0.2
+2026-12-13 22:49:00,928 - INFO - Image sweb.eval.x86_64.iterative__dvc_1.0.1_1.0.2:latest already exists, skipping build.
+2026-12-13 22:49:00,929 - INFO - Creating container for iterative__dvc_1.0.1_1.0.2...
+2026-12-13 22:49:01,173 - INFO - Container for iterative__dvc_1.0.1_1.0.2 created: dbf0574d3bae6274b1d17abb954e038f56fc5ce5a4a6b8dad161e898d375b6f2
+2026-12-13 22:49:01,771 - INFO - Container for iterative__dvc_1.0.1_1.0.2 started: dbf0574d3bae6274b1d17abb954e038f56fc5ce5a4a6b8dad161e898d375b6f2
+2026-12-13 22:49:01,773 - INFO - Intermediate patch for iterative__dvc_1.0.1_1.0.2 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_1.0.1_1.0.2\patch.diff, now applying to container...
+2026-12-13 22:49:03,256 - INFO - >>>>> Applied Patch:
+Checking patch tests/__init__.py...
+Checking patch tests/conftest.py...
+Checking patch tests/dir_helpers.py...
+Checking patch tests/func/test_add.py...
+Checking patch tests/func/test_data_cloud.py...
+Checking patch tests/func/test_get.py...
+Checking patch tests/unit/command/test_git_hook.py...
+Checking patch tests/unit/repo/__init__.py...
+Checking patch tests/unit/repo/test_run.py...
+Checking patch dvc/command/data_sync.py...
+Checking patch dvc/command/git_hook.py...
+Checking patch dvc/command/run.py...
+Checking patch dvc/repo/run.py...
+Checking patch scripts/build_posix.sh...
+Checking patch scripts/ci/script.sh...
+Checking patch setup.py...
+Applied patch tests/__init__.py cleanly.
+Applied patch tests/conftest.py cleanly.
+Applied patch tests/dir_helpers.py cleanly.
+Applied patch tests/func/test_add.py cleanly.
+Applied patch tests/func/test_data_cloud.py cleanly.
+Applied patch tests/func/test_get.py cleanly.
+Applied patch tests/unit/command/test_git_hook.py cleanly.
+Applied patch tests/unit/repo/__init__.py cleanly.
+Applied patch tests/unit/repo/test_run.py cleanly.
+Applied patch dvc/command/data_sync.py cleanly.
+Applied patch dvc/command/git_hook.py cleanly.
+Applied patch dvc/command/run.py cleanly.
+Applied patch dvc/repo/run.py cleanly.
+Applied patch scripts/build_posix.sh cleanly.
+Applied patch scripts/ci/script.sh cleanly.
+Applied patch setup.py cleanly.
+
+2026-12-13 22:49:03,489 - INFO - Git diff before:
+diff --git a/dvc/command/data_sync.py b/dvc/command/data_sync.py
+index a32e47c06..fc8576b91 100644
+--- a/dvc/command/data_sync.py
++++ b/dvc/command/data_sync.py
+@@ -173,7 +173,7 @@ def add_parser(subparsers, _parent_parser):
+         "--run-cache",
+         action="store_true",
+         default=False,
+-        help=argparse.SUPPRESS,
++        help="Transfer the run cache.",
+     )
+     pull_parser.set_defaults(func=CmdDataPull)
+ 
+@@ -228,7 +228,7 @@ def add_parser(subparsers, _parent_parser):
+         "--run-cache",
+         action="store_true",
+         default=False,
+-        help=argparse.SUPPRESS,
++        help="Transfer the run cache.",
+     )
+     push_parser.set_defaults(func=CmdDataPush)
+ 
+@@ -289,7 +289,7 @@ def add_parser(subparsers, _parent_parser):
+         "--run-cache",
+         action="store_true",
+         default=False,
+-        help=argparse.SUPPRESS,
++        help="Transfer the run cache.",
+     )
+     fetch_parser.set_defaults(func=CmdDataFetch)
+ 
+diff --git a/dvc/command/git_hook.py b/dvc/command/git_hook.py
+index 6c64c582d..11c8b59ca 100644
+--- a/dvc/command/git_hook.py
++++ b/dvc/command/git_hook.py
+@@ -28,7 +28,7 @@ class CmdPreCommit(CmdHookBase):
+ 
+ 
+ class CmdPostCheckout(CmdHookBase):
+-    def run(self):
++    def _run(self):
+         # when we are running from pre-commit tool, it doesn't provide CLI
+         # flags, but instead provides respective env vars that we could use.
+         flag = os.environ.get("PRE_COMMIT_CHECKOUT_TYPE")
+@@ -52,7 +52,7 @@ class CmdPostCheckout(CmdHookBase):
+ 
+ 
+ class CmdPrePush(CmdHookBase):
+-    def run(self):
++    def _run(self):
+         from dvc.main import main
+ 
+         return main(["push"])
+diff --git a/dvc/command/run.py b/dvc/command/run.py
+index 1a3ac6d6d..1c5863b82 100644
+--- a/dvc/command/run.py
++++ b/dvc/command/run.py
+@@ -160,7 +160,7 @@ def add_parser(subparsers, parent_parser):
+     )
+     run_parser.add_argument(
+         "--file",
+-        help="Specify name of the DVC-file this command will generate.",
++        help=argparse.SUPPRESS,
+         metavar="<filename>",
+     )
+     run_parser.add_argument(
+diff --git a/dvc/repo/run.py b/dvc/repo/run.py
+index 6cf8d8e72..661ad2401 100644
+--- a/dvc/repo/run.py
++++ b/dvc/repo/run.py
+@@ -82,6 +82,11 @@ def run(self, fname=None, no_exec=False, single_stage=False, **kwargs):
+     if not kwargs.get("cmd"):
+         raise InvalidArgumentError("command is not specified")
+ 
++    if fname is not None and not single_stage:
++        raise InvalidArgumentError(
++            "`--file` is only supported with `--single-stage`."
++        )
++
+     stage_cls = PipelineStage
+     path = PIPELINE_FILE
+     stage_name = kwargs.get("name")
+diff --git a/scripts/build_posix.sh b/scripts/build_posix.sh
+index 0c3cee7dd..1628680a5 100755
+--- a/scripts/build_posix.sh
++++ b/scripts/build_posix.sh
+@@ -53,6 +53,8 @@ fpm_build() {
+     -f \
+     -t $1 \
+     --description "$DESC" \
++    --url https://dvc.org \
++    --license Apache-2.0 \
+     $FPM_FLAGS \
+     -n dvc \
+     -v $VERSION \
+diff --git a/scripts/ci/script.sh b/scripts/ci/script.sh
+index 37bfa37f0..0f80bf19d 100644
+--- a/scripts/ci/script.sh
++++ b/scripts/ci/script.sh
+@@ -3,6 +3,7 @@
+ set -x
+ set -e
+ 
++pylint dvc
+ python -mtests
+ 
+ if [[ "$TRAVIS_PULL_REQUEST" == "false" && "$TRAVIS_SECURE_ENV_VARS" == "true" ]]; then
+diff --git a/setup.py b/setup.py
+index a2917e7ce..dd943bde8 100644
+--- a/setup.py
++++ b/setup.py
+@@ -108,6 +108,7 @@ tests_requirements = [
+     "pytest-xdist>=1.26.1",
+     "pytest-mock==1.11.2",
+     "pytest-lazy-fixture",
++    "pylint",
+     "flaky>=3.5.3",
+     "mock>=3.0.0",
+     "xmltodict>=0.11.0",
+@@ -121,7 +122,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.8.2",
+-    "moto==1.3.14.dev464",
++    "moto==1.3.14",
+     "rangehttpserver==1.2.0",
+     "beautifulsoup4==4.4.0",
+     "flake8-bugbear",
+diff --git a/tests/__init__.py b/tests/__init__.py
+index 434d8c2e2..8d69f84bf 100644
+--- a/tests/__init__.py
++++ b/tests/__init__.py
+@@ -2,7 +2,7 @@ import os
+ 
+ # Increasing fd ulimit for tests
+ if os.name == "nt":
+-    import win32file
++    import win32file  # pylint: disable=import-error
+     import subprocess
+ 
+     win32file._setmaxstdio(2048)
+diff --git a/tests/conftest.py b/tests/conftest.py
+index 54ba074e9..3cc7fc804 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -2,8 +2,8 @@ import os
+ 
+ import pytest
+ 
+-from .dir_helpers import *  # noqa
+-from .remotes import *  # noqa
++from .dir_helpers import *  # noqa, pylint:disable=wildcard-import
++from .remotes import *  # noqa, pylint:disable=wildcard-import
+ 
+ # Prevent updater and analytics from running their processes
+ os.environ["DVC_TEST"] = "true"
+diff --git a/tests/dir_helpers.py b/tests/dir_helpers.py
+index 8480e0ec6..bb892d639 100644
+--- a/tests/dir_helpers.py
++++ b/tests/dir_helpers.py
+@@ -74,7 +74,9 @@ disable_other_loggers()
+ class TmpDir(pathlib.Path):
+     def __new__(cls, *args, **kwargs):
+         if cls is TmpDir:
+-            cls = WindowsTmpDir if os.name == "nt" else PosixTmpDir
++            cls = (  # pylint: disable=self-cls-assignment
++                WindowsTmpDir if os.name == "nt" else PosixTmpDir
++            )
+         self = cls._from_parts(args, init=False)
+         if not self._flavour.is_supported:
+             raise NotImplementedError(
+diff --git a/tests/func/test_add.py b/tests/func/test_add.py
+index d1f081733..c016092dd 100644
+--- a/tests/func/test_add.py
++++ b/tests/func/test_add.py
+@@ -526,9 +526,9 @@ class TestAddUnprotected(TestDvc):
+ @pytest.fixture
+ def temporary_windows_drive(tmp_path_factory):
+     import string
+-    import win32api
++    import win32api  # pylint: disable=import-error
+     from ctypes import windll
+-    from win32con import DDD_REMOVE_DEFINITION
++    from win32con import DDD_REMOVE_DEFINITION  # pylint: disable=import-error
+ 
+     drives = [
+         s[0].upper()
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index 6ffba4819..1c0679903 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -285,9 +285,10 @@ def test_verify_hashes(
+ 
+ 
+ @flaky(max_runs=3, min_passes=1)
+-@pytest.mark.parametrize("erepo", ["git_dir", "erepo_dir"])
+-def test_pull_git_imports(request, tmp_dir, dvc, scm, erepo):
+-    erepo = request.getfixturevalue(erepo)
++@pytest.mark.parametrize(
++    "erepo", [pytest.lazy_fixture("git_dir"), pytest.lazy_fixture("erepo_dir")]
++)
++def test_pull_git_imports(tmp_dir, dvc, scm, erepo):
+     with erepo.chdir():
+         erepo.scm_gen({"dir": {"bar": "bar"}}, commit="second")
+         erepo.scm_gen("foo", "foo", commit="first")
+diff --git a/tests/func/test_get.py b/tests/func/test_get.py
+index 1fab440c4..b87d9bdc8 100644
+--- a/tests/func/test_get.py
++++ b/tests/func/test_get.py
+@@ -33,32 +33,34 @@ def test_get_repo_dir(tmp_dir, erepo_dir):
+     trees_equal(erepo_dir / "dir", "dir_imported")
+ 
+ 
+-@pytest.mark.parametrize("repo_type", ["git_dir", "erepo_dir"])
+-def test_get_git_file(request, tmp_dir, repo_type):
+-    erepo_dir = request.getfixturevalue(repo_type)
++@pytest.mark.parametrize(
++    "erepo", [pytest.lazy_fixture("git_dir"), pytest.lazy_fixture("erepo_dir")]
++)
++def test_get_git_file(tmp_dir, erepo):
+     src = "some_file"
+     dst = "some_file_imported"
+ 
+-    erepo_dir.scm_gen({src: "hello"}, commit="add a regular file")
++    erepo.scm_gen({src: "hello"}, commit="add a regular file")
+ 
+-    Repo.get(os.fspath(erepo_dir), src, dst)
++    Repo.get(os.fspath(erepo), src, dst)
+ 
+     assert (tmp_dir / dst).is_file()
+     assert (tmp_dir / dst).read_text() == "hello"
+ 
+ 
+-@pytest.mark.parametrize("repo_type", ["git_dir", "erepo_dir"])
+-def test_get_git_dir(request, tmp_dir, repo_type):
+-    erepo_dir = request.getfixturevalue(repo_type)
++@pytest.mark.parametrize(
++    "erepo", [pytest.lazy_fixture("git_dir"), pytest.lazy_fixture("erepo_dir")]
++)
++def test_get_git_dir(tmp_dir, erepo):
+     src = "some_directory"
+     dst = "some_directory_imported"
+ 
+-    erepo_dir.scm_gen({src: {"file.txt": "hello"}}, commit="add a regular dir")
++    erepo.scm_gen({src: {"file.txt": "hello"}}, commit="add a regular dir")
+ 
+-    Repo.get(os.fspath(erepo_dir), src, dst)
++    Repo.get(os.fspath(erepo), src, dst)
+ 
+     assert (tmp_dir / dst).is_dir()
+-    trees_equal(erepo_dir / src, tmp_dir / dst)
++    trees_equal(erepo / src, tmp_dir / dst)
+ 
+ 
+ def test_cache_type_is_properly_overridden(tmp_dir, erepo_dir):
+2026-12-13 22:49:03,491 - INFO - Eval script for iterative__dvc_1.0.1_1.0.2 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_1.0.1_1.0.2\eval.sh; copying to container...
+2026-12-13 22:51:03,777 - INFO - Test runtime: 120.05 seconds
+2026-12-13 22:51:03,786 - INFO - Test output for iterative__dvc_1.0.1_1.0.2 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_1.0.1_1.0.2\test_output.txt
+2026-12-13 22:51:03,951 - INFO - Git diff after:
+diff --git a/dvc/command/data_sync.py b/dvc/command/data_sync.py
+index a32e47c06..fc8576b91 100644
+--- a/dvc/command/data_sync.py
++++ b/dvc/command/data_sync.py
+@@ -173,7 +173,7 @@ def add_parser(subparsers, _parent_parser):
+         "--run-cache",
+         action="store_true",
+         default=False,
+-        help=argparse.SUPPRESS,
++        help="Transfer the run cache.",
+     )
+     pull_parser.set_defaults(func=CmdDataPull)
+ 
+@@ -228,7 +228,7 @@ def add_parser(subparsers, _parent_parser):
+         "--run-cache",
+         action="store_true",
+         default=False,
+-        help=argparse.SUPPRESS,
++        help="Transfer the run cache.",
+     )
+     push_parser.set_defaults(func=CmdDataPush)
+ 
+@@ -289,7 +289,7 @@ def add_parser(subparsers, _parent_parser):
+         "--run-cache",
+         action="store_true",
+         default=False,
+-        help=argparse.SUPPRESS,
++        help="Transfer the run cache.",
+     )
+     fetch_parser.set_defaults(func=CmdDataFetch)
+ 
+diff --git a/dvc/command/git_hook.py b/dvc/command/git_hook.py
+index 6c64c582d..11c8b59ca 100644
+--- a/dvc/command/git_hook.py
++++ b/dvc/command/git_hook.py
+@@ -28,7 +28,7 @@ class CmdPreCommit(CmdHookBase):
+ 
+ 
+ class CmdPostCheckout(CmdHookBase):
+-    def run(self):
++    def _run(self):
+         # when we are running from pre-commit tool, it doesn't provide CLI
+         # flags, but instead provides respective env vars that we could use.
+         flag = os.environ.get("PRE_COMMIT_CHECKOUT_TYPE")
+@@ -52,7 +52,7 @@ class CmdPostCheckout(CmdHookBase):
+ 
+ 
+ class CmdPrePush(CmdHookBase):
+-    def run(self):
++    def _run(self):
+         from dvc.main import main
+ 
+         return main(["push"])
+diff --git a/dvc/command/run.py b/dvc/command/run.py
+index 1a3ac6d6d..1c5863b82 100644
+--- a/dvc/command/run.py
++++ b/dvc/command/run.py
+@@ -160,7 +160,7 @@ def add_parser(subparsers, parent_parser):
+     )
+     run_parser.add_argument(
+         "--file",
+-        help="Specify name of the DVC-file this command will generate.",
++        help=argparse.SUPPRESS,
+         metavar="<filename>",
+     )
+     run_parser.add_argument(
+diff --git a/dvc/repo/run.py b/dvc/repo/run.py
+index 6cf8d8e72..661ad2401 100644
+--- a/dvc/repo/run.py
++++ b/dvc/repo/run.py
+@@ -82,6 +82,11 @@ def run(self, fname=None, no_exec=False, single_stage=False, **kwargs):
+     if not kwargs.get("cmd"):
+         raise InvalidArgumentError("command is not specified")
+ 
++    if fname is not None and not single_stage:
++        raise InvalidArgumentError(
++            "`--file` is only supported with `--single-stage`."
++        )
++
+     stage_cls = PipelineStage
+     path = PIPELINE_FILE
+     stage_name = kwargs.get("name")
+diff --git a/scripts/build_posix.sh b/scripts/build_posix.sh
+index 0c3cee7dd..1628680a5 100755
+--- a/scripts/build_posix.sh
++++ b/scripts/build_posix.sh
+@@ -53,6 +53,8 @@ fpm_build() {
+     -f \
+     -t $1 \
+     --description "$DESC" \
++    --url https://dvc.org \
++    --license Apache-2.0 \
+     $FPM_FLAGS \
+     -n dvc \
+     -v $VERSION \
+diff --git a/scripts/ci/script.sh b/scripts/ci/script.sh
+index 37bfa37f0..0f80bf19d 100644
+--- a/scripts/ci/script.sh
++++ b/scripts/ci/script.sh
+@@ -3,6 +3,7 @@
+ set -x
+ set -e
+ 
++pylint dvc
+ python -mtests
+ 
+ if [[ "$TRAVIS_PULL_REQUEST" == "false" && "$TRAVIS_SECURE_ENV_VARS" == "true" ]]; then
+diff --git a/setup.py b/setup.py
+index a2917e7ce..dd943bde8 100644
+--- a/setup.py
++++ b/setup.py
+@@ -108,6 +108,7 @@ tests_requirements = [
+     "pytest-xdist>=1.26.1",
+     "pytest-mock==1.11.2",
+     "pytest-lazy-fixture",
++    "pylint",
+     "flaky>=3.5.3",
+     "mock>=3.0.0",
+     "xmltodict>=0.11.0",
+@@ -121,7 +122,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.8.2",
+-    "moto==1.3.14.dev464",
++    "moto==1.3.14",
+     "rangehttpserver==1.2.0",
+     "beautifulsoup4==4.4.0",
+     "flake8-bugbear",
+diff --git a/tests/__init__.py b/tests/__init__.py
+index 434d8c2e2..8d69f84bf 100644
+--- a/tests/__init__.py
++++ b/tests/__init__.py
+@@ -2,7 +2,7 @@ import os
+ 
+ # Increasing fd ulimit for tests
+ if os.name == "nt":
+-    import win32file
++    import win32file  # pylint: disable=import-error
+     import subprocess
+ 
+     win32file._setmaxstdio(2048)
+diff --git a/tests/conftest.py b/tests/conftest.py
+index 54ba074e9..3cc7fc804 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -2,8 +2,8 @@ import os
+ 
+ import pytest
+ 
+-from .dir_helpers import *  # noqa
+-from .remotes import *  # noqa
++from .dir_helpers import *  # noqa, pylint:disable=wildcard-import
++from .remotes import *  # noqa, pylint:disable=wildcard-import
+ 
+ # Prevent updater and analytics from running their processes
+ os.environ["DVC_TEST"] = "true"
+diff --git a/tests/dir_helpers.py b/tests/dir_helpers.py
+index 8480e0ec6..bb892d639 100644
+--- a/tests/dir_helpers.py
++++ b/tests/dir_helpers.py
+@@ -74,7 +74,9 @@ disable_other_loggers()
+ class TmpDir(pathlib.Path):
+     def __new__(cls, *args, **kwargs):
+         if cls is TmpDir:
+-            cls = WindowsTmpDir if os.name == "nt" else PosixTmpDir
++            cls = (  # pylint: disable=self-cls-assignment
++                WindowsTmpDir if os.name == "nt" else PosixTmpDir
++            )
+         self = cls._from_parts(args, init=False)
+         if not self._flavour.is_supported:
+             raise NotImplementedError(
+diff --git a/tests/func/test_add.py b/tests/func/test_add.py
+index d1f081733..c016092dd 100644
+--- a/tests/func/test_add.py
++++ b/tests/func/test_add.py
+@@ -526,9 +526,9 @@ class TestAddUnprotected(TestDvc):
+ @pytest.fixture
+ def temporary_windows_drive(tmp_path_factory):
+     import string
+-    import win32api
++    import win32api  # pylint: disable=import-error
+     from ctypes import windll
+-    from win32con import DDD_REMOVE_DEFINITION
++    from win32con import DDD_REMOVE_DEFINITION  # pylint: disable=import-error
+ 
+     drives = [
+         s[0].upper()
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index 6ffba4819..1c0679903 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -285,9 +285,10 @@ def test_verify_hashes(
+ 
+ 
+ @flaky(max_runs=3, min_passes=1)
+-@pytest.mark.parametrize("erepo", ["git_dir", "erepo_dir"])
+-def test_pull_git_imports(request, tmp_dir, dvc, scm, erepo):
+-    erepo = request.getfixturevalue(erepo)
++@pytest.mark.parametrize(
++    "erepo", [pytest.lazy_fixture("git_dir"), pytest.lazy_fixture("erepo_dir")]
++)
++def test_pull_git_imports(tmp_dir, dvc, scm, erepo):
+     with erepo.chdir():
+         erepo.scm_gen({"dir": {"bar": "bar"}}, commit="second")
+         erepo.scm_gen("foo", "foo", commit="first")
+diff --git a/tests/func/test_get.py b/tests/func/test_get.py
+index 1fab440c4..b87d9bdc8 100644
+--- a/tests/func/test_get.py
++++ b/tests/func/test_get.py
+@@ -33,32 +33,34 @@ def test_get_repo_dir(tmp_dir, erepo_dir):
+     trees_equal(erepo_dir / "dir", "dir_imported")
+ 
+ 
+-@pytest.mark.parametrize("repo_type", ["git_dir", "erepo_dir"])
+-def test_get_git_file(request, tmp_dir, repo_type):
+-    erepo_dir = request.getfixturevalue(repo_type)
++@pytest.mark.parametrize(
++    "erepo", [pytest.lazy_fixture("git_dir"), pytest.lazy_fixture("erepo_dir")]
++)
++def test_get_git_file(tmp_dir, erepo):
+     src = "some_file"
+     dst = "some_file_imported"
+ 
+-    erepo_dir.scm_gen({src: "hello"}, commit="add a regular file")
++    erepo.scm_gen({src: "hello"}, commit="add a regular file")
+ 
+-    Repo.get(os.fspath(erepo_dir), src, dst)
++    Repo.get(os.fspath(erepo), src, dst)
+ 
+     assert (tmp_dir / dst).is_file()
+     assert (tmp_dir / dst).read_text() == "hello"
+ 
+ 
+-@pytest.mark.parametrize("repo_type", ["git_dir", "erepo_dir"])
+-def test_get_git_dir(request, tmp_dir, repo_type):
+-    erepo_dir = request.getfixturevalue(repo_type)
++@pytest.mark.parametrize(
++    "erepo", [pytest.lazy_fixture("git_dir"), pytest.lazy_fixture("erepo_dir")]
++)
++def test_get_git_dir(tmp_dir, erepo):
+     src = "some_directory"
+     dst = "some_directory_imported"
+ 
+-    erepo_dir.scm_gen({src: {"file.txt": "hello"}}, commit="add a regular dir")
++    erepo.scm_gen({src: {"file.txt": "hello"}}, commit="add a regular dir")
+ 
+-    Repo.get(os.fspath(erepo_dir), src, dst)
++    Repo.get(os.fspath(erepo), src, dst)
+ 
+     assert (tmp_dir / dst).is_dir()
+-    trees_equal(erepo_dir / src, tmp_dir / dst)
++    trees_equal(erepo / src, tmp_dir / dst)
+ 
+ 
+ def test_cache_type_is_properly_overridden(tmp_dir, erepo_dir):
+2026-12-13 22:51:03,951 - INFO - Grading answer for iterative__dvc_1.0.1_1.0.2...
+2026-12-13 22:51:04,011 - INFO - report: {'iterative__dvc_1.0.1_1.0.2': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/unit/command/test_git_hook.py::test_out_of_repo[pre-push-CmdPrePush]'], 'failure': ['tests/unit/repo/test_run.py::test_file']}, 'PASS_TO_PASS': {'success': ['tests/func/test_data_cloud.py::TestDataCloudErrorCLI::test_error', 'tests/func/test_data_cloud.py::test_fetch_stats[fs2-Everything', 'tests/func/test_data_cloud.py::test_push_stats[fs2-Everything', 'tests/func/test_get.py::test_absolute_file_outside_git_repo', 'tests/func/test_get.py::test_absolute_file_outside_repo', 'tests/func/test_get.py::test_get_a_dvc_file', 'tests/func/test_get.py::test_get_from_non_dvc_repo', 'tests/func/test_get.py::test_get_git_dir[erepo_dir]', 'tests/func/test_get.py::test_get_git_dir[git_dir]', 'tests/func/test_get.py::test_get_git_file[erepo_dir]', 'tests/func/test_get.py::test_get_git_file[git_dir]', 'tests/func/test_get.py::test_get_url_git_only_repo', 'tests/func/test_get.py::test_get_url_not_existing', 'tests/func/test_get.py::test_unknown_path', 'tests/unit/command/test_git_hook.py::test_out_of_repo[post-checkout-CmdPostCheckout]', 'tests/unit/command/test_git_hook.py::test_out_of_repo[pre-commit-CmdPreCommit]', 'tests/unit/repo/test_repo.py::test_is_dvc_internal', 'tests/unit/repo/test_repo.py::test_locked', 'tests/unit/repo/test_repo.py::test_skip_graph_checks'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_1.0.1_1.0.2: resolved: False
+2026-12-13 22:51:04,015 - INFO - Attempting to stop container sweb.eval.iterative__dvc_1.0.1_1.0.2.evo-olplus-r2...
+2026-12-13 22:51:20,279 - INFO - Attempting to remove container sweb.eval.iterative__dvc_1.0.1_1.0.2.evo-olplus-r2...
+2026-12-13 22:51:20,853 - INFO - Container sweb.eval.iterative__dvc_1.0.1_1.0.2.evo-olplus-r2 removed.
+2026-12-13 22:51:20,854 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_1.0.1_1.0.2:latest...
+2026-12-13 22:51:20,918 - INFO - Image sweb.eval.x86_64.iterative__dvc_1.0.1_1.0.2:latest removed.

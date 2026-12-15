@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_d12ceb0e",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:44",
+  "question": "What is the average age of me, my parents, and my grandparents?",
+  "answer": "59.6",
+  "hypothesis": "Based on the ages you shared—32 for you, 55 and 58 for your parents, and 75 and 78 for your grandparents—the average is **59.6 years**.\n\n\\((32 + 55 + 58 + 75 + 78) ÷ 5 = 59.6\\)",
+  "history_messages": 477,
+  "history_chars": 489440,
+  "evidence_seqs": [
+    57,
+    181,
+    279
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 122548,
+      "summaryChars": 4096
+    }
+  ],
+  "build_ms": 785,
+  "query_ms": 26006,
+  "totals": {
+    "input": 281,
+    "output": 2561,
+    "cacheRead": 40007,
+    "cacheWrite": 109321,
+    "cost": 0.015373794999999999,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid WHERE events_fts MATCH 'age OR parents OR grandparents OR birthday OR born' AND e.role='user' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid WHERE events_fts MATCH 'grandparent* OR grandmother OR grandfather OR \"years old\"' ORDER BY e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events e WHERE e.role='user' AND (lower(e.content) LIKE '%grandparent%' OR lower(e.content) LIKE '%grandma%' OR lower(e.content) LIKE '%grandfather%' OR lower(e.content) LIKE '%grandmother%' OR lower(e.content) LIKE '%grandpa%') ORDER BY e.ts LIMIT 100;"
+      }
+    }
+  ]
+}

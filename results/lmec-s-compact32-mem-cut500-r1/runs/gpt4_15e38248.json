@@ -1,0 +1,53 @@
+{
+  "question_id": "gpt4_15e38248",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 15:31",
+  "question": "How many pieces of furniture did I buy, assemble, sell, or fix in the past few months?",
+  "answer": "4",
+  "hypothesis": "I count **4 items**: you bought a West Elm coffee table and ordered a Casper mattress, assembled an IKEA bookshelf, and fixed the wobbly leg on your kitchen table. You haven’t mentioned selling any furniture. If you mean furniture strictly, excluding the mattress, that’s **3 pieces**.",
+  "history_messages": 470,
+  "history_chars": 498491,
+  "evidence_seqs": [
+    52,
+    290,
+    334,
+    336,
+    422
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124799,
+      "summaryChars": 3119
+    }
+  ],
+  "build_ms": 1874,
+  "query_ms": 32891,
+  "totals": {
+    "input": 326,
+    "output": 2945,
+    "cacheRead": 47059,
+    "cacheWrite": 120445,
+    "cost": 0.017031315,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.id,e.session_id,s.started_at,e.ts,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'furniture OR couch OR bookshelf OR table OR assemble OR assembled OR repair OR fixed OR sold OR buy OR bought' AND events_fts.rowid=e.id ORDER BY e.ts DESC LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.id,e.session_id,s.started_at,e.ts,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'furniture OR couch OR bookshelf OR table OR assemble OR assembled OR repair OR fixed OR sold OR bought') ORDER BY e.ts DESC LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts,e.content FROM events e WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bought OR buy OR purchased OR assembled OR assemble OR fixed OR repaired OR sold OR furniture OR bookshelf OR table OR mattress') ORDER BY e.ts"
+      }
+    }
+  ]
+}

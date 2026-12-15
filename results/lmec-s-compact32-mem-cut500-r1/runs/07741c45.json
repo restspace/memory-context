@@ -1,0 +1,56 @@
+{
+  "question_id": "07741c45",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/23 (Fri) 07:31",
+  "question": "Where do I currently keep my old sneakers?",
+  "answer": "in a shoe rack in my closet",
+  "hypothesis": "The last time you said where they were, you were keeping them **under your bed**. You later planned to move them to a shoe rack in your closet, but didn’t say whether you’d done that.",
+  "history_messages": 527,
+  "history_chars": 476913,
+  "evidence_seqs": [
+    30,
+    336
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 119432,
+      "summaryChars": 2792
+    }
+  ],
+  "build_ms": 1463,
+  "query_ms": 26789,
+  "totals": {
+    "input": 242,
+    "output": 2159,
+    "cacheRead": 53204,
+    "cacheWrite": 111130,
+    "cost": 0.01552699,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, s.name, e.role, e.kind, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.content LIKE '%sneaker%' ORDER BY s.started_at DESC LIMIT 30"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE s.id=(SELECT session_id FROM events WHERE content LIKE '%I've been keeping them under my bed%' LIMIT 1) ORDER BY e.seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE instr(e.content,'under my bed')>0 LIMIT 5"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a26f4c-239a-757d-b99d-594523689205' AND (instr(content,'sneaker')>0 OR instr(content,'shoe rack')>0 OR instr(content,'under my bed')>0) ORDER BY seq LIMIT 50"
+      }
+    }
+  ]
+}

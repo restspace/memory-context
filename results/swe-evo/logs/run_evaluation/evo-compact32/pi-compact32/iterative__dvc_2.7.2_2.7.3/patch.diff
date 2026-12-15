@@ -1,0 +1,280 @@
+diff --git a/test_requirements.txt b/requirements/tests.txt
+similarity index 94%
+rename from test_requirements.txt
+rename to requirements/tests.txt
+index 5e4b09ce9..89cf458bd 100644
+--- a/test_requirements.txt
++++ b/requirements/tests.txt
+@@ -13,14 +13,13 @@ flaky==3.7.0
+ mock==4.0.3
+ rangehttpserver==1.2.0
+ mock-ssh-server==0.9.0
+-beautifulsoup4==4.9.3
+ wget==3.2
+ filelock==3.0.12
+ wsgidav==3.1.1
+ crc32c==2.2.post0
+ xmltodict==0.12.0
+ google-compute-engine==2.8.13
+-google-cloud-storage==1.42.0
++google-cloud-storage==1.42.1
+ urllib3==1.26.6
+ dvclive>=0.2.1
+ 
+diff --git a/tests/func/experiments/conftest.py b/tests/func/experiments/conftest.py
+index 455aa687c..67c025802 100644
+--- a/tests/func/experiments/conftest.py
++++ b/tests/func/experiments/conftest.py
+@@ -88,3 +88,17 @@ def checkpoint_stage(tmp_dir, scm, dvc, mocker):
+     scm.commit("init")
+     stage.iterations = DEFAULT_ITERATIONS
+     return stage
++
++
++@pytest.fixture
++def http_auth_patch(mocker):
++    from dulwich.client import HTTPUnauthorized
++
++    url = "https://0.0.0.0"
++    client = mocker.MagicMock()
++    client.get_refs.side_effect = HTTPUnauthorized("", url)
++    client.send_pack.side_effect = HTTPUnauthorized("", url)
++
++    patch = mocker.patch("dulwich.client.get_transport_and_path")
++    patch.return_value = (client, url)
++    return url
+diff --git a/tests/func/experiments/test_remote.py b/tests/func/experiments/test_remote.py
+index dffb1970c..2e8a6cae2 100644
+--- a/tests/func/experiments/test_remote.py
++++ b/tests/func/experiments/test_remote.py
+@@ -252,3 +252,37 @@ def test_push_pull_cache(
+         path = os.path.join(dvc.odb.local.cache_dir, hash_[:2], hash_[2:])
+         assert os.path.exists(path)
+         assert open(path).read() == str(x)
++
++
++def test_auth_error_list(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.ls(git_remote=http_auth_patch)
++
++
++def test_auth_error_pull(tmp_dir, scm, dvc, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.pull(http_auth_patch, "foo")
++
++
++def test_auth_error_push(tmp_dir, scm, dvc, exp_stage, http_auth_patch):
++    from dvc.scm.base import GitAuthError
++
++    results = dvc.experiments.run(exp_stage.addressing, params=["foo=2"])
++    exp = first(results)
++    ref_info = first(exp_refs_by_rev(scm, exp))
++
++    with pytest.raises(
++        GitAuthError,
++        match=f"HTTP Git authentication is not supported: '{http_auth_patch}'",
++    ):
++        dvc.experiments.push(http_auth_patch, ref_info.name)
+diff --git a/tests/func/test_fs.py b/tests/func/test_fs.py
+index c8034f253..04e016fb8 100644
+--- a/tests/func/test_fs.py
++++ b/tests/func/test_fs.py
+@@ -405,7 +405,7 @@ def test_fs_makedirs_on_upload_and_copy(dvc, cloud):
+     fs = cls(**config)
+ 
+     with io.BytesIO(b"foo") as stream:
+-        fs.upload_fobj(stream, cloud / "dir" / "foo")
++        fs.upload(stream, cloud / "dir" / "foo")
+ 
+     assert fs.isdir(cloud / "dir")
+     assert fs.exists(cloud / "dir" / "foo")
+diff --git a/tests/unit/fs/test_ssh.py b/tests/unit/fs/test_ssh.py
+index da5a544e6..a7372ddd6 100644
+--- a/tests/unit/fs/test_ssh.py
++++ b/tests/unit/fs/test_ssh.py
+@@ -34,10 +34,13 @@ def test_get_kwargs_from_urls():
+ 
+ 
+ def test_init():
+-    fs = SSHFileSystem(user="test", host="12.34.56.78", port="1234")
++    fs = SSHFileSystem(
++        user="test", host="12.34.56.78", port="1234", password="xxx"
++    )
+     assert fs.fs_args["username"] == "test"
+     assert fs.fs_args["host"] == "12.34.56.78"
+     assert fs.fs_args["port"] == "1234"
++    assert fs.fs_args["password"] == fs.fs_args["passphrase"] == "xxx"
+ 
+ 
+ mock_ssh_config = """
+diff --git a/dvc/config_schema.py b/dvc/config_schema.py
+index 1b55d45d..37506767 100644
+--- a/dvc/config_schema.py
++++ b/dvc/config_schema.py
+@@ -168,6 +168,7 @@ SCHEMA = {
+                     "port": Coerce(int),
+                     "user": str,
+                     "password": str,
++                    "passphrase": str,
+                     "ask_password": Bool,
+                     "keyfile": str,
+                     "timeout": Coerce(int),
+diff --git a/dvc/fs/ssh.py b/dvc/fs/ssh.py
+index 23f15f88..559efd97 100644
+--- a/dvc/fs/ssh.py
++++ b/dvc/fs/ssh.py
+@@ -67,6 +67,7 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+         )
+ 
+         login_info["password"] = config.get("password")
++        login_info["passphrase"] = config.get("passphrase")
+ 
+         raw_keys = []
+         if config.get("keyfile"):
+@@ -99,10 +100,20 @@ class SSHFileSystem(CallbackMixin, FSSpecWrapper):
+         login_info["agent_forwarding"] = config.get("agent_forwarding", True)
+         login_info["proxy_command"] = user_ssh_config.get("ProxyCommand")
+ 
+-        if config.get("ask_password") and login_info["password"] is None:
+-            login_info["password"] = ask_password(
+-                login_info["host"], login_info["username"], login_info["port"]
+-            )
++        if config.get("ask_password"):
++            if raw_keys:
++                if login_info["passphrase"] is None:
++                    login_info["passphrase"] = ask_password(
++                        login_info["host"],
++                        login_info["username"],
++                        login_info["port"],
++                    )
++            elif login_info["password"] is None:
++                login_info["password"] = ask_password(
++                    login_info["host"],
++                    login_info["username"],
++                    login_info["port"],
++                )
+ 
+         # We are going to automatically add stuff to known_hosts
+         # something like paramiko's AutoAddPolicy()
+diff --git a/dvc/repo/diff.py b/dvc/repo/diff.py
+index ccc31e92..161e629a 100644
+--- a/dvc/repo/diff.py
++++ b/dvc/repo/diff.py
+@@ -155,19 +155,34 @@ def _output_paths(repo, repo_fs, targets):
+                 yield_output
+                 or any(target.isin(output.path_info) for target in targets)
+             ):
+-                yield from _dir_output_paths(repo_fs, output, targets)
+-
+-
+-def _dir_output_paths(repo_fs, output, targets=None):
++                yield from _dir_output_paths(
++                    repo_fs,
++                    output,
++                    targets,
++                    hash_fs=repo.fs if on_working_fs else repo_fs,
++                    state=repo.state if on_working_fs else None,
++                    dvcignore=repo.dvcignore,
++                )
++
++
++def _dir_output_paths(
++    repo_fs, output, targets=None, hash_fs=None, state=None, dvcignore=None
++):
+     from dvc.config import NoRemoteError
+ 
+     try:
+-        for fname in repo_fs.walk_files(output.path_info):
++        if dvcignore:
++            paths = dvcignore.walk_files(repo_fs, output.path_info)
++        else:
++            paths = repo_fs.walk_files(output.path_info)
++        for fname in paths:
+             if targets is None or any(
+                 fname.isin_or_eq(target) for target in targets
+             ):
+                 # pylint: disable=no-member
+-                yield str(fname), get_file_hash(fname, repo_fs, "md5").value
++                yield str(fname), get_file_hash(
++                    fname, hash_fs or repo_fs, "md5", state=state
++                ).value
+     except NoRemoteError:
+         logger.warning("dir cache entry for '%s' is missing", output)
+ 
+diff --git a/dvc/scm/base.py b/dvc/scm/base.py
+index c4813ea2..97469f96 100644
+--- a/dvc/scm/base.py
++++ b/dvc/scm/base.py
+@@ -23,6 +23,10 @@ class CloneError(SCMError):
+         super().__init__(f"Failed to clone repo '{url}' to '{path}'")
+ 
+ 
++class GitAuthError(SCMError):
++    """Raised when authentication to a Git repository fails."""
++
++
+ class RevError(SCMError):
+     pass
+ 
+diff --git a/dvc/scm/git/backend/gitpython.py b/dvc/scm/git/backend/gitpython.py
+index c982d91d..df8ba518 100644
+--- a/dvc/scm/git/backend/gitpython.py
++++ b/dvc/scm/git/backend/gitpython.py
+@@ -17,7 +17,13 @@ from typing import (
+ from funcy import ignore
+ 
+ from dvc.progress import Tqdm
+-from dvc.scm.base import CloneError, MergeConflictError, RevError, SCMError
++from dvc.scm.base import (
++    CloneError,
++    GitAuthError,
++    MergeConflictError,
++    RevError,
++    SCMError,
++)
+ from dvc.utils import fix_env, is_binary, relpath
+ 
+ from ..objects import GitCommit, GitObject
+@@ -183,6 +189,19 @@ class GitPythonBackend(BaseGitBackend):  # pylint:disable=abstract-method
+                     tmp_repo = clone_from(branch=shallow_branch, depth=1)
+             tmp_repo.close()
+         except git.exc.GitCommandError as exc:  # pylint: disable=no-member
++            error = str(exc).lower()
++            auth_errors = (
++                "authentication failed",
++                "authentication required",
++                "permission denied",
++                "could not read username",
++                "terminal prompts disabled",
++                "access denied",
++            )
++            if any(message in error for message in auth_errors):
++                raise GitAuthError(
++                    f"Git authentication failed for '{url}'"
++                ) from exc
+             raise CloneError(url, to_path) from exc
+ 
+         # NOTE: using our wrapper to make sure that env is fixed in __init__
+diff --git a/dvc/version.py b/dvc/version.py
+index aa2319ac..f3b172bc 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "2.7.2"
++_BASE_VERSION = "2.7.3"
+ 
+ 
+ def _generate_version(base_version):

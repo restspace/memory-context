@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13158",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex 686e75c979..b26247be82\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -502,6 +502,8 @@ class SQLCompiler:\n             combinator = self.query.combinator\n             features = self.connection.features\n             if combinator:\n+                if self.query.is_empty():\n+                    raise EmptyResultSet\n                 if not getattr(features, 'supports_select_{}'.format(combinator)):\n                     raise NotSupportedError('{} is not supported on this database backend.'.format(combinator))\n                 result, params = self.get_combinator_sql(combinator, self.query.combinator_all)\n",
+  "patch_lines": 14,
+  "summary": "Updated `django/db/models/sql/compiler.py` to make the SQL compiler recognize an empty combined query before compiling its UNION/INTERSECTION/DIFFERENCE parts. This ensures `.none()` on a combined `QuerySet` returns no results instead of ignoring the empty condition and returning the combined results. The `queries` test suite passes (388 tests), and I verified the empty combined query raises `EmptyResultSet` during SQL compilation.",
+  "totals": {
+    "input": 63,
+    "output": 3835,
+    "cacheRead": 227147,
+    "cacheWrite": 19326,
+    "cost": 0.006611020000000001,
+    "modelCalls": 21
+  },
+  "tool_calls": 28,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 67581
+}

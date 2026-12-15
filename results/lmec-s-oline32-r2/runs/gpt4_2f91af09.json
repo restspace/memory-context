@@ -1,0 +1,51 @@
+{
+  "question_id": "gpt4_2f91af09",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:14",
+  "question": "How many total pieces of writing have I completed since I started writing again three weeks ago, including short stories, poems, and pieces for the writing challenge?",
+  "answer": "23",
+  "hypothesis": "Based on what you’ve mentioned: **5 short stories + 17 poems + 1 writing-challenge piece = 23 pieces**. That includes “The Smell of Old Books,” assuming it’s separate from the five short stories.",
+  "history_messages": 515,
+  "history_chars": 505739,
+  "evidence_seqs": [
+    58,
+    379,
+    498
+  ],
+  "evidence_in_context": 1,
+  "offload": {
+    "cuts": 1,
+    "horizon": 500,
+    "keptFrom": 455
+  },
+  "build_ms": 158,
+  "query_ms": 13160,
+  "totals": {
+    "input": 12,
+    "output": 1055,
+    "cacheRead": 55545,
+    "cacheWrite": 21466,
+    "cost": 0.0037674,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'writing OR write OR stories OR poems OR poetry OR challenge OR completed OR three weeks') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"writing again\" OR \"three weeks\" OR \"17 poems\" OR \"five short stories\" OR \"writing challenge\"' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'short stor* OR poem* OR submission* OR prompt* OR \"writing challenge\" OR \"pieces of writing\"') AND role='user' ORDER BY seq;"
+      }
+    }
+  ]
+}

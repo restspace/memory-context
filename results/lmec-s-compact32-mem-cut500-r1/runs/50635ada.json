@@ -1,0 +1,44 @@
+{
+  "question_id": "50635ada",
+  "question_type": "knowledge-update",
+  "question_date": "2023/06/29 (Thu) 04:09",
+  "question": "What was my previous frequent flyer status on United Airlines before I got the current status?",
+  "answer": "Premier Silver",
+  "hypothesis": "Your previous United MileagePlus status was **Premier Silver**. You later said you’d reached **Premier Gold** on May 30, 2023.",
+  "history_messages": 531,
+  "history_chars": 496155,
+  "evidence_seqs": [
+    204,
+    462
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124240,
+      "summaryChars": 2019
+    }
+  ],
+  "build_ms": 1423,
+  "query_ms": 19926,
+  "totals": {
+    "input": 260,
+    "output": 1498,
+    "cacheRead": 24364,
+    "cacheWrite": 111707,
+    "cost": 0.014982015,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT name, session_file, started_at FROM sessions ORDER BY started_at DESC LIMIT 20"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.kind, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'United AND (frequent flyer OR status OR MileagePlus)' ORDER BY bm25(events_fts) LIMIT 30"
+      }
+    }
+  ]
+}

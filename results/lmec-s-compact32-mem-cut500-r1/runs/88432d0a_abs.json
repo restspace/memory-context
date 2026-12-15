@@ -1,0 +1,59 @@
+{
+  "question_id": "88432d0a_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:40",
+  "question": "How many times did I bake egg tarts in the past two weeks?",
+  "answer": "The information provided is not enough. You did not mention baking egg tarts.",
+  "hypothesis": "I don’t see any mention of you baking egg tarts in the past two weeks, so I can’t confirm a count.",
+  "history_messages": 510,
+  "history_chars": 487585,
+  "evidence_seqs": [],
+  "compactions": [
+    {
+      "tokensBefore": 122090,
+      "summaryChars": 1634
+    }
+  ],
+  "build_ms": 1499,
+  "query_ms": 30526,
+  "totals": {
+    "input": 290,
+    "output": 2044,
+    "cacheRead": 70643,
+    "cacheWrite": 123844,
+    "cost": 0.01723793,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.kind, e.content, s.id AS session_id FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.ts >= '2023-05-16' AND e.ts <= '2023-05-30T23:40:00' AND e.role='user' AND e.content LIKE '%egg tart%' ORDER BY e.ts"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.kind, e.content, s.id AS session_id FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"egg tart\" OR \"egg tarts\"' ORDER BY e.ts DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at,s.name,s.id, COUNT(e.id) AS events FROM sessions s LEFT JOIN events e ON e.session_id=s.id GROUP BY s.id ORDER BY s.started_at DESC LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT ts,role,kind,content FROM events WHERE content LIKE '%egg tart%' OR content LIKE '%egg tart%' OR content LIKE '%tart%' OR content LIKE '%bake%' ORDER BY seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT ts, seq, content FROM events WHERE role='user' AND ts BETWEEN '2023-05-16' AND '2023-05-31' AND (content LIKE '%egg%' OR content LIKE '%tart%') ORDER BY ts"
+      }
+    }
+  ]
+}

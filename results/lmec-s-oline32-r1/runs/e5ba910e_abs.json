@@ -1,0 +1,61 @@
+{
+  "question_id": "e5ba910e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 17:19",
+  "question": "What is the total cost of my recently purchased headphones and the iPad?",
+  "answer": "The information provided is not enough. You mentioned purchasing a headphone, but you did not mention the iPad.",
+  "hypothesis": "Your Sony WH-1000XM4 headphones cost **$378**. I don’t have the iPad’s price in our conversation history, so I can’t calculate the total yet. Tell me what you paid for the iPad and I’ll add them.",
+  "history_messages": 522,
+  "history_chars": 489604,
+  "evidence_seqs": [
+    224
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 498,
+    "keptFrom": 460
+  },
+  "build_ms": 150,
+  "query_ms": 14871,
+  "totals": {
+    "input": 18,
+    "output": 1079,
+    "cacheRead": 86189,
+    "cacheWrite": 20456,
+    "cost": 0.00396019,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'headphone* OR Sony OR iPad OR tablet OR purchas* OR price OR cost') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'iPad OR iPad* OR tablet* OR Apple OR mini OR Air OR Pro') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR tablet* OR Sony OR headphone*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, substr(e.content,1,1200) AS content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'iPad OR tablet*' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, content FROM current_events WHERE role='user' AND (content LIKE '%$%' OR content LIKE '%ipad%' OR content LIKE '%i pad%' OR content LIKE '%tablet%' OR content LIKE '%bought%' OR content LIKE '%purchased%') ORDER BY seq;"
+      }
+    }
+  ]
+}

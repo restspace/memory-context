@@ -1,0 +1,48 @@
+2026-12-11 11:31:24,309 - INFO - Creating container for django__django-10554...
+2026-12-11 11:31:24,583 - INFO - Container for django__django-10554 created: 82574b0a35b064fec7c48856653a01f7b04ae692019c92920cf8c029821ea9d6
+2026-12-11 11:31:26,208 - INFO - Container for django__django-10554 started: 82574b0a35b064fec7c48856653a01f7b04ae692019c92920cf8c029821ea9d6
+2026-12-11 11:31:26,210 - INFO - Intermediate patch for django__django-10554 written to logs\run_evaluation\hard-full\pi-full\django__django-10554\patch.diff, now applying to container...
+2026-12-11 11:31:26,622 - INFO - >>>>> Applied Patch:
+Checking patch django/db/models/sql/query.py...
+Applied patch django/db/models/sql/query.py cleanly.
+
+2026-12-11 11:31:31,311 - INFO - Git diff before:
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 08d7faf194..bf407482dd 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -304,6 +304,9 @@ class Query(BaseExpression):
+         obj.external_aliases = self.external_aliases.copy()
+         obj.table_map = self.table_map.copy()
+         obj.where = self.where.clone()
++        if self.combined_queries:
++            # Compiling a combined query can modify its component queries.
++            obj.combined_queries = tuple(query.clone() for query in self.combined_queries)
+         obj.annotations = self.annotations.copy()
+         if self.annotation_select_mask is None:
+             obj.annotation_select_mask = None
+2026-12-11 11:31:31,314 - INFO - Eval script for django__django-10554 written to logs\run_evaluation\hard-full\pi-full\django__django-10554\eval.sh; copying to container...
+2026-12-11 11:32:09,040 - INFO - Test runtime: 35.48 seconds
+2026-12-11 11:32:09,048 - INFO - Test output for django__django-10554 written to logs\run_evaluation\hard-full\pi-full\django__django-10554\test_output.txt
+2026-12-11 11:32:09,199 - INFO - Git diff after:
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 08d7faf194..bf407482dd 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -304,6 +304,9 @@ class Query(BaseExpression):
+         obj.external_aliases = self.external_aliases.copy()
+         obj.table_map = self.table_map.copy()
+         obj.where = self.where.clone()
++        if self.combined_queries:
++            # Compiling a combined query can modify its component queries.
++            obj.combined_queries = tuple(query.clone() for query in self.combined_queries)
+         obj.annotations = self.annotations.copy()
+         if self.annotation_select_mask is None:
+             obj.annotation_select_mask = None
+2026-12-11 11:32:09,199 - INFO - Grading answer for django__django-10554...
+2026-12-11 11:32:09,216 - INFO - report: {'django__django-10554': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': False, 'resolved': False, 'infra_failure': False}}
+Result for django__django-10554: resolved: False
+2026-12-11 11:32:09,219 - INFO - Attempting to stop container sweb.eval.django__django-10554.hard-full...
+2026-12-11 11:32:25,378 - INFO - Container sweb.eval.django__django-10554.hard-full stopped successfully.
+2026-12-11 11:32:25,378 - INFO - Attempting to remove container sweb.eval.django__django-10554.hard-full...
+2026-12-11 11:32:25,655 - INFO - Container sweb.eval.django__django-10554.hard-full removed successfully.

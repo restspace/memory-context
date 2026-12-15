@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13128",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py\nindex d913658291..652c9ae3c6 100644\n--- a/django/db/models/expressions.py\n+++ b/django/db/models/expressions.py\n@@ -442,6 +442,19 @@ class CombinedExpression(SQLiteNumericMixin, Expression):\n     def set_source_expressions(self, exprs):\n         self.lhs, self.rhs = exprs\n \n+    def _resolve_output_field(self):\n+        if self.connector == self.SUB:\n+            try:\n+                lhs_type = self.lhs.output_field.get_internal_type()\n+                rhs_type = self.rhs.output_field.get_internal_type()\n+            except FieldError:\n+                pass\n+            else:\n+                datetime_fields = {'DateField', 'DateTimeField', 'TimeField'}\n+                if lhs_type in datetime_fields and lhs_type == rhs_type:\n+                    return fields.DurationField()\n+        return super()._resolve_output_field()\n+\n     def as_sql(self, compiler, connection):\n         try:\n             lhs_type = self.lhs.output_field.get_internal_type()\n",
+  "patch_lines": 25,
+  "summary": "Updated `CombinedExpression` in `django/db/models/expressions.py` to infer `DurationField` for subtraction between matching date, datetime, or time fields. This lets the resulting duration be combined with another `DurationField` without requiring an `ExpressionWrapper`. Verified the reported annotation resolves to `DurationField`, and all 149 expression tests pass (2 skipped).",
+  "totals": {
+    "input": 30,
+    "output": 2647,
+    "cacheRead": 84689,
+    "cacheWrite": 13750,
+    "cost": 0.00389214,
+    "modelCalls": 10
+  },
+  "tool_calls": 16,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 99195
+}

@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13344",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/core/handlers/base.py b/django/core/handlers/base.py\nindex 169df6b3cf..c22ecb0cbf 100644\n--- a/django/core/handlers/base.py\n+++ b/django/core/handlers/base.py\n@@ -69,6 +69,12 @@ class BaseHandler:\n                     'Middleware factory %s returned None.' % middleware_path\n                 )\n \n+            # MiddlewareMixin subclasses may override __init__() without\n+            # calling super(), so ensure async mode is enabled after\n+            # initialization.\n+            if hasattr(mw_instance, '_async_check'):\n+                mw_instance._async_check()\n+\n             if hasattr(mw_instance, 'process_view'):\n                 self._view_middleware.insert(\n                     0,\n",
+  "patch_lines": 18,
+  "summary": "Updated `django/core/handlers/base.py` to rerun a middleware mixin’s async-mode check after initialization, covering subclasses whose custom `__init__()` doesn’t call `super()`. This keeps the middleware chain async-aware so `process_response()` receives an `HttpResponse` instead of a coroutine. Reproduced the reported case successfully; the middleware-mixin, ASGI, handler, and async tests passed.",
+  "totals": {
+    "input": 78,
+    "output": 11989,
+    "cacheRead": 395615,
+    "cacheWrite": 27724,
+    "cost": 0.01342395,
+    "modelCalls": 26
+  },
+  "tool_calls": 30,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 279341
+}

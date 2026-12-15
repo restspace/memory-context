@@ -1,0 +1,58 @@
+{
+  "question_id": "gpt4_2ba83207",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:59",
+  "question": "Which grocery store did I spend the most money at in the past month?",
+  "answer": "Thrive Market",
+  "hypothesis": "You spent the most at **Thrive Market—about $150** last month. For comparison, you mentioned around $120 at Walmart, $80 at Trader Joe’s, and $60 at Publix.",
+  "history_messages": 502,
+  "history_chars": 498015,
+  "evidence_seqs": [
+    271,
+    295,
+    400,
+    451
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124689,
+      "summaryChars": 2348
+    }
+  ],
+  "build_ms": 740,
+  "query_ms": 24585,
+  "totals": {
+    "input": 268,
+    "output": 2166,
+    "cacheRead": 50704,
+    "cacheWrite": 114902,
+    "cost": 0.015979590000000002,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.content, s.name, s.started_at FROM events e JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Publix OR Walmart OR grocery' AND events_fts.rowid=e.id ORDER BY e.ts DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT name, sql FROM sqlite_master WHERE type='table' OR type='view' LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT rowid, content FROM events_fts WHERE events_fts MATCH 'Publix' LIMIT 20"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, substr(e.content,1,1800) AS content FROM events e WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'spent OR dollars OR Walmart OR grocery OR groceries') ORDER BY e.ts DESC LIMIT 100"
+      }
+    }
+  ]
+}

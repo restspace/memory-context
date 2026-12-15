@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13343",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/files.py b/django/db/models/fields/files.py\nindex e10a5bb6d9..a355154a88 100644\n--- a/django/db/models/fields/files.py\n+++ b/django/db/models/fields/files.py\n@@ -228,7 +228,9 @@ class FileField(Field):\n         self._primary_key_set_explicitly = 'primary_key' in kwargs\n \n         self.storage = storage or default_storage\n+        self._storage_callable = None\n         if callable(self.storage):\n+            self._storage_callable = self.storage\n             self.storage = self.storage()\n             if not isinstance(self.storage, Storage):\n                 raise TypeError(\n@@ -278,7 +280,9 @@ class FileField(Field):\n         if kwargs.get(\"max_length\") == 100:\n             del kwargs[\"max_length\"]\n         kwargs['upload_to'] = self.upload_to\n-        if self.storage is not default_storage:\n+        if self._storage_callable is not None:\n+            kwargs['storage'] = self._storage_callable\n+        elif self.storage is not default_storage:\n             kwargs['storage'] = self.storage\n         return name, path, args, kwargs\n \n",
+  "patch_lines": 26,
+  "summary": "Updated `django/db/models/fields/files.py` to retain a callable storage factory and return that original callable from `FileField.deconstruct()` instead of the evaluated storage instance. The callable is still evaluated once during field initialization; a direct check confirmed deconstruction doesn’t invoke it again. The targeted `FieldCallableFileStorageTests` passed.",
+  "totals": {
+    "input": 30,
+    "output": 1909,
+    "cacheRead": 47232,
+    "cacheWrite": 7786,
+    "cost": 0.0024030699999999998,
+    "modelCalls": 10
+  },
+  "tool_calls": 12,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 76856
+}

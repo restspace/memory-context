@@ -1,0 +1,52 @@
+{
+  "question_id": "d851d5ba",
+  "question_type": "multi-session",
+  "question_date": "2023/03/20 (Mon) 23:59",
+  "question": "How much money did I raise for charity in total?",
+  "answer": "$3,750",
+  "hypothesis": "You raised **at least $8,750** across the five distinct efforts mentioned: the bake sale, Run for Hunger, February fitness challenge, animal-shelter fundraiser, and music benefit concert. Since you described some amounts as “over” $1,000, $2,000, and $5,000, the actual total may be higher.",
+  "history_messages": 533,
+  "history_chars": 500281,
+  "evidence_seqs": [
+    88,
+    138,
+    341,
+    399
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 125267,
+      "summaryChars": 4592
+    }
+  ],
+  "build_ms": 1507,
+  "query_ms": 227837,
+  "totals": {
+    "input": 297,
+    "output": 3962,
+    "cacheRead": 41350,
+    "cacheWrite": 110171,
+    "cost": 0.016195575,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"raised\" AND \"charity\"' AND e.role='user' ORDER BY e.ts DESC LIMIT 30"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events_fts JOIN events e ON events_fts.rowid=e.id JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'raised AND charity' AND e.role='user' ORDER BY e.ts DESC LIMIT 30"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events_fts JOIN events e ON events_fts.rowid=e.id WHERE events_fts MATCH 'raised OR fundraising OR fundraiser' AND e.role='user' ORDER BY e.seq LIMIT 200"
+      }
+    }
+  ]
+}

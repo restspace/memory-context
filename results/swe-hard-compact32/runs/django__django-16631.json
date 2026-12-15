@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-16631",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/contrib/auth/__init__.py b/django/contrib/auth/__init__.py\nindex 155330c596..c69303121e 100644\n--- a/django/contrib/auth/__init__.py\n+++ b/django/contrib/auth/__init__.py\n@@ -202,6 +202,14 @@ def get_user(request):\n                 session_hash_verified = session_hash and constant_time_compare(\n                     session_hash, user.get_session_auth_hash()\n                 )\n+                if not session_hash_verified and session_hash:\n+                    get_fallback_hashes = getattr(\n+                        user, \"get_session_auth_fallback_hash\", lambda: ()\n+                    )\n+                    session_hash_verified = any(\n+                        constant_time_compare(session_hash, fallback_hash)\n+                        for fallback_hash in get_fallback_hashes()\n+                    )\n                 if not session_hash_verified:\n                     request.session.flush()\n                     user = None\ndiff --git a/django/contrib/auth/base_user.py b/django/contrib/auth/base_user.py\nindex 5ee30bf59c..b26415c987 100644\n--- a/django/contrib/auth/base_user.py\n+++ b/django/contrib/auth/base_user.py\n@@ -5,6 +5,7 @@ not in INSTALLED_APPS.\n import unicodedata\n import warnings\n \n+from django.conf import settings\n from django.contrib.auth import password_validation\n from django.contrib.auth.hashers import (\n     check_password,\n@@ -135,10 +136,18 @@ class AbstractBaseUser(models.Model):\n         \"\"\"\n         Return an HMAC of the password field.\n         \"\"\"\n+        return self._get_session_auth_hash()\n+\n+    def get_session_auth_fallback_hash(self):\n+        for secret in settings.SECRET_KEY_FALLBACKS:\n+            yield self._get_session_auth_hash(secret=secret)\n+\n+    def _get_session_auth_hash(self, secret=None):\n         key_salt = \"django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash\"\n         return salted_hmac(\n             key_salt,\n             self.password,\n+            secret=secret,\n             algorithm=\"sha256\",\n         ).hexdigest()\n \n",
+  "patch_lines": 51,
+  "summary": "Updated session authentication hash generation to support `SECRET_KEY_FALLBACKS`, and session validation now accepts hashes made with fallback keys while preserving compatibility with custom user objects that lack the fallback method. The existing `auth_tests` suite passes (606 tests); `git diff --check` and compilation checks also pass.",
+  "totals": {
+    "input": 39,
+    "output": 5614,
+    "cacheRead": 126735,
+    "cacheWrite": 16949,
+    "cost": 0.006196875,
+    "modelCalls": 13
+  },
+  "tool_calls": 25,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 172672
+}

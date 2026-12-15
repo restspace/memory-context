@@ -1,0 +1,46 @@
+{
+  "question_id": "2e6d26dc",
+  "question_type": "multi-session",
+  "question_date": "2023/05/13 (Sat) 23:55",
+  "question": "How many babies were born to friends and family members in the last few months?",
+  "answer": 5,
+  "hypothesis": "Five babies: Jasper, Max, Charlotte, and twins Ava and Lily.",
+  "history_messages": 494,
+  "history_chars": 487496,
+  "evidence_seqs": [
+    31,
+    137,
+    209,
+    307
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 465,
+    "keptFrom": 464
+  },
+  "build_ms": 203,
+  "query_ms": 6765,
+  "totals": {
+    "input": 9,
+    "output": 522,
+    "cacheRead": 19039,
+    "cacheWrite": 11824,
+    "cost": 0.0019302899999999999,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'bab* OR newborn* OR birth OR born OR pregnancy OR pregnant' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'kid* OR child* OR addition* OR welcom* OR infant* OR toddler*' AND e.role='user' ORDER BY e.seq;"
+      }
+    }
+  ]
+}

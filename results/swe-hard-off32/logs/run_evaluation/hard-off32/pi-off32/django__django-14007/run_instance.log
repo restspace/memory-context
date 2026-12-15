@@ -1,0 +1,96 @@
+2026-12-11 12:10:51,469 - INFO - Creating container for django__django-14007...
+2026-12-11 12:10:52,859 - INFO - Container for django__django-14007 created: 6c9a2ff7511b6ff1b832a9eed223fc54e0a326159a58ebf59416f1246cd688aa
+2026-12-11 12:10:56,573 - INFO - Container for django__django-14007 started: 6c9a2ff7511b6ff1b832a9eed223fc54e0a326159a58ebf59416f1246cd688aa
+2026-12-11 12:10:56,576 - INFO - Intermediate patch for django__django-14007 written to logs\run_evaluation\hard-off32\pi-off32\django__django-14007\patch.diff, now applying to container...
+2026-12-11 12:10:57,267 - INFO - >>>>> Applied Patch:
+Checking patch django/db/models/sql/compiler.py...
+Applied patch django/db/models/sql/compiler.py cleanly.
+
+2026-12-11 12:11:05,475 - INFO - Git diff before:
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index f02199d97c..6c1b3f7488 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -6,7 +6,7 @@ from itertools import chain
+ from django.core.exceptions import EmptyResultSet, FieldError
+ from django.db import DatabaseError, NotSupportedError
+ from django.db.models.constants import LOOKUP_SEP
+-from django.db.models.expressions import F, OrderBy, RawSQL, Ref, Value
++from django.db.models.expressions import Col, F, OrderBy, RawSQL, Ref, Value
+ from django.db.models.functions import Cast, Random
+ from django.db.models.query_utils import Q, select_related_descend
+ from django.db.models.sql.constants import (
+@@ -1412,13 +1412,18 @@ class SQLInsertCompiler(SQLCompiler):
+             if not self.returning_fields:
+                 return []
+             if self.connection.features.can_return_rows_from_bulk_insert and len(self.query.objs) > 1:
+-                return self.connection.ops.fetch_returned_insert_rows(cursor)
+-            if self.connection.features.can_return_columns_from_insert:
++                rows = self.connection.ops.fetch_returned_insert_rows(cursor)
++            elif self.connection.features.can_return_columns_from_insert:
+                 assert len(self.query.objs) == 1
+-                return [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]
+-            return [(self.connection.ops.last_insert_id(
+-                cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column
+-            ),)]
++                rows = [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]
++            else:
++                rows = [(self.connection.ops.last_insert_id(
++                    cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column
++                ),)]
++            converters = self.get_converters([Col(None, field) for field in self.returning_fields])
++            if converters:
++                rows = [tuple(row) for row in self.apply_converters(rows, converters)]
++            return rows
+ 
+ 
+ class SQLDeleteCompiler(SQLCompiler):
+2026-12-11 12:11:05,478 - INFO - Eval script for django__django-14007 written to logs\run_evaluation\hard-off32\pi-off32\django__django-14007\eval.sh; copying to container...
+2026-12-11 12:11:38,886 - INFO - Test runtime: 33.06 seconds
+2026-12-11 12:11:38,892 - INFO - Test output for django__django-14007 written to logs\run_evaluation\hard-off32\pi-off32\django__django-14007\test_output.txt
+2026-12-11 12:11:39,041 - INFO - Git diff after:
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index f02199d97c..6c1b3f7488 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -6,7 +6,7 @@ from itertools import chain
+ from django.core.exceptions import EmptyResultSet, FieldError
+ from django.db import DatabaseError, NotSupportedError
+ from django.db.models.constants import LOOKUP_SEP
+-from django.db.models.expressions import F, OrderBy, RawSQL, Ref, Value
++from django.db.models.expressions import Col, F, OrderBy, RawSQL, Ref, Value
+ from django.db.models.functions import Cast, Random
+ from django.db.models.query_utils import Q, select_related_descend
+ from django.db.models.sql.constants import (
+@@ -1412,13 +1412,18 @@ class SQLInsertCompiler(SQLCompiler):
+             if not self.returning_fields:
+                 return []
+             if self.connection.features.can_return_rows_from_bulk_insert and len(self.query.objs) > 1:
+-                return self.connection.ops.fetch_returned_insert_rows(cursor)
+-            if self.connection.features.can_return_columns_from_insert:
++                rows = self.connection.ops.fetch_returned_insert_rows(cursor)
++            elif self.connection.features.can_return_columns_from_insert:
+                 assert len(self.query.objs) == 1
+-                return [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]
+-            return [(self.connection.ops.last_insert_id(
+-                cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column
+-            ),)]
++                rows = [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]
++            else:
++                rows = [(self.connection.ops.last_insert_id(
++                    cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column
++                ),)]
++            converters = self.get_converters([Col(None, field) for field in self.returning_fields])
++            if converters:
++                rows = [tuple(row) for row in self.apply_converters(rows, converters)]
++            return rows
+ 
+ 
+ class SQLDeleteCompiler(SQLCompiler):
+2026-12-11 12:11:39,041 - INFO - Grading answer for django__django-14007...
+2026-12-11 12:11:39,049 - INFO - report: {'django__django-14007': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_auto_field_subclass_create (custom_pk.tests.CustomPKTests)'], 'failure': []}, 'PASS_TO_PASS': {'success': ['Get can accept pk or the real attribute name', 'Custom pks work with in_bulk, both for integer and non-integer types', 'pk and attribute name are available on the model', 'Both pk and custom attribute_name can be used in filter and friends', "Custom pk doesn't affect related_name based lookups", 'Queries across tables, involving primary key', 'custom pks do not affect save', 'test_custom_field_pk (custom_pk.tests.CustomPKTests)', 'New objects can be created both with pk and the custom name', 'test_unicode_pk (custom_pk.tests.CustomPKTests)', 'test_unique_pk (custom_pk.tests.CustomPKTests)', 'test_zero_non_autoincrement_pk (custom_pk.tests.CustomPKTests)'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for django__django-14007: resolved: True
+2026-12-11 12:11:39,053 - INFO - Attempting to stop container sweb.eval.django__django-14007.hard-off32...
+2026-12-11 12:11:59,886 - INFO - Container sweb.eval.django__django-14007.hard-off32 stopped successfully.
+2026-12-11 12:11:59,886 - INFO - Attempting to remove container sweb.eval.django__django-14007.hard-off32...
+2026-12-11 12:12:00,125 - INFO - Container sweb.eval.django__django-14007.hard-off32 removed successfully.

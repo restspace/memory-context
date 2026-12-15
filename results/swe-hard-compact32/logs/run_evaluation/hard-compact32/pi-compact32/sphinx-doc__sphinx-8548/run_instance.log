@@ -1,0 +1,99 @@
+2026-12-11 16:21:40,542 - INFO - Creating container for sphinx-doc__sphinx-8548...
+2026-12-11 16:21:40,596 - INFO - Container for sphinx-doc__sphinx-8548 created: 6ea76ff859a0373347f3822c398d0eeceef64305497472f95afd301a8bd84c41
+2026-12-11 16:21:40,796 - INFO - Container for sphinx-doc__sphinx-8548 started: 6ea76ff859a0373347f3822c398d0eeceef64305497472f95afd301a8bd84c41
+2026-12-11 16:21:40,797 - INFO - Intermediate patch for sphinx-doc__sphinx-8548 written to logs\run_evaluation\hard-compact32\pi-compact32\sphinx-doc__sphinx-8548\patch.diff, now applying to container...
+2026-12-11 16:21:40,950 - INFO - Failed to apply patch to container: git apply --verbose
+2026-12-11 16:21:41,440 - INFO - >>>>> Applied Patch:
+Checking patch setup.py...
+Applied patch to 'setup.py' cleanly.
+Checking patch sphinx/ext/autodoc/__init__.py...
+Applied patch to 'sphinx/ext/autodoc/__init__.py' cleanly.
+Checking patch sphinx/ext/autodoc/importer.py...
+Applied patch to 'sphinx/ext/autodoc/importer.py' cleanly.
+Checking patch tox.ini...
+Applied patch to 'tox.ini' cleanly.
+Applied patch setup.py cleanly.
+Applied patch sphinx/ext/autodoc/__init__.py cleanly.
+Applied patch sphinx/ext/autodoc/importer.py cleanly.
+Applied patch tox.ini cleanly.
+
+2026-12-11 16:21:41,570 - INFO - Git diff before:
+
+2026-12-11 16:21:41,572 - INFO - Eval script for sphinx-doc__sphinx-8548 written to logs\run_evaluation\hard-compact32\pi-compact32\sphinx-doc__sphinx-8548\eval.sh; copying to container...
+2026-12-11 16:21:45,886 - INFO - Test runtime: 4.23 seconds
+2026-12-11 16:21:45,888 - INFO - Test output for sphinx-doc__sphinx-8548 written to logs\run_evaluation\hard-compact32\pi-compact32\sphinx-doc__sphinx-8548\test_output.txt
+2026-12-11 16:21:45,974 - INFO - Git diff after:
+diff --git a/tests/test_ext_autodoc_autoclass.py b/tests/test_ext_autodoc_autoclass.py
+index c36305de3..6130f233a 100644
+--- a/tests/test_ext_autodoc_autoclass.py
++++ b/tests/test_ext_autodoc_autoclass.py
+@@ -51,6 +51,61 @@ def test_classes(app):
+     ]
+ 
+ 
++@pytest.mark.sphinx('html', testroot='ext-autodoc')
++def test_instance_variable(app):
++    options = {'members': True}
++    actual = do_autodoc(app, 'class', 'target.instance_variable.Bar', options)
++    assert list(actual) == [
++        '',
++        '.. py:class:: Bar()',
++        '   :module: target.instance_variable',
++        '',
++        '',
++        '   .. py:attribute:: Bar.attr2',
++        '      :module: target.instance_variable',
++        '',
++        '      docstring bar',
++        '',
++        '',
++        '   .. py:attribute:: Bar.attr3',
++        '      :module: target.instance_variable',
++        '',
++        '      docstring bar',
++        '',
++    ]
++
++
++@pytest.mark.sphinx('html', testroot='ext-autodoc')
++def test_inherited_instance_variable(app):
++    options = {'members': True,
++               'inherited-members': True}
++    actual = do_autodoc(app, 'class', 'target.instance_variable.Bar', options)
++    assert list(actual) == [
++        '',
++        '.. py:class:: Bar()',
++        '   :module: target.instance_variable',
++        '',
++        '',
++        '   .. py:attribute:: Bar.attr1',
++        '      :module: target.instance_variable',
++        '',
++        '      docstring foo',
++        '',
++        '',
++        '   .. py:attribute:: Bar.attr2',
++        '      :module: target.instance_variable',
++        '',
++        '      docstring bar',
++        '',
++        '',
++        '   .. py:attribute:: Bar.attr3',
++        '      :module: target.instance_variable',
++        '',
++        '      docstring bar',
++        '',
++    ]
++
++
+ def test_decorators(app):
+     actual = do_autodoc(app, 'class', 'target.decorator.Baz')
+     assert list(actual) == [
+2026-12-11 16:21:45,974 - INFO - Git diff changed after running eval script
+2026-12-11 16:21:45,974 - INFO - Grading answer for sphinx-doc__sphinx-8548...
+2026-12-11 16:21:45,976 - INFO - report: {'sphinx-doc__sphinx-8548': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/test_ext_autodoc_autoclass.py::test_inherited_instance_variable'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/test_ext_autodoc_autoclass.py::test_classes', 'tests/test_ext_autodoc_autoclass.py::test_instance_variable', 'tests/test_ext_autodoc_autoclass.py::test_decorators', 'tests/test_ext_autodoc_autoclass.py::test_slots_attribute', 'tests/test_ext_autodoc_autoclass.py::test_show_inheritance_for_subclass_of_generic_type'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sphinx-doc__sphinx-8548: resolved: True
+2026-12-11 16:21:45,977 - INFO - Attempting to stop container sweb.eval.sphinx-doc__sphinx-8548.hard-compact32...
+2026-12-11 16:22:01,451 - INFO - Container sweb.eval.sphinx-doc__sphinx-8548.hard-compact32 stopped successfully.
+2026-12-11 16:22:01,451 - INFO - Attempting to remove container sweb.eval.sphinx-doc__sphinx-8548.hard-compact32...
+2026-12-11 16:22:01,573 - INFO - Container sweb.eval.sphinx-doc__sphinx-8548.hard-compact32 removed successfully.

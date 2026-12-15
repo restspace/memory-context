@@ -1,0 +1,50 @@
+{
+  "question_id": "7405e8b1",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:33",
+  "question": "Did I receive a higher percentage discount on my first order from HelloFresh, compared to my first UberEats order?",
+  "answer": "Yes.",
+  "hypothesis": "Your HelloFresh discount was **40%** on your first order. For UberEats, the history only mentions a **$5-off first-order offer**—not the discount you actually received or your order total—so I can’t confirm the comparison. If that $5 offer applied, it equals 40% on a $12.50 order; on a larger order, HelloFresh’s percentage was higher.",
+  "history_messages": 469,
+  "history_chars": 500139,
+  "evidence_seqs": [
+    113,
+    298
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 447,
+    "keptFrom": 415
+  },
+  "build_ms": 179,
+  "query_ms": 10975,
+  "totals": {
+    "input": 12,
+    "output": 740,
+    "cacheRead": 61134,
+    "cacheWrite": 25359,
+    "cost": 0.004152415,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'HelloFresh OR \"Hello Fresh\" OR UberEats OR Uber OR discount* OR coupon* OR promo*') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH '\"first order\" OR \"first-time\" OR \"first Uber\" OR UberEats OR HelloFresh') AND role='user' ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 113 AND 120 ORDER BY seq;"
+      }
+    }
+  ]
+}

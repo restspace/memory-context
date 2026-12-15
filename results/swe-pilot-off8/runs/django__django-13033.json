@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13033",
+  "arm": "off8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex abbb1e37cb..a8f5b61fbe\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -727,7 +727,7 @@ class SQLCompiler:\n         # If we get to this point and the field is a relation to another model,\n         # append the default ordering for that model unless it is the pk\n         # shortcut or the attribute name of the field that is specified.\n-        if field.is_relation and opts.ordering and getattr(field, 'attname', None) != name and name != 'pk':\n+        if field.is_relation and opts.ordering and getattr(field, 'attname', None) != pieces[-1] and name != 'pk':\n             # Firstly, avoid infinite loops.\n             already_seen = already_seen or set()\n             join_tuple = tuple(getattr(self.query.alias_map[j], 'join_cols', None) for j in joins)\n",
+  "patch_lines": 14,
+  "summary": "Updated `SQLCompiler.find_ordering_name()` to compare a relation’s `attname` with the final path component, so ordering by `record__root_id` no longer expands `OneModel`’s default ordering or adds an unnecessary self-join. Verified with the existing ordering tests and a reproduction query; `git diff --check` passes.",
+  "totals": {
+    "input": 42,
+    "output": 1770,
+    "cacheRead": 101392,
+    "cacheWrite": 17233,
+    "cost": 0.004057245,
+    "modelCalls": 14
+  },
+  "tool_calls": 13,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 68326
+}

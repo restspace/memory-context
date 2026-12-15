@@ -1,0 +1,44 @@
+{
+  "question_id": "73d42213",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:10",
+  "question": "What time did I reach the clinic on Monday?",
+  "answer": "9:00 AM",
+  "hypothesis": "You said you left home at 7:00 a.m. and that the drive took about two hours, so you likely reached the clinic around 9:00 a.m. You didn’t state the arrival time explicitly.",
+  "history_messages": 516,
+  "history_chars": 493225,
+  "evidence_seqs": [
+    58,
+    470
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 123498,
+      "summaryChars": 1975
+    }
+  ],
+  "build_ms": 162,
+  "query_ms": 16356,
+  "totals": {
+    "input": 12,
+    "output": 1942,
+    "cacheRead": 27533,
+    "cacheWrite": 115364,
+    "cost": 0.01566803,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'clinic OR doctor OR appointment OR Monday OR two hours OR reached OR arrive*' AND e.role='user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a26fb1-3b09-70ea-a88b-db087677b9ef' AND seq BETWEEN 48 AND 65 ORDER BY seq;"
+      }
+    }
+  ]
+}

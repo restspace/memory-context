@@ -1,0 +1,15 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index c913267476..99cb9ad3ba
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1776,6 +1776,10 @@ class Query(BaseExpression):
+         return condition, needed_inner
+ 
+     def set_empty(self):
++        if self.combined_queries:
++            self.combined_queries = tuple(query.clone() for query in self.combined_queries)
++            for query in self.combined_queries:
++                query.set_empty()
+         self.where.add(NothingNode(), AND)
+ 
+     def is_empty(self):

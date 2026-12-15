@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-10554",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex a791908caf..317d769396 100644\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -410,7 +410,7 @@ class SQLCompiler:\n     def get_combinator_sql(self, combinator, all):\n         features = self.connection.features\n         compilers = [\n-            query.get_compiler(self.using, self.connection)\n+            query.clone().get_compiler(self.using, self.connection)\n             for query in self.query.combined_queries if not query.is_empty()\n         ]\n         if not features.supports_slicing_ordering_in_compound:\n@@ -426,7 +426,6 @@ class SQLCompiler:\n                 # must have the same columns list. Set the selects defined on\n                 # the query on all combined queries, if not already set.\n                 if not compiler.query.values_select and self.query.values_select:\n-                    compiler.query = compiler.query.clone()\n                     compiler.query.set_values((\n                         *self.query.extra_select,\n                         *self.query.values_select,\n",
+  "patch_lines": 22,
+  "summary": "Updated `django/db/models/sql/compiler.py` so each component query in a combined queryset is cloned before compilation, preventing compiler-side changes from leaking into the original queryset. The focused combinator suite passed (26 tests; 2 skipped), and a compile-level check confirmed that evaluating a projected union leaves its component queries unchanged; no test files were modified.",
+  "totals": {
+    "input": 117,
+    "output": 23392,
+    "cacheRead": 715014,
+    "cacheWrite": 128602,
+    "cost": 0.03493309,
+    "modelCalls": 39
+  },
+  "tool_calls": 43,
+  "memory_calls": 0,
+  "compactions": 3,
+  "ms": 347324
+}

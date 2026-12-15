@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-15503",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py\nindex fdca700c9d..51c9052539 100644\n--- a/django/db/models/fields/json.py\n+++ b/django/db/models/fields/json.py\n@@ -193,13 +193,12 @@ class HasKeyLookup(PostgresOperatorLookup):\n                 *_, rhs_key_transforms = key.preprocess_lhs(compiler, connection)\n             else:\n                 rhs_key_transforms = [key]\n-            rhs_params.append(\n-                \"%s%s\"\n-                % (\n-                    lhs_json_path,\n-                    compile_json_path(rhs_key_transforms, include_root=False),\n-                )\n+            # The final component is a key, even if it's numeric.\n+            rhs_json_path = compile_json_path(\n+                rhs_key_transforms[:-1], include_root=False\n             )\n+            rhs_json_path += \".\" + json.dumps(str(rhs_key_transforms[-1]))\n+            rhs_params.append(\"%s%s\" % (lhs_json_path, rhs_json_path))\n         # Add condition for each key.\n         if self.logical_operator:\n             sql = \"(%s)\" % self.logical_operator.join([sql] * len(rhs_params))\n",
+  "patch_lines": 24,
+  "summary": "Updated `django/db/models/fields/json.py` so `has_key`, `has_keys`, and `has_any_keys` treat the final lookup component as an object key even when it’s numeric, rather than interpreting it as an array index. The three targeted lookup tests passed, and direct SQLite checks for numeric keys passed. The broader JSONField test run also reported six failures in transform and ordering tests.",
+  "totals": {
+    "input": 39,
+    "output": 5387,
+    "cacheRead": 142926,
+    "cacheWrite": 20453,
+    "cost": 0.006683285,
+    "modelCalls": 13
+  },
+  "tool_calls": 17,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 129161
+}

@@ -1,0 +1,40 @@
+diff --git a/src/_pytest/python.py b/src/_pytest/python.py
+index 306e5f217..96ef721dd 100644
+--- a/src/_pytest/python.py
++++ b/src/_pytest/python.py
+@@ -567,6 +567,11 @@ class Package(Module):
+         self._norecursepatterns = session._norecursepatterns
+         self.fspath = fspath
+ 
++    def _mount_obj_if_needed(self):
++        if isinstance(self.parent, Package):
++            self.parent._mount_obj_if_needed()
++        super()._mount_obj_if_needed()
++
+     def setup(self):
+         # not using fixtures to call setup_module here because autouse fixtures
+         # from packages are not called automatically (#4085)
+@@ -633,18 +638,21 @@ class Package(Module):
+         if self.fspath == path:  # __init__.py
+             return [self]
+ 
+-        return ihook.pytest_collect_file(path=path, parent=self)
++        collector = ihook.pytest_collect_file(path=path, parent=self)
++        if collector is not None and not isinstance(collector, Package):
++            self._mount_obj_if_needed()
++        return collector
+ 
+     def isinitpath(self, path):
+         return path in self.session._initialpaths
+ 
+     def collect(self):
+-        self._mount_obj_if_needed()
+         this_path = self.fspath.dirpath()
+         init_module = this_path.join("__init__.py")
+         if init_module.check(file=1) and path_matches_patterns(
+             init_module, self.config.getini("python_files")
+         ):
++            self._mount_obj_if_needed()
+             yield Module(init_module, self)
+         pkg_prefixes = set()
+         for path in this_path.visit(rec=self._recurse, bf=True, sort=True):

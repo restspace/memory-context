@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-6197",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 306e5f217..937d02503 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -444,6 +444,11 @@ class Module(nodes.File, PyCollector):\n         return self._importtestmodule()\n \n     def collect(self):\n+        # Package-level marks need to be available before collecting items from\n+        # this module, but avoid importing packages which contain no test modules.\n+        for node in self.listchain():\n+            if isinstance(node, Package):\n+                node._mount_obj_if_needed()\n         self._inject_setup_module_fixture()\n         self._inject_setup_function_fixture()\n         self.session._fixturemanager.parsefactories(self)\n@@ -639,7 +644,6 @@ class Package(Module):\n         return path in self.session._initialpaths\n \n     def collect(self):\n-        self._mount_obj_if_needed()\n         this_path = self.fspath.dirpath()\n         init_module = this_path.join(\"__init__.py\")\n         if init_module.check(file=1) and path_matches_patterns(\n",
+  "patch_lines": 25,
+  "summary": "Updated `src/_pytest/python.py` to defer importing a package’s `__init__.py` until a test module within that package is collected, while still loading package-level marks before collecting its tests. The reported reproduction now passes, and the focused collection and skipping tests pass (147 passed, 1 xfailed). The full suite could not complete because the environment is missing `xmlschema` and `hypothesis`.",
+  "totals": {
+    "input": 84,
+    "output": 9387,
+    "cacheRead": 644936,
+    "cacheWrite": 36168,
+    "cost": 0.015672260000000004,
+    "modelCalls": 28
+  },
+  "tool_calls": 34,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 189015
+}

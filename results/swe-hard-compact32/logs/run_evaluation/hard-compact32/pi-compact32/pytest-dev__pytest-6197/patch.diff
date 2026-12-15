@@ -1,0 +1,39 @@
+diff --git a/src/_pytest/python.py b/src/_pytest/python.py
+index 306e5f217..18cd1ac8f 100644
+--- a/src/_pytest/python.py
++++ b/src/_pytest/python.py
+@@ -639,11 +639,32 @@ class Package(Module):
+         return path in self.session._initialpaths
+ 
+     def collect(self):
+-        self._mount_obj_if_needed()
+         this_path = self.fspath.dirpath()
++        python_files = self.config.getini("python_files")
++        needs_mount = self.isinitpath(self.fspath) or path_matches_patterns(
++            self.fspath, python_files
++        )
++        if not needs_mount:
++            for path in this_path.visit(rec=self._recurse, bf=True, sort=True):
++                if not path.isfile():
++                    continue
++                if not (
++                    self.isinitpath(path)
++                    or (path.ext == ".py" and path_matches_patterns(path, python_files))
++                ):
++                    continue
++                if not self.isinitpath(path):
++                    ihook = self.gethookproxy(path)
++                    if ihook.pytest_ignore_collect(path=path, config=self.config):
++                        continue
++                needs_mount = True
++                break
++        if needs_mount:
++            self._mount_obj_if_needed()
++
+         init_module = this_path.join("__init__.py")
+         if init_module.check(file=1) and path_matches_patterns(
+-            init_module, self.config.getini("python_files")
++            init_module, python_files
+         ):
+             yield Module(init_module, self)
+         pkg_prefixes = set()

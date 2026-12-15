@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13279",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/contrib/sessions/backends/base.py b/django/contrib/sessions/backends/base.py\nindex b5453160a5..9f590c706a 100644\n--- a/django/contrib/sessions/backends/base.py\n+++ b/django/contrib/sessions/backends/base.py\n@@ -108,11 +108,19 @@ class SessionBase:\n \n     def encode(self, session_dict):\n         \"Return the given session dictionary serialized and encoded as a string.\"\n+        if settings.DEFAULT_HASHING_ALGORITHM == 'sha1':\n+            return self._legacy_encode(session_dict)\n         return signing.dumps(\n             session_dict, salt=self.key_salt, serializer=self.serializer,\n             compress=True,\n         )\n \n+    def _legacy_encode(self, session_dict):\n+        # RemovedInDjango40Warning: pre-Django 3.1 format will be invalid.\n+        serialized = self.serializer().dumps(session_dict)\n+        hash = self._hash(serialized)\n+        return base64.b64encode(hash.encode() + b':' + serialized).decode('ascii')\n+\n     def decode(self, session_data):\n         try:\n             return signing.loads(session_data, salt=self.key_salt, serializer=self.serializer)\n",
+  "patch_lines": 25,
+  "summary": "Updated `SessionBase.encode()` in `django/contrib/sessions/backends/base.py` to emit the legacy session format when `DEFAULT_HASHING_ALGORITHM` is set to `'sha1'`, allowing Django 3.1 instances to interoperate with older instances during the transition. The existing signing-based format remains in use otherwise. Verified by running the `sessions_tests` suite (375 tests passed; 2 skipped, 1 expected failure) and `git diff --check`.",
+  "totals": {
+    "input": 39,
+    "output": 2351,
+    "cacheRead": 132168,
+    "cacheWrite": 19876,
+    "cost": 0.00498558,
+    "modelCalls": 13
+  },
+  "tool_calls": 18,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 77635
+}

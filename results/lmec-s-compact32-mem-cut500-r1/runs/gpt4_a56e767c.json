@@ -1,0 +1,54 @@
+{
+  "question_id": "gpt4_a56e767c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 20:53",
+  "question": "How many movie festivals that I attended?",
+  "answer": "I attended four movie festivals.",
+  "hypothesis": "You’ve mentioned **four**: Austin Film Festival, Seattle International Film Festival, Portland Film Festival, and AFI Fest.",
+  "history_messages": 477,
+  "history_chars": 500188,
+  "evidence_seqs": [
+    61,
+    65,
+    71,
+    291,
+    297,
+    321
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 125225,
+      "summaryChars": 1979
+    }
+  ],
+  "build_ms": 1733,
+  "query_ms": 24322,
+  "totals": {
+    "input": 286,
+    "output": 1699,
+    "cacheRead": 44077,
+    "cacheWrite": 113896,
+    "cost": 0.015555869999999998,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, s.name, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"movie festival\" OR \"film festival\" OR festivals' ORDER BY e.ts DESC LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events_fts f JOIN events e ON e.id=f.rowid WHERE e.role='user' AND events_fts MATCH 'festival AND (attended OR attend OR volunteered OR participated)' ORDER BY e.ts LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.content FROM events e WHERE e.role='user' AND lower(e.content) LIKE '%festival%' ORDER BY e.ts LIMIT 200;"
+      }
+    }
+  ]
+}

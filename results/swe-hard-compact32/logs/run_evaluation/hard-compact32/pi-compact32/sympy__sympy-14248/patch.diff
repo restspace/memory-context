@@ -1,0 +1,87 @@
+diff --git a/sympy/printing/latex.py b/sympy/printing/latex.py
+index 8253b2f68..2c89f1d2d 100644
+--- a/sympy/printing/latex.py
++++ b/sympy/printing/latex.py
+@@ -1477,8 +1477,18 @@ def _print_Adjoint(self, expr):
+             return r"%s^\dagger" % self._print(mat)
+ 
+     def _print_MatAdd(self, expr):
+-        terms = list(expr.args)
+-        tex = " + ".join(map(self._print, terms))
++        tex = ""
++        for i, term in enumerate(expr.args):
++            coeff, matrix = term.as_coeff_mmul()
++            negative = (coeff.could_extract_minus_sign()
++                        if hasattr(coeff, 'could_extract_minus_sign') else coeff < 0)
++            if negative:
++                term = -coeff * matrix
++            if i == 0:
++                tex += "-" if negative else ""
++            else:
++                tex += " - " if negative else " + "
++            tex += self._print(term)
+         return tex
+ 
+     def _print_MatMul(self, expr):
+diff --git a/sympy/printing/pretty/pretty.py b/sympy/printing/pretty/pretty.py
+index db24f4c61..1703f869f 100644
+--- a/sympy/printing/pretty/pretty.py
++++ b/sympy/printing/pretty/pretty.py
+@@ -819,7 +819,30 @@ def _print_BlockMatrix(self, B):
+         return self._print(B.blocks)
+ 
+     def _print_MatAdd(self, expr):
+-        return self._print_seq(expr.args, None, None, ' + ')
++        pforms = []
++
++        def pretty_negative(pform, index):
++            if index == 0:
++                prefix = '- ' if pform.height() > 1 else '-'
++            else:
++                prefix = ' - '
++            if pform.binding >= prettyForm.ADD:
++                pform = stringPict(*pform.parens())
++            return prettyForm(binding=prettyForm.NEG,
++                              *stringPict.next(prefix, pform))
++
++        for i, term in enumerate(expr.args):
++            coeff, matrix = term.as_coeff_mmul()
++            negative = (coeff.could_extract_minus_sign()
++                        if hasattr(coeff, 'could_extract_minus_sign') else coeff < 0)
++            if negative:
++                term = -coeff * matrix
++            pform = self._print(term)
++            if negative:
++                pform = pretty_negative(pform, i)
++            pforms.append(pform)
++
++        return prettyForm.__add__(*pforms)
+ 
+     def _print_MatMul(self, expr):
+         args = list(expr.args)
+diff --git a/sympy/printing/str.py b/sympy/printing/str.py
+index 0baefe0f7..f6646782b 100644
+--- a/sympy/printing/str.py
++++ b/sympy/printing/str.py
+@@ -312,8 +312,19 @@ def _print_HadamardProduct(self, expr):
+             for arg in expr.args])
+ 
+     def _print_MatAdd(self, expr):
+-        return ' + '.join([self.parenthesize(arg, precedence(expr))
+-            for arg in expr.args])
++        terms = []
++        for i, term in enumerate(expr.args):
++            coeff, matrix = term.as_coeff_mmul()
++            negative = (coeff.could_extract_minus_sign()
++                        if hasattr(coeff, 'could_extract_minus_sign') else coeff < 0)
++            if negative:
++                term = -coeff * matrix
++            term = self.parenthesize(term, precedence(expr))
++            if i == 0:
++                terms.append(('-' if negative else '') + term)
++            else:
++                terms.append((' - ' if negative else ' + ') + term)
++        return ''.join(terms)
+ 
+     def _print_NaN(self, expr):
+         return 'nan'

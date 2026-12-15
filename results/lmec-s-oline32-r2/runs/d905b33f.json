@@ -1,0 +1,44 @@
+{
+  "question_id": "d905b33f",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:08",
+  "question": "What percentage discount did I get on the book from my favorite author?",
+  "answer": "20%",
+  "hypothesis": "You got **20% off**: the book went from $30 to $24, a $6 discount.",
+  "history_messages": 504,
+  "history_chars": 497930,
+  "evidence_seqs": [
+    197,
+    356
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 474,
+    "keptFrom": 440
+  },
+  "build_ms": 298,
+  "query_ms": 4528,
+  "totals": {
+    "input": 9,
+    "output": 306,
+    "cacheRead": 33277,
+    "cacheWrite": 21495,
+    "cost": 0.0031735450000000003,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'book OR author OR discount OR sale OR purchas* OR price' AND e.role='user' ORDER BY s.started_at, e.seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM current_events WHERE seq BETWEEN 190 AND 200 OR seq BETWEEN 350 AND 358 ORDER BY seq;"
+      }
+    }
+  ]
+}

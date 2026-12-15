@@ -1,0 +1,120 @@
+2026-12-11 16:04:02,679 - INFO - Creating container for sympy__sympy-12489...
+2026-12-11 16:04:02,730 - INFO - Container for sympy__sympy-12489 created: 92674352fd39f670957b744a1f2aa1a3164912c253ffd7fb60947726f01ce1c6
+2026-12-11 16:04:02,960 - INFO - Container for sympy__sympy-12489 started: 92674352fd39f670957b744a1f2aa1a3164912c253ffd7fb60947726f01ce1c6
+2026-12-11 16:04:02,961 - INFO - Intermediate patch for sympy__sympy-12489 written to logs\run_evaluation\hard-compact32\pi-compact32\sympy__sympy-12489\patch.diff, now applying to container...
+2026-12-11 16:04:03,109 - INFO - >>>>> Applied Patch:
+Checking patch sympy/combinatorics/permutations.py...
+Applied patch sympy/combinatorics/permutations.py cleanly.
+
+2026-12-11 16:04:03,402 - INFO - Git diff before:
+diff --git a/sympy/combinatorics/permutations.py b/sympy/combinatorics/permutations.py
+index 4ac1c2ef3..39064d886 100644
+--- a/sympy/combinatorics/permutations.py
++++ b/sympy/combinatorics/permutations.py
+@@ -857,19 +857,19 @@ def __new__(cls, *args, **kwargs):
+         #g) (Permutation) = adjust size or return copy
+         ok = True
+         if not args:  # a
+-            return _af_new(list(range(size or 0)))
++            return cls._af_new(list(range(size or 0)))
+         elif len(args) > 1:  # c
+-            return _af_new(Cycle(*args).list(size))
++            return cls._af_new(Cycle(*args).list(size))
+         if len(args) == 1:
+             a = args[0]
+             if isinstance(a, Perm):  # g
+-                if size is None or size == a.size:
++                if (size is None or size == a.size) and isinstance(a, cls):
+                     return a
+-                return Perm(a.array_form, size=size)
++                return cls(a.array_form, size=size)
+             if isinstance(a, Cycle):  # f
+-                return _af_new(a.list(size))
++                return cls._af_new(a.list(size))
+             if not is_sequence(a):  # b
+-                return _af_new(list(range(a + 1)))
++                return cls._af_new(list(range(a + 1)))
+             if has_variety(is_sequence(ai) for ai in a):
+                 ok = False
+         else:
+@@ -924,8 +924,8 @@ def __new__(cls, *args, **kwargs):
+         obj._size = size
+         return obj
+ 
+-    @staticmethod
+-    def _af_new(perm):
++    @classmethod
++    def _af_new(cls, perm):
+         """A method to produce a Permutation object from a list;
+         the list is bound to the _array_form attribute, so it must
+         not be modified; this method is meant for internal use only;
+@@ -944,7 +944,7 @@ def _af_new(perm):
+         Permutation([2, 1, 3, 0])
+ 
+         """
+-        p = Basic.__new__(Perm, perm)
++        p = Basic.__new__(cls, perm)
+         p._array_form = perm
+         p._size = len(perm)
+         return p
+2026-12-11 16:04:03,403 - INFO - Eval script for sympy__sympy-12489 written to logs\run_evaluation\hard-compact32\pi-compact32\sympy__sympy-12489\eval.sh; copying to container...
+2026-12-11 16:04:06,562 - INFO - Test runtime: 3.07 seconds
+2026-12-11 16:04:06,564 - INFO - Test output for sympy__sympy-12489 written to logs\run_evaluation\hard-compact32\pi-compact32\sympy__sympy-12489\test_output.txt
+2026-12-11 16:04:06,631 - INFO - Git diff after:
+diff --git a/sympy/combinatorics/permutations.py b/sympy/combinatorics/permutations.py
+index 4ac1c2ef3..39064d886 100644
+--- a/sympy/combinatorics/permutations.py
++++ b/sympy/combinatorics/permutations.py
+@@ -857,19 +857,19 @@ def __new__(cls, *args, **kwargs):
+         #g) (Permutation) = adjust size or return copy
+         ok = True
+         if not args:  # a
+-            return _af_new(list(range(size or 0)))
++            return cls._af_new(list(range(size or 0)))
+         elif len(args) > 1:  # c
+-            return _af_new(Cycle(*args).list(size))
++            return cls._af_new(Cycle(*args).list(size))
+         if len(args) == 1:
+             a = args[0]
+             if isinstance(a, Perm):  # g
+-                if size is None or size == a.size:
++                if (size is None or size == a.size) and isinstance(a, cls):
+                     return a
+-                return Perm(a.array_form, size=size)
++                return cls(a.array_form, size=size)
+             if isinstance(a, Cycle):  # f
+-                return _af_new(a.list(size))
++                return cls._af_new(a.list(size))
+             if not is_sequence(a):  # b
+-                return _af_new(list(range(a + 1)))
++                return cls._af_new(list(range(a + 1)))
+             if has_variety(is_sequence(ai) for ai in a):
+                 ok = False
+         else:
+@@ -924,8 +924,8 @@ def __new__(cls, *args, **kwargs):
+         obj._size = size
+         return obj
+ 
+-    @staticmethod
+-    def _af_new(perm):
++    @classmethod
++    def _af_new(cls, perm):
+         """A method to produce a Permutation object from a list;
+         the list is bound to the _array_form attribute, so it must
+         not be modified; this method is meant for internal use only;
+@@ -944,7 +944,7 @@ def _af_new(perm):
+         Permutation([2, 1, 3, 0])
+ 
+         """
+-        p = Basic.__new__(Perm, perm)
++        p = Basic.__new__(cls, perm)
+         p._array_form = perm
+         p._size = len(perm)
+         return p
+2026-12-11 16:04:06,631 - INFO - Grading answer for sympy__sympy-12489...
+2026-12-11 16:04:06,632 - INFO - report: {'sympy__sympy-12489': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['test_Permutation_subclassing']}, 'PASS_TO_PASS': {'success': ['test_Permutation', 'test_josephus', 'test_ranking', 'test_mul', 'test_args', 'test_Cycle', 'test_from_sequence', 'test_printing_cyclic'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for sympy__sympy-12489: resolved: False
+2026-12-11 16:04:06,633 - INFO - Attempting to stop container sweb.eval.sympy__sympy-12489.hard-compact32...
+2026-12-11 16:04:22,030 - INFO - Container sweb.eval.sympy__sympy-12489.hard-compact32 stopped successfully.
+2026-12-11 16:04:22,030 - INFO - Attempting to remove container sweb.eval.sympy__sympy-12489.hard-compact32...
+2026-12-11 16:04:22,118 - INFO - Container sweb.eval.sympy__sympy-12489.hard-compact32 removed successfully.

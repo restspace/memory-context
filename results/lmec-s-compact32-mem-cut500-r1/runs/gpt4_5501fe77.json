@@ -1,0 +1,45 @@
+{
+  "question_id": "gpt4_5501fe77",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:43",
+  "question": "Which social media platform did I gain the most followers on over the past month?",
+  "answer": "TikTok",
+  "hypothesis": "TikTok—you gained about **200 followers in three weeks**, compared with **120 on Twitter over the past month**. The time periods differ, but TikTok had the larger reported gain.",
+  "history_messages": 516,
+  "history_chars": 514715,
+  "evidence_seqs": [
+    418,
+    450,
+    460
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 128880,
+      "summaryChars": 2343
+    }
+  ],
+  "build_ms": 749,
+  "query_ms": 18884,
+  "totals": {
+    "input": 272,
+    "output": 1782,
+    "cacheRead": 22535,
+    "cacheWrite": 112650,
+    "cost": 0.0152248,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (events_fts MATCH 'followers' OR events_fts MATCH 'TikTok' OR events_fts MATCH 'Twitter') AND events_fts.rowid=e.id ORDER BY e.ts DESC LIMIT 30"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'followers OR TikTok OR Twitter') ORDER BY e.ts DESC LIMIT 30"
+      }
+    }
+  ]
+}

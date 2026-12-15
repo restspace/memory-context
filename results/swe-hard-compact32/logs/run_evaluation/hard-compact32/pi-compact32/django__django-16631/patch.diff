@@ -1,0 +1,50 @@
+diff --git a/django/contrib/auth/__init__.py b/django/contrib/auth/__init__.py
+index 155330c596..c69303121e 100644
+--- a/django/contrib/auth/__init__.py
++++ b/django/contrib/auth/__init__.py
+@@ -202,6 +202,14 @@ def get_user(request):
+                 session_hash_verified = session_hash and constant_time_compare(
+                     session_hash, user.get_session_auth_hash()
+                 )
++                if not session_hash_verified and session_hash:
++                    get_fallback_hashes = getattr(
++                        user, "get_session_auth_fallback_hash", lambda: ()
++                    )
++                    session_hash_verified = any(
++                        constant_time_compare(session_hash, fallback_hash)
++                        for fallback_hash in get_fallback_hashes()
++                    )
+                 if not session_hash_verified:
+                     request.session.flush()
+                     user = None
+diff --git a/django/contrib/auth/base_user.py b/django/contrib/auth/base_user.py
+index 5ee30bf59c..b26415c987 100644
+--- a/django/contrib/auth/base_user.py
++++ b/django/contrib/auth/base_user.py
+@@ -5,6 +5,7 @@ not in INSTALLED_APPS.
+ import unicodedata
+ import warnings
+ 
++from django.conf import settings
+ from django.contrib.auth import password_validation
+ from django.contrib.auth.hashers import (
+     check_password,
+@@ -135,10 +136,18 @@ class AbstractBaseUser(models.Model):
+         """
+         Return an HMAC of the password field.
+         """
++        return self._get_session_auth_hash()
++
++    def get_session_auth_fallback_hash(self):
++        for secret in settings.SECRET_KEY_FALLBACKS:
++            yield self._get_session_auth_hash(secret=secret)
++
++    def _get_session_auth_hash(self, secret=None):
+         key_salt = "django.contrib.auth.models.AbstractBaseUser.get_session_auth_hash"
+         return salted_hmac(
+             key_salt,
+             self.password,
++            secret=secret,
+             algorithm="sha256",
+         ).hexdigest()
+ 

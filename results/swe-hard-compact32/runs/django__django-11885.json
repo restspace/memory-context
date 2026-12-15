@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-11885",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py\nindex ae82d26340..0c34ea1847 100644\n--- a/django/db/models/deletion.py\n+++ b/django/db/models/deletion.py\n@@ -310,9 +310,22 @@ class Collector:\n                     )\n \n             # fast deletes\n+            fast_deletes = {}\n+            max_query_params = connections[self.using].features.max_query_params\n             for qs in self.fast_deletes:\n-                count = qs._raw_delete(using=self.using)\n-                deleted_counter[qs.model._meta.label] += count\n+                model_fast_deletes = fast_deletes.setdefault(qs.model, [])\n+                if model_fast_deletes:\n+                    combined_qs = model_fast_deletes[-1] | qs\n+                    if max_query_params is None or len(\n+                            combined_qs.query.get_compiler(using=self.using).as_sql()[1]\n+                    ) <= max_query_params:\n+                        model_fast_deletes[-1] = combined_qs\n+                        continue\n+                model_fast_deletes.append(qs)\n+            for model_fast_deletes in fast_deletes.values():\n+                for qs in model_fast_deletes:\n+                    count = qs._raw_delete(using=self.using)\n+                    deleted_counter[qs.model._meta.label] += count\n \n             # update fields\n             for model, instances_for_fieldvalues in self.field_updates.items():\n",
+  "patch_lines": 30,
+  "summary": "Updated `django/db/models/deletion.py` so the collector OR-combines fast-delete querysets for the same model, while keeping combined queries within the backend’s parameter limit. The delete test suite passed (`44` tests, `1` skipped); `py_compile` and `git diff --check` also passed. No test files were changed.",
+  "totals": {
+    "input": 81,
+    "output": 9727,
+    "cacheRead": 305560,
+    "cacheWrite": 166021,
+    "cost": 0.028679825000000003,
+    "modelCalls": 27
+  },
+  "tool_calls": 29,
+  "memory_calls": 0,
+  "compactions": 3,
+  "ms": 170014
+}

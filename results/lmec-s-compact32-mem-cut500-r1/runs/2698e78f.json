@@ -1,0 +1,50 @@
+{
+  "question_id": "2698e78f",
+  "question_type": "knowledge-update",
+  "question_date": "2023/11/10 (Fri) 00:38",
+  "question": "How often do I see my therapist, Dr. Smith?",
+  "answer": "every week",
+  "hypothesis": "You said most recently that you see Dr. Smith **every week**. Earlier, you’d mentioned seeing her every two weeks, so your schedule may have changed.",
+  "history_messages": 478,
+  "history_chars": 492828,
+  "evidence_seqs": [
+    247,
+    392
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 123401,
+      "summaryChars": 3239
+    }
+  ],
+  "build_ms": 1311,
+  "query_ms": 30991,
+  "totals": {
+    "input": 264,
+    "output": 2600,
+    "cacheRead": 44281,
+    "cacheWrite": 122485,
+    "cost": 0.017079834999999998,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.content LIKE '%therapist%' ORDER BY s.started_at DESC LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.role, e.kind, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.session_id IN (SELECT session_id FROM events_fts JOIN events x ON x.id=events_fts.rowid WHERE events_fts MATCH '\"Dr. Smith\" OR therapist') ORDER BY s.started_at LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE lower(e.content) LIKE '%therapist%' OR lower(e.content) LIKE '%dr. smith%' OR lower(e.content) LIKE '%therapy session%' ORDER BY s.started_at, e.seq LIMIT 100;"
+      }
+    }
+  ]
+}

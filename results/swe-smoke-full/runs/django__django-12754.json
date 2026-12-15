@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-12754",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py\nindex 30616c0172..40adc9cce8 100644\n--- a/django/db/migrations/autodetector.py\n+++ b/django/db/migrations/autodetector.py\n@@ -563,6 +563,19 @@ class MigrationAutodetector:\n                 if isinstance(base, str) and \".\" in base:\n                     base_app_label, base_name = base.split(\".\", 1)\n                     dependencies.append((base_app_label, base_name, None, True))\n+            # A field moved from a concrete base model to this model must be\n+            # removed from the base before this model is created, otherwise\n+            # rendering the migration state sees two fields with the same name.\n+            for field_name in model_state.fields:\n+                for base_model in model_opts.get_parent_list():\n+                    base_key = (base_model._meta.app_label, base_model._meta.model_name)\n+                    old_base_state = self.from_state.models.get(base_key)\n+                    new_base_state = self.to_state.models.get(base_key)\n+                    if (\n+                        old_base_state and field_name in old_base_state.fields and\n+                        (not new_base_state or field_name not in new_base_state.fields)\n+                    ):\n+                        dependencies.append(base_key + (field_name, False))\n             # Depend on the other end of the primary key if it's a relation\n             if primary_key_rel:\n                 dependencies.append((\n",
+  "patch_lines": 25,
+  "summary": "Updated `django/db/migrations/autodetector.py` so creating a model with a field moved from one of its concrete ancestors depends on removing that field from the ancestor first. This orders the migration operations to avoid the inherited-field clash. Verified the reported scenario and ran the migration test suite: all 538 tests passed.",
+  "totals": {
+    "input": 60,
+    "output": 8981,
+    "cacheRead": 409740,
+    "cacheWrite": 33110,
+    "cost": 0.012732650000000002,
+    "modelCalls": 20
+  },
+  "tool_calls": 26,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 94642
+}

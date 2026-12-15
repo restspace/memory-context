@@ -1,0 +1,1110 @@
+2026-12-13 18:10:29,215 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_2.5.0_2.5.1
+Building instance image sweb.eval.x86_64.iterative__dvc_2.5.0_2.5.1:latest for iterative__dvc_2.5.0_2.5.1
+2026-12-13 18:10:29,222 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.5.0_2.5.1:latest already exists, skipping build.
+2026-12-13 18:10:29,223 - INFO - Creating container for iterative__dvc_2.5.0_2.5.1...
+2026-12-13 18:10:29,285 - INFO - Container for iterative__dvc_2.5.0_2.5.1 created: fdca64dc7fe95770608c918109c78fc8b00b0848ce30fdd48c07cf41449259e3
+2026-12-13 18:10:29,554 - INFO - Container for iterative__dvc_2.5.0_2.5.1 started: fdca64dc7fe95770608c918109c78fc8b00b0848ce30fdd48c07cf41449259e3
+2026-12-13 18:10:29,556 - INFO - Intermediate patch for iterative__dvc_2.5.0_2.5.1 written to logs\run_evaluation\evo-compact32mem\pi-compact32mem\iterative__dvc_2.5.0_2.5.1\patch.diff, now applying to container...
+2026-12-13 18:10:30,056 - INFO - >>>>> Applied Patch:
+Checking patch tests/func/plots/test_show.py...
+Checking patch tests/func/test_add.py...
+Checking patch tests/func/test_status.py...
+Checking patch tests/func/test_version.py...
+Checking patch tests/unit/command/test_diff.py...
+Checking patch tests/unit/objects/test_tree.py...
+Checking patch tests/unit/remote/test_http.py...
+Checking patch tests/unit/test_info.py...
+Checking patch dvc/command/diff.py...
+Checking patch dvc/fs/azure.py...
+Checking patch dvc/fs/hdfs.py...
+Checking patch dvc/fs/ssh/__init__.py...
+Checking patch dvc/fs/webhdfs.py...
+Checking patch dvc/objects/file.py...
+Checking patch dvc/objects/stage.py...
+Checking patch dvc/repo/add.py...
+Checking patch dvc/repo/status.py...
+Checking patch dvc/ui/__init__.py...
+Applied patch tests/func/plots/test_show.py cleanly.
+Applied patch tests/func/test_add.py cleanly.
+Applied patch tests/func/test_status.py cleanly.
+Applied patch tests/func/test_version.py cleanly.
+Applied patch tests/unit/command/test_diff.py cleanly.
+Applied patch tests/unit/objects/test_tree.py cleanly.
+Applied patch tests/unit/remote/test_http.py cleanly.
+Applied patch tests/unit/test_info.py cleanly.
+Applied patch dvc/command/diff.py cleanly.
+Applied patch dvc/fs/azure.py cleanly.
+Applied patch dvc/fs/hdfs.py cleanly.
+Applied patch dvc/fs/ssh/__init__.py cleanly.
+Applied patch dvc/fs/webhdfs.py cleanly.
+Applied patch dvc/objects/file.py cleanly.
+Applied patch dvc/objects/stage.py cleanly.
+Applied patch dvc/repo/add.py cleanly.
+Applied patch dvc/repo/status.py cleanly.
+Applied patch dvc/ui/__init__.py cleanly.
+
+2026-12-13 18:10:30,176 - INFO - Git diff before:
+diff --git a/dvc/command/diff.py b/dvc/command/diff.py
+index bc96a38f9..2851ce319 100644
+--- a/dvc/command/diff.py
++++ b/dvc/command/diff.py
+@@ -82,11 +82,11 @@ class CmdDiff(CmdBase):
+         if not hide_missing:
+             states.append("not in cache")
+         for state in states:
+-            summary[state] = 0
+             entries = diff[state]
+ 
+             if not entries:
+                 continue
++            summary[state] = 0
+ 
+             header = state.capitalize()
+             ui.write(f"[{colors[state]}]{header}[/]:", styled=True)
+@@ -111,14 +111,12 @@ class CmdDiff(CmdBase):
+         if not sum(summary.values()):
+             return None
+ 
+-        fmt = (
+-            "files summary: {added} added, {deleted} deleted,"
+-            " {renamed} renamed, {modified} modified"
++        entries = ", ".join(
++            f"{count} {state}"
++            for state, count in summary.items()
++            if count
+         )
+-        if not hide_missing:
+-            fmt += ", {not in cache} not in cache"
+-
+-        ui.write(fmt.format_map(summary))
++        ui.write(f"files summary: {entries}")
+ 
+     def run(self):
+         from dvc.exceptions import DvcException
+diff --git a/dvc/fs/azure.py b/dvc/fs/azure.py
+index 4004e258b..8b252d950 100644
+--- a/dvc/fs/azure.py
++++ b/dvc/fs/azure.py
+@@ -25,7 +25,7 @@ _DEFAULT_CREDS_STEPS = (
+ 
+ @contextmanager
+ def _temp_event_loop():
+-    """When trying to initalize azure filesystem instances
++    """When trying to initialize azure filesystem instances
+     with DefaultCredentials, the authentication process requires
+     to have an access to a separate event loop. The normal calls
+     are run in a separate loop managed by the fsspec, but the
+diff --git a/dvc/fs/hdfs.py b/dvc/fs/hdfs.py
+index e409b0d56..f74e1c9ea 100644
+--- a/dvc/fs/hdfs.py
++++ b/dvc/fs/hdfs.py
+@@ -224,11 +224,7 @@ class HDFSFileSystem(BaseFileSystem):
+             return {"size": finfo.size}
+ 
+     def checksum(self, path_info):
+-        return HashInfo(
+-            "checksum",
+-            _hadoop_fs_checksum(path_info),
+-            size=self.getsize(path_info),
+-        )
++        return HashInfo("checksum", _hadoop_fs_checksum(path_info))
+ 
+     def _upload_fobj(self, fobj, to_info, **kwargs):
+         with self.hdfs(to_info) as hdfs:
+diff --git a/dvc/fs/ssh/__init__.py b/dvc/fs/ssh/__init__.py
+index 496e25043..7c4c8d80d 100644
+--- a/dvc/fs/ssh/__init__.py
++++ b/dvc/fs/ssh/__init__.py
+@@ -227,11 +227,7 @@ class SSHFileSystem(BaseFileSystem):  # pylint:disable=abstract-method
+ 
+     def md5(self, path_info):
+         with self.ssh() as ssh:
+-            return HashInfo(
+-                "md5",
+-                ssh.md5(path_info.path),
+-                size=ssh.getsize(path_info.path),
+-            )
++            return HashInfo("md5", ssh.md5(path_info.path))
+ 
+     def info(self, path_info):
+         with self.ssh() as ssh:
+diff --git a/dvc/fs/webhdfs.py b/dvc/fs/webhdfs.py
+index 0d54216e5..b4a4ee397 100644
+--- a/dvc/fs/webhdfs.py
++++ b/dvc/fs/webhdfs.py
+@@ -127,9 +127,7 @@ class WebHDFSFileSystem(BaseFileSystem):  # pylint:disable=abstract-method
+ 
+     def checksum(self, path_info):
+         return HashInfo(
+-            "checksum",
+-            self.hdfs_client.checksum(path_info.path)["bytes"],
+-            size=self.hdfs_client.status(path_info.path)["length"],
++            "checksum", self.hdfs_client.checksum(path_info.path)["bytes"]
+         )
+ 
+     def copy(self, from_info, to_info, **_kwargs):
+diff --git a/dvc/objects/file.py b/dvc/objects/file.py
+index f39ceed8c..3dc9b2c01 100644
+--- a/dvc/objects/file.py
++++ b/dvc/objects/file.py
+@@ -28,6 +28,8 @@ class HashFile:
+ 
+     @property
+     def size(self):
++        if self.hash_info.size is not None:
++            return self.hash_info.size
+         if not (self.path_info and self.fs):
+             return None
+         return self.fs.getsize(self.path_info)
+diff --git a/dvc/objects/stage.py b/dvc/objects/stage.py
+index d5920576b..4782e7058 100644
+--- a/dvc/objects/stage.py
++++ b/dvc/objects/stage.py
+@@ -34,12 +34,13 @@ def _get_file_hash(path_info, fs, name):
+ 
+     func = getattr(fs, name, None)
+     if func:
+-        return func(path_info)
++        hash_info = func(path_info)
++        if hash_info.size is None:
++            hash_info.size = info.get("size")
++        return hash_info
+ 
+     if name == "md5":
+-        return HashInfo(
+-            name, file_md5(path_info, fs), size=fs.getsize(path_info)
+-        )
++        return HashInfo(name, file_md5(path_info, fs), size=info.get("size"))
+ 
+     raise NotImplementedError
+ 
+diff --git a/dvc/repo/add.py b/dvc/repo/add.py
+index 24579a36c..5f9bcecd4 100644
+--- a/dvc/repo/add.py
++++ b/dvc/repo/add.py
+@@ -201,7 +201,6 @@ def _process_stages(
+         total=len(stages),
+         desc="Processing",
+         unit="file",
+-        disable=len(stages) == 1,
+     ) as pbar_stages:
+         for stage in stages:
+             try:
+@@ -227,17 +226,20 @@ def _find_all_targets(repo, target, recursive):
+ 
+     if os.path.isdir(target) and recursive:
+         return [
+-            os.fspath(path)
+-            for path in Tqdm(
+-                repo.dvcignore.walk_files(repo.fs, target),
+-                desc="Searching " + target,
+-                bar_format=Tqdm.BAR_FMT_NOTOTAL,
+-                unit="file",
++            path
++            for path in (
++                os.fspath(path)
++                for path in Tqdm(
++                    repo.dvcignore.walk_files(repo.fs, target),
++                    desc="Searching " + target,
++                    bar_format=Tqdm.BAR_FMT_NOTOTAL,
++                    unit="file",
++                )
+             )
+-            if not repo.is_dvc_internal(os.fspath(path))
+-            if not is_dvc_file(os.fspath(path))
+-            if not repo.scm.belongs_to_scm(os.fspath(path))
+-            if not repo.scm.is_tracked(os.fspath(path))
++            if not repo.is_dvc_internal(path)
++            if not is_dvc_file(path)
++            if not repo.scm.belongs_to_scm(path)
++            if not repo.scm.is_tracked(path)
+         ]
+     return [target]
+ 
+diff --git a/dvc/repo/status.py b/dvc/repo/status.py
+index 3a304cc90..15ffdd95b 100644
+--- a/dvc/repo/status.py
++++ b/dvc/repo/status.py
+@@ -1,7 +1,5 @@
+ import logging
+-from itertools import compress
+-
+-from funcy.py3 import cat
++from itertools import chain, compress
+ 
+ from dvc.exceptions import InvalidArgumentError
+ 
+@@ -28,7 +26,7 @@ def _joint_status(pairs):
+ 
+ def _local_status(self, targets=None, with_deps=False, recursive=False):
+     targets = targets or [None]
+-    pairs = cat(
++    pairs = chain.from_iterable(
+         self.stage.collect_granular(
+             t, with_deps=with_deps, recursive=recursive
+         )
+diff --git a/dvc/ui/__init__.py b/dvc/ui/__init__.py
+index 71d42e798..a0e8dd6cd 100644
+--- a/dvc/ui/__init__.py
++++ b/dvc/ui/__init__.py
+@@ -84,13 +84,21 @@ class Console:
+         if not self._enabled and not force:
+             return
+ 
++        from dvc.progress import Tqdm
++
+         if styled:
+             console = self.error_console if stderr else self.rich_console
+-            return console.print(*objects, sep=sep, end=end)
++            with console.capture() as capture:
++                console.print(*objects, sep=sep, end=end)
++            return Tqdm.write(capture.get(), file=console.file, end="")
++
++        from io import StringIO
+ 
+         file = file or (sys.stderr if stderr else sys.stdout)
+         values = (self.formatter.format(obj, style=style) for obj in objects)
+-        return print(*values, sep=sep, end=end, file=file)
++        buffer = StringIO()
++        print(*values, sep=sep, end=end, file=buffer)
++        return Tqdm.write(buffer.getvalue(), file=file, end="")
+ 
+     @staticmethod
+     def progress(*args, **kwargs) -> "Tqdm":
+diff --git a/tests/func/plots/test_show.py b/tests/func/plots/test_show.py
+index 221e3fecf..327389d0e 100644
+--- a/tests/func/plots/test_show.py
++++ b/tests/func/plots/test_show.py
+@@ -571,7 +571,7 @@ def test_raise_on_wrong_field(tmp_dir, scm, dvc, run_copy_metrics):
+ 
+ 
+ def test_load_metric_from_dict_json(tmp_dir):
+-    metric = [{"acccuracy": 1, "loss": 2}, {"accuracy": 3, "loss": 4}]
++    metric = [{"accuracy": 1, "loss": 2}, {"accuracy": 3, "loss": 4}]
+     dmetric = {"train": metric}
+ 
+     plot_data = JSONPlotData("-", "revision", json.dumps(dmetric))
+@@ -584,7 +584,7 @@ def test_load_metric_from_dict_json(tmp_dir):
+ 
+ 
+ def test_load_metric_from_dict_yaml(tmp_dir):
+-    metric = [{"acccuracy": 1, "loss": 2}, {"accuracy": 3, "loss": 4}]
++    metric = [{"accuracy": 1, "loss": 2}, {"accuracy": 3, "loss": 4}]
+     dmetric = {"train": metric}
+ 
+     plot_data = YAMLPlotData("-", "revision", dumps_yaml(dmetric))
+diff --git a/tests/func/test_add.py b/tests/func/test_add.py
+index 071a2f753..9273951e2 100644
+--- a/tests/func/test_add.py
++++ b/tests/func/test_add.py
+@@ -1,6 +1,5 @@
+ import errno
+ import filecmp
+-import logging
+ import os
+ import shutil
+ import stat
+@@ -131,14 +130,12 @@ class TestAddCmdDirectoryRecursive(TestDvc):
+ 
+     def test_warn_about_large_directories(self):
+         warning = (
+-            "You are adding a large directory 'large-dir' recursively,"
+-            " consider tracking it as a whole instead.\n"
+-            "{purple}HINT:{nc} Remove the generated DVC file and then"
+-            " run `{cyan}dvc add large-dir{nc}`".format(
+-                purple=colorama.Fore.MAGENTA,
+-                cyan=colorama.Fore.CYAN,
+-                nc=colorama.Style.RESET_ALL,
+-            )
++            "You are adding a large directory 'large-dir' recursively."
++            "\nConsider tracking it as a whole instead with "
++            "`{cyan}dvc add large-dir{nc}`"
++        ).format(
++            cyan=colorama.Fore.CYAN,
++            nc=colorama.Style.RESET_ALL,
+         )
+ 
+         os.mkdir("large-dir")
+@@ -149,9 +146,8 @@ class TestAddCmdDirectoryRecursive(TestDvc):
+             with open(path, "w") as fobj:
+                 fobj.write(path)
+ 
+-        with self._caplog.at_level(logging.WARNING, logger="dvc"):
+-            assert main(["add", "--recursive", "large-dir"]) == 0
+-            assert warning in self._caplog.messages
++        assert main(["add", "--recursive", "large-dir"]) == 0
++        assert warning in self._capsys.readouterr()[1]
+ 
+ 
+ class TestAddDirectoryWithForwardSlash(TestDvc):
+@@ -643,7 +639,7 @@ def test_failed_add_cleanup(tmp_dir, scm, dvc):
+ 
+ 
+ def test_should_not_track_git_internal_files(mocker, dvc, tmp_dir):
+-    stage_creator_spy = mocker.spy(dvc_module.repo.add, "_create_stages")
++    stage_creator_spy = mocker.spy(dvc_module.repo.add, "create_stages")
+ 
+     ret = main(["add", "-R", dvc.root_dir])
+     assert ret == 0
+@@ -951,15 +947,15 @@ def test_add_file_in_symlink_dir(make_tmp_dir, tmp_dir, dvc, external):
+         dvc.add(os.path.join("dir", "foo"))
+ 
+ 
+-def test_add_with_cache_link_error(tmp_dir, dvc, mocker, caplog):
++def test_add_with_cache_link_error(tmp_dir, dvc, mocker, capsys):
+     tmp_dir.gen("foo", "foo")
+ 
+     mocker.patch(
+         "dvc.checkout._do_link", side_effect=DvcException("link failed")
+     )
+-    with caplog.at_level(logging.WARNING, logger="dvc"):
+-        dvc.add("foo")
+-        assert "reconfigure cache types" in caplog.text
++    dvc.add("foo")
++    err = capsys.readouterr()[1]
++    assert "reconfigure cache types" in err
+ 
+     assert not (tmp_dir / "foo").exists()
+     assert (tmp_dir / "foo.dvc").exists()
+diff --git a/tests/func/test_status.py b/tests/func/test_status.py
+index c0c1024a9..655c179c6 100644
+--- a/tests/func/test_status.py
++++ b/tests/func/test_status.py
+@@ -49,7 +49,7 @@ def test_status_non_dvc_repo_import(tmp_dir, dvc, git_dir):
+ 
+ 
+ def test_status_before_and_after_dvc_init(tmp_dir, dvc, git_dir):
+-    git_dir.scm_gen("file", "first version", commit="first verison")
++    git_dir.scm_gen("file", "first version", commit="first version")
+     old_rev = git_dir.scm.get_rev()
+ 
+     dvc.imp(os.fspath(git_dir), "file", "file")
+diff --git a/tests/func/test_version.py b/tests/func/test_version.py
+index e08f05ce8..08937d649 100644
+--- a/tests/func/test_version.py
++++ b/tests/func/test_version.py
+@@ -1,7 +1,7 @@
+ import re
+ 
+ from dvc.main import main
+-from tests.unit.test_info import PYTHON_VERSION_REGEX
++from tests.unit.test_info import PYTHON_VERSION_REGEX, find_supported_remotes
+ 
+ 
+ def test_(tmp_dir, dvc, scm, capsys):
+@@ -10,7 +10,7 @@ def test_(tmp_dir, dvc, scm, capsys):
+     out, _ = capsys.readouterr()
+     assert re.search(r"DVC version: \d+\.\d+\.\d+.*", out)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", out)
+-    assert re.search(r"Supports: .*", out)
++    assert find_supported_remotes(out)
+     assert re.search(r"Cache types: .*", out)
+     assert re.search(r"Caches: local", out)
+     assert re.search(r"Remotes: None", out)
+diff --git a/tests/unit/command/test_diff.py b/tests/unit/command/test_diff.py
+index 023ceccb2..70877c33d 100644
+--- a/tests/unit/command/test_diff.py
++++ b/tests/unit/command/test_diff.py
+@@ -48,8 +48,7 @@ def test_default(mocker, capsys):
+         "Renamed:\n"
+         "    data{sep}file_old -> data{sep}file_new\n"
+         "\n"
+-        "files summary: 1 added, 0 deleted, "
+-        "1 renamed, 0 modified, 0 not in cache"
++        "files summary: 1 added, 1 renamed"
+     ).format(sep=os.path.sep) in capsys.readouterr()[0]
+ 
+ 
+@@ -99,8 +98,7 @@ def test_show_hash(mocker, capsys):
+         "    CCCCCCCC..DDDDDDDD  file1\n"
+         "    AAAAAAAA..BBBBBBBB  file2\n"
+         "\n"
+-        "files summary: 0 added, 2 deleted, "
+-        "1 renamed, 2 modified, 0 not in cache"
++        "files summary: 2 deleted, 1 renamed, 2 modified"
+     ) in out
+ 
+ 
+@@ -350,6 +348,6 @@ def test_hide_missing(mocker, capsys):
+         "Renamed:\n"
+         "    file_old -> file_new\n"
+         "\n"
+-        "files summary: 1 added, 0 deleted, 1 renamed, 0 modified"
++        "files summary: 1 added, 1 renamed"
+     ) in out
+     assert "not in cache" not in out
+diff --git a/tests/unit/objects/test_tree.py b/tests/unit/objects/test_tree.py
+index 41c567e00..fc6953451 100644
+--- a/tests/unit/objects/test_tree.py
++++ b/tests/unit/objects/test_tree.py
+@@ -69,19 +69,27 @@ def test_list(lst, trie_dict):
+         ({}, 0),
+         (
+             {
+-                ("a",): HashInfo("md5", "abc", size=1),
+-                ("b",): HashInfo("md5", "def", size=2),
+-                ("c",): HashInfo("md5", "ghi", size=3),
+-                ("dir", "foo"): HashInfo("md5", "jkl", size=4),
+-                ("dir", "bar"): HashInfo("md5", "mno", size=5),
+-                ("dir", "baz"): HashInfo("md5", "pqr", size=6),
++                ("a",): HashFile(None, None, HashInfo("md5", "abc", size=1)),
++                ("b",): HashFile(None, None, HashInfo("md5", "def", size=2)),
++                ("c",): HashFile(None, None, HashInfo("md5", "ghi", size=3)),
++                ("dir", "foo"): HashFile(
++                    None, None, HashInfo("md5", "jkl", size=4)
++                ),
++                ("dir", "bar"): HashFile(
++                    None, None, HashInfo("md5", "mno", size=5)
++                ),
++                ("dir", "baz"): HashFile(
++                    None, None, HashInfo("md5", "pqr", size=6)
++                ),
+             },
+             21,
+         ),
+         (
+             {
+-                ("a",): HashInfo("md5", "abc", size=1),
+-                ("b",): HashInfo("md5", "def", size=None),
++                ("a",): HashFile(None, None, HashInfo("md5", "abc", size=1)),
++                ("b",): HashFile(
++                    None, None, HashInfo("md5", "def", size=None)
++                ),
+             },
+             None,
+         ),
+@@ -90,6 +98,7 @@ def test_list(lst, trie_dict):
+ def test_size(trie_dict, size):
+     tree = Tree(None, None, None)
+     tree._dict = trie_dict
++    tree.digest()
+     assert tree.size == size
+ 
+ 
+diff --git a/tests/unit/remote/test_http.py b/tests/unit/remote/test_http.py
+index 779ba7126..cfefff2a8 100644
+--- a/tests/unit/remote/test_http.py
++++ b/tests/unit/remote/test_http.py
+@@ -175,5 +175,9 @@ def test_content_length(mocker, headers, expected_size):
+ 
+     url = URLInfo("https://example.org/file.txt")
+ 
+-    assert fs.info(url) == {"etag": None, "size": expected_size}
++    assert fs.info(url) == {
++        "etag": None,
++        "size": expected_size,
++        "type": "file",
++    }
+     assert fs._content_length(res) == expected_size
+diff --git a/tests/unit/test_info.py b/tests/unit/test_info.py
+index 9989e69f1..8f01b2c47 100644
+--- a/tests/unit/test_info.py
++++ b/tests/unit/test_info.py
+@@ -13,6 +13,35 @@ from dvc.info import get_dvc_info
+ PYTHON_VERSION_REGEX = r"Python \d\.\d+\.\d+\S*"
+ 
+ 
++def find_supported_remotes(string):
++    lines = string.splitlines()
++    index = 0
++
++    for index, line in enumerate(lines):
++        if line == "Supports:":
++            index += 1
++            break
++    else:
++        return []
++
++    remotes = {}
++    for line in lines[index:]:
++        if not line.startswith("\t"):
++            break
++
++        remote_name, _, raw_dependencies = (
++            line.strip().strip(",").partition(" ")
++        )
++        remotes[remote_name] = {
++            dependency: version
++            for dependency, _, version in [
++                dependency.partition(" = ")
++                for dependency in raw_dependencies[1:-1].split(", ")
++            ]
++        }
++    return remotes
++
++
+ @pytest.mark.parametrize("scm_init", [True, False])
+ def test_info_in_repo(scm_init, tmp_dir):
+     tmp_dir.init(scm=scm_init, dvc=True)
+@@ -23,7 +52,7 @@ def test_info_in_repo(scm_init, tmp_dir):
+ 
+     assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+-    assert re.search(r"Supports: .*", dvc_info)
++    assert find_supported_remotes(dvc_info)
+     assert re.search(r"Cache types: .*", dvc_info)
+ 
+     if scm_init:
+@@ -98,7 +127,7 @@ def test_info_outside_of_repo(tmp_dir, caplog):
+ 
+     assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+-    assert re.search(r"Supports: .*", dvc_info)
++    assert find_supported_remotes(dvc_info)
+     assert not re.search(r"Cache types: .*", dvc_info)
+     assert "Repo:" not in dvc_info
+ 
+@@ -107,4 +136,14 @@ def test_fs_info_outside_of_repo(tmp_dir, caplog):
+     dvc_info = get_dvc_info()
+     assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+-    assert re.search(r"Supports: .*", dvc_info)
++    assert find_supported_remotes(dvc_info)
++
++
++def test_plugin_versions(tmp_dir, dvc):
++    from dvc.fs import FS_MAP
++
++    dvc_info = get_dvc_info()
++    remotes = find_supported_remotes(dvc_info)
++
++    for remote, dependencies in remotes.items():
++        assert dependencies.keys() == FS_MAP[remote].REQUIRES.keys()
+2026-12-13 18:10:30,178 - INFO - Eval script for iterative__dvc_2.5.0_2.5.1 written to logs\run_evaluation\evo-compact32mem\pi-compact32mem\iterative__dvc_2.5.0_2.5.1\eval.sh; copying to container...
+2026-12-13 18:11:12,785 - INFO - Test runtime: 42.50 seconds
+2026-12-13 18:11:12,807 - INFO - Test output for iterative__dvc_2.5.0_2.5.1 written to logs\run_evaluation\evo-compact32mem\pi-compact32mem\iterative__dvc_2.5.0_2.5.1\test_output.txt
+2026-12-13 18:11:12,883 - INFO - Git diff after:
+diff --git a/dvc/command/diff.py b/dvc/command/diff.py
+index bc96a38f9..2851ce319 100644
+--- a/dvc/command/diff.py
++++ b/dvc/command/diff.py
+@@ -82,11 +82,11 @@ class CmdDiff(CmdBase):
+         if not hide_missing:
+             states.append("not in cache")
+         for state in states:
+-            summary[state] = 0
+             entries = diff[state]
+ 
+             if not entries:
+                 continue
++            summary[state] = 0
+ 
+             header = state.capitalize()
+             ui.write(f"[{colors[state]}]{header}[/]:", styled=True)
+@@ -111,14 +111,12 @@ class CmdDiff(CmdBase):
+         if not sum(summary.values()):
+             return None
+ 
+-        fmt = (
+-            "files summary: {added} added, {deleted} deleted,"
+-            " {renamed} renamed, {modified} modified"
++        entries = ", ".join(
++            f"{count} {state}"
++            for state, count in summary.items()
++            if count
+         )
+-        if not hide_missing:
+-            fmt += ", {not in cache} not in cache"
+-
+-        ui.write(fmt.format_map(summary))
++        ui.write(f"files summary: {entries}")
+ 
+     def run(self):
+         from dvc.exceptions import DvcException
+diff --git a/dvc/fs/azure.py b/dvc/fs/azure.py
+index 4004e258b..8b252d950 100644
+--- a/dvc/fs/azure.py
++++ b/dvc/fs/azure.py
+@@ -25,7 +25,7 @@ _DEFAULT_CREDS_STEPS = (
+ 
+ @contextmanager
+ def _temp_event_loop():
+-    """When trying to initalize azure filesystem instances
++    """When trying to initialize azure filesystem instances
+     with DefaultCredentials, the authentication process requires
+     to have an access to a separate event loop. The normal calls
+     are run in a separate loop managed by the fsspec, but the
+diff --git a/dvc/fs/hdfs.py b/dvc/fs/hdfs.py
+index e409b0d56..f74e1c9ea 100644
+--- a/dvc/fs/hdfs.py
++++ b/dvc/fs/hdfs.py
+@@ -224,11 +224,7 @@ class HDFSFileSystem(BaseFileSystem):
+             return {"size": finfo.size}
+ 
+     def checksum(self, path_info):
+-        return HashInfo(
+-            "checksum",
+-            _hadoop_fs_checksum(path_info),
+-            size=self.getsize(path_info),
+-        )
++        return HashInfo("checksum", _hadoop_fs_checksum(path_info))
+ 
+     def _upload_fobj(self, fobj, to_info, **kwargs):
+         with self.hdfs(to_info) as hdfs:
+diff --git a/dvc/fs/ssh/__init__.py b/dvc/fs/ssh/__init__.py
+index 496e25043..7c4c8d80d 100644
+--- a/dvc/fs/ssh/__init__.py
++++ b/dvc/fs/ssh/__init__.py
+@@ -227,11 +227,7 @@ class SSHFileSystem(BaseFileSystem):  # pylint:disable=abstract-method
+ 
+     def md5(self, path_info):
+         with self.ssh() as ssh:
+-            return HashInfo(
+-                "md5",
+-                ssh.md5(path_info.path),
+-                size=ssh.getsize(path_info.path),
+-            )
++            return HashInfo("md5", ssh.md5(path_info.path))
+ 
+     def info(self, path_info):
+         with self.ssh() as ssh:
+diff --git a/dvc/fs/webhdfs.py b/dvc/fs/webhdfs.py
+index 0d54216e5..b4a4ee397 100644
+--- a/dvc/fs/webhdfs.py
++++ b/dvc/fs/webhdfs.py
+@@ -127,9 +127,7 @@ class WebHDFSFileSystem(BaseFileSystem):  # pylint:disable=abstract-method
+ 
+     def checksum(self, path_info):
+         return HashInfo(
+-            "checksum",
+-            self.hdfs_client.checksum(path_info.path)["bytes"],
+-            size=self.hdfs_client.status(path_info.path)["length"],
++            "checksum", self.hdfs_client.checksum(path_info.path)["bytes"]
+         )
+ 
+     def copy(self, from_info, to_info, **_kwargs):
+diff --git a/dvc/objects/file.py b/dvc/objects/file.py
+index f39ceed8c..3dc9b2c01 100644
+--- a/dvc/objects/file.py
++++ b/dvc/objects/file.py
+@@ -28,6 +28,8 @@ class HashFile:
+ 
+     @property
+     def size(self):
++        if self.hash_info.size is not None:
++            return self.hash_info.size
+         if not (self.path_info and self.fs):
+             return None
+         return self.fs.getsize(self.path_info)
+diff --git a/dvc/objects/stage.py b/dvc/objects/stage.py
+index d5920576b..4782e7058 100644
+--- a/dvc/objects/stage.py
++++ b/dvc/objects/stage.py
+@@ -34,12 +34,13 @@ def _get_file_hash(path_info, fs, name):
+ 
+     func = getattr(fs, name, None)
+     if func:
+-        return func(path_info)
++        hash_info = func(path_info)
++        if hash_info.size is None:
++            hash_info.size = info.get("size")
++        return hash_info
+ 
+     if name == "md5":
+-        return HashInfo(
+-            name, file_md5(path_info, fs), size=fs.getsize(path_info)
+-        )
++        return HashInfo(name, file_md5(path_info, fs), size=info.get("size"))
+ 
+     raise NotImplementedError
+ 
+diff --git a/dvc/repo/add.py b/dvc/repo/add.py
+index 24579a36c..5f9bcecd4 100644
+--- a/dvc/repo/add.py
++++ b/dvc/repo/add.py
+@@ -201,7 +201,6 @@ def _process_stages(
+         total=len(stages),
+         desc="Processing",
+         unit="file",
+-        disable=len(stages) == 1,
+     ) as pbar_stages:
+         for stage in stages:
+             try:
+@@ -227,17 +226,20 @@ def _find_all_targets(repo, target, recursive):
+ 
+     if os.path.isdir(target) and recursive:
+         return [
+-            os.fspath(path)
+-            for path in Tqdm(
+-                repo.dvcignore.walk_files(repo.fs, target),
+-                desc="Searching " + target,
+-                bar_format=Tqdm.BAR_FMT_NOTOTAL,
+-                unit="file",
++            path
++            for path in (
++                os.fspath(path)
++                for path in Tqdm(
++                    repo.dvcignore.walk_files(repo.fs, target),
++                    desc="Searching " + target,
++                    bar_format=Tqdm.BAR_FMT_NOTOTAL,
++                    unit="file",
++                )
+             )
+-            if not repo.is_dvc_internal(os.fspath(path))
+-            if not is_dvc_file(os.fspath(path))
+-            if not repo.scm.belongs_to_scm(os.fspath(path))
+-            if not repo.scm.is_tracked(os.fspath(path))
++            if not repo.is_dvc_internal(path)
++            if not is_dvc_file(path)
++            if not repo.scm.belongs_to_scm(path)
++            if not repo.scm.is_tracked(path)
+         ]
+     return [target]
+ 
+diff --git a/dvc/repo/status.py b/dvc/repo/status.py
+index 3a304cc90..15ffdd95b 100644
+--- a/dvc/repo/status.py
++++ b/dvc/repo/status.py
+@@ -1,7 +1,5 @@
+ import logging
+-from itertools import compress
+-
+-from funcy.py3 import cat
++from itertools import chain, compress
+ 
+ from dvc.exceptions import InvalidArgumentError
+ 
+@@ -28,7 +26,7 @@ def _joint_status(pairs):
+ 
+ def _local_status(self, targets=None, with_deps=False, recursive=False):
+     targets = targets or [None]
+-    pairs = cat(
++    pairs = chain.from_iterable(
+         self.stage.collect_granular(
+             t, with_deps=with_deps, recursive=recursive
+         )
+diff --git a/dvc/ui/__init__.py b/dvc/ui/__init__.py
+index 71d42e798..a0e8dd6cd 100644
+--- a/dvc/ui/__init__.py
++++ b/dvc/ui/__init__.py
+@@ -84,13 +84,21 @@ class Console:
+         if not self._enabled and not force:
+             return
+ 
++        from dvc.progress import Tqdm
++
+         if styled:
+             console = self.error_console if stderr else self.rich_console
+-            return console.print(*objects, sep=sep, end=end)
++            with console.capture() as capture:
++                console.print(*objects, sep=sep, end=end)
++            return Tqdm.write(capture.get(), file=console.file, end="")
++
++        from io import StringIO
+ 
+         file = file or (sys.stderr if stderr else sys.stdout)
+         values = (self.formatter.format(obj, style=style) for obj in objects)
+-        return print(*values, sep=sep, end=end, file=file)
++        buffer = StringIO()
++        print(*values, sep=sep, end=end, file=buffer)
++        return Tqdm.write(buffer.getvalue(), file=file, end="")
+ 
+     @staticmethod
+     def progress(*args, **kwargs) -> "Tqdm":
+diff --git a/tests/func/plots/test_show.py b/tests/func/plots/test_show.py
+index 221e3fecf..327389d0e 100644
+--- a/tests/func/plots/test_show.py
++++ b/tests/func/plots/test_show.py
+@@ -571,7 +571,7 @@ def test_raise_on_wrong_field(tmp_dir, scm, dvc, run_copy_metrics):
+ 
+ 
+ def test_load_metric_from_dict_json(tmp_dir):
+-    metric = [{"acccuracy": 1, "loss": 2}, {"accuracy": 3, "loss": 4}]
++    metric = [{"accuracy": 1, "loss": 2}, {"accuracy": 3, "loss": 4}]
+     dmetric = {"train": metric}
+ 
+     plot_data = JSONPlotData("-", "revision", json.dumps(dmetric))
+@@ -584,7 +584,7 @@ def test_load_metric_from_dict_json(tmp_dir):
+ 
+ 
+ def test_load_metric_from_dict_yaml(tmp_dir):
+-    metric = [{"acccuracy": 1, "loss": 2}, {"accuracy": 3, "loss": 4}]
++    metric = [{"accuracy": 1, "loss": 2}, {"accuracy": 3, "loss": 4}]
+     dmetric = {"train": metric}
+ 
+     plot_data = YAMLPlotData("-", "revision", dumps_yaml(dmetric))
+diff --git a/tests/func/test_add.py b/tests/func/test_add.py
+index 071a2f753..9273951e2 100644
+--- a/tests/func/test_add.py
++++ b/tests/func/test_add.py
+@@ -1,6 +1,5 @@
+ import errno
+ import filecmp
+-import logging
+ import os
+ import shutil
+ import stat
+@@ -131,14 +130,12 @@ class TestAddCmdDirectoryRecursive(TestDvc):
+ 
+     def test_warn_about_large_directories(self):
+         warning = (
+-            "You are adding a large directory 'large-dir' recursively,"
+-            " consider tracking it as a whole instead.\n"
+-            "{purple}HINT:{nc} Remove the generated DVC file and then"
+-            " run `{cyan}dvc add large-dir{nc}`".format(
+-                purple=colorama.Fore.MAGENTA,
+-                cyan=colorama.Fore.CYAN,
+-                nc=colorama.Style.RESET_ALL,
+-            )
++            "You are adding a large directory 'large-dir' recursively."
++            "\nConsider tracking it as a whole instead with "
++            "`{cyan}dvc add large-dir{nc}`"
++        ).format(
++            cyan=colorama.Fore.CYAN,
++            nc=colorama.Style.RESET_ALL,
+         )
+ 
+         os.mkdir("large-dir")
+@@ -149,9 +146,8 @@ class TestAddCmdDirectoryRecursive(TestDvc):
+             with open(path, "w") as fobj:
+                 fobj.write(path)
+ 
+-        with self._caplog.at_level(logging.WARNING, logger="dvc"):
+-            assert main(["add", "--recursive", "large-dir"]) == 0
+-            assert warning in self._caplog.messages
++        assert main(["add", "--recursive", "large-dir"]) == 0
++        assert warning in self._capsys.readouterr()[1]
+ 
+ 
+ class TestAddDirectoryWithForwardSlash(TestDvc):
+@@ -643,7 +639,7 @@ def test_failed_add_cleanup(tmp_dir, scm, dvc):
+ 
+ 
+ def test_should_not_track_git_internal_files(mocker, dvc, tmp_dir):
+-    stage_creator_spy = mocker.spy(dvc_module.repo.add, "_create_stages")
++    stage_creator_spy = mocker.spy(dvc_module.repo.add, "create_stages")
+ 
+     ret = main(["add", "-R", dvc.root_dir])
+     assert ret == 0
+@@ -951,15 +947,15 @@ def test_add_file_in_symlink_dir(make_tmp_dir, tmp_dir, dvc, external):
+         dvc.add(os.path.join("dir", "foo"))
+ 
+ 
+-def test_add_with_cache_link_error(tmp_dir, dvc, mocker, caplog):
++def test_add_with_cache_link_error(tmp_dir, dvc, mocker, capsys):
+     tmp_dir.gen("foo", "foo")
+ 
+     mocker.patch(
+         "dvc.checkout._do_link", side_effect=DvcException("link failed")
+     )
+-    with caplog.at_level(logging.WARNING, logger="dvc"):
+-        dvc.add("foo")
+-        assert "reconfigure cache types" in caplog.text
++    dvc.add("foo")
++    err = capsys.readouterr()[1]
++    assert "reconfigure cache types" in err
+ 
+     assert not (tmp_dir / "foo").exists()
+     assert (tmp_dir / "foo.dvc").exists()
+diff --git a/tests/func/test_status.py b/tests/func/test_status.py
+index c0c1024a9..655c179c6 100644
+--- a/tests/func/test_status.py
++++ b/tests/func/test_status.py
+@@ -49,7 +49,7 @@ def test_status_non_dvc_repo_import(tmp_dir, dvc, git_dir):
+ 
+ 
+ def test_status_before_and_after_dvc_init(tmp_dir, dvc, git_dir):
+-    git_dir.scm_gen("file", "first version", commit="first verison")
++    git_dir.scm_gen("file", "first version", commit="first version")
+     old_rev = git_dir.scm.get_rev()
+ 
+     dvc.imp(os.fspath(git_dir), "file", "file")
+diff --git a/tests/func/test_version.py b/tests/func/test_version.py
+index e08f05ce8..08937d649 100644
+--- a/tests/func/test_version.py
++++ b/tests/func/test_version.py
+@@ -1,7 +1,7 @@
+ import re
+ 
+ from dvc.main import main
+-from tests.unit.test_info import PYTHON_VERSION_REGEX
++from tests.unit.test_info import PYTHON_VERSION_REGEX, find_supported_remotes
+ 
+ 
+ def test_(tmp_dir, dvc, scm, capsys):
+@@ -10,7 +10,7 @@ def test_(tmp_dir, dvc, scm, capsys):
+     out, _ = capsys.readouterr()
+     assert re.search(r"DVC version: \d+\.\d+\.\d+.*", out)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", out)
+-    assert re.search(r"Supports: .*", out)
++    assert find_supported_remotes(out)
+     assert re.search(r"Cache types: .*", out)
+     assert re.search(r"Caches: local", out)
+     assert re.search(r"Remotes: None", out)
+diff --git a/tests/unit/command/test_diff.py b/tests/unit/command/test_diff.py
+index 023ceccb2..70877c33d 100644
+--- a/tests/unit/command/test_diff.py
++++ b/tests/unit/command/test_diff.py
+@@ -48,8 +48,7 @@ def test_default(mocker, capsys):
+         "Renamed:\n"
+         "    data{sep}file_old -> data{sep}file_new\n"
+         "\n"
+-        "files summary: 1 added, 0 deleted, "
+-        "1 renamed, 0 modified, 0 not in cache"
++        "files summary: 1 added, 1 renamed"
+     ).format(sep=os.path.sep) in capsys.readouterr()[0]
+ 
+ 
+@@ -99,8 +98,7 @@ def test_show_hash(mocker, capsys):
+         "    CCCCCCCC..DDDDDDDD  file1\n"
+         "    AAAAAAAA..BBBBBBBB  file2\n"
+         "\n"
+-        "files summary: 0 added, 2 deleted, "
+-        "1 renamed, 2 modified, 0 not in cache"
++        "files summary: 2 deleted, 1 renamed, 2 modified"
+     ) in out
+ 
+ 
+@@ -350,6 +348,6 @@ def test_hide_missing(mocker, capsys):
+         "Renamed:\n"
+         "    file_old -> file_new\n"
+         "\n"
+-        "files summary: 1 added, 0 deleted, 1 renamed, 0 modified"
++        "files summary: 1 added, 1 renamed"
+     ) in out
+     assert "not in cache" not in out
+diff --git a/tests/unit/objects/test_tree.py b/tests/unit/objects/test_tree.py
+index 41c567e00..fc6953451 100644
+--- a/tests/unit/objects/test_tree.py
++++ b/tests/unit/objects/test_tree.py
+@@ -69,19 +69,27 @@ def test_list(lst, trie_dict):
+         ({}, 0),
+         (
+             {
+-                ("a",): HashInfo("md5", "abc", size=1),
+-                ("b",): HashInfo("md5", "def", size=2),
+-                ("c",): HashInfo("md5", "ghi", size=3),
+-                ("dir", "foo"): HashInfo("md5", "jkl", size=4),
+-                ("dir", "bar"): HashInfo("md5", "mno", size=5),
+-                ("dir", "baz"): HashInfo("md5", "pqr", size=6),
++                ("a",): HashFile(None, None, HashInfo("md5", "abc", size=1)),
++                ("b",): HashFile(None, None, HashInfo("md5", "def", size=2)),
++                ("c",): HashFile(None, None, HashInfo("md5", "ghi", size=3)),
++                ("dir", "foo"): HashFile(
++                    None, None, HashInfo("md5", "jkl", size=4)
++                ),
++                ("dir", "bar"): HashFile(
++                    None, None, HashInfo("md5", "mno", size=5)
++                ),
++                ("dir", "baz"): HashFile(
++                    None, None, HashInfo("md5", "pqr", size=6)
++                ),
+             },
+             21,
+         ),
+         (
+             {
+-                ("a",): HashInfo("md5", "abc", size=1),
+-                ("b",): HashInfo("md5", "def", size=None),
++                ("a",): HashFile(None, None, HashInfo("md5", "abc", size=1)),
++                ("b",): HashFile(
++                    None, None, HashInfo("md5", "def", size=None)
++                ),
+             },
+             None,
+         ),
+@@ -90,6 +98,7 @@ def test_list(lst, trie_dict):
+ def test_size(trie_dict, size):
+     tree = Tree(None, None, None)
+     tree._dict = trie_dict
++    tree.digest()
+     assert tree.size == size
+ 
+ 
+diff --git a/tests/unit/remote/test_http.py b/tests/unit/remote/test_http.py
+index 779ba7126..cfefff2a8 100644
+--- a/tests/unit/remote/test_http.py
++++ b/tests/unit/remote/test_http.py
+@@ -175,5 +175,9 @@ def test_content_length(mocker, headers, expected_size):
+ 
+     url = URLInfo("https://example.org/file.txt")
+ 
+-    assert fs.info(url) == {"etag": None, "size": expected_size}
++    assert fs.info(url) == {
++        "etag": None,
++        "size": expected_size,
++        "type": "file",
++    }
+     assert fs._content_length(res) == expected_size
+diff --git a/tests/unit/test_info.py b/tests/unit/test_info.py
+index 9989e69f1..8f01b2c47 100644
+--- a/tests/unit/test_info.py
++++ b/tests/unit/test_info.py
+@@ -13,6 +13,35 @@ from dvc.info import get_dvc_info
+ PYTHON_VERSION_REGEX = r"Python \d\.\d+\.\d+\S*"
+ 
+ 
++def find_supported_remotes(string):
++    lines = string.splitlines()
++    index = 0
++
++    for index, line in enumerate(lines):
++        if line == "Supports:":
++            index += 1
++            break
++    else:
++        return []
++
++    remotes = {}
++    for line in lines[index:]:
++        if not line.startswith("\t"):
++            break
++
++        remote_name, _, raw_dependencies = (
++            line.strip().strip(",").partition(" ")
++        )
++        remotes[remote_name] = {
++            dependency: version
++            for dependency, _, version in [
++                dependency.partition(" = ")
++                for dependency in raw_dependencies[1:-1].split(", ")
++            ]
++        }
++    return remotes
++
++
+ @pytest.mark.parametrize("scm_init", [True, False])
+ def test_info_in_repo(scm_init, tmp_dir):
+     tmp_dir.init(scm=scm_init, dvc=True)
+@@ -23,7 +52,7 @@ def test_info_in_repo(scm_init, tmp_dir):
+ 
+     assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+-    assert re.search(r"Supports: .*", dvc_info)
++    assert find_supported_remotes(dvc_info)
+     assert re.search(r"Cache types: .*", dvc_info)
+ 
+     if scm_init:
+@@ -98,7 +127,7 @@ def test_info_outside_of_repo(tmp_dir, caplog):
+ 
+     assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+-    assert re.search(r"Supports: .*", dvc_info)
++    assert find_supported_remotes(dvc_info)
+     assert not re.search(r"Cache types: .*", dvc_info)
+     assert "Repo:" not in dvc_info
+ 
+@@ -107,4 +136,14 @@ def test_fs_info_outside_of_repo(tmp_dir, caplog):
+     dvc_info = get_dvc_info()
+     assert re.search(r"DVC version: \d+\.\d+\.\d+.*", dvc_info)
+     assert re.search(f"Platform: {PYTHON_VERSION_REGEX} on .*", dvc_info)
+-    assert re.search(r"Supports: .*", dvc_info)
++    assert find_supported_remotes(dvc_info)
++
++
++def test_plugin_versions(tmp_dir, dvc):
++    from dvc.fs import FS_MAP
++
++    dvc_info = get_dvc_info()
++    remotes = find_supported_remotes(dvc_info)
++
++    for remote, dependencies in remotes.items():
++        assert dependencies.keys() == FS_MAP[remote].REQUIRES.keys()
+2026-12-13 18:11:12,884 - INFO - Grading answer for iterative__dvc_2.5.0_2.5.1...
+2026-12-13 18:11:13,080 - INFO - report: {'iterative__dvc_2.5.0_2.5.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/unit/objects/test_tree.py::test_size[trie_dict1-21]'], 'failure': ['tests/unit/remote/test_http.py::test_content_length[headers0-3]', 'tests/unit/remote/test_http.py::test_content_length[headers1-None]', 'tests/unit/test_info.py::test_fs_info_outside_of_repo', 'tests/unit/test_info.py::test_info_outside_of_repo']}, 'PASS_TO_PASS': {'success': ['tests/func/plots/test_show.py::test_load_metric_from_dict_json', 'tests/func/plots/test_show.py::test_load_metric_from_dict_yaml', 'tests/unit/command/test_diff.py::test_digest[dict]', 'tests/unit/command/test_diff.py::test_digest[str]', 'tests/unit/command/test_diff.py::test_show_md', 'tests/unit/command/test_diff.py::test_show_md_hide_missing', 'tests/unit/command/test_diff.py::test_show_md_with_hash', 'tests/unit/objects/test_tree.py::test_items[trie_dict0]', 'tests/unit/objects/test_tree.py::test_items[trie_dict1]', 'tests/unit/objects/test_tree.py::test_list[lst0-trie_dict0]', 'tests/unit/objects/test_tree.py::test_list[lst1-trie_dict1]', 'tests/unit/objects/test_tree.py::test_list[lst2-trie_dict2]', 'tests/unit/objects/test_tree.py::test_merge[ancestor_dict0-our_dict0-their_dict0-merged_dict0]', 'tests/unit/objects/test_tree.py::test_merge[ancestor_dict1-our_dict1-their_dict1-merged_dict1]', 'tests/unit/objects/test_tree.py::test_merge[ancestor_dict2-our_dict2-their_dict2-merged_dict2]', 'tests/unit/objects/test_tree.py::test_merge[ancestor_dict3-our_dict3-their_dict3-merged_dict3]', 'tests/unit/objects/test_tree.py::test_merge[ancestor_dict4-our_dict4-their_dict4-merged_dict4]', 'tests/unit/objects/test_tree.py::test_merge[ancestor_dict5-our_dict5-their_dict5-merged_dict5]', 'tests/unit/objects/test_tree.py::test_nfiles[trie_dict0-0]', 'tests/unit/objects/test_tree.py::test_nfiles[trie_dict1-6]', 'tests/unit/objects/test_tree.py::test_nfiles[trie_dict2-2]', 'tests/unit/objects/test_tree.py::test_size[trie_dict0-0]', 'tests/unit/objects/test_tree.py::test_size[trie_dict2-None]', 'tests/unit/remote/test_http.py::test_exists'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_2.5.0_2.5.1: resolved: False
+2026-12-13 18:11:13,083 - INFO - Attempting to stop container sweb.eval.iterative__dvc_2.5.0_2.5.1.evo-compact32mem...
+2026-12-13 18:11:28,453 - INFO - Attempting to remove container sweb.eval.iterative__dvc_2.5.0_2.5.1.evo-compact32mem...
+2026-12-13 18:11:28,559 - INFO - Container sweb.eval.iterative__dvc_2.5.0_2.5.1.evo-compact32mem removed.
+2026-12-13 18:11:28,560 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_2.5.0_2.5.1:latest...
+2026-12-13 18:11:28,582 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.5.0_2.5.1:latest removed.

@@ -1,0 +1,73 @@
+{
+  "question_id": "09ba9854_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 22:56",
+  "question": "How much will I save by taking the bus from the airport to my hotel instead of a taxi?",
+  "answer": "The information provided is not enough. You did not mention how much will the bus take.",
+  "hypothesis": "You mentioned a taxi would cost about **$60**. If you take the Narita–Shinjuku airport limousine bus instead (roughly **¥3,200, or about $24**), you’d save approximately **$36** for one person. The exact savings depend on the bus fare and how many people are sharing the taxi.",
+  "history_messages": 513,
+  "history_chars": 497302,
+  "evidence_seqs": [
+    52
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 124519,
+      "summaryChars": 2527
+    }
+  ],
+  "build_ms": 1485,
+  "query_ms": 33071,
+  "totals": {
+    "input": 255,
+    "output": 2303,
+    "cacheRead": 119237,
+    "cacheWrite": 127378,
+    "cost": 0.018291619999999998,
+    "modelCalls": 9
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'airport AND (bus OR taxi OR hotel)' AND events_fts.rowid=e.id ORDER BY e.ts DESC LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT name, type, sql FROM sqlite_master WHERE type='table' LIMIT 30"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE f.content MATCH 'airport AND bus AND taxi' ORDER BY e.ts DESC LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM events WHERE session_id='01a26f47-6159-757d-b99d-58a96dbc9748' AND seq BETWEEN 35 AND 60 ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM events WHERE session_id='01a26f47-6159-757d-b99d-58a96dbc9748' AND (content LIKE '%bus%' OR content LIKE '%Shinjuku%' OR content LIKE '%Narita%' OR content LIKE '%Haneda%') ORDER BY seq LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a26f47-6159-757d-b99d-58a96dbc9748' AND seq IN (49,51,329,330,331,333,335) ORDER BY seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a26f47-6159-757d-b99d-58a96dbc9748' AND content LIKE '%bus%' ORDER BY seq"
+      }
+    }
+  ]
+}

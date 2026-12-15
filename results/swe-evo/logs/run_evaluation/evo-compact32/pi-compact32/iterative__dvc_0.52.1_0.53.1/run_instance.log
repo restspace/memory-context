@@ -1,0 +1,1348 @@
+2026-12-12 00:33:18,695 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_0.52.1_0.53.1
+Building instance image sweb.eval.x86_64.iterative__dvc_0.52.1_0.53.1:latest for iterative__dvc_0.52.1_0.53.1
+2026-12-12 00:33:18,702 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.52.1_0.53.1:latest already exists, skipping build.
+2026-12-12 00:33:18,702 - INFO - Creating container for iterative__dvc_0.52.1_0.53.1...
+2026-12-12 00:33:18,752 - INFO - Container for iterative__dvc_0.52.1_0.53.1 created: 60d7a722e42766fbe95641ab2652dbf9e434a3457404a414b0e2cf65a09ee1cc
+2026-12-12 00:33:18,959 - INFO - Container for iterative__dvc_0.52.1_0.53.1 started: 60d7a722e42766fbe95641ab2652dbf9e434a3457404a414b0e2cf65a09ee1cc
+2026-12-12 00:33:18,960 - INFO - Intermediate patch for iterative__dvc_0.52.1_0.53.1 written to logs\run_evaluation\evo-compact32\pi-compact32\iterative__dvc_0.52.1_0.53.1\patch.diff, now applying to container...
+2026-12-12 00:33:19,280 - INFO - >>>>> Applied Patch:
+Checking patch tests/conftest.py...
+Checking patch tests/func/test_data_cloud.py...
+Checking patch tests/func/test_import_url.py...
+Checking patch tests/func/test_output.py...
+Checking patch tests/func/test_remote.py...
+Checking patch tests/func/test_repro.py...
+Checking patch tests/func/test_s3.py...
+Checking patch tests/func/test_tree.py...
+Checking patch tests/func/test_update.py...
+Checking patch tests/unit/command/test_imp_url.py...
+Checking patch tests/unit/dependency/test_hdfs.py...
+Checking patch tests/unit/output/test_hdfs.py...
+Checking patch tests/unit/remote/ssh/test_pool.py...
+Checking patch tests/unit/test_path_info.py...
+Checking patch tests/unit/test_stage.py...
+Applied patch tests/conftest.py cleanly.
+Applied patch tests/func/test_data_cloud.py cleanly.
+Applied patch tests/func/test_import_url.py cleanly.
+Applied patch tests/func/test_output.py cleanly.
+Applied patch tests/func/test_remote.py cleanly.
+Applied patch tests/func/test_repro.py cleanly.
+Applied patch tests/func/test_s3.py cleanly.
+Applied patch tests/func/test_tree.py cleanly.
+Applied patch tests/func/test_update.py cleanly.
+Applied patch tests/unit/command/test_imp_url.py cleanly.
+Applied patch tests/unit/dependency/test_hdfs.py cleanly.
+Applied patch tests/unit/output/test_hdfs.py cleanly.
+Applied patch tests/unit/remote/ssh/test_pool.py cleanly.
+Applied patch tests/unit/test_path_info.py cleanly.
+Applied patch tests/unit/test_stage.py cleanly.
+
+2026-12-12 00:33:19,347 - INFO - Git diff before:
+diff --git a/tests/conftest.py b/tests/conftest.py
+index c87b4e2d5..8010ff18f 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -83,17 +83,18 @@ key_path = os.path.join(here, "{0}.key".format(user))
+ def ssh_server():
+     users = {user: key_path}
+     with mockssh.Server(users) as s:
++        s.test_creds = {
++            "host": s.host,
++            "port": s.port,
++            "username": user,
++            "key_filename": key_path,
++        }
+         yield s
+ 
+ 
+ @pytest.fixture
+ def ssh(ssh_server):
+-    yield SSHConnection(
+-        ssh_server.host,
+-        username=user,
+-        port=ssh_server.port,
+-        key_filename=key_path,
+-    )
++    yield SSHConnection(**ssh_server.test_creds)
+ 
+ 
+ @pytest.fixture
+@@ -168,3 +169,11 @@ def erepo(repo_dir):
+         yield repo
+     finally:
+         repo.tearDown()
++
++
++@pytest.fixture(scope="session", autouse=True)
++def _close_pools():
++    from dvc.remote.pool import close_pools
++
++    yield
++    close_pools()
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index ef6558939..a6092c61f 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -31,8 +31,6 @@ from dvc.utils import file_md5
+ from dvc.utils.stage import load_stage_file, dump_stage_file
+ 
+ from tests.basic_env import TestDvc
+-from tests.conftest import user
+-from tests.conftest import key_path
+ from tests.utils import spy
+ 
+ 
+@@ -460,10 +458,11 @@ class TestRemoteSSHMocked(TestDataCloudBase):
+         self.method_name = request.function.__name__
+ 
+     def _get_url(self):
++        user = self.ssh_server.test_creds["username"]
+         return get_ssh_url_mocked(user, self.ssh_server.port)
+ 
+     def _get_keyfile(self):
+-        return key_path
++        return self.ssh_server.test_creds["key_filename"]
+ 
+     def _should_test(self):
+         return True
+@@ -569,15 +568,6 @@ class TestDataCloudCLIBase(TestDvc):
+         self._test()
+ 
+ 
+-class TestCompatRemoteLOCALCLI(TestDataCloudCLIBase):
+-    def _test(self):
+-        storagepath = get_local_storagepath()
+-        self.main(["config", "core.cloud", "local"])
+-        self.main(["config", "local.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteLOCALCLI(TestDataCloudCLIBase):
+     def _test(self):
+         url = get_local_url()
+@@ -611,18 +601,6 @@ class TestRemoteHDFSCLI(TestDataCloudCLIBase):
+         self._test_cloud(TEST_REMOTE)
+ 
+ 
+-class TestCompatRemoteS3CLI(TestDataCloudCLIBase):
+-    def _should_test(self):
+-        return _should_test_aws()
+-
+-    def _test(self):
+-        storagepath = get_aws_storagepath()
+-        self.main(["config", "core.cloud", "aws"])
+-        self.main(["config", "aws.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteS3CLI(TestDataCloudCLIBase):
+     def _should_test(self):
+         return _should_test_aws()
+@@ -635,18 +613,6 @@ class TestRemoteS3CLI(TestDataCloudCLIBase):
+         self._test_cloud(TEST_REMOTE)
+ 
+ 
+-class TestCompatRemoteGSCLI(TestDataCloudCLIBase):
+-    def _should_test(self):
+-        return _should_test_gcp()
+-
+-    def _test(self):
+-        storagepath = get_gcp_storagepath()
+-        self.main(["config", "core.cloud", "gcp"])
+-        self.main(["config", "gcp.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteGSCLI(TestDataCloudCLIBase):
+     def _should_test(self):
+         return _should_test_gcp()
+diff --git a/tests/func/test_import_url.py b/tests/func/test_import_url.py
+index c257061d4..4938d8e49 100644
+--- a/tests/func/test_import_url.py
++++ b/tests/func/test_import_url.py
+@@ -5,12 +5,10 @@ from dvc.utils.compat import str
+ import os
+ from uuid import uuid4
+ 
+-from dvc.utils.compat import urljoin
+ from dvc.main import main
+-from mock import patch, mock_open, call
++from mock import patch
+ from tests.basic_env import TestDvc
+ from tests.utils import spy
+-from tests.utils.httpd import StaticFileServer
+ 
+ 
+ class TestCmdImport(TestDvc):
+@@ -43,71 +41,6 @@ class TestDefaultOutput(TestDvc):
+             self.assertEqual(fd.read(), "content")
+ 
+ 
+-class TestInterruptedDownload(TestDvc):
+-    def _prepare_interrupted_download(self, port):
+-        import_url = urljoin("http://localhost:{}/".format(port), self.FOO)
+-        import_output = "imported_file"
+-        tmp_file_name = import_output + ".part"
+-        tmp_file_path = os.path.realpath(
+-            os.path.join(self._root_dir, tmp_file_name)
+-        )
+-        self._import_with_interrupt(import_output, import_url)
+-        self.assertTrue(os.path.exists(tmp_file_name))
+-        self.assertFalse(os.path.exists(import_output))
+-        return import_output, import_url, tmp_file_path
+-
+-    def _import_with_interrupt(self, import_output, import_url):
+-        def interrupting_generator():
+-            yield self.FOO[0].encode("utf8")
+-            raise KeyboardInterrupt
+-
+-        with patch(
+-            "requests.models.Response.iter_content",
+-            return_value=interrupting_generator(),
+-        ):
+-            with patch(
+-                "dvc.remote.http.RemoteHTTP._content_length", return_value=3
+-            ):
+-                result = main(["import-url", import_url, import_output])
+-                self.assertEqual(result, 252)
+-
+-
+-class TestShouldResumeDownload(TestInterruptedDownload):
+-    @patch("dvc.remote.http.RemoteHTTP.CHUNK_SIZE", 1)
+-    def test(self):
+-        with StaticFileServer() as httpd:
+-            output, url, file_path = self._prepare_interrupted_download(
+-                httpd.server_port
+-            )
+-
+-            m = mock_open()
+-            with patch("dvc.remote.http.open", m):
+-                result = main(["import-url", "--resume", url, output])
+-                self.assertEqual(result, 0)
+-        m.assert_called_once_with(file_path, "ab")
+-        m_handle = m()
+-        expected_calls = [call(b"o"), call(b"o")]
+-        m_handle.write.assert_has_calls(expected_calls, any_order=False)
+-
+-
+-class TestShouldNotResumeDownload(TestInterruptedDownload):
+-    @patch("dvc.remote.http.RemoteHTTP.CHUNK_SIZE", 1)
+-    def test(self):
+-        with StaticFileServer() as httpd:
+-            output, url, file_path = self._prepare_interrupted_download(
+-                httpd.server_port
+-            )
+-
+-            m = mock_open()
+-            with patch("dvc.remote.http.open", m):
+-                result = main(["import-url", url, output])
+-                self.assertEqual(result, 0)
+-        m.assert_called_once_with(file_path, "wb")
+-        m_handle = m()
+-        expected_calls = [call(b"f"), call(b"o"), call(b"o")]
+-        m_handle.write.assert_has_calls(expected_calls, any_order=False)
+-
+-
+ class TestShouldRemoveOutsBeforeImport(TestDvc):
+     def setUp(self):
+         super(TestShouldRemoveOutsBeforeImport, self).setUp()
+diff --git a/tests/func/test_output.py b/tests/func/test_output.py
+index 2be628328..20764ea9f 100644
+--- a/tests/func/test_output.py
++++ b/tests/func/test_output.py
+@@ -1,3 +1,6 @@
++import os
++import sys
++
+ import pytest
+ 
+ from dvc.stage import Stage
+@@ -8,7 +11,14 @@ TESTS = [
+     ("s3://bucket/path", "s3"),
+     ("gs://bucket/path", "gs"),
+     ("ssh://example.com:/dir/path", "ssh"),
+-    ("hdfs://example.com/dir/path", "hdfs"),
++    pytest.param(
++        "hdfs://example.com/dir/path",
++        "hdfs",
++        marks=pytest.mark.skipif(
++            sys.version_info[0] == 2 and os.name == "nt",
++            reason="Not supported for python 2 on Windows.",
++        ),
++    ),
+     ("path/to/file", "local"),
+     ("path\\to\\file", "local"),
+     ("file", "local"),
+diff --git a/tests/func/test_remote.py b/tests/func/test_remote.py
+index da4a1de35..dadae44ff 100644
+--- a/tests/func/test_remote.py
++++ b/tests/func/test_remote.py
+@@ -229,7 +229,7 @@ def test_partial_push_n_pull(dvc_repo, repo_dir, caplog):
+ 
+     with patch.object(RemoteLOCAL, "_upload", unreliable_upload):
+         assert main(["push"]) == 1
+-        assert str(get_last_exc(caplog)) == "1 file(s) failed to upload"
++        assert str(get_last_exc(caplog)) == "1 files failed to upload"
+ 
+         assert not remote.exists(remote.checksum_to_path_info(foo.checksum))
+         assert remote.exists(remote.checksum_to_path_info(bar.checksum))
+@@ -240,7 +240,7 @@ def test_partial_push_n_pull(dvc_repo, repo_dir, caplog):
+ 
+     with patch.object(RemoteLOCAL, "_download", side_effect=Exception):
+         assert main(["pull"]) == 1
+-        assert str(get_last_exc(caplog)) == "2 file(s) failed to download"
++        assert str(get_last_exc(caplog)) == "2 files failed to download"
+ 
+ 
+ def get_last_exc(caplog):
+diff --git a/tests/func/test_repro.py b/tests/func/test_repro.py
+index 7c8fc60ba..a827e6441 100644
+--- a/tests/func/test_repro.py
++++ b/tests/func/test_repro.py
+@@ -837,7 +837,9 @@ class TestReproExternalBase(TestDvc):
+             with patch_download as mock_download:
+                 with patch_checkout as mock_checkout:
+                     with patch_run as mock_run:
++                        stage.locked = False
+                         stage.run()
++                        stage.locked = True
+ 
+                         mock_run.assert_not_called()
+                         mock_download.assert_not_called()
+@@ -918,14 +920,12 @@ class TestReproExternalBase(TestDvc):
+ 
+         self.assertNotEqual(self.dvc.status(), {})
+ 
+-        stages = self.dvc.reproduce(import_stage.path)
+-        self.assertEqual(len(stages), 1)
++        self.dvc.update(import_stage.path)
+         self.assertTrue(os.path.exists("import"))
+         self.assertTrue(filecmp.cmp("import", self.BAR, shallow=False))
+         self.assertEqual(self.dvc.status(import_stage.path), {})
+ 
+-        stages = self.dvc.reproduce(import_remote_stage.path)
+-        self.assertEqual(len(stages), 1)
++        self.dvc.update(import_remote_stage.path)
+         self.assertEqual(self.dvc.status(import_remote_stage.path), {})
+ 
+         stages = self.dvc.reproduce(cmd_stage.path)
+@@ -1323,6 +1323,7 @@ class TestReproAlreadyCached(TestRepro):
+ 
+         with patch_download as mock_download:
+             with patch_checkout as mock_checkout:
++                assert main(["unlock", "bar.dvc"]) == 0
+                 ret = main(["repro", "--force", "bar.dvc"])
+                 self.assertEqual(ret, 0)
+                 self.assertEqual(mock_download.call_count, 1)
+diff --git a/tests/func/test_s3.py b/tests/func/test_s3.py
+index 3bcb64ba3..9cead965f 100644
+--- a/tests/func/test_s3.py
++++ b/tests/func/test_s3.py
+@@ -1,8 +1,32 @@
+ import boto3
+-import pytest
++
++from moto import mock_s3
++from functools import wraps
++import moto.s3.models as s3model
+ 
+ from dvc.remote.s3 import RemoteS3
+-from tests.func.test_data_cloud import _should_test_aws, get_aws_url
++from tests.func.test_data_cloud import get_aws_url
++
++
++# from https://github.com/spulec/moto/blob/v1.3.5/tests/test_s3/test_s3.py#L40
++REDUCED_PART_SIZE = 256
++
++
++def reduced_min_part_size(f):
++    """ speed up tests by temporarily making the multipart minimum part size
++        small
++    """
++    orig_size = s3model.UPLOAD_PART_MIN_SIZE
++
++    @wraps(f)
++    def wrapped(*args, **kwargs):
++        try:
++            s3model.UPLOAD_PART_MIN_SIZE = REDUCED_PART_SIZE
++            return f(*args, **kwargs)
++        finally:
++            s3model.UPLOAD_PART_MIN_SIZE = orig_size
++
++    return wrapped
+ 
+ 
+ def _get_src_dst():
+@@ -10,13 +34,12 @@ def _get_src_dst():
+     return base_info / "from", base_info / "to"
+ 
+ 
++@mock_s3
+ def test_copy_singlepart_preserve_etag():
+     from_info, to_info = _get_src_dst()
+ 
+-    if not _should_test_aws():
+-        pytest.skip()
+-
+     s3 = boto3.client("s3")
++    s3.create_bucket(Bucket=from_info.bucket)
+     s3.put_object(Bucket=from_info.bucket, Key=from_info.path, Body="data")
+ 
+     RemoteS3._copy(s3, from_info, to_info, {})
+@@ -32,8 +55,8 @@ def _upload_multipart(s3, Bucket, Key):
+         # NOTE: Generation parts of variable size. Part size should be at
+         # least 5MB:
+         # https://docs.aws.amazon.com/AmazonS3/latest/API/mpUploadComplete.html
+-        part_size = 10 * 1024 * 1024 + 2 ** i
+-        body = str(i) * part_size
++        part_size = REDUCED_PART_SIZE + i
++        body = b"1" * part_size
+         part = s3.upload_part(
+             Bucket=Bucket,
+             Key=Key,
+@@ -52,12 +75,12 @@ def _upload_multipart(s3, Bucket, Key):
+     )
+ 
+ 
++@mock_s3
++@reduced_min_part_size
+ def test_copy_multipart_preserve_etag():
+     from_info, to_info = _get_src_dst()
+ 
+-    if not _should_test_aws():
+-        pytest.skip()
+-
+     s3 = boto3.client("s3")
++    s3.create_bucket(Bucket=from_info.bucket)
+     _upload_multipart(s3, from_info.bucket, from_info.path)
+     RemoteS3._copy(s3, from_info, to_info, {})
+diff --git a/tests/func/test_tree.py b/tests/func/test_tree.py
+index 7bec4ce71..9cc771480 100644
+--- a/tests/func/test_tree.py
++++ b/tests/func/test_tree.py
+@@ -9,7 +9,7 @@ from dvc.scm import SCM
+ from dvc.scm.git import GitTree
+ from dvc.scm.tree import WorkingTree
+ 
+-from tests.basic_env import TestDir, TestGit
++from tests.basic_env import TestDir, TestGit, TestGitSubmodule
+ 
+ 
+ class TestWorkingTree(TestDir):
+@@ -39,12 +39,7 @@ class TestWorkingTree(TestDir):
+         self.assertFalse(self.tree.isfile("not-existing-file"))
+ 
+ 
+-class TestGitTree(TestGit):
+-    def setUp(self):
+-        super(TestGitTree, self).setUp()
+-        self.scm = SCM(self._root_dir)
+-        self.tree = GitTree(self.git, "master")
+-
++class GitTreeTests(object):
+     def test_open(self):
+         self.scm.add([self.FOO, self.UNICODE, self.DATA_DIR])
+         self.scm.commit("add")
+@@ -83,6 +78,21 @@ class TestGitTree(TestGit):
+         self.assertFalse(self.tree.isfile("not-existing-file"))
+ 
+ 
++class TestGitTree(TestGit, GitTreeTests):
++    def setUp(self):
++        super(TestGitTree, self).setUp()
++        self.scm = SCM(self._root_dir)
++        self.tree = GitTree(self.git, "master")
++
++
++class TestGitSubmoduleTree(TestGitSubmodule, GitTreeTests):
++    def setUp(self):
++        super(TestGitSubmoduleTree, self).setUp()
++        self.scm = SCM(self._root_dir)
++        self.tree = GitTree(self.git, "master")
++        self._pushd(self._root_dir)
++
++
+ class AssertWalkEqualMixin(object):
+     def assertWalkEqual(self, actual, expected, msg=None):
+         def convert_to_sets(walk_results):
+diff --git a/tests/func/test_update.py b/tests/func/test_update.py
+index 9234b0ed4..7345627aa 100644
+--- a/tests/func/test_update.py
++++ b/tests/func/test_update.py
+@@ -1,4 +1,6 @@
+ import os
++import shutil
++import filecmp
+ 
+ from dvc.repo import Repo
+ 
+@@ -40,3 +42,28 @@ def test_update_import(dvc_repo, erepo):
+     assert os.path.isfile(dst)
+     with open(dst, "r+") as fobj:
+         assert fobj.read() == "updated"
++
++
++def test_update_import_url(repo_dir, dvc_repo):
++    src = "file"
++    dst = src + "_imported"
++
++    shutil.copyfile(repo_dir.FOO, src)
++
++    stage = dvc_repo.imp_url(src, dst)
++
++    assert os.path.exists(dst)
++    assert os.path.isfile(dst)
++    assert filecmp.cmp(src, dst, shallow=False)
++
++    # update data
++    os.unlink(src)
++    shutil.copyfile(repo_dir.BAR, src)
++
++    assert dvc_repo.status(stage.path) == {}
++    dvc_repo.update(stage.path)
++    assert dvc_repo.status(stage.path) == {}
++
++    assert os.path.exists(dst)
++    assert os.path.isfile(dst)
++    assert filecmp.cmp(src, dst, shallow=False)
+diff --git a/tests/unit/command/test_imp_url.py b/tests/unit/command/test_imp_url.py
+index 2e11ff520..3ec0efbaa 100644
+--- a/tests/unit/command/test_imp_url.py
++++ b/tests/unit/command/test_imp_url.py
+@@ -6,9 +6,7 @@ from dvc.command.imp_url import CmdImportUrl
+ 
+ 
+ def test_import_url(mocker, dvc_repo):
+-    cli_args = parse_args(
+-        ["import-url", "src", "out", "--resume", "--file", "file"]
+-    )
++    cli_args = parse_args(["import-url", "src", "out", "--file", "file"])
+     assert cli_args.func == CmdImportUrl
+ 
+     cmd = cli_args.func(cli_args)
+@@ -16,7 +14,7 @@ def test_import_url(mocker, dvc_repo):
+ 
+     assert cmd.run() == 0
+ 
+-    m.assert_called_once_with("src", out="out", resume=True, fname="file")
++    m.assert_called_once_with("src", out="out", fname="file")
+ 
+ 
+ def test_failed_import_url(mocker, caplog, dvc_repo):
+diff --git a/tests/unit/dependency/test_hdfs.py b/tests/unit/dependency/test_hdfs.py
+index 8362381ba..7a88219a3 100644
+--- a/tests/unit/dependency/test_hdfs.py
++++ b/tests/unit/dependency/test_hdfs.py
+@@ -1,8 +1,16 @@
++import os
++import sys
++import pytest
++
+ from dvc.dependency.hdfs import DependencyHDFS
+ 
+ from tests.unit.dependency.test_local import TestDependencyLOCAL
+ 
+ 
++@pytest.mark.skipif(
++    sys.version_info[0] == 2 and os.name == "nt",
++    reason="Not supported for python 2 on Windows.",
++)
+ class TestDependencyHDFS(TestDependencyLOCAL):
+     def _get_cls(self):
+         return DependencyHDFS
+diff --git a/tests/unit/output/test_hdfs.py b/tests/unit/output/test_hdfs.py
+index 039711260..b54490ecb 100644
+--- a/tests/unit/output/test_hdfs.py
++++ b/tests/unit/output/test_hdfs.py
+@@ -1,8 +1,16 @@
++import os
++import sys
++import pytest
++
+ from dvc.output.hdfs import OutputHDFS
+ 
+ from tests.unit.output.test_local import TestOutputLOCAL
+ 
+ 
++@pytest.mark.skipif(
++    sys.version_info[0] == 2 and os.name == "nt",
++    reason="Not supported for python 2 on Windows.",
++)
+ class TestOutputHDFS(TestOutputLOCAL):
+     def _get_cls(self):
+         return OutputHDFS
+diff --git a/tests/unit/test_path_info.py b/tests/unit/test_path_info.py
+index 46bd032b9..9ec73389b 100644
+--- a/tests/unit/test_path_info.py
++++ b/tests/unit/test_path_info.py
+@@ -1,4 +1,5 @@
+ import pytest
++import copy
+ 
+ from dvc.path_info import URLInfo, CloudURLInfo
+ 
+@@ -34,3 +35,10 @@ def test_url_info_parents(cls):
+         cls("ssh://user@test.com/test1"),
+         cls("ssh://user@test.com/"),
+     ]
++
++
++@pytest.mark.parametrize("cls", [URLInfo, CloudURLInfo])
++def test_url_info_deepcopy(cls):
++    u1 = cls("ssh://user@test.com:/test1/test2/test3")
++    u2 = copy.deepcopy(u1)
++    assert u1 == u2
+diff --git a/tests/unit/test_stage.py b/tests/unit/test_stage.py
+index c39a7f567..a477059a8 100644
+--- a/tests/unit/test_stage.py
++++ b/tests/unit/test_stage.py
+@@ -7,51 +7,43 @@ import pytest
+ from unittest import TestCase
+ 
+ 
+-class TestStageChecksum(TestCase):
+-    def test(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {"md5": "123456", "cmd": "mycmd", "outs": outs, "deps": deps}
++TEST_STAGE_DICT = {
++    "md5": "123456",
++    "cmd": "mycmd",
++    "outs": [{"path": "a", "md5": "123456789"}],
++    "deps": [{"path": "b", "md5": "987654321"}],
++}
+ 
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+-            )
+ 
+-    def test_wdir_default_ignored(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {
+-            "md5": "123456",
+-            "cmd": "mycmd",
+-            "outs": outs,
+-            "deps": deps,
+-            "wdir": ".",
+-        }
+-
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+-            )
+-
+-    def test_wdir_non_default_is_not_ignored(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {
+-            "md5": "123456",
+-            "cmd": "mycmd",
+-            "outs": outs,
+-            "deps": deps,
+-            "wdir": "..",
+-        }
+-
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "2ceba15e87f6848aa756502c1e6d24e9"
+-            )
++def test_stage_checksum():
++    stage = Stage(None, "path")
++
++    with mock.patch.object(stage, "dumpd", return_value=TEST_STAGE_DICT):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
++
++
++def test_wdir_default_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, wdir=".")
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
++
++
++def test_wdir_non_default_is_not_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, wdir="..")
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "2ceba15e87f6848aa756502c1e6d24e9"
++
++
++def test_meta_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, meta={"author": "Suor"})
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
+ 
+ 
+ class TestPathConversion(TestCase):
+2026-12-12 00:33:19,348 - INFO - Eval script for iterative__dvc_0.52.1_0.53.1 written to logs\run_evaluation\evo-compact32\pi-compact32\iterative__dvc_0.52.1_0.53.1\eval.sh; copying to container...
+2026-12-12 00:33:38,933 - INFO - Test runtime: 19.52 seconds
+2026-12-12 00:33:38,936 - INFO - Test output for iterative__dvc_0.52.1_0.53.1 written to logs\run_evaluation\evo-compact32\pi-compact32\iterative__dvc_0.52.1_0.53.1\test_output.txt
+2026-12-12 00:33:39,075 - INFO - Git diff after:
+diff --git a/tests/conftest.py b/tests/conftest.py
+index c87b4e2d5..8010ff18f 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -83,17 +83,18 @@ key_path = os.path.join(here, "{0}.key".format(user))
+ def ssh_server():
+     users = {user: key_path}
+     with mockssh.Server(users) as s:
++        s.test_creds = {
++            "host": s.host,
++            "port": s.port,
++            "username": user,
++            "key_filename": key_path,
++        }
+         yield s
+ 
+ 
+ @pytest.fixture
+ def ssh(ssh_server):
+-    yield SSHConnection(
+-        ssh_server.host,
+-        username=user,
+-        port=ssh_server.port,
+-        key_filename=key_path,
+-    )
++    yield SSHConnection(**ssh_server.test_creds)
+ 
+ 
+ @pytest.fixture
+@@ -168,3 +169,11 @@ def erepo(repo_dir):
+         yield repo
+     finally:
+         repo.tearDown()
++
++
++@pytest.fixture(scope="session", autouse=True)
++def _close_pools():
++    from dvc.remote.pool import close_pools
++
++    yield
++    close_pools()
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index ef6558939..a6092c61f 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -31,8 +31,6 @@ from dvc.utils import file_md5
+ from dvc.utils.stage import load_stage_file, dump_stage_file
+ 
+ from tests.basic_env import TestDvc
+-from tests.conftest import user
+-from tests.conftest import key_path
+ from tests.utils import spy
+ 
+ 
+@@ -460,10 +458,11 @@ class TestRemoteSSHMocked(TestDataCloudBase):
+         self.method_name = request.function.__name__
+ 
+     def _get_url(self):
++        user = self.ssh_server.test_creds["username"]
+         return get_ssh_url_mocked(user, self.ssh_server.port)
+ 
+     def _get_keyfile(self):
+-        return key_path
++        return self.ssh_server.test_creds["key_filename"]
+ 
+     def _should_test(self):
+         return True
+@@ -569,15 +568,6 @@ class TestDataCloudCLIBase(TestDvc):
+         self._test()
+ 
+ 
+-class TestCompatRemoteLOCALCLI(TestDataCloudCLIBase):
+-    def _test(self):
+-        storagepath = get_local_storagepath()
+-        self.main(["config", "core.cloud", "local"])
+-        self.main(["config", "local.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteLOCALCLI(TestDataCloudCLIBase):
+     def _test(self):
+         url = get_local_url()
+@@ -611,18 +601,6 @@ class TestRemoteHDFSCLI(TestDataCloudCLIBase):
+         self._test_cloud(TEST_REMOTE)
+ 
+ 
+-class TestCompatRemoteS3CLI(TestDataCloudCLIBase):
+-    def _should_test(self):
+-        return _should_test_aws()
+-
+-    def _test(self):
+-        storagepath = get_aws_storagepath()
+-        self.main(["config", "core.cloud", "aws"])
+-        self.main(["config", "aws.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteS3CLI(TestDataCloudCLIBase):
+     def _should_test(self):
+         return _should_test_aws()
+@@ -635,18 +613,6 @@ class TestRemoteS3CLI(TestDataCloudCLIBase):
+         self._test_cloud(TEST_REMOTE)
+ 
+ 
+-class TestCompatRemoteGSCLI(TestDataCloudCLIBase):
+-    def _should_test(self):
+-        return _should_test_gcp()
+-
+-    def _test(self):
+-        storagepath = get_gcp_storagepath()
+-        self.main(["config", "core.cloud", "gcp"])
+-        self.main(["config", "gcp.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteGSCLI(TestDataCloudCLIBase):
+     def _should_test(self):
+         return _should_test_gcp()
+diff --git a/tests/func/test_import_url.py b/tests/func/test_import_url.py
+index c257061d4..4938d8e49 100644
+--- a/tests/func/test_import_url.py
++++ b/tests/func/test_import_url.py
+@@ -5,12 +5,10 @@ from dvc.utils.compat import str
+ import os
+ from uuid import uuid4
+ 
+-from dvc.utils.compat import urljoin
+ from dvc.main import main
+-from mock import patch, mock_open, call
++from mock import patch
+ from tests.basic_env import TestDvc
+ from tests.utils import spy
+-from tests.utils.httpd import StaticFileServer
+ 
+ 
+ class TestCmdImport(TestDvc):
+@@ -43,71 +41,6 @@ class TestDefaultOutput(TestDvc):
+             self.assertEqual(fd.read(), "content")
+ 
+ 
+-class TestInterruptedDownload(TestDvc):
+-    def _prepare_interrupted_download(self, port):
+-        import_url = urljoin("http://localhost:{}/".format(port), self.FOO)
+-        import_output = "imported_file"
+-        tmp_file_name = import_output + ".part"
+-        tmp_file_path = os.path.realpath(
+-            os.path.join(self._root_dir, tmp_file_name)
+-        )
+-        self._import_with_interrupt(import_output, import_url)
+-        self.assertTrue(os.path.exists(tmp_file_name))
+-        self.assertFalse(os.path.exists(import_output))
+-        return import_output, import_url, tmp_file_path
+-
+-    def _import_with_interrupt(self, import_output, import_url):
+-        def interrupting_generator():
+-            yield self.FOO[0].encode("utf8")
+-            raise KeyboardInterrupt
+-
+-        with patch(
+-            "requests.models.Response.iter_content",
+-            return_value=interrupting_generator(),
+-        ):
+-            with patch(
+-                "dvc.remote.http.RemoteHTTP._content_length", return_value=3
+-            ):
+-                result = main(["import-url", import_url, import_output])
+-                self.assertEqual(result, 252)
+-
+-
+-class TestShouldResumeDownload(TestInterruptedDownload):
+-    @patch("dvc.remote.http.RemoteHTTP.CHUNK_SIZE", 1)
+-    def test(self):
+-        with StaticFileServer() as httpd:
+-            output, url, file_path = self._prepare_interrupted_download(
+-                httpd.server_port
+-            )
+-
+-            m = mock_open()
+-            with patch("dvc.remote.http.open", m):
+-                result = main(["import-url", "--resume", url, output])
+-                self.assertEqual(result, 0)
+-        m.assert_called_once_with(file_path, "ab")
+-        m_handle = m()
+-        expected_calls = [call(b"o"), call(b"o")]
+-        m_handle.write.assert_has_calls(expected_calls, any_order=False)
+-
+-
+-class TestShouldNotResumeDownload(TestInterruptedDownload):
+-    @patch("dvc.remote.http.RemoteHTTP.CHUNK_SIZE", 1)
+-    def test(self):
+-        with StaticFileServer() as httpd:
+-            output, url, file_path = self._prepare_interrupted_download(
+-                httpd.server_port
+-            )
+-
+-            m = mock_open()
+-            with patch("dvc.remote.http.open", m):
+-                result = main(["import-url", url, output])
+-                self.assertEqual(result, 0)
+-        m.assert_called_once_with(file_path, "wb")
+-        m_handle = m()
+-        expected_calls = [call(b"f"), call(b"o"), call(b"o")]
+-        m_handle.write.assert_has_calls(expected_calls, any_order=False)
+-
+-
+ class TestShouldRemoveOutsBeforeImport(TestDvc):
+     def setUp(self):
+         super(TestShouldRemoveOutsBeforeImport, self).setUp()
+diff --git a/tests/func/test_output.py b/tests/func/test_output.py
+index 2be628328..20764ea9f 100644
+--- a/tests/func/test_output.py
++++ b/tests/func/test_output.py
+@@ -1,3 +1,6 @@
++import os
++import sys
++
+ import pytest
+ 
+ from dvc.stage import Stage
+@@ -8,7 +11,14 @@ TESTS = [
+     ("s3://bucket/path", "s3"),
+     ("gs://bucket/path", "gs"),
+     ("ssh://example.com:/dir/path", "ssh"),
+-    ("hdfs://example.com/dir/path", "hdfs"),
++    pytest.param(
++        "hdfs://example.com/dir/path",
++        "hdfs",
++        marks=pytest.mark.skipif(
++            sys.version_info[0] == 2 and os.name == "nt",
++            reason="Not supported for python 2 on Windows.",
++        ),
++    ),
+     ("path/to/file", "local"),
+     ("path\\to\\file", "local"),
+     ("file", "local"),
+diff --git a/tests/func/test_remote.py b/tests/func/test_remote.py
+index da4a1de35..dadae44ff 100644
+--- a/tests/func/test_remote.py
++++ b/tests/func/test_remote.py
+@@ -229,7 +229,7 @@ def test_partial_push_n_pull(dvc_repo, repo_dir, caplog):
+ 
+     with patch.object(RemoteLOCAL, "_upload", unreliable_upload):
+         assert main(["push"]) == 1
+-        assert str(get_last_exc(caplog)) == "1 file(s) failed to upload"
++        assert str(get_last_exc(caplog)) == "1 files failed to upload"
+ 
+         assert not remote.exists(remote.checksum_to_path_info(foo.checksum))
+         assert remote.exists(remote.checksum_to_path_info(bar.checksum))
+@@ -240,7 +240,7 @@ def test_partial_push_n_pull(dvc_repo, repo_dir, caplog):
+ 
+     with patch.object(RemoteLOCAL, "_download", side_effect=Exception):
+         assert main(["pull"]) == 1
+-        assert str(get_last_exc(caplog)) == "2 file(s) failed to download"
++        assert str(get_last_exc(caplog)) == "2 files failed to download"
+ 
+ 
+ def get_last_exc(caplog):
+diff --git a/tests/func/test_repro.py b/tests/func/test_repro.py
+index 7c8fc60ba..a827e6441 100644
+--- a/tests/func/test_repro.py
++++ b/tests/func/test_repro.py
+@@ -837,7 +837,9 @@ class TestReproExternalBase(TestDvc):
+             with patch_download as mock_download:
+                 with patch_checkout as mock_checkout:
+                     with patch_run as mock_run:
++                        stage.locked = False
+                         stage.run()
++                        stage.locked = True
+ 
+                         mock_run.assert_not_called()
+                         mock_download.assert_not_called()
+@@ -918,14 +920,12 @@ class TestReproExternalBase(TestDvc):
+ 
+         self.assertNotEqual(self.dvc.status(), {})
+ 
+-        stages = self.dvc.reproduce(import_stage.path)
+-        self.assertEqual(len(stages), 1)
++        self.dvc.update(import_stage.path)
+         self.assertTrue(os.path.exists("import"))
+         self.assertTrue(filecmp.cmp("import", self.BAR, shallow=False))
+         self.assertEqual(self.dvc.status(import_stage.path), {})
+ 
+-        stages = self.dvc.reproduce(import_remote_stage.path)
+-        self.assertEqual(len(stages), 1)
++        self.dvc.update(import_remote_stage.path)
+         self.assertEqual(self.dvc.status(import_remote_stage.path), {})
+ 
+         stages = self.dvc.reproduce(cmd_stage.path)
+@@ -1323,6 +1323,7 @@ class TestReproAlreadyCached(TestRepro):
+ 
+         with patch_download as mock_download:
+             with patch_checkout as mock_checkout:
++                assert main(["unlock", "bar.dvc"]) == 0
+                 ret = main(["repro", "--force", "bar.dvc"])
+                 self.assertEqual(ret, 0)
+                 self.assertEqual(mock_download.call_count, 1)
+diff --git a/tests/func/test_s3.py b/tests/func/test_s3.py
+index 3bcb64ba3..9cead965f 100644
+--- a/tests/func/test_s3.py
++++ b/tests/func/test_s3.py
+@@ -1,8 +1,32 @@
+ import boto3
+-import pytest
++
++from moto import mock_s3
++from functools import wraps
++import moto.s3.models as s3model
+ 
+ from dvc.remote.s3 import RemoteS3
+-from tests.func.test_data_cloud import _should_test_aws, get_aws_url
++from tests.func.test_data_cloud import get_aws_url
++
++
++# from https://github.com/spulec/moto/blob/v1.3.5/tests/test_s3/test_s3.py#L40
++REDUCED_PART_SIZE = 256
++
++
++def reduced_min_part_size(f):
++    """ speed up tests by temporarily making the multipart minimum part size
++        small
++    """
++    orig_size = s3model.UPLOAD_PART_MIN_SIZE
++
++    @wraps(f)
++    def wrapped(*args, **kwargs):
++        try:
++            s3model.UPLOAD_PART_MIN_SIZE = REDUCED_PART_SIZE
++            return f(*args, **kwargs)
++        finally:
++            s3model.UPLOAD_PART_MIN_SIZE = orig_size
++
++    return wrapped
+ 
+ 
+ def _get_src_dst():
+@@ -10,13 +34,12 @@ def _get_src_dst():
+     return base_info / "from", base_info / "to"
+ 
+ 
++@mock_s3
+ def test_copy_singlepart_preserve_etag():
+     from_info, to_info = _get_src_dst()
+ 
+-    if not _should_test_aws():
+-        pytest.skip()
+-
+     s3 = boto3.client("s3")
++    s3.create_bucket(Bucket=from_info.bucket)
+     s3.put_object(Bucket=from_info.bucket, Key=from_info.path, Body="data")
+ 
+     RemoteS3._copy(s3, from_info, to_info, {})
+@@ -32,8 +55,8 @@ def _upload_multipart(s3, Bucket, Key):
+         # NOTE: Generation parts of variable size. Part size should be at
+         # least 5MB:
+         # https://docs.aws.amazon.com/AmazonS3/latest/API/mpUploadComplete.html
+-        part_size = 10 * 1024 * 1024 + 2 ** i
+-        body = str(i) * part_size
++        part_size = REDUCED_PART_SIZE + i
++        body = b"1" * part_size
+         part = s3.upload_part(
+             Bucket=Bucket,
+             Key=Key,
+@@ -52,12 +75,12 @@ def _upload_multipart(s3, Bucket, Key):
+     )
+ 
+ 
++@mock_s3
++@reduced_min_part_size
+ def test_copy_multipart_preserve_etag():
+     from_info, to_info = _get_src_dst()
+ 
+-    if not _should_test_aws():
+-        pytest.skip()
+-
+     s3 = boto3.client("s3")
++    s3.create_bucket(Bucket=from_info.bucket)
+     _upload_multipart(s3, from_info.bucket, from_info.path)
+     RemoteS3._copy(s3, from_info, to_info, {})
+diff --git a/tests/func/test_tree.py b/tests/func/test_tree.py
+index 7bec4ce71..9cc771480 100644
+--- a/tests/func/test_tree.py
++++ b/tests/func/test_tree.py
+@@ -9,7 +9,7 @@ from dvc.scm import SCM
+ from dvc.scm.git import GitTree
+ from dvc.scm.tree import WorkingTree
+ 
+-from tests.basic_env import TestDir, TestGit
++from tests.basic_env import TestDir, TestGit, TestGitSubmodule
+ 
+ 
+ class TestWorkingTree(TestDir):
+@@ -39,12 +39,7 @@ class TestWorkingTree(TestDir):
+         self.assertFalse(self.tree.isfile("not-existing-file"))
+ 
+ 
+-class TestGitTree(TestGit):
+-    def setUp(self):
+-        super(TestGitTree, self).setUp()
+-        self.scm = SCM(self._root_dir)
+-        self.tree = GitTree(self.git, "master")
+-
++class GitTreeTests(object):
+     def test_open(self):
+         self.scm.add([self.FOO, self.UNICODE, self.DATA_DIR])
+         self.scm.commit("add")
+@@ -83,6 +78,21 @@ class TestGitTree(TestGit):
+         self.assertFalse(self.tree.isfile("not-existing-file"))
+ 
+ 
++class TestGitTree(TestGit, GitTreeTests):
++    def setUp(self):
++        super(TestGitTree, self).setUp()
++        self.scm = SCM(self._root_dir)
++        self.tree = GitTree(self.git, "master")
++
++
++class TestGitSubmoduleTree(TestGitSubmodule, GitTreeTests):
++    def setUp(self):
++        super(TestGitSubmoduleTree, self).setUp()
++        self.scm = SCM(self._root_dir)
++        self.tree = GitTree(self.git, "master")
++        self._pushd(self._root_dir)
++
++
+ class AssertWalkEqualMixin(object):
+     def assertWalkEqual(self, actual, expected, msg=None):
+         def convert_to_sets(walk_results):
+diff --git a/tests/func/test_update.py b/tests/func/test_update.py
+index 9234b0ed4..7345627aa 100644
+--- a/tests/func/test_update.py
++++ b/tests/func/test_update.py
+@@ -1,4 +1,6 @@
+ import os
++import shutil
++import filecmp
+ 
+ from dvc.repo import Repo
+ 
+@@ -40,3 +42,28 @@ def test_update_import(dvc_repo, erepo):
+     assert os.path.isfile(dst)
+     with open(dst, "r+") as fobj:
+         assert fobj.read() == "updated"
++
++
++def test_update_import_url(repo_dir, dvc_repo):
++    src = "file"
++    dst = src + "_imported"
++
++    shutil.copyfile(repo_dir.FOO, src)
++
++    stage = dvc_repo.imp_url(src, dst)
++
++    assert os.path.exists(dst)
++    assert os.path.isfile(dst)
++    assert filecmp.cmp(src, dst, shallow=False)
++
++    # update data
++    os.unlink(src)
++    shutil.copyfile(repo_dir.BAR, src)
++
++    assert dvc_repo.status(stage.path) == {}
++    dvc_repo.update(stage.path)
++    assert dvc_repo.status(stage.path) == {}
++
++    assert os.path.exists(dst)
++    assert os.path.isfile(dst)
++    assert filecmp.cmp(src, dst, shallow=False)
+diff --git a/tests/unit/command/test_imp_url.py b/tests/unit/command/test_imp_url.py
+index 2e11ff520..3ec0efbaa 100644
+--- a/tests/unit/command/test_imp_url.py
++++ b/tests/unit/command/test_imp_url.py
+@@ -6,9 +6,7 @@ from dvc.command.imp_url import CmdImportUrl
+ 
+ 
+ def test_import_url(mocker, dvc_repo):
+-    cli_args = parse_args(
+-        ["import-url", "src", "out", "--resume", "--file", "file"]
+-    )
++    cli_args = parse_args(["import-url", "src", "out", "--file", "file"])
+     assert cli_args.func == CmdImportUrl
+ 
+     cmd = cli_args.func(cli_args)
+@@ -16,7 +14,7 @@ def test_import_url(mocker, dvc_repo):
+ 
+     assert cmd.run() == 0
+ 
+-    m.assert_called_once_with("src", out="out", resume=True, fname="file")
++    m.assert_called_once_with("src", out="out", fname="file")
+ 
+ 
+ def test_failed_import_url(mocker, caplog, dvc_repo):
+diff --git a/tests/unit/dependency/test_hdfs.py b/tests/unit/dependency/test_hdfs.py
+index 8362381ba..7a88219a3 100644
+--- a/tests/unit/dependency/test_hdfs.py
++++ b/tests/unit/dependency/test_hdfs.py
+@@ -1,8 +1,16 @@
++import os
++import sys
++import pytest
++
+ from dvc.dependency.hdfs import DependencyHDFS
+ 
+ from tests.unit.dependency.test_local import TestDependencyLOCAL
+ 
+ 
++@pytest.mark.skipif(
++    sys.version_info[0] == 2 and os.name == "nt",
++    reason="Not supported for python 2 on Windows.",
++)
+ class TestDependencyHDFS(TestDependencyLOCAL):
+     def _get_cls(self):
+         return DependencyHDFS
+diff --git a/tests/unit/output/test_hdfs.py b/tests/unit/output/test_hdfs.py
+index 039711260..b54490ecb 100644
+--- a/tests/unit/output/test_hdfs.py
++++ b/tests/unit/output/test_hdfs.py
+@@ -1,8 +1,16 @@
++import os
++import sys
++import pytest
++
+ from dvc.output.hdfs import OutputHDFS
+ 
+ from tests.unit.output.test_local import TestOutputLOCAL
+ 
+ 
++@pytest.mark.skipif(
++    sys.version_info[0] == 2 and os.name == "nt",
++    reason="Not supported for python 2 on Windows.",
++)
+ class TestOutputHDFS(TestOutputLOCAL):
+     def _get_cls(self):
+         return OutputHDFS
+diff --git a/tests/unit/test_path_info.py b/tests/unit/test_path_info.py
+index 46bd032b9..9ec73389b 100644
+--- a/tests/unit/test_path_info.py
++++ b/tests/unit/test_path_info.py
+@@ -1,4 +1,5 @@
+ import pytest
++import copy
+ 
+ from dvc.path_info import URLInfo, CloudURLInfo
+ 
+@@ -34,3 +35,10 @@ def test_url_info_parents(cls):
+         cls("ssh://user@test.com/test1"),
+         cls("ssh://user@test.com/"),
+     ]
++
++
++@pytest.mark.parametrize("cls", [URLInfo, CloudURLInfo])
++def test_url_info_deepcopy(cls):
++    u1 = cls("ssh://user@test.com:/test1/test2/test3")
++    u2 = copy.deepcopy(u1)
++    assert u1 == u2
+diff --git a/tests/unit/test_stage.py b/tests/unit/test_stage.py
+index c39a7f567..a477059a8 100644
+--- a/tests/unit/test_stage.py
++++ b/tests/unit/test_stage.py
+@@ -7,51 +7,43 @@ import pytest
+ from unittest import TestCase
+ 
+ 
+-class TestStageChecksum(TestCase):
+-    def test(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {"md5": "123456", "cmd": "mycmd", "outs": outs, "deps": deps}
++TEST_STAGE_DICT = {
++    "md5": "123456",
++    "cmd": "mycmd",
++    "outs": [{"path": "a", "md5": "123456789"}],
++    "deps": [{"path": "b", "md5": "987654321"}],
++}
+ 
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+-            )
+ 
+-    def test_wdir_default_ignored(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {
+-            "md5": "123456",
+-            "cmd": "mycmd",
+-            "outs": outs,
+-            "deps": deps,
+-            "wdir": ".",
+-        }
+-
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+-            )
+-
+-    def test_wdir_non_default_is_not_ignored(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {
+-            "md5": "123456",
+-            "cmd": "mycmd",
+-            "outs": outs,
+-            "deps": deps,
+-            "wdir": "..",
+-        }
+-
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "2ceba15e87f6848aa756502c1e6d24e9"
+-            )
++def test_stage_checksum():
++    stage = Stage(None, "path")
++
++    with mock.patch.object(stage, "dumpd", return_value=TEST_STAGE_DICT):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
++
++
++def test_wdir_default_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, wdir=".")
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
++
++
++def test_wdir_non_default_is_not_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, wdir="..")
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "2ceba15e87f6848aa756502c1e6d24e9"
++
++
++def test_meta_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, meta={"author": "Suor"})
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
+ 
+ 
+ class TestPathConversion(TestCase):
+2026-12-12 00:33:39,084 - INFO - Grading answer for iterative__dvc_0.52.1_0.53.1...
+2026-12-12 00:33:39,100 - INFO - report: {'iterative__dvc_0.52.1_0.53.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/func/test_data_cloud.py::TestCheckSumRecalculation::test', 'tests/func/test_data_cloud.py::TestDataCloud::test', 'tests/func/test_data_cloud.py::TestDataCloudCLIBase::test', 'tests/func/test_data_cloud.py::TestDataCloudErrorCLI::test_error', 'tests/func/test_data_cloud.py::TestRecursiveSyncOperations::test', 'tests/func/test_data_cloud.py::TestRemoteLOCAL::test', 'tests/func/test_data_cloud.py::TestRemoteLOCALCLI::test', 'tests/func/test_data_cloud.py::TestRemoteSSHMocked::test', 'tests/func/test_data_cloud.py::TestShouldWarnOnNoChecksumInLocalAndRemoteCache::test', 'tests/func/test_data_cloud.py::TestWarnOnOutdatedStage::test', 'tests/func/test_import_url.py::TestCmdImport::test', 'tests/func/test_import_url.py::TestCmdImport::test_unsupported', 'tests/func/test_import_url.py::TestDefaultOutput::test', 'tests/func/test_import_url.py::TestImportFilename::test', 'tests/func/test_import_url.py::TestShouldRemoveOutsBeforeImport::test', 'tests/func/test_output.py::test_scheme[../file-local]', 'tests/func/test_output.py::test_scheme[..\\\\file-local]', 'tests/func/test_output.py::test_scheme[./file-local]', 'tests/func/test_output.py::test_scheme[.\\\\file-local]', 'tests/func/test_output.py::test_scheme[file-local]', 'tests/func/test_output.py::test_scheme[gs://bucket/path-gs]', 'tests/func/test_output.py::test_scheme[path/to/file-local]', 'tests/func/test_output.py::test_scheme[path\\\\to\\\\file-local]', 'tests/func/test_output.py::test_scheme[s3://bucket/path-s3]', 'tests/func/test_output.py::test_scheme[ssh://example.com:/dir/path-ssh]', 'tests/func/test_output.py::test_scheme[unknown://path-local]', 'tests/func/test_remote.py::TestRemote::test', 'tests/func/test_remote.py::TestRemote::test_overwrite', 'tests/func/test_remote.py::TestRemote::test_referencing_other_remotes', 'tests/func/test_remote.py::TestRemote::test_relative_path', 'tests/func/test_remote.py::TestRemoteDefault::test', 'tests/func/test_remote.py::TestRemoteRemove::test', 'tests/func/test_remote.py::TestRemoteRemoveDefault::test', 'tests/func/test_remote.py::TestRemoteShouldHandleUppercaseRemoteName::test', 'tests/func/test_remote.py::test_dir_checksum_should_be_key_order_agnostic', 'tests/func/test_remote.py::test_large_dir_progress', 'tests/func/test_remote.py::test_partial_push_n_pull', 'tests/func/test_repro.py::TestCmdRepro::test', 'tests/func/test_repro.py::TestCmdReproChdir::test', 'tests/func/test_repro.py::TestCmdReproChdirCwdBackwardCompatible::test', 'tests/func/test_repro.py::TestNonExistingOutput::test', 'tests/func/test_repro.py::TestReproAllPipelines::test', 'tests/func/test_repro.py::TestReproAlreadyCached::test', 'tests/func/test_repro.py::TestReproAlreadyCached::test_force_import', 'tests/func/test_repro.py::TestReproAlreadyCached::test_force_with_dependencies', 'tests/func/test_repro.py::TestReproChangedCode::test', 'tests/func/test_repro.py::TestReproChangedData::test', 'tests/func/test_repro.py::TestReproChangedDeepData::test', 'tests/func/test_repro.py::TestReproChangedDir::test', 'tests/func/test_repro.py::TestReproChangedDirData::test', 'tests/func/test_repro.py::TestReproCyclicGraph::test', 'tests/func/test_repro.py::TestReproDataSource::test', 'tests/func/test_repro.py::TestReproDepDirWithOutputsUnderIt::test', 'tests/func/test_repro.py::TestReproDepUnderDir::test', 'tests/func/test_repro.py::TestReproDownstream::test', 'tests/func/test_repro.py::TestReproDry::test', 'tests/func/test_repro.py::TestReproDryNoExec::test', 'tests/func/test_repro.py::TestReproExternalBase::test', 'tests/func/test_repro.py::TestReproExternalGS::test', 'tests/func/test_repro.py::TestReproExternalHDFS::test', 'tests/func/test_repro.py::TestReproExternalHTTP::test', 'tests/func/test_repro.py::TestReproExternalLOCAL::test', 'tests/func/test_repro.py::TestReproExternalS3::test', 'tests/func/test_repro.py::TestReproExternalSSH::test', 'tests/func/test_repro.py::TestReproFail::test', 'tests/func/test_repro.py::TestReproForce::test', 'tests/func/test_repro.py::TestReproIgnoreBuildCache::test', 'tests/func/test_repro.py::TestReproLocked::test', 'tests/func/test_repro.py::TestReproLocked::test_non_existing', 'tests/func/test_repro.py::TestReproLockedCallback::test', 'tests/func/test_repro.py::TestReproLockedUnchanged::test', 'tests/func/test_repro.py::TestReproMetricsAddUnchanged::test', 'tests/func/test_repro.py::TestReproMissingMd5InStageFile::test', 'tests/func/test_repro.py::TestReproNoCommit::test', 'tests/func/test_repro.py::TestReproNoDeps::test', 'tests/func/test_repro.py::TestReproPhony::test', 'tests/func/test_repro.py::TestReproPipeline::test', 'tests/func/test_repro.py::TestReproPipeline::test_cli', 'tests/func/test_repro.py::TestReproPipelines::test', 'tests/func/test_repro.py::TestReproPipelines::test_cli', 'tests/func/test_repro.py::TestReproUpToDate::test', 'tests/func/test_repro.py::TestReproWorkingDirectoryAsOutput::test', 'tests/func/test_repro.py::TestReproWorkingDirectoryAsOutput::test_nested', 'tests/func/test_repro.py::TestReproWorkingDirectoryAsOutput::test_similar_paths', 'tests/func/test_repro.py::TestShouldDisplayMetricsOnReproWithMetricsOption::test', 'tests/func/test_repro.py::test_dvc_formatting_retained', 'tests/func/test_repro.py::test_recursive_repro_default', 'tests/func/test_repro.py::test_recursive_repro_empty_dir', 'tests/func/test_repro.py::test_recursive_repro_on_stage_file', 'tests/func/test_repro.py::test_recursive_repro_recursive_missing_file', 'tests/func/test_repro.py::test_recursive_repro_single', 'tests/func/test_repro.py::test_recursive_repro_single_force', 'tests/func/test_tree.py::TestGitSubmoduleTree::test_exists', 'tests/func/test_tree.py::TestGitSubmoduleTree::test_isdir', 'tests/func/test_tree.py::TestGitSubmoduleTree::test_isfile', 'tests/func/test_tree.py::TestGitSubmoduleTree::test_open', 'tests/func/test_tree.py::TestGitTree::test_exists', 'tests/func/test_tree.py::TestGitTree::test_isdir', 'tests/func/test_tree.py::TestGitTree::test_isfile', 'tests/func/test_tree.py::TestGitTree::test_open', 'tests/func/test_tree.py::TestWalkInGit::test_branch', 'tests/func/test_tree.py::TestWalkInGit::test_nobranch', 'tests/func/test_tree.py::TestWalkInNoSCM::test', 'tests/func/test_tree.py::TestWalkInNoSCM::test_subdir', 'tests/func/test_tree.py::TestWorkingTree::test_exists', 'tests/func/test_tree.py::TestWorkingTree::test_isdir', 'tests/func/test_tree.py::TestWorkingTree::test_isfile', 'tests/func/test_tree.py::TestWorkingTree::test_open', 'tests/func/test_update.py::test_update_import', 'tests/func/test_update.py::test_update_import_url', 'tests/unit/command/test_imp_url.py::test_failed_import_url', 'tests/unit/command/test_imp_url.py::test_import_url', 'tests/unit/dependency/test_hdfs.py::TestDependencyLOCAL::test_save_missing', 'tests/unit/output/test_hdfs.py::TestOutputLOCAL::test_save_missing', 'tests/unit/remote/ssh/test_pool.py::test_doesnt_swallow_errors', 'tests/unit/test_path_info.py::test_url_info_deepcopy[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_deepcopy[URLInfo]', 'tests/unit/test_path_info.py::test_url_info_eq[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_eq[URLInfo]', 'tests/unit/test_path_info.py::test_url_info_parent[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_parent[URLInfo]', 'tests/unit/test_path_info.py::test_url_info_parents[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_parents[URLInfo]', 'tests/unit/test_path_info.py::test_url_info_str[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_str[URLInfo]', 'tests/unit/test_stage.py::test_meta_ignored', 'tests/unit/test_stage.py::test_stage_checksum', 'tests/unit/test_stage.py::test_stage_fname[False]', 'tests/unit/test_stage.py::test_stage_fname[True]', 'tests/unit/test_stage.py::test_stage_update', 'tests/unit/test_stage.py::test_wdir_default_ignored', 'tests/unit/test_stage.py::test_wdir_non_default_is_not_ignored']}, 'PASS_TO_PASS': {'success': [], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_0.52.1_0.53.1: resolved: False
+2026-12-12 00:33:39,102 - INFO - Attempting to stop container sweb.eval.iterative__dvc_0.52.1_0.53.1.evo-compact32...
+2026-12-12 00:33:54,466 - INFO - Attempting to remove container sweb.eval.iterative__dvc_0.52.1_0.53.1.evo-compact32...
+2026-12-12 00:33:54,518 - INFO - Container sweb.eval.iterative__dvc_0.52.1_0.53.1.evo-compact32 removed.
+2026-12-12 00:33:54,518 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_0.52.1_0.53.1:latest...
+2026-12-12 00:33:54,536 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.52.1_0.53.1:latest removed.

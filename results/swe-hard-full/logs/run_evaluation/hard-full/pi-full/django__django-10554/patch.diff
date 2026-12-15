@@ -1,0 +1,14 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 08d7faf194..bf407482dd 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -304,6 +304,9 @@ class Query(BaseExpression):
+         obj.external_aliases = self.external_aliases.copy()
+         obj.table_map = self.table_map.copy()
+         obj.where = self.where.clone()
++        if self.combined_queries:
++            # Compiling a combined query can modify its component queries.
++            obj.combined_queries = tuple(query.clone() for query in self.combined_queries)
+         obj.annotations = self.annotations.copy()
+         if self.annotation_select_mask is None:
+             obj.annotation_select_mask = None

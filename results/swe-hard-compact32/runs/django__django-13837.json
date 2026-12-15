@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13837",
+  "arm": "compact32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/utils/autoreload.py b/django/utils/autoreload.py\nindex b8efb9f881..169a0ab7ad 100644\n--- a/django/utils/autoreload.py\n+++ b/django/utils/autoreload.py\n@@ -216,14 +216,14 @@ def get_child_arguments():\n     executable is reported to not have the .exe extension which can cause bugs\n     on reloading.\n     \"\"\"\n-    import django.__main__\n-    django_main_path = Path(django.__main__.__file__)\n+    import __main__\n+    main_spec = getattr(__main__, '__spec__', None)\n     py_script = Path(sys.argv[0])\n \n     args = [sys.executable] + ['-W%s' % o for o in sys.warnoptions]\n-    if py_script == django_main_path:\n-        # The server was started with `python -m django runserver`.\n-        args += ['-m', 'django']\n+    if main_spec is not None and main_spec.parent:\n+        # The server was started with `python -m <package> runserver`.\n+        args += ['-m', main_spec.parent]\n         args += sys.argv[1:]\n     elif not py_script.exists():\n         # sys.argv[0] may not exist for several reasons on Windows.\n",
+  "patch_lines": 25,
+  "summary": "Updated `django/utils/autoreload.py` to detect module launches through `__main__.__spec__.parent` and restart with `python -m <package>`, enabling autoreload for Django-based packages with their own `__main__` and avoiding reliance on `django.__main__.__file__`. A real `python -m custom_tool runserver` check produced the expected child arguments, and `git diff --check` passed. The existing `TestChildArguments.test_run_as_module` fails because it expects the old `sys.argv[0]` path-based detection.",
+  "totals": {
+    "input": 27,
+    "output": 3920,
+    "cacheRead": 59423,
+    "cacheWrite": 13135,
+    "cost": 0.004198805,
+    "modelCalls": 9
+  },
+  "tool_calls": 11,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 81303
+}

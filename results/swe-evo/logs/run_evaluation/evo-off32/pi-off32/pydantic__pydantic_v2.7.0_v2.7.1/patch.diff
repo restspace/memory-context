@@ -1,0 +1,671 @@
+diff --git a/tests/test_construction.py b/tests/test_construction.py
+index d8fd06bcf..c5188604d 100644
+--- a/tests/test_construction.py
++++ b/tests/test_construction.py
+@@ -4,7 +4,7 @@ from typing import Any, List, Optional
+ import pytest
+ from pydantic_core import PydanticUndefined, ValidationError
+ 
+-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, PydanticDeprecatedSince20
++from pydantic import AliasChoices, AliasPath, BaseModel, ConfigDict, Field, PrivateAttr, PydanticDeprecatedSince20
+ 
+ 
+ class Model(BaseModel):
+@@ -561,3 +561,29 @@ def test_initialize_with_private_attr():
+ 
+     assert m._a == 'a'
+     assert '_a' in m.__pydantic_private__
++
++
++def test_model_construct_with_alias_choices() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasChoices('aaa', 'AAA'))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa='a_value').a == 'a_value'
++    assert MyModel.model_construct(AAA='a_value').a == 'a_value'
++
++
++def test_model_construct_with_alias_path() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasPath('aaa', 'AAA'))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa={'AAA': 'a_value'}).a == 'a_value'
++
++
++def test_model_construct_with_alias_choices_and_path() -> None:
++    class MyModel(BaseModel):
++        a: str = Field(validation_alias=AliasChoices('aaa', AliasPath('AAA', 'aaa')))
++
++    assert MyModel.model_construct(a='a_value').a == 'a_value'
++    assert MyModel.model_construct(aaa='a_value').a == 'a_value'
++    assert MyModel.model_construct(AAA={'aaa': 'a_value'}).a == 'a_value'
+diff --git a/tests/test_discriminated_union.py b/tests/test_discriminated_union.py
+index 779ae5f04..804dcbb50 100644
+--- a/tests/test_discriminated_union.py
++++ b/tests/test_discriminated_union.py
+@@ -2031,3 +2031,29 @@ def test_discriminated_union_with_unsubstituted_type_var() -> None:
+     assert ta.validate_python(int_dog).id == 1
+     assert ta.validate_python(int_dog).friends[0].id == 2
+     assert ta.validate_python(int_dog).friends[1].id == 3
++
++
++@pytest.mark.xfail(
++    reason='model_dump does not properly serialize the discriminator field to string if it is using an Enum. Issue: https://github.com/pydantic/pydantic/issues/9235'
++)
++def test_discriminated_union_model_dump_with_nested_class():
++    class SomeEnum(str, Enum):
++        CAT = 'cat'
++        DOG = 'dog'
++
++    class Dog(BaseModel):
++        type: Literal[SomeEnum.DOG] = SomeEnum.DOG
++        name: str
++
++    class Cat(BaseModel):
++        type: Literal[SomeEnum.CAT] = SomeEnum.CAT
++        name: str
++
++    class Yard(BaseModel):
++        pet: Union[Dog, Cat] = Field(discriminator='type')
++
++    yard = Yard(pet=Dog(name='Rex'))
++    yard_dict = yard.model_dump(mode='json')
++    assert isinstance(yard_dict['pet']['type'], str)
++    assert not isinstance(yard_dict['pet']['type'], SomeEnum)
++    assert str(yard_dict['pet']['type']) == 'dog'
+diff --git a/tests/test_json_schema.py b/tests/test_json_schema.py
+index 46637d9da..084728042 100644
+--- a/tests/test_json_schema.py
++++ b/tests/test_json_schema.py
+@@ -1,3 +1,4 @@
++import dataclasses
+ import json
+ import math
+ import re
+@@ -6030,3 +6031,108 @@ def test_default_value_encoding(field_type, default_value, expected_schema):
+ 
+     schema = Model.model_json_schema()
+     assert schema == expected_schema
++
++
++@dataclasses.dataclass
++class BuiltinDataclassParent:
++    name: str
++
++
++@pydantic.dataclasses.dataclass
++class PydanticDataclassParent:
++    name: str
++
++
++class TypedDictParent(TypedDict):
++    name: str
++
++
++class ModelParent(BaseModel):
++    name: str
++
++
++@pytest.mark.parametrize(
++    'pydantic_type,expected_json_schema',
++    [
++        pytest.param(
++            BuiltinDataclassParent,
++            {
++                '$defs': {
++                    'BuiltinDataclassParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'BuiltinDataclassParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/BuiltinDataclassParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='builtin-dataclass',
++        ),
++        pytest.param(
++            PydanticDataclassParent,
++            {
++                '$defs': {
++                    'PydanticDataclassParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'PydanticDataclassParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/PydanticDataclassParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='pydantic-dataclass',
++        ),
++        pytest.param(
++            TypedDictParent,
++            {
++                '$defs': {
++                    'TypedDictParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'TypedDictParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {
++                    'parent': {'allOf': [{'$ref': '#/$defs/TypedDictParent'}], 'default': {'name': 'Jon Doe'}}
++                },
++                'title': 'child',
++                'type': 'object',
++            },
++            id='typeddict',
++        ),
++        pytest.param(
++            ModelParent,
++            {
++                '$defs': {
++                    'ModelParent': {
++                        'properties': {'name': {'title': 'Name', 'type': 'string'}},
++                        'required': ['name'],
++                        'title': 'ModelParent',
++                        'type': 'object',
++                    }
++                },
++                'properties': {'parent': {'allOf': [{'$ref': '#/$defs/ModelParent'}], 'default': {'name': 'Jon Doe'}}},
++                'title': 'child',
++                'type': 'object',
++            },
++            id='model',
++        ),
++    ],
++)
++def test_pydantic_types_as_default_values(pydantic_type, expected_json_schema):
++    class Child(BaseModel):
++        model_config = ConfigDict(title='child')
++        parent: pydantic_type = pydantic_type(name='Jon Doe')
++
++    assert Child.model_json_schema() == expected_json_schema
+diff --git a/tests/test_main.py b/tests/test_main.py
+index 555ba3611..1a19c3465 100644
+--- a/tests/test_main.py
++++ b/tests/test_main.py
+@@ -3280,3 +3280,17 @@ def test_validation_works_for_cyclical_forward_refs() -> None:
+         x: Union[X, None]
+ 
+     assert Y(x={'y': None}).x.y is None
++
++
++def test_model_construct_with_model_post_init_and_model_copy() -> None:
++    class Model(BaseModel):
++        id: int
++
++        def model_post_init(self, context: Any) -> None:
++            super().model_post_init(context)
++
++    m = Model.model_construct(id=1)
++    copy = m.model_copy(deep=True)
++
++    assert m == copy
++    assert id(m) != id(copy)
+diff --git a/tests/test_networks.py b/tests/test_networks.py
+index bdd5e6967..d0b18001b 100644
+--- a/tests/test_networks.py
++++ b/tests/test_networks.py
+@@ -12,6 +12,7 @@ from pydantic import (
+     ClickHouseDsn,
+     CockroachDsn,
+     FileUrl,
++    FtpUrl,
+     HttpUrl,
+     KafkaDsn,
+     MariaDBDsn,
+@@ -24,6 +25,7 @@ from pydantic import (
+     Strict,
+     UrlConstraints,
+     ValidationError,
++    WebsocketUrl,
+ )
+ from pydantic.networks import validate_email
+ 
+@@ -368,6 +370,104 @@ def test_http_urls_default_port(url, expected_port, expected_str):
+     assert str(m.v) == expected_str
+ 
+ 
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', 'ws://example.com/'),
++        ('wss://example.com', 'wss://example.com/'),
++        ('wss://ws.example.com/', 'wss://ws.example.com/'),
++        ('ws://ws.example.com/', 'ws://ws.example.com/'),
++        ('ws://example.com:8080', 'ws://example.com:8080/'),
++        ('ws://example.com/path', 'ws://example.com/path'),
++        ('wss://example.com:4433', 'wss://example.com:4433/'),
++        ('wss://example.com/path', 'wss://example.com/path'),
++    ],
++)
++def test_websocket_url_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.unicode_string() == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', 80),
++        ('wss://example.com', 443),
++        ('wss://ws.example.com/', 443),
++        ('ws://ws.example.com/', 80),
++        ('ws://example.com:8080', 8080),
++        ('ws://example.com:9999/path', 9999),
++        ('wss://example.com:4433', 4433),
++        ('wss://example.com/path', 443),
++    ],
++)
++def test_websocket_url_port_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.port == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ws://example.com', '/'),
++        ('wss://example.com', '/'),
++        ('wss://ws.example.com/', '/'),
++        ('ws://ws.example.com/', '/'),
++        ('ws://example.com:8080', '/'),
++        ('ws://example.com:9999/path', '/path'),
++        ('wss://example.com:4433', '/'),
++        ('wss://example.com/path/to/ws', '/path/to/ws'),
++    ],
++)
++def test_websocket_url_path_success(value, expected):
++    class Schema(BaseModel):
++        ws: WebsocketUrl
++
++    assert Schema(ws=value).ws.path == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ftp://example.com', 'ftp://example.com/'),
++        ('ftp://example.com/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com:21', 'ftp://example.com/'),
++        ('ftp://example.com:21/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com', 'ftp://example.com/'),
++        ('ftp://example.com/path/to/ftp', 'ftp://example.com/path/to/ftp'),
++        ('ftp://example.com:990', 'ftp://example.com:990/'),
++        ('ftp://example.com:990/path/to/ftp', 'ftp://example.com:990/path/to/ftp'),
++    ],
++)
++def test_ftp_url_success(value, expected):
++    class Schema(BaseModel):
++        ftp: FtpUrl
++
++    assert Schema(ftp=value).ftp.unicode_string() == expected
++
++
++@pytest.mark.parametrize(
++    'value,expected',
++    [
++        ('ftp://example.com', 21),
++        ('ftp://example.com/path/to/ftp', 21),
++        ('ftp://example.com:21', 21),
++        ('ftp://exaMplФ.com:221/path/to/ftp', 221),
++        ('ftp://example.com:144', 144),
++        ('ftp://example.com:990/path/to/ftp', 990),
++    ],
++)
++def test_ftp_url_port_success(value, expected):
++    class Schema(BaseModel):
++        ftp: FtpUrl
++
++    assert Schema(ftp=value).ftp.port == expected
++
++
+ @pytest.mark.parametrize(
+     'dsn',
+     [
+diff --git a/tests/test_root_model.py b/tests/test_root_model.py
+index a4402b693..50793b93d 100644
+--- a/tests/test_root_model.py
++++ b/tests/test_root_model.py
+@@ -657,3 +657,25 @@ def test_model_construction_with_invalid_generic_specification() -> None:
+ 
+         class GenericRootModel(RootModel, Generic[T_]):
+             root: Union[T_, int]
++
++
++def test_model_with_field_description() -> None:
++    class AModel(RootModel):
++        root: int = Field(description='abc')
++
++    assert AModel.model_json_schema() == {'title': 'AModel', 'type': 'integer', 'description': 'abc'}
++
++
++def test_model_with_both_docstring_and_field_description() -> None:
++    """Check if the docstring is used as the description when both are present."""
++
++    class AModel(RootModel):
++        """More detailed description"""
++
++        root: int = Field(description='abc')
++
++    assert AModel.model_json_schema() == {
++        'title': 'AModel',
++        'type': 'integer',
++        'description': 'More detailed description',
++    }
+diff --git a/tests/test_types.py b/tests/test_types.py
+index 34d19a564..8bfadd19c 100644
+--- a/tests/test_types.py
++++ b/tests/test_types.py
+@@ -4463,6 +4463,15 @@ def test_secretdate_idempotent():
+     assert m.value.get_secret_value() == date(2017, 1, 1)
+ 
+ 
++def test_secret_union_serializable() -> None:
++    class Base(BaseModel):
++        x: Union[Secret[int], Secret[str]]
++
++    model = Base(x=1)
++    assert model.model_dump() == {'x': Secret[int](1)}
++    assert model.model_dump_json() == '{"x":"**********"}'
++
++
+ @pytest.mark.parametrize(
+     'pydantic_type',
+     [
+@@ -6649,3 +6658,19 @@ def test_can_serialize_deque_passed_to_sequence() -> None:
+ 
+     assert ta.dump_python(my_dec) == my_dec
+     assert ta.dump_json(my_dec) == b'[1,2,3]'
++
++
++def test_strict_enum_with_use_enum_values() -> None:
++    class SomeEnum(int, Enum):
++        SOME_KEY = 1
++
++    class Foo(BaseModel):
++        model_config = ConfigDict(strict=False, use_enum_values=True)
++        foo: Annotated[SomeEnum, Strict(strict=True)]
++
++    f = Foo(foo=SomeEnum.SOME_KEY)
++    assert f.foo == 1
++
++    # validation error raised bc foo field uses strict mode
++    with pytest.raises(ValidationError):
++        Foo(foo='1')
+diff --git a/pydantic/__init__.py b/pydantic/__init__.py
+index 929b7f70..de3f13c1 100644
+--- a/pydantic/__init__.py
++++ b/pydantic/__init__.py
+@@ -108,7 +108,9 @@ __all__ = (
+     'AnyUrl',
+     'AnyHttpUrl',
+     'FileUrl',
++    'FtpUrl',
+     'HttpUrl',
++    'WebsocketUrl',
+     'UrlConstraints',
+     'EmailStr',
+     'NameEmail',
+@@ -262,7 +264,9 @@ _dynamic_imports: 'dict[str, tuple[str, str]]' = {
+     'AnyUrl': (__package__, '.networks'),
+     'AnyHttpUrl': (__package__, '.networks'),
+     'FileUrl': (__package__, '.networks'),
++    'FtpUrl': (__package__, '.networks'),
+     'HttpUrl': (__package__, '.networks'),
++    'WebsocketUrl': (__package__, '.networks'),
+     'UrlConstraints': (__package__, '.networks'),
+     'EmailStr': (__package__, '.networks'),
+     'NameEmail': (__package__, '.networks'),
+diff --git a/pydantic/_internal/_config.py b/pydantic/_internal/_config.py
+index ec00b380..df38b2a1 100644
+--- a/pydantic/_internal/_config.py
++++ b/pydantic/_internal/_config.py
+@@ -25,9 +25,6 @@ if not TYPE_CHECKING:
+     # and https://youtrack.jetbrains.com/issue/PY-51428
+     DeprecationWarning = PydanticDeprecatedSince20
+ 
+-if TYPE_CHECKING:
+-    from .._internal._schema_generation_shared import GenerateSchema
+-
+ DEPRECATION_MESSAGE = 'Support for class-based `config` is deprecated, use ConfigDict instead.'
+ 
+ 
+@@ -76,7 +73,7 @@ class ConfigWrapper:
+     hide_input_in_errors: bool
+     defer_build: bool
+     plugin_settings: dict[str, object] | None
+-    schema_generator: type[GenerateSchema] | None
++    schema_generator: type[Any] | None
+     json_schema_serialization_defaults_required: bool
+     json_schema_mode_override: Literal['validation', 'serialization', None]
+     coerce_numbers_to_str: bool
+diff --git a/pydantic/config.py b/pydantic/config.py
+index 1841a335..67d6c205 100644
+--- a/pydantic/config.py
++++ b/pydantic/config.py
+@@ -1,16 +1,13 @@
+ """Configuration for Pydantic models."""
+ from __future__ import annotations as _annotations
+ 
+-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Type, TypeVar, Union
++from typing import Any, Callable, Dict, List, Type, TypeVar, Union
+ 
+ from typing_extensions import Literal, TypeAlias, TypedDict
+ 
+ from ._migration import getattr_migration
+ from .aliases import AliasGenerator
+ 
+-if TYPE_CHECKING:
+-    from ._internal._generate_schema import GenerateSchema as _GenerateSchema
+-
+ __all__ = ('ConfigDict', 'with_config')
+ 
+ 
+@@ -722,7 +719,7 @@ class ConfigDict(TypedDict, total=False):
+     See [Pydantic Plugins](../concepts/plugins.md) for details.
+     """
+ 
+-    schema_generator: type[_GenerateSchema] | None
++    schema_generator: type[Any] | None
+     """
+     A custom core schema generator class to use when generating JSON schemas.
+     Useful if you want to change the way types are validated across an entire model/schema. Defaults to `None`.
+diff --git a/pydantic/json_schema.py b/pydantic/json_schema.py
+index 3e63ecc0..fef4720b 100644
+--- a/pydantic/json_schema.py
++++ b/pydantic/json_schema.py
+@@ -1393,7 +1393,10 @@ class GenerateJsonSchema:
+ 
+         json_schema_extra = config.get('json_schema_extra')
+         if cls.__pydantic_root_model__:
+-            root_json_schema_extra = cls.model_fields['root'].json_schema_extra
++            root_field = cls.model_fields['root']
++            if root_field.description is not None:
++                json_schema['description'] = root_field.description
++            root_json_schema_extra = root_field.json_schema_extra
+             if json_schema_extra and root_json_schema_extra:
+                 raise ValueError(
+                     '"model_config[\'json_schema_extra\']" and "Field.json_schema_extra" on "RootModel.root"'
+diff --git a/pydantic/main.py b/pydantic/main.py
+index 647f1350..35e6f3a0 100644
+--- a/pydantic/main.py
++++ b/pydantic/main.py
+@@ -27,6 +27,7 @@ from ._internal import (
+     _utils,
+ )
+ from ._migration import getattr_migration
++from .aliases import AliasChoices, AliasPath
+ from .annotated_handlers import GetCoreSchemaHandler, GetJsonSchemaHandler
+ from .config import ConfigDict
+ from .errors import PydanticUndefinedAnnotation, PydanticUserError
+@@ -41,6 +42,49 @@ TupleGenerator = Generator[Tuple[str, Any], None, None]
+ IncEx: TypeAlias = Union[Set[int], Set[str], Dict[int, Any], Dict[str, Any], None]
+ 
+ 
++def _get_value_from_alias(
++    values: dict[str, Any], alias: str | AliasPath | AliasChoices | None
++) -> tuple[bool, Any, str | int | None]:
++    if isinstance(alias, str):
++        if alias in values:
++            return True, values.pop(alias), None
++        return False, None, None
++    elif isinstance(alias, AliasPath):
++        alias_paths = [alias.convert_to_aliases()]
++    elif isinstance(alias, AliasChoices):
++        alias_paths = alias.convert_to_aliases()
++    else:
++        return False, None, None
++
++    for alias_path in alias_paths:
++        value = values
++        for path_item in alias_path:
++            if isinstance(value, dict):
++                value = value.get(path_item, PydanticUndefined)
++            elif isinstance(value, (list, tuple)) and isinstance(path_item, int):
++                value = value[path_item] if -len(value) <= path_item < len(value) else PydanticUndefined
++            else:
++                value = PydanticUndefined
++            if value is PydanticUndefined:
++                break
++        if value is not PydanticUndefined:
++            return True, value, alias_path[0]
++    return False, None, None
++
++
++def _get_construct_value(
++    values: dict[str, Any], name: str, field_alias: str | None, validation_alias: Any
++) -> tuple[bool, Any, str | int | None]:
++    if field_alias is not None and field_alias in values:
++        return True, values.pop(field_alias), None
++    found, value, alias_path_root = _get_value_from_alias(values, validation_alias)
++    if found:
++        return True, value, alias_path_root
++    if name in values:
++        return True, values.pop(name), None
++    return False, None, None
++
++
+ if typing.TYPE_CHECKING:
+     from inspect import Signature
+     from pathlib import Path
+@@ -220,19 +264,20 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+         m = cls.__new__(cls)
+         fields_values: dict[str, Any] = {}
+         fields_set = set()
++        used_alias_path_roots: set[str | int] = set()
+ 
+         for name, field in cls.model_fields.items():
+-            if field.alias is not None and field.alias in values:
+-                fields_values[name] = values.pop(field.alias)
+-                fields_set.add(name)
+-            elif field.validation_alias is not None and field.validation_alias in values:
+-                fields_values[name] = values.pop(field.validation_alias)
+-                fields_set.add(name)
+-            elif name in values:
+-                fields_values[name] = values.pop(name)
++            found, value, alias_path_root = _get_construct_value(values, name, field.alias, field.validation_alias)
++            if found:
++                fields_values[name] = value
+                 fields_set.add(name)
++                if alias_path_root is not None:
++                    used_alias_path_roots.add(alias_path_root)
+             elif not field.is_required():
+                 fields_values[name] = field.get_default(call_default_factory=True)
++        for alias_path_root in used_alias_path_roots:
++            values.pop(alias_path_root, None)
++
+         if _fields_set is None:
+             _fields_set = fields_set
+ 
+@@ -245,6 +290,7 @@ class BaseModel(metaclass=_model_construction.ModelMetaclass):
+             _object_setattr(m, '__pydantic_extra__', _extra)
+ 
+         if cls.__pydantic_post_init__:
++            _object_setattr(m, '__pydantic_private__', None)
+             m.model_post_init(None)
+             # update private attributes with values set
+             if hasattr(m, '__pydantic_private__') and m.__pydantic_private__ is not None:
+diff --git a/pydantic/networks.py b/pydantic/networks.py
+index ece5919b..9eac5ee2 100644
+--- a/pydantic/networks.py
++++ b/pydantic/networks.py
+@@ -28,7 +28,9 @@ __all__ = [
+     'AnyUrl',
+     'AnyHttpUrl',
+     'FileUrl',
++    'FtpUrl',
+     'HttpUrl',
++    'WebsocketUrl',
+     'UrlConstraints',
+     'EmailStr',
+     'NameEmail',
+@@ -189,6 +191,10 @@ FileUrl = Annotated[Url, UrlConstraints(allowed_schemes=['file'])]
+ 
+ * Host not required
+ """
++FtpUrl = Annotated[Url, UrlConstraints(allowed_schemes=['ftp', 'ftps'])]
++"""A type that will accept any FTP or FTPS URL."""
++WebsocketUrl = Annotated[Url, UrlConstraints(allowed_schemes=['ws', 'wss'])]
++"""A type that will accept any WebSocket URL."""
+ PostgresDsn = Annotated[
+     MultiHostUrl,
+     UrlConstraints(
+diff --git a/pydantic/types.py b/pydantic/types.py
+index 1db3b67c..39e68fd7 100644
+--- a/pydantic/types.py
++++ b/pydantic/types.py
+@@ -1593,8 +1593,8 @@ class _SecretField(_SecretBase[SecretType]):
+             else:
+                 return value
+ 
+-        def get_json_schema(_core_schema: core_schema.CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
+-            json_schema = handler(cls._inner_schema)
++        def get_json_schema(core_schema: core_schema.CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
++            json_schema = handler(core_schema)
+             _utils.update_not_none(
+                 json_schema,
+                 type='string',
+diff --git a/pydantic/version.py b/pydantic/version.py
+index 83dcf831..b7b87a21 100644
+--- a/pydantic/version.py
++++ b/pydantic/version.py
+@@ -3,7 +3,7 @@ from __future__ import annotations as _annotations
+ 
+ __all__ = 'VERSION', 'version_info'
+ 
+-VERSION = '2.7.0'
++VERSION = '2.7.1'
+ """The version of Pydantic."""
+ 
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index be6e63b1..06f50616 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -48,7 +48,7 @@ requires-python = '>=3.8'
+ dependencies = [
+     'typing-extensions>=4.6.1',
+     'annotated-types>=0.4.0',
+-    "pydantic-core==2.18.1",
++    "pydantic-core==2.18.2",
+ ]
+ dynamic = ['version', 'readme']
+ 

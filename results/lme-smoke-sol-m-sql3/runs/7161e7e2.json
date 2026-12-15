@@ -1,0 +1,34 @@
+{
+  "question_id": "7161e7e2",
+  "question_type": "single-session-assistant",
+  "question_date": "2023/05/30 (Tue) 23:31",
+  "question": "I'm checking our previous chat about the shift rotation sheet for GM social media agents. Can you remind me what was the rotation for Admon on a Sunday?",
+  "answer": "Admon was assigned to the 8 am - 4 pm (Day Shift) on Sundays.",
+  "hypothesis": "Admon was scheduled for the Sunday day shift, **8 a.m. to 4 p.m.**",
+  "session_count": 482,
+  "turns": 5057,
+  "ingest_ms": 1333,
+  "query_ms": 9092,
+  "totals": {
+    "input": 9,
+    "output": 279,
+    "cacheRead": 7345,
+    "cacheWrite": 6473,
+    "cost": 0.019725,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, s.started_at, e.seq, e.role, CASE WHEN e.role='user' THEN e.content ELSE snippet(events_fts, 0, '[', ']', ' … ', 35) END AS text FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Admon OR rotation OR \"GM social media\"' ORDER BY bm25(events_fts) LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.session_id, e.seq, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE (e.session_id='d170ee3feb90c3bb' AND (e.role='user' OR e.seq>=13)) OR (e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'Admon OR \"GM social media\" OR (Nemr AND (Ehab OR shift*))') AND e.session_id!='d170ee3feb90c3bb') ORDER BY s.started_at,e.seq"
+      }
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+2026-12-11 12:12:08,975 - INFO - Creating container for django__django-14007...
+2026-12-11 12:12:12,073 - INFO - Container for django__django-14007 created: a259245fdb3dd84036a92a00786135028fdc76b75faf815da2348376af5cf216
+2026-12-11 12:12:12,721 - INFO - Container for django__django-14007 started: a259245fdb3dd84036a92a00786135028fdc76b75faf815da2348376af5cf216
+2026-12-11 12:12:12,722 - INFO - Intermediate patch for django__django-14007 written to logs\run_evaluation\hard-compact32\pi-compact32\django__django-14007\patch.diff, now applying to container...
+2026-12-11 12:12:12,859 - INFO - >>>>> Applied Patch:
+Checking patch django/db/models/sql/compiler.py...
+Applied patch django/db/models/sql/compiler.py cleanly.
+
+2026-12-11 12:12:14,098 - INFO - Git diff before:
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index f02199d97c..33176ecc69 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1412,13 +1412,19 @@ class SQLInsertCompiler(SQLCompiler):
+             if not self.returning_fields:
+                 return []
+             if self.connection.features.can_return_rows_from_bulk_insert and len(self.query.objs) > 1:
+-                return self.connection.ops.fetch_returned_insert_rows(cursor)
+-            if self.connection.features.can_return_columns_from_insert:
++                rows = self.connection.ops.fetch_returned_insert_rows(cursor)
++            elif self.connection.features.can_return_columns_from_insert:
+                 assert len(self.query.objs) == 1
+-                return [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]
+-            return [(self.connection.ops.last_insert_id(
+-                cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column
+-            ),)]
++                rows = [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]
++            else:
++                rows = [(self.connection.ops.last_insert_id(
++                    cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column
++                ),)]
++            expressions = [field.get_col(field.model._meta.db_table) for field in self.returning_fields]
++            converters = self.get_converters(expressions)
++            if converters:
++                rows = list(self.apply_converters(rows, converters))
++            return rows
+ 
+ 
+ class SQLDeleteCompiler(SQLCompiler):
+2026-12-11 12:12:14,100 - INFO - Eval script for django__django-14007 written to logs\run_evaluation\hard-compact32\pi-compact32\django__django-14007\eval.sh; copying to container...
+2026-12-11 12:12:21,379 - INFO - Test runtime: 7.22 seconds
+2026-12-11 12:12:21,392 - INFO - Test output for django__django-14007 written to logs\run_evaluation\hard-compact32\pi-compact32\django__django-14007\test_output.txt
+2026-12-11 12:12:21,491 - INFO - Git diff after:
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index f02199d97c..33176ecc69 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1412,13 +1412,19 @@ class SQLInsertCompiler(SQLCompiler):
+             if not self.returning_fields:
+                 return []
+             if self.connection.features.can_return_rows_from_bulk_insert and len(self.query.objs) > 1:
+-                return self.connection.ops.fetch_returned_insert_rows(cursor)
+-            if self.connection.features.can_return_columns_from_insert:
++                rows = self.connection.ops.fetch_returned_insert_rows(cursor)
++            elif self.connection.features.can_return_columns_from_insert:
+                 assert len(self.query.objs) == 1
+-                return [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]
+-            return [(self.connection.ops.last_insert_id(
+-                cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column
+-            ),)]
++                rows = [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]
++            else:
++                rows = [(self.connection.ops.last_insert_id(
++                    cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column
++                ),)]
++            expressions = [field.get_col(field.model._meta.db_table) for field in self.returning_fields]
++            converters = self.get_converters(expressions)
++            if converters:
++                rows = list(self.apply_converters(rows, converters))
++            return rows
+ 
+ 
+ class SQLDeleteCompiler(SQLCompiler):
+2026-12-11 12:12:21,492 - INFO - Grading answer for django__django-14007...
+2026-12-11 12:12:21,495 - INFO - report: {'django__django-14007': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'infra_failure': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_auto_field_subclass_create (custom_pk.tests.CustomPKTests)'], 'failure': []}, 'PASS_TO_PASS': {'success': ['Get can accept pk or the real attribute name', 'Custom pks work with in_bulk, both for integer and non-integer types', 'pk and attribute name are available on the model', 'Both pk and custom attribute_name can be used in filter and friends', "Custom pk doesn't affect related_name based lookups", 'Queries across tables, involving primary key', 'custom pks do not affect save', 'test_custom_field_pk (custom_pk.tests.CustomPKTests)', 'New objects can be created both with pk and the custom name', 'test_unicode_pk (custom_pk.tests.CustomPKTests)', 'test_unique_pk (custom_pk.tests.CustomPKTests)', 'test_zero_non_autoincrement_pk (custom_pk.tests.CustomPKTests)'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for django__django-14007: resolved: True
+2026-12-11 12:12:21,496 - INFO - Attempting to stop container sweb.eval.django__django-14007.hard-compact32...
+2026-12-11 12:12:41,459 - INFO - Container sweb.eval.django__django-14007.hard-compact32 stopped successfully.
+2026-12-11 12:12:41,460 - INFO - Attempting to remove container sweb.eval.django__django-14007.hard-compact32...
+2026-12-11 12:12:41,839 - INFO - Container sweb.eval.django__django-14007.hard-compact32 removed successfully.

@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13344",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/core/handlers/base.py b/django/core/handlers/base.py\nindex 169df6b3cf..2c6bb2f72d 100644\n--- a/django/core/handlers/base.py\n+++ b/django/core/handlers/base.py\n@@ -69,6 +69,10 @@ class BaseHandler:\n                     'Middleware factory %s returned None.' % middleware_path\n                 )\n \n+            if middleware_is_async:\n+                # Mark the middleware as coroutine, so it gets adapted correctly.\n+                mw_instance._is_coroutine = asyncio.coroutines._is_coroutine\n+\n             if hasattr(mw_instance, 'process_view'):\n                 self._view_middleware.insert(\n                     0,\n",
+  "patch_lines": 16,
+  "summary": "Updated `django/core/handlers/base.py` to mark middleware instances as coroutine-capable when Django selects async mode, ensuring the exception wrapper awaits them before `process_response()` receives the response. Verified the reported ASGI scenario now passes an `HttpResponse`, and the middleware mixin tests pass.",
+  "totals": {
+    "input": 66,
+    "output": 8127,
+    "cacheRead": 92901,
+    "cacheWrite": 160299,
+    "cost": 0.025036484999999997,
+    "modelCalls": 22
+  },
+  "tool_calls": 28,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 206507
+}

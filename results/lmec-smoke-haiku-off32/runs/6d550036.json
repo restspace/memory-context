@@ -1,0 +1,58 @@
+{
+  "question_id": "6d550036",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:32",
+  "question": "How many projects have I led or am currently leading?",
+  "answer": 2,
+  "hypothesis": "You've led **two** projects that you explicitly mentioned:\n\n1. **Marketing Research class project** (past): you led the data analysis team on a market analysis for a new product launch (seq 74, May 21).\n2. **Engineering team** (current): you've been leading a team of five engineers since your promotion to senior software engineer about three months before May 28 (seq 373).\n\nIf you count the June product feature launch you're planning with that team, that makes three. You also mentioned a high-priority project you finished two months early, but you didn't say whether you led it.",
+  "history_messages": 505,
+  "history_chars": 475198,
+  "evidence_seqs": [
+    74,
+    175,
+    263,
+    409
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 479,
+    "keptFrom": 457
+  },
+  "build_ms": 575,
+  "query_ms": 13575,
+  "totals": {
+    "input": 10,
+    "output": 1980,
+    "cacheRead": 85847,
+    "cacheWrite": 32661,
+    "cost": 0.005932095,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events_fts JOIN events e ON e.id = events_fts.rowid JOIN sessions s ON s.id = e.session_id WHERE events_fts MATCH '(led OR leading OR lead OR led* OR project* OR promoted OR team) AND e.role = ''user''' AND e.role = 'user' ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, e.content FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%lead%' OR e.content LIKE '%project%' OR e.content LIKE '%team%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.seq, substr(e.content,1,700) AS c FROM events e JOIN sessions s ON s.id = e.session_id WHERE e.role = 'user' AND (e.content LIKE '%I led%' OR e.content LIKE '%I''ve led%' OR e.content LIKE '%leading%' OR e.content LIKE '%I lead%' OR e.content LIKE '%I''m leading%' OR e.content LIKE '%I am leading%' OR e.content LIKE '%I headed%' OR e.content LIKE '%I manage%' OR e.content LIKE '%I''m managing%' OR e.content LIKE '%in charge of%' OR e.content LIKE '%ethereum%' OR e.content LIKE '%Mexico%' OR e.content LIKE '%case competition%') ORDER BY s.started_at, e.seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, substr(e.content,1,400) AS c FROM events e WHERE e.session_id IN (SELECT id FROM sessions WHERE started_at LIKE '2023-05-20%') AND e.seq BETWEEN 290 AND 298 ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-14011",
+  "arm": "mask10",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/core/servers/basehttp.py b/django/core/servers/basehttp.py\nindex 14dab517c9..0429ed8b8a 100644\n--- a/django/core/servers/basehttp.py\n+++ b/django/core/servers/basehttp.py\n@@ -81,6 +81,13 @@ class ThreadedWSGIServer(socketserver.ThreadingMixIn, WSGIServer):\n     \"\"\"A threaded version of the WSGIServer\"\"\"\n     daemon_threads = True\n \n+    def process_request_thread(self, request, client_address):\n+        try:\n+            super().process_request_thread(request, client_address)\n+        finally:\n+            from django.db import connections\n+            connections.close_all()\n+\n \n class ServerHandler(simple_server.ServerHandler):\n     http_version = '1.1'\n",
+  "patch_lines": 19,
+  "summary": "Updated `ThreadedWSGIServer` in `django/core/servers/basehttp.py` to close all database connections in each request thread’s `finally` block, preventing worker-thread connections from lingering after the thread exits. Verified with `python tests/runtests.py servers.test_liveserverthread` and `python tests/runtests.py servers`; both passed.",
+  "totals": {
+    "input": 36,
+    "output": 3005,
+    "cacheRead": 98507,
+    "cacheWrite": 26730,
+    "cost": 0.00583242,
+    "modelCalls": 12
+  },
+  "tool_calls": 11,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 122330
+}

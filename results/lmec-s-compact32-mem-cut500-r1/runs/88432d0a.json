@@ -1,0 +1,52 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "You mentioned **four distinct baking occasions**: sourdough bread, a whole-wheat baguette, cookies, and a chocolate cake. I counted the cake only once despite it coming up more than once, and didn’t count the chicken wings since you were only planning to bake them.",
+  "history_messages": 479,
+  "history_chars": 507960,
+  "evidence_seqs": [
+    98,
+    239,
+    395,
+    417
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 127161,
+      "summaryChars": 2394
+    }
+  ],
+  "build_ms": 1369,
+  "query_ms": 26586,
+  "totals": {
+    "input": 252,
+    "output": 2404,
+    "cacheRead": 39257,
+    "cacheWrite": 114130,
+    "cost": 0.01588602,
+    "modelCalls": 5
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND e.ts >= '2023-05-16' AND e.ts < '2023-05-31' AND events_fts MATCH 'bake OR baked OR baking' ORDER BY e.ts;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE e.ts >= '2023-05-16' AND e.ts < '2023-05-31' AND events_fts MATCH 'bake OR baked OR baking' ORDER BY e.ts LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.ts, e.role, e.content FROM events e WHERE e.ts >= '2023-05-16' AND e.ts < '2023-05-31' AND e.role='user' AND (e.content LIKE '%bake%' OR e.content LIKE '%bread%' OR e.content LIKE '%cake%' OR e.content LIKE '%cookie%' OR e.content LIKE '%baguette%' OR e.content LIKE '%focaccia%') ORDER BY e.ts;"
+      }
+    }
+  ]
+}

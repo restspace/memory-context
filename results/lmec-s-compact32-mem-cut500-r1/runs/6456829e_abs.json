@@ -1,0 +1,61 @@
+{
+  "question_id": "6456829e_abs",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:24",
+  "question": "How many plants did I initially plant for tomatoes and chili peppers?",
+  "answer": "The information provided is not enough. You mentioned planting 5 plants for tomatoes but you did not mention chili peppers.",
+  "hypothesis": "You initially planted **5 tomato plants**. I can’t find a number for the chili pepper plants in the conversation history.",
+  "history_messages": 494,
+  "history_chars": 484560,
+  "evidence_seqs": [
+    134
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 121344,
+      "summaryChars": 2951
+    }
+  ],
+  "build_ms": 1442,
+  "query_ms": 27516,
+  "totals": {
+    "input": 21,
+    "output": 1981,
+    "cacheRead": 67819,
+    "cacheWrite": 115333,
+    "cost": 0.016087415,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT name FROM sqlite_master WHERE type='table';"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.seq,e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'tomatoes chili peppers plants' ORDER BY bm25(events_fts) LIMIT 20;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id,e.seq,e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'tomato OR chili OR pepper' ORDER BY bm25(events_fts) LIMIT 50;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,ts,role,content FROM events WHERE session_id='01a26f47-1885-757d-b99d-58a0f7458095' AND (content LIKE '%chili%' OR content LIKE '%chilli%' OR content LIKE '%pepper plant%' OR content LIKE '%peppers%') ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq,e.ts,e.role,e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'initially planted plant garden' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    }
+  ]
+}

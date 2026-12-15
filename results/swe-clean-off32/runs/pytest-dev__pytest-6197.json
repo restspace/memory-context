@@ -1,0 +1,20 @@
+{
+  "instance_id": "pytest-dev__pytest-6197",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/src/_pytest/python.py b/src/_pytest/python.py\nindex 306e5f217..9f06942a2 100644\n--- a/src/_pytest/python.py\n+++ b/src/_pytest/python.py\n@@ -639,15 +639,30 @@ class Package(Module):\n         return path in self.session._initialpaths\n \n     def collect(self):\n-        self._mount_obj_if_needed()\n         this_path = self.fspath.dirpath()\n         init_module = this_path.join(\"__init__.py\")\n+        python_files = self.config.getini(\"python_files\")\n+        paths = list(this_path.visit(rec=self._recurse, bf=True, sort=True))\n+        if (\n+            self.session.isinitpath(self.fspath)\n+            or path_matches_patterns(init_module, python_files)\n+            or any(\n+                path.isfile()\n+                and path.ext == \".py\"\n+                and (\n+                    self.session.isinitpath(path)\n+                    or path_matches_patterns(path, python_files)\n+                )\n+                for path in paths\n+            )\n+        ):\n+            self._mount_obj_if_needed()\n         if init_module.check(file=1) and path_matches_patterns(\n-            init_module, self.config.getini(\"python_files\")\n+            init_module, python_files\n         ):\n             yield Module(init_module, self)\n         pkg_prefixes = set()\n-        for path in this_path.visit(rec=self._recurse, bf=True, sort=True):\n+        for path in paths:\n             # We will visit our own __init__.py file, in which case we skip it.\n             is_file = path.isfile()\n             if is_file:\n",
+  "patch_lines": 39,
+  "summary": "Updated `Package.collect` in `src/_pytest/python.py` to import a package’s `__init__.py` only when the package contains a matching test file or an explicitly requested path, while preserving package-level marker behavior. Verified the reported reproduction now passes, the package-skip and related collection tests pass, and the source compiles cleanly.",
+  "totals": {
+    "input": 87,
+    "output": 12182,
+    "cacheRead": 581426,
+    "cacheWrite": 36749,
+    "cost": 0.016507585,
+    "modelCalls": 29
+  },
+  "tool_calls": 31,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 530021
+}

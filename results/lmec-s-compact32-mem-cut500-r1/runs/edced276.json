@@ -1,0 +1,75 @@
+{
+  "question_id": "edced276",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 14:53",
+  "question": "How many days did I spend in total traveling in Hawaii and in New York City?",
+  "answer": "15 days",
+  "hypothesis": "You spent **15 days in total**: 10 days in Hawaii and 5 days in New York City.",
+  "history_messages": 482,
+  "history_chars": 490829,
+  "evidence_seqs": [
+    6,
+    192,
+    194
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 122899,
+      "summaryChars": 2343
+    }
+  ],
+  "build_ms": 1163,
+  "query_ms": 217955,
+  "totals": {
+    "input": 281,
+    "output": 1891,
+    "cacheRead": 78697,
+    "cacheWrite": 116073,
+    "cost": 0.016269695,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id AS session_id, s.started_at, s.name, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii OR \"New York City\" OR NYC' AND e.id IN (SELECT rowid FROM events_fts) ORDER BY e.ts LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT name, type FROM sqlite_master WHERE type='table' OR type='view' ORDER BY name;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT rowid, content FROM events_fts WHERE events_fts MATCH 'Hawaii' LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.id, s.started_at, s.name, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii AND (\"New York City\" OR \"New York\")' ORDER BY e.ts LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'Hawaii' ORDER BY e.ts LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.id, s.started_at, e.seq, e.ts, e.role, e.content FROM events_fts f JOIN events e ON e.id=f.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH '\"New York City\" OR NYC OR \"New York\"' ORDER BY e.ts LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.id, e.seq, e.role, e.content FROM events e WHERE e.session_id=(SELECT session_id FROM events WHERE id=193) AND e.seq BETWEEN 170 AND 215 ORDER BY e.seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "benchmark": "longmemeval_v1_s_continuous",
+  "mode": "pi_continuous_session",
+  "model": "openrouter/openai/gpt-6-luna",
+  "thinking": "high",
+  "arm": "compact32-mem",
+  "armSpec": {
+    "tools": [
+      "sessions_query"
+    ],
+    "env": {
+      "PI_MEMORY_SQL_GUIDE": "3"
+    },
+    "compaction": {
+      "threshold": 32000,
+      "keepRecent": 12000
+    },
+    "prompt": "compactMem"
+  },
+  "compactionSettings": {
+    "enabled": true,
+    "reserveTokens": 1018000,
+    "keepRecentTokens": 12000
+  },
+  "appendPrompt": "This conversation is the user's history with you: many separate conversations over time. Each user message starts with the date and time it was sent, in [brackets].\nMost of it no longer fits in your context: the older part was replaced by a summary. The full history is stored verbatim in memory: use sessions_query (read-only SQL with FTS5 full-text search) on current_events to find the exact evidence there before answering.\nThese earlier messages can matter even when a request doesn't mention them: what the user said about themselves (their situation, preferences, possessions, plans, past choices) and what was decided. Before answering a request that could depend on such details, including recommendations and advice, search memory for them and use what you find.\nFor multi-session, temporal or knowledge-update questions, check the dates and whether later conversations updated earlier facts.\nAnswer the question at the end concisely and directly. If memory does not contain enough information to answer, say so clearly.",
+  "shard": "1/1",
+  "sample": null,
+  "types": "multi-session,knowledge-update",
+  "count": 211,
+  "errors": 4,
+  "startedAt": "2026-12-13T13:50:50.048Z",
+  "finishedAt": "2026-12-13T14:03:14.328Z",
+  "totals": {
+    "input": 51311,
+    "output": 420134,
+    "cacheRead": 5670140,
+    "cacheWrite": 23741980,
+    "cost": 3.2396469999999993,
+    "modelCalls": 800
+  },
+  "meanToolCalls": 1.8056872037914693
+}

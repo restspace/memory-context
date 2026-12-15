@@ -1,0 +1,44 @@
+{
+  "question_id": "92a0aa75",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:25",
+  "question": "How long have I been working in my current role?",
+  "answer": "1 year and 5 months",
+  "hypothesis": "I don’t have enough information to calculate that. You mentioned moving from Marketing Coordinator to Senior Marketing Specialist after 2 years and 4 months, but not when you made the move. So I know how long it took to reach your current role, not how long you’ve been in it.",
+  "history_messages": 455,
+  "history_chars": 501173,
+  "evidence_seqs": [
+    312,
+    358
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 125463,
+      "summaryChars": 3937
+    }
+  ],
+  "build_ms": 1451,
+  "query_ms": 24590,
+  "totals": {
+    "input": 270,
+    "output": 2103,
+    "cacheRead": 26356,
+    "cacheWrite": 111576,
+    "cost": 0.01528906,
+    "modelCalls": 4
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.content LIKE '%Senior Marketing Specialist%' OR e.content LIKE '%current role%' OR e.content LIKE '%working in%' ORDER BY e.ts DESC LIMIT 100"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT ts, role, content FROM events WHERE session_id=(SELECT session_id FROM events WHERE content LIKE '%worked my way up to Senior Marketing Specialist%' LIMIT 1) AND (content LIKE '%Marketing Coordinator%' OR content LIKE '%Senior Marketing Specialist%' OR content LIKE '%2 years%') ORDER BY ts"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "question_id": "7024f17c",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 21:24",
+  "question": "How many hours of jogging and yoga did I do last week?",
+  "answer": "0.5 hours",
+  "hypothesis": "I don’t have any workouts logged for last week (May 22–28), so I can’t confirm any jogging or yoga hours. The only recorded workout is a 30-minute jog on May 20, before that week.",
+  "history_messages": 483,
+  "history_chars": 499703,
+  "evidence_seqs": [
+    44,
+    228
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 125111,
+      "summaryChars": 3359
+    }
+  ],
+  "build_ms": 824,
+  "query_ms": 26017,
+  "totals": {
+    "input": 265,
+    "output": 2361,
+    "cacheRead": 50521,
+    "cacheWrite": 113750,
+    "cost": 0.01593096,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.role='user' AND (events_fts MATCH 'jogging yoga' OR events_fts MATCH 'last week') AND events_fts.rowid=e.id ORDER BY e.ts DESC LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jogging yoga' ORDER BY e.ts DESC LIMIT 50"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'jogging' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.started_at, e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'yoga' ORDER BY s.started_at, e.seq LIMIT 200"
+      }
+    }
+  ]
+}

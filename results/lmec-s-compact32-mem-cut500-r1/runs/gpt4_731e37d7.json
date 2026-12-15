@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_731e37d7",
+  "question_type": "multi-session",
+  "question_date": "2023/02/26 (Sun) 23:35",
+  "question": "How much total money did I spend on attending workshops in the last four months?",
+  "answer": "$720",
+  "hypothesis": "You explicitly mentioned **$200** for the November writing workshop and **$500** for the digital-marketing workshop, which totals **$700**. You also said the February photography workshop was free.\n\nOne caveat: the digital-marketing workshop was dated **March 15–16**, which is after the stated current date of February 26. And you didn’t give costs for the entrepreneurship workshop or the other workshops, so I can’t confirm a complete total for the last four months.",
+  "history_messages": 525,
+  "history_chars": 491358,
+  "evidence_seqs": [
+    201,
+    211,
+    245,
+    257
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 123037,
+      "summaryChars": 3777
+    }
+  ],
+  "build_ms": 1642,
+  "query_ms": 215808,
+  "totals": {
+    "input": 15,
+    "output": 2773,
+    "cacheRead": 57285,
+    "cacheWrite": 119494,
+    "cost": 0.016897600000000002,
+    "modelCalls": 6
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id,s.started_at,s.name,e.seq,e.ts,e.role,e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'workshop OR workshops') ORDER BY e.ts DESC LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT ts,content FROM events WHERE role='user' AND ts >= '2022-10-26' AND ts <= '2023-02-27' AND (content LIKE '%workshop%' OR content LIKE '%workshops%') ORDER BY ts"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq,role,content FROM events WHERE session_id='01a26f3e-c210-757d-b99d-57fbf4c7d0f2' AND seq BETWEEN 195 AND 220 ORDER BY seq"
+      }
+    }
+  ]
+}

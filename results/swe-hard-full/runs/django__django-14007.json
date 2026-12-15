@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-14007",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex f02199d97c..c6c4ea6650 100644\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -1412,13 +1412,21 @@ class SQLInsertCompiler(SQLCompiler):\n             if not self.returning_fields:\n                 return []\n             if self.connection.features.can_return_rows_from_bulk_insert and len(self.query.objs) > 1:\n-                return self.connection.ops.fetch_returned_insert_rows(cursor)\n-            if self.connection.features.can_return_columns_from_insert:\n+                rows = self.connection.ops.fetch_returned_insert_rows(cursor)\n+            elif self.connection.features.can_return_columns_from_insert:\n                 assert len(self.query.objs) == 1\n-                return [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]\n-            return [(self.connection.ops.last_insert_id(\n-                cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column\n-            ),)]\n+                rows = [self.connection.ops.fetch_returned_insert_columns(cursor, self.returning_params)]\n+            else:\n+                rows = [(self.connection.ops.last_insert_id(\n+                    cursor, self.query.get_meta().db_table, self.query.get_meta().pk.column\n+                ),)]\n+            returning_fields = [\n+                field.get_col(field.model._meta.db_table) for field in self.returning_fields\n+            ]\n+            converters = self.get_converters(returning_fields)\n+            if converters:\n+                rows = map(tuple, self.apply_converters(rows, converters))\n+            return list(rows)\n \n \n class SQLDeleteCompiler(SQLCompiler):\n",
+  "patch_lines": 33,
+  "summary": "Updated `SQLInsertCompiler.execute_sql()` in `django/db/models/sql/compiler.py` to apply backend and field database converters to values returned after inserts, including bulk inserts and the last-insert-ID fallback. Verified the existing `model_regress` suite, compiled the modified module, and confirmed that both `create()` and `bulk_create()` produce the wrapped primary-key type in a SQLite `RETURNING` reproduction.",
+  "totals": {
+    "input": 63,
+    "output": 6283,
+    "cacheRead": 306048,
+    "cacheWrite": 24062,
+    "cost": 0.009216030000000002,
+    "modelCalls": 21
+  },
+  "tool_calls": 31,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 249515
+}

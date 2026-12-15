@@ -1,0 +1,46 @@
+diff --git a/sphinx/directives/other.py b/sphinx/directives/other.py
+index 19f7c0a8d..062848d10 100644
+--- a/sphinx/directives/other.py
++++ b/sphinx/directives/other.py
+@@ -376,7 +376,27 @@ class Include(BaseInclude, SphinxDirective):
+         rel_filename, filename = self.env.relfn2path(self.arguments[0])
+         self.arguments[0] = filename
+         self.env.note_included(filename)
+-        return super().run()
++
++        # docutils inserts included reStructuredText directly into the parser's
++        # input stream, so it does not pass through SphinxStandaloneReader's
++        # source-read hook.  Apply the hook to the included text before it is
++        # parsed.
++        state_machine = cast(Any, self.state_machine)
++        insert_input = state_machine.insert_input
++
++        def insert_input_with_source_read(input_lines: list[str], source: str) -> None:
++            if len(input_lines) >= 2 and input_lines[-1].startswith(
++                    '.. end of inclusion from '):
++                included = ['\n'.join(input_lines[:-2])]
++                self.env.events.emit('source-read', self.env.docname, included)
++                input_lines = included[0].splitlines() + input_lines[-2:]
++            insert_input(input_lines, source)
++
++        state_machine.insert_input = insert_input_with_source_read
++        try:
++            return super().run()
++        finally:
++            del state_machine.insert_input
+ 
+ 
+ def setup(app: Sphinx) -> dict[str, Any]:
+diff --git a/tox.ini b/tox.ini
+index a3dc56211..c76147de3 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -24,7 +24,7 @@ setenv =
+     PYTHONWARNINGS = error
+     PYTEST_ADDOPTS = {env:PYTEST_ADDOPTS:} --color yes
+ commands=
+-    python -X dev -X warn_default_encoding -m pytest --durations 25 {posargs}
++    python -X dev -X warn_default_encoding -m pytest -rA --durations 25 {posargs}
+ 
+ [testenv:docs]
+ basepython = python3

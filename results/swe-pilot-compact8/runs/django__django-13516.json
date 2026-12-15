@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13516",
+  "arm": "compact8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/core/management/base.py b/django/core/management/base.py\nindex e6cbf8c64f..862930f709 100644\n--- a/django/core/management/base.py\n+++ b/django/core/management/base.py\n@@ -143,6 +143,9 @@ class OutputWrapper(TextIOBase):\n     def isatty(self):\n         return hasattr(self._out, 'isatty') and self._out.isatty()\n \n+    def flush(self):\n+        self._out.flush()\n+\n     def write(self, msg='', style_func=None, ending=None):\n         ending = self.ending if ending is None else ending\n         if ending and not msg.endswith(ending):\n",
+  "patch_lines": 15,
+  "summary": "Added `OutputWrapper.flush()` in `django/core/management/base.py` to forward flush calls to the wrapped stream, allowing migration progress output to appear promptly. Verified delegation with a direct check, ran `python tests/runtests.py user_commands` (43 tests passed), and confirmed `git diff --check` passes; no test files were changed.",
+  "totals": {
+    "input": 48,
+    "output": 3480,
+    "cacheRead": 52926,
+    "cacheWrite": 18230,
+    "cost": 0.00455281,
+    "modelCalls": 16
+  },
+  "tool_calls": 17,
+  "memory_calls": 0,
+  "compactions": 2,
+  "ms": 52698
+}

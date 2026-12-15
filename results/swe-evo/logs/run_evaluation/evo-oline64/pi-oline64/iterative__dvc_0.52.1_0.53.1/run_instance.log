@@ -1,0 +1,2422 @@
+2026-12-12 16:51:34,498 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_0.52.1_0.53.1
+Building instance image sweb.eval.x86_64.iterative__dvc_0.52.1_0.53.1:latest for iterative__dvc_0.52.1_0.53.1
+2026-12-12 16:51:34,504 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.52.1_0.53.1:latest already exists, skipping build.
+2026-12-12 16:51:34,504 - INFO - Creating container for iterative__dvc_0.52.1_0.53.1...
+2026-12-12 16:51:34,555 - INFO - Container for iterative__dvc_0.52.1_0.53.1 created: 76258d1945a5ce7cea4e836b67a7b34de91e74bdfa71e53851be89752e0a0d6e
+2026-12-12 16:51:34,765 - INFO - Container for iterative__dvc_0.52.1_0.53.1 started: 76258d1945a5ce7cea4e836b67a7b34de91e74bdfa71e53851be89752e0a0d6e
+2026-12-12 16:51:34,767 - INFO - Intermediate patch for iterative__dvc_0.52.1_0.53.1 written to logs\run_evaluation\evo-oline64\pi-oline64\iterative__dvc_0.52.1_0.53.1\patch.diff, now applying to container...
+2026-12-12 16:51:35,106 - INFO - >>>>> Applied Patch:
+Checking patch tests/conftest.py...
+Checking patch tests/func/test_data_cloud.py...
+Checking patch tests/func/test_import_url.py...
+Checking patch tests/func/test_output.py...
+Checking patch tests/func/test_remote.py...
+Checking patch tests/func/test_repro.py...
+Checking patch tests/func/test_s3.py...
+Checking patch tests/func/test_tree.py...
+Checking patch tests/func/test_update.py...
+Checking patch tests/unit/command/test_imp_url.py...
+Checking patch tests/unit/dependency/test_hdfs.py...
+Checking patch tests/unit/output/test_hdfs.py...
+Checking patch tests/unit/remote/ssh/test_pool.py...
+Checking patch tests/unit/test_path_info.py...
+Checking patch tests/unit/test_stage.py...
+Checking patch dvc/command/version.py...
+Checking patch dvc/path_info.py...
+Checking patch dvc/remote/base.py...
+Checking patch dvc/remote/ssh/__init__.py...
+Checking patch dvc/remote/ssh/connection.py...
+Checking patch dvc/repo/fetch.py...
+Checking patch dvc/repo/imp_url.py...
+Checking patch dvc/repo/pull.py...
+Checking patch dvc/repo/push.py...
+Checking patch dvc/repo/status.py...
+Checking patch dvc/scm/git/__init__.py...
+Checking patch dvc/stage.py...
+Checking patch dvc/version.py...
+Checking patch scripts/completion/dvc.bash...
+Applied patch tests/conftest.py cleanly.
+Applied patch tests/func/test_data_cloud.py cleanly.
+Applied patch tests/func/test_import_url.py cleanly.
+Applied patch tests/func/test_output.py cleanly.
+Applied patch tests/func/test_remote.py cleanly.
+Applied patch tests/func/test_repro.py cleanly.
+Applied patch tests/func/test_s3.py cleanly.
+Applied patch tests/func/test_tree.py cleanly.
+Applied patch tests/func/test_update.py cleanly.
+Applied patch tests/unit/command/test_imp_url.py cleanly.
+Applied patch tests/unit/dependency/test_hdfs.py cleanly.
+Applied patch tests/unit/output/test_hdfs.py cleanly.
+Applied patch tests/unit/remote/ssh/test_pool.py cleanly.
+Applied patch tests/unit/test_path_info.py cleanly.
+Applied patch tests/unit/test_stage.py cleanly.
+Applied patch dvc/command/version.py cleanly.
+Applied patch dvc/path_info.py cleanly.
+Applied patch dvc/remote/base.py cleanly.
+Applied patch dvc/remote/ssh/__init__.py cleanly.
+Applied patch dvc/remote/ssh/connection.py cleanly.
+Applied patch dvc/repo/fetch.py cleanly.
+Applied patch dvc/repo/imp_url.py cleanly.
+Applied patch dvc/repo/pull.py cleanly.
+Applied patch dvc/repo/push.py cleanly.
+Applied patch dvc/repo/status.py cleanly.
+Applied patch dvc/scm/git/__init__.py cleanly.
+Applied patch dvc/stage.py cleanly.
+Applied patch dvc/version.py cleanly.
+Applied patch scripts/completion/dvc.bash cleanly.
+
+2026-12-12 16:51:35,208 - INFO - Git diff before:
+diff --git a/dvc/command/version.py b/dvc/command/version.py
+index f6ad3f670..9b8d098f9 100644
+--- a/dvc/command/version.py
++++ b/dvc/command/version.py
+@@ -1,12 +1,16 @@
+ from __future__ import unicode_literals
+ 
+ import os
+-import psutil
+ import platform
+ import argparse
+ import logging
+ import uuid
+ 
++try:
++    import psutil
++except ImportError:
++    psutil = None
++
+ from dvc.utils import is_binary
+ from dvc.utils.compat import pathlib
+ from dvc.repo import Repo
+@@ -61,6 +65,9 @@ class CmdVersion(CmdBaseNoRepo):
+ 
+     @staticmethod
+     def get_fs_type(path):
++        if psutil is None:
++            return ("unknown", "none")
++
+         partition = {
+             pathlib.Path(part.mountpoint): (part.fstype, part.device)
+             for part in psutil.disk_partitions()
+diff --git a/dvc/path_info.py b/dvc/path_info.py
+index 27f21bcce..ae83cce93 100644
+--- a/dvc/path_info.py
++++ b/dvc/path_info.py
+@@ -54,6 +54,11 @@ class PathInfo(pathlib.PurePath):
+ 
+     url = fspath
+ 
++    def __deepcopy__(self, memo):
++        # PathInfo objects are immutable; returning self also avoids pathlib's
++        # recursive reconstruction of PurePath subclasses.
++        return self
++
+     def relpath(self, other):
+         return self.__class__(relpath(self, other))
+ 
+@@ -160,6 +165,11 @@ class URLInfo(object):
+     def __repr__(self):
+         return "{}: '{}'".format(type(self).__name__, self)
+ 
++    def __deepcopy__(self, memo):
++        # URLInfo is immutable as well, and contains parsed URL data that is
++        # safe to share between copies.
++        return self
++
+     def __eq__(self, other):
+         if isinstance(other, basestring):
+             other = self.__class__(other)
+diff --git a/dvc/remote/base.py b/dvc/remote/base.py
+index 1953fa0e7..2288e3e30 100644
+--- a/dvc/remote/base.py
++++ b/dvc/remote/base.py
+@@ -11,7 +11,7 @@ import itertools
+ from contextlib import contextmanager
+ from operator import itemgetter
+ from multiprocessing import cpu_count
+-from concurrent.futures import as_completed, ThreadPoolExecutor
++from concurrent.futures import Future, as_completed, ThreadPoolExecutor
+ 
+ import dvc.prompt as prompt
+ from dvc.config import Config
+@@ -160,9 +160,17 @@ class RemoteBASE(object):
+ 
+                     file_info = root_info / fname
+                     relative_path = file_info.relative_to(path_info)
+-                    checksum = executor.submit(
+-                        self.get_file_checksum, file_info
+-                    )
++                    # State's SQLite connection is owned by this thread.
++                    # Resolve cached checksums here, and only hash cache misses
++                    # in the worker pool.
++                    cached_checksum = self.state.get(file_info)
++                    if cached_checksum:
++                        checksum = Future()
++                        checksum.set_result(cached_checksum)
++                    else:
++                        checksum = executor.submit(
++                            self.get_file_checksum, file_info
++                        )
+                     dir_info[checksum] = {
+                         # NOTE: this is lossy transformation:
+                         #   "hey\there" -> "hey/there"
+@@ -172,7 +180,9 @@ class RemoteBASE(object):
+                         #
+                         # Yes, this is a BUG, as long as we permit "/" in
+                         # filenames on Windows and "\" on Unix
+-                        self.PARAM_RELPATH: relative_path.as_posix()
++                        self.PARAM_RELPATH: relative_path.as_posix(),
++                        "_path_info": file_info,
++                        "_cached": bool(cached_checksum),
+                     }
+ 
+             checksums = as_completed(dir_info)
+@@ -184,10 +194,16 @@ class RemoteBASE(object):
+                 logger.info(msg)
+                 checksums = progress(checksums, total=len(dir_info))
+ 
+-            # Resolving futures
++            # Resolve futures and update the state database from this thread.
+             for checksum in checksums:
+                 entry = dir_info[checksum]
+                 entry[self.PARAM_CHECKSUM] = checksum.result()
++                if not entry.pop("_cached"):
++                    self.state.save(
++                        entry.pop("_path_info"), entry[self.PARAM_CHECKSUM]
++                    )
++                else:
++                    entry.pop("_path_info")
+ 
+         # Sorting the list by path to ensure reproducibility
+         return sorted(dir_info.values(), key=itemgetter(self.PARAM_RELPATH))
+diff --git a/dvc/remote/ssh/__init__.py b/dvc/remote/ssh/__init__.py
+index 3e34e9ce9..f9037ec06 100644
+--- a/dvc/remote/ssh/__init__.py
++++ b/dvc/remote/ssh/__init__.py
+@@ -5,6 +5,7 @@ import getpass
+ import logging
+ import itertools
+ import errno
++import threading
+ from concurrent.futures import ThreadPoolExecutor
+ 
+ try:
+@@ -73,6 +74,8 @@ class RemoteSSH(RemoteBASE):
+         self.ask_password = config.get(
+             Config.SECTION_REMOTE_ASK_PASSWORD, False
+         )
++        self._password_prompted = bool(self.password)
++        self._password_lock = threading.Lock()
+ 
+     @staticmethod
+     def ssh_config_filename():
+@@ -109,13 +112,16 @@ class RemoteSSH(RemoteBASE):
+         host, user, port = path_info.host, path_info.user, path_info.port
+ 
+         # NOTE: we use the same password regardless of the server :(
+-        if self.ask_password and not self.password:
+-            self.password = prompt.password(
+-                "Enter a private key passphrase or a password for "
+-                "host '{host}' port '{port}' user '{user}'".format(
+-                    host=host, port=port, user=user
+-                )
+-            )
++        if self.ask_password and not self._password_prompted:
++            with self._password_lock:
++                if not self._password_prompted:
++                    self.password = prompt.password(
++                        "Enter a private key passphrase or a password for "
++                        "host '{host}' port '{port}' user '{user}'".format(
++                            host=host, port=port, user=user
++                        )
++                    )
++                    self._password_prompted = True
+ 
+         return ssh_connection(
+             host,
+diff --git a/dvc/remote/ssh/connection.py b/dvc/remote/ssh/connection.py
+index 3aa6eb598..fc5817125 100644
+--- a/dvc/remote/ssh/connection.py
++++ b/dvc/remote/ssh/connection.py
+@@ -3,6 +3,7 @@ import posixpath
+ import logging
+ import errno
+ import stat
++import pipes
+ from contextlib import contextmanager
+ 
+ try:
+@@ -53,6 +54,7 @@ class SSHConnection:
+             )
+         )
+         self.timeout = kwargs.get("timeout", 1800)
++        self._uname = None
+ 
+         self._ssh = paramiko.SSHClient()
+         self._ssh.load_system_host_keys()
+@@ -84,7 +86,12 @@ class SSHConnection:
+         return 0
+ 
+     def exists(self, path, sftp=None):
+-        return bool(self.st_mode(path))
++        if sftp is None:
++            return bool(self.st_mode(path))
++
++        with ignore_file_not_found():
++            return bool(sftp.stat(path).st_mode)
++        return False
+ 
+     def isdir(self, path):
+         return stat.S_ISDIR(self.st_mode(path))
+@@ -173,14 +180,14 @@ class SSHConnection:
+     def _remove_dir(self, path):
+         for root, dirs, files in self.walk(path, topdown=False):
+             for fname in files:
+-                path = posixpath.join(root, fname)
++                file_path = posixpath.join(root, fname)
+                 with ignore_file_not_found():
+-                    self._remove_file(path)
++                    self._remove_file(file_path)
+ 
+             for dname in dirs:
+-                path = posixpath.join(root, dname)
++                dir_path = posixpath.join(root, dname)
+                 with ignore_file_not_found():
+-                    self._sftp.rmdir(dname)
++                    self._sftp.rmdir(dir_path)
+ 
+         with ignore_file_not_found():
+             self._sftp.rmdir(path)
+@@ -277,34 +284,37 @@ class SSHConnection:
+         return b"".join(stdout_chunks).decode("utf-8")
+ 
+     def md5(self, path):
+-        """
+-        Use different md5 commands depending on the OS:
+-
+-         - Darwin's `md5` returns BSD-style checksums by default
+-         - Linux's `md5sum` needs the `--tag` flag for a similar output
+-
+-         Example:
+-              MD5 (foo.txt) = f3d220a856b52aabbf294351e8a24300
+-        """
+-        uname = self.execute("uname").strip()
+-
+-        command = {
+-            "Darwin": "md5 {}".format(path),
+-            "Linux": "md5sum --tag {}".format(path),
+-        }.get(uname)
+-
+-        if not command:
++        """Return a file's MD5 using the utility available on the host."""
++        if getattr(self, "_uname", None) is None:
++            self._uname = self.execute("uname").strip()
++        uname = self._uname
++        quoted_path = pipes.quote(path)
++
++        if uname == "Darwin":
++            output = self.execute("md5 {}".format(quoted_path))
++            md5 = output.split()[-1]
++        elif uname == "Linux":
++            try:
++                # --tag is not available in older md5sum versions.
++                output = self.execute("md5sum --tag {}".format(quoted_path))
++                md5 = output.split()[-1]
++            except RemoteCmdError:
++                output = self.execute("md5sum {}".format(quoted_path))
++                md5 = output.split()[0]
++        else:
+             raise DvcException(
+                 "'{uname}' is not supported as a remote".format(uname=uname)
+             )
+ 
+-        md5 = self.execute(command).split()[-1]
+-        assert len(md5) == 32
++        if len(md5) != 32:
++            raise DvcException("failed to compute md5 for '{}'".format(path))
+         return md5
+ 
+     def cp(self, src, dest):
+         self.makedirs(posixpath.dirname(dest))
+-        self.execute("cp {} {}".format(src, dest))
++        self.execute(
++            "cp {} {}".format(pipes.quote(src), pipes.quote(dest))
++        )
+ 
+     @contextmanager
+     def open_max_sftp_channels(self):
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index 94d3c9002..7cf242c96 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -24,5 +24,5 @@ def fetch(
+             recursive=recursive,
+         )["local"]
+         return self.cloud.pull(
+-            used, jobs, remote=remote, show_checksums=show_checksums
++            used, jobs=jobs, remote=remote, show_checksums=show_checksums
+         )
+diff --git a/dvc/repo/imp_url.py b/dvc/repo/imp_url.py
+index c0eae3314..ee2c2898f 100644
+--- a/dvc/repo/imp_url.py
++++ b/dvc/repo/imp_url.py
+@@ -4,7 +4,7 @@ from dvc.repo.scm_context import scm_context
+ 
+ @scm_context
+ def imp_url(
+-    self, url, out=None, resume=False, fname=None, erepo=None, locked=False
++    self, url, out=None, resume=False, fname=None, erepo=None, locked=True
+ ):
+     from dvc.stage import Stage
+ 
+diff --git a/dvc/repo/pull.py b/dvc/repo/pull.py
+index 7496fa56b..d164e3511 100644
+--- a/dvc/repo/pull.py
++++ b/dvc/repo/pull.py
+@@ -14,8 +14,8 @@ def pull(
+     recursive=False,
+ ):
+     processed_files_count = self.fetch(
+-        target,
+-        jobs,
++        target=target,
++        jobs=jobs,
+         remote=remote,
+         all_branches=all_branches,
+         all_tags=all_tags,
+diff --git a/dvc/repo/push.py b/dvc/repo/push.py
+index 09ddca34c..38120a00f 100644
+--- a/dvc/repo/push.py
++++ b/dvc/repo/push.py
+@@ -24,5 +24,5 @@ def push(
+             recursive=recursive,
+         )["local"]
+         return self.cloud.push(
+-            used, jobs, remote=remote, show_checksums=show_checksums
++            used, jobs=jobs, remote=remote, show_checksums=show_checksums
+         )
+diff --git a/dvc/repo/status.py b/dvc/repo/status.py
+index a3a2c7e0f..57dbeb979 100644
+--- a/dvc/repo/status.py
++++ b/dvc/repo/status.py
+@@ -75,7 +75,7 @@ def _cloud_status(
+ 
+     ret = {}
+     status_info = self.cloud.status(
+-        used, jobs, remote=remote, show_checksums=show_checksums
++        used, jobs=jobs, remote=remote, show_checksums=show_checksums
+     )
+     for md5, info in status_info.items():
+         name = info["name"]
+@@ -105,8 +105,8 @@ def status(
+         if cloud or remote:
+             return _cloud_status(
+                 self,
+-                target,
+-                jobs,
++                target=target,
++                jobs=jobs,
+                 remote=remote,
+                 show_checksums=show_checksums,
+                 all_branches=all_branches,
+diff --git a/dvc/scm/git/__init__.py b/dvc/scm/git/__init__.py
+index 339e64339..f21b13074 100644
+--- a/dvc/scm/git/__init__.py
++++ b/dvc/scm/git/__init__.py
+@@ -44,8 +44,30 @@ class Git(Base):
+         try:
+             self.git = git.Repo(self.root_dir)
+         except InvalidGitRepositoryError:
+-            msg = "{} is not a git repository"
+-            raise SCMError(msg.format(self.root_dir))
++            # Older GitPython releases do not consistently resolve the
++            # relative gitdir in a submodule's .git file. Resolve it
++            # ourselves and initialize Repo from the actual git directory.
++            if not self.is_submodule(self.root_dir):
++                msg = "{} is not a git repository"
++                raise SCMError(msg.format(self.root_dir))
++
++            dot_git = self._get_git_dir(self.root_dir)
++            with open(dot_git) as fobj:
++                gitdir = fobj.readline().strip()
++            prefix = "gitdir: "
++            if not gitdir.startswith(prefix):
++                msg = "{} is not a git repository"
++                raise SCMError(msg.format(self.root_dir))
++
++            gitdir = gitdir[len(prefix) :]
++            if not os.path.isabs(gitdir):
++                gitdir = os.path.join(self.root_dir, gitdir)
++            self.git = git.Repo(os.path.abspath(gitdir))
++            # GitPython may keep core.worktree as a relative path when Repo
++            # is opened through the gitdir; make both its Repo and command
++            # wrapper use the actual worktree path.
++            self.git._working_tree_dir = self.root_dir
++            self.git.git._working_dir = self.root_dir
+ 
+         # NOTE: fixing LD_LIBRARY_PATH for binary built by PyInstaller.
+         # http://pyinstaller.readthedocs.io/en/stable/runtime-information.html
+diff --git a/dvc/stage.py b/dvc/stage.py
+index ddf1e1342..d1a074db0 100644
+--- a/dvc/stage.py
++++ b/dvc/stage.py
+@@ -675,6 +675,7 @@ class Stage(object):
+             d,
+             exclude=[
+                 self.PARAM_LOCKED,
++                self.PARAM_META,
+                 OutputBase.PARAM_METRIC,
+                 OutputBase.PARAM_TAGS,
+                 OutputBase.PARAM_PERSIST,
+diff --git a/dvc/version.py b/dvc/version.py
+index d2d4926a6..348f1c184 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -7,7 +7,7 @@ import os
+ import subprocess
+ 
+ 
+-_BASE_VERSION = "0.52.1"
++_BASE_VERSION = "0.53.1"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/scripts/completion/dvc.bash b/scripts/completion/dvc.bash
+index 18c64b6ab..b89addeeb 100644
+--- a/scripts/completion/dvc.bash
++++ b/scripts/completion/dvc.bash
+@@ -15,14 +15,14 @@ _dvc_commands='add cache checkout commit config destroy diff fetch get-url get g
+ _dvc_options='-h --help -V --version'
+ _dvc_global_options='-h --help -q --quiet -v --verbose'
+ 
+-_dvc_add='-R --recursive -f --file --no-commit $(compgen -G *)'
++_dvc_add='-R --recursive -f --file --no-commit'
+ _dvc_cache=''
+-_dvc_checkout='-f --force -d --with-deps -R --recursive $(compgen -G *.dvc)'
+-_dvc_commit='-f --force -d --with-deps -R --recursive $(compgen -G *.dvc)'
++_dvc_checkout='-f --force -d --with-deps -R --recursive'
++_dvc_commit='-f --force -d --with-deps -R --recursive'
+ _dvc_config='-u --unset --local --system --global'
+ _dvc_destroy='-f --force'
+ _dvc_diff='-t --target'
+-_dvc_fetch='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -R --recursive $(compgen -G *.dvc)'
++_dvc_fetch='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -R --recursive'
+ _dvc_get_url=''
+ _dvc_get='-o --out --rev'
+ _dvc_gc='-a --all-branches -T --all-tags -c --cloud -r --remote -f --force -p --projects -j --jobs'
+@@ -30,22 +30,22 @@ _dvc_import_url='--resume -f --file'
+ _dvc_import='-o --out --rev'
+ _dvc_init='--no-scm -f --force'
+ _dvc_install=''
+-_dvc_lock='$(compgen -G *.dvc)'
++_dvc_lock=''
+ _dvc_metrics=''
+-_dvc_move='$(compgen -G *)'
++_dvc_move=''
+ _dvc_pipeline=''
+-_dvc_pull='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -f --force -d --with-deps -R --recursive $(compgen -G *.dvc)'
+-_dvc_push='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -R --recursive $(compgen -G *.dvc)'
++_dvc_pull='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -f --force -d --with-deps -R --recursive'
++_dvc_push='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -R --recursive'
+ _dvc_remote=''
+-_dvc_remove='-o --outs -p --purge -f --force $(compgen -G *.dvc)'
+-_dvc_repro='-f --force -s --single-item -c --cwd -m --metrics --dry -i --interactive -p --pipeline -P --all-pipelines --ignore-build-cache --no-commit -R --recursive --downstream $(compgen -G *.dvc)'
++_dvc_remove='-o --outs -p --purge -f --force'
++_dvc_repro='-f --force -s --single-item -c --cwd -m --metrics --dry -i --interactive -p --pipeline -P --all-pipelines --ignore-build-cache --no-commit -R --recursive --downstream'
+ _dvc_root=''
+ _dvc_run='--no-exec -f --file -c --cwd -d --deps -o --outs -O --outs-no-cache --outs-persist --outs-persist-no-cache -m --metrics -M --metrics-no-cache -y --yes --overwrite-dvcfile --ignore-build-cache --remove-outs --no-commit -w --wdir'
+-_dvc_status='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -c --cloud $(compgen -G *.dvc)'
+-_dvc_unlock='$(compgen -G *.dvc)'
+-_dvc_unprotect='$(compgen -G *)'
++_dvc_status='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -c --cloud'
++_dvc_unlock=''
++_dvc_unprotect=''
+ _dvc_version=''
+-_dvc_update='$(compgen -G *.dvc)'
++_dvc_update=''
+ 
+ # Notes:
+ #
+@@ -61,20 +61,45 @@ _dvc_update='$(compgen -G *.dvc)'
+ #
+ _dvc () {
+   local word="${COMP_WORDS[COMP_CWORD]}"
++  local command=""
++  local options_list=""
++  local command_options=""
++  local file
++  local i
+ 
+   COMPREPLY=()
+ 
+-  if [ "${COMP_CWORD}" -eq 1 ]; then
++  # Find the command while allowing global options before it.
++  for ((i = 1; i < COMP_CWORD; i++)); do
++    case "${COMP_WORDS[i]}" in
++      -h|--help|-q|--quiet|-v|--verbose|-V|--version) ;;
++      *) command="${COMP_WORDS[i]}"; break ;;
++    esac
++  done
++
++  if [ -z "$command" ]; then
+     case "$word" in
+-      -*) COMPREPLY=($(compgen -W "$_dvc_options" -- "$word")) ;;
+-      *)  COMPREPLY=($(compgen -W "$_dvc_commands" -- "$word")) ;;
++      -*) COMPREPLY=( $(compgen -W "$_dvc_options" -- "$word") ) ;;
++      *)  COMPREPLY=( $(compgen -W "$_dvc_commands" -- "$word") ) ;;
+     esac
+-  elif [ "${COMP_CWORD}" -eq 2 ]; then
+-    local options_list="_dvc_${COMP_WORDS[1]}"
++  else
++    options_list="_dvc_${command}"
++    command_options="${!options_list}"
++    COMPREPLY=(
++      $(compgen -W "$_dvc_global_options $command_options" -- "$word")
++    )
+ 
+-    COMPREPLY=($(compgen -W "$_dvc_global_options ${!options_list}" -- "$word"))
++    # Positional arguments are generally paths (including .dvc stage files).
++    if [[ "$word" != -* ]]; then
++      while IFS= read -r file; do
++        COMPREPLY+=("$file")
++      done < <(compgen -f -- "$word")
++    fi
+   fi
+ 
++  if type compopt &>/dev/null; then
++    compopt -o filenames
++  fi
+   return 0
+ }
+ 
+diff --git a/tests/conftest.py b/tests/conftest.py
+index c87b4e2d5..8010ff18f 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -83,17 +83,18 @@ key_path = os.path.join(here, "{0}.key".format(user))
+ def ssh_server():
+     users = {user: key_path}
+     with mockssh.Server(users) as s:
++        s.test_creds = {
++            "host": s.host,
++            "port": s.port,
++            "username": user,
++            "key_filename": key_path,
++        }
+         yield s
+ 
+ 
+ @pytest.fixture
+ def ssh(ssh_server):
+-    yield SSHConnection(
+-        ssh_server.host,
+-        username=user,
+-        port=ssh_server.port,
+-        key_filename=key_path,
+-    )
++    yield SSHConnection(**ssh_server.test_creds)
+ 
+ 
+ @pytest.fixture
+@@ -168,3 +169,11 @@ def erepo(repo_dir):
+         yield repo
+     finally:
+         repo.tearDown()
++
++
++@pytest.fixture(scope="session", autouse=True)
++def _close_pools():
++    from dvc.remote.pool import close_pools
++
++    yield
++    close_pools()
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index ef6558939..a6092c61f 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -31,8 +31,6 @@ from dvc.utils import file_md5
+ from dvc.utils.stage import load_stage_file, dump_stage_file
+ 
+ from tests.basic_env import TestDvc
+-from tests.conftest import user
+-from tests.conftest import key_path
+ from tests.utils import spy
+ 
+ 
+@@ -460,10 +458,11 @@ class TestRemoteSSHMocked(TestDataCloudBase):
+         self.method_name = request.function.__name__
+ 
+     def _get_url(self):
++        user = self.ssh_server.test_creds["username"]
+         return get_ssh_url_mocked(user, self.ssh_server.port)
+ 
+     def _get_keyfile(self):
+-        return key_path
++        return self.ssh_server.test_creds["key_filename"]
+ 
+     def _should_test(self):
+         return True
+@@ -569,15 +568,6 @@ class TestDataCloudCLIBase(TestDvc):
+         self._test()
+ 
+ 
+-class TestCompatRemoteLOCALCLI(TestDataCloudCLIBase):
+-    def _test(self):
+-        storagepath = get_local_storagepath()
+-        self.main(["config", "core.cloud", "local"])
+-        self.main(["config", "local.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteLOCALCLI(TestDataCloudCLIBase):
+     def _test(self):
+         url = get_local_url()
+@@ -611,18 +601,6 @@ class TestRemoteHDFSCLI(TestDataCloudCLIBase):
+         self._test_cloud(TEST_REMOTE)
+ 
+ 
+-class TestCompatRemoteS3CLI(TestDataCloudCLIBase):
+-    def _should_test(self):
+-        return _should_test_aws()
+-
+-    def _test(self):
+-        storagepath = get_aws_storagepath()
+-        self.main(["config", "core.cloud", "aws"])
+-        self.main(["config", "aws.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteS3CLI(TestDataCloudCLIBase):
+     def _should_test(self):
+         return _should_test_aws()
+@@ -635,18 +613,6 @@ class TestRemoteS3CLI(TestDataCloudCLIBase):
+         self._test_cloud(TEST_REMOTE)
+ 
+ 
+-class TestCompatRemoteGSCLI(TestDataCloudCLIBase):
+-    def _should_test(self):
+-        return _should_test_gcp()
+-
+-    def _test(self):
+-        storagepath = get_gcp_storagepath()
+-        self.main(["config", "core.cloud", "gcp"])
+-        self.main(["config", "gcp.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteGSCLI(TestDataCloudCLIBase):
+     def _should_test(self):
+         return _should_test_gcp()
+diff --git a/tests/func/test_import_url.py b/tests/func/test_import_url.py
+index c257061d4..4938d8e49 100644
+--- a/tests/func/test_import_url.py
++++ b/tests/func/test_import_url.py
+@@ -5,12 +5,10 @@ from dvc.utils.compat import str
+ import os
+ from uuid import uuid4
+ 
+-from dvc.utils.compat import urljoin
+ from dvc.main import main
+-from mock import patch, mock_open, call
++from mock import patch
+ from tests.basic_env import TestDvc
+ from tests.utils import spy
+-from tests.utils.httpd import StaticFileServer
+ 
+ 
+ class TestCmdImport(TestDvc):
+@@ -43,71 +41,6 @@ class TestDefaultOutput(TestDvc):
+             self.assertEqual(fd.read(), "content")
+ 
+ 
+-class TestInterruptedDownload(TestDvc):
+-    def _prepare_interrupted_download(self, port):
+-        import_url = urljoin("http://localhost:{}/".format(port), self.FOO)
+-        import_output = "imported_file"
+-        tmp_file_name = import_output + ".part"
+-        tmp_file_path = os.path.realpath(
+-            os.path.join(self._root_dir, tmp_file_name)
+-        )
+-        self._import_with_interrupt(import_output, import_url)
+-        self.assertTrue(os.path.exists(tmp_file_name))
+-        self.assertFalse(os.path.exists(import_output))
+-        return import_output, import_url, tmp_file_path
+-
+-    def _import_with_interrupt(self, import_output, import_url):
+-        def interrupting_generator():
+-            yield self.FOO[0].encode("utf8")
+-            raise KeyboardInterrupt
+-
+-        with patch(
+-            "requests.models.Response.iter_content",
+-            return_value=interrupting_generator(),
+-        ):
+-            with patch(
+-                "dvc.remote.http.RemoteHTTP._content_length", return_value=3
+-            ):
+-                result = main(["import-url", import_url, import_output])
+-                self.assertEqual(result, 252)
+-
+-
+-class TestShouldResumeDownload(TestInterruptedDownload):
+-    @patch("dvc.remote.http.RemoteHTTP.CHUNK_SIZE", 1)
+-    def test(self):
+-        with StaticFileServer() as httpd:
+-            output, url, file_path = self._prepare_interrupted_download(
+-                httpd.server_port
+-            )
+-
+-            m = mock_open()
+-            with patch("dvc.remote.http.open", m):
+-                result = main(["import-url", "--resume", url, output])
+-                self.assertEqual(result, 0)
+-        m.assert_called_once_with(file_path, "ab")
+-        m_handle = m()
+-        expected_calls = [call(b"o"), call(b"o")]
+-        m_handle.write.assert_has_calls(expected_calls, any_order=False)
+-
+-
+-class TestShouldNotResumeDownload(TestInterruptedDownload):
+-    @patch("dvc.remote.http.RemoteHTTP.CHUNK_SIZE", 1)
+-    def test(self):
+-        with StaticFileServer() as httpd:
+-            output, url, file_path = self._prepare_interrupted_download(
+-                httpd.server_port
+-            )
+-
+-            m = mock_open()
+-            with patch("dvc.remote.http.open", m):
+-                result = main(["import-url", url, output])
+-                self.assertEqual(result, 0)
+-        m.assert_called_once_with(file_path, "wb")
+-        m_handle = m()
+-        expected_calls = [call(b"f"), call(b"o"), call(b"o")]
+-        m_handle.write.assert_has_calls(expected_calls, any_order=False)
+-
+-
+ class TestShouldRemoveOutsBeforeImport(TestDvc):
+     def setUp(self):
+         super(TestShouldRemoveOutsBeforeImport, self).setUp()
+diff --git a/tests/func/test_output.py b/tests/func/test_output.py
+index 2be628328..20764ea9f 100644
+--- a/tests/func/test_output.py
++++ b/tests/func/test_output.py
+@@ -1,3 +1,6 @@
++import os
++import sys
++
+ import pytest
+ 
+ from dvc.stage import Stage
+@@ -8,7 +11,14 @@ TESTS = [
+     ("s3://bucket/path", "s3"),
+     ("gs://bucket/path", "gs"),
+     ("ssh://example.com:/dir/path", "ssh"),
+-    ("hdfs://example.com/dir/path", "hdfs"),
++    pytest.param(
++        "hdfs://example.com/dir/path",
++        "hdfs",
++        marks=pytest.mark.skipif(
++            sys.version_info[0] == 2 and os.name == "nt",
++            reason="Not supported for python 2 on Windows.",
++        ),
++    ),
+     ("path/to/file", "local"),
+     ("path\\to\\file", "local"),
+     ("file", "local"),
+diff --git a/tests/func/test_remote.py b/tests/func/test_remote.py
+index da4a1de35..dadae44ff 100644
+--- a/tests/func/test_remote.py
++++ b/tests/func/test_remote.py
+@@ -229,7 +229,7 @@ def test_partial_push_n_pull(dvc_repo, repo_dir, caplog):
+ 
+     with patch.object(RemoteLOCAL, "_upload", unreliable_upload):
+         assert main(["push"]) == 1
+-        assert str(get_last_exc(caplog)) == "1 file(s) failed to upload"
++        assert str(get_last_exc(caplog)) == "1 files failed to upload"
+ 
+         assert not remote.exists(remote.checksum_to_path_info(foo.checksum))
+         assert remote.exists(remote.checksum_to_path_info(bar.checksum))
+@@ -240,7 +240,7 @@ def test_partial_push_n_pull(dvc_repo, repo_dir, caplog):
+ 
+     with patch.object(RemoteLOCAL, "_download", side_effect=Exception):
+         assert main(["pull"]) == 1
+-        assert str(get_last_exc(caplog)) == "2 file(s) failed to download"
++        assert str(get_last_exc(caplog)) == "2 files failed to download"
+ 
+ 
+ def get_last_exc(caplog):
+diff --git a/tests/func/test_repro.py b/tests/func/test_repro.py
+index 7c8fc60ba..a827e6441 100644
+--- a/tests/func/test_repro.py
++++ b/tests/func/test_repro.py
+@@ -837,7 +837,9 @@ class TestReproExternalBase(TestDvc):
+             with patch_download as mock_download:
+                 with patch_checkout as mock_checkout:
+                     with patch_run as mock_run:
++                        stage.locked = False
+                         stage.run()
++                        stage.locked = True
+ 
+                         mock_run.assert_not_called()
+                         mock_download.assert_not_called()
+@@ -918,14 +920,12 @@ class TestReproExternalBase(TestDvc):
+ 
+         self.assertNotEqual(self.dvc.status(), {})
+ 
+-        stages = self.dvc.reproduce(import_stage.path)
+-        self.assertEqual(len(stages), 1)
++        self.dvc.update(import_stage.path)
+         self.assertTrue(os.path.exists("import"))
+         self.assertTrue(filecmp.cmp("import", self.BAR, shallow=False))
+         self.assertEqual(self.dvc.status(import_stage.path), {})
+ 
+-        stages = self.dvc.reproduce(import_remote_stage.path)
+-        self.assertEqual(len(stages), 1)
++        self.dvc.update(import_remote_stage.path)
+         self.assertEqual(self.dvc.status(import_remote_stage.path), {})
+ 
+         stages = self.dvc.reproduce(cmd_stage.path)
+@@ -1323,6 +1323,7 @@ class TestReproAlreadyCached(TestRepro):
+ 
+         with patch_download as mock_download:
+             with patch_checkout as mock_checkout:
++                assert main(["unlock", "bar.dvc"]) == 0
+                 ret = main(["repro", "--force", "bar.dvc"])
+                 self.assertEqual(ret, 0)
+                 self.assertEqual(mock_download.call_count, 1)
+diff --git a/tests/func/test_s3.py b/tests/func/test_s3.py
+index 3bcb64ba3..9cead965f 100644
+--- a/tests/func/test_s3.py
++++ b/tests/func/test_s3.py
+@@ -1,8 +1,32 @@
+ import boto3
+-import pytest
++
++from moto import mock_s3
++from functools import wraps
++import moto.s3.models as s3model
+ 
+ from dvc.remote.s3 import RemoteS3
+-from tests.func.test_data_cloud import _should_test_aws, get_aws_url
++from tests.func.test_data_cloud import get_aws_url
++
++
++# from https://github.com/spulec/moto/blob/v1.3.5/tests/test_s3/test_s3.py#L40
++REDUCED_PART_SIZE = 256
++
++
++def reduced_min_part_size(f):
++    """ speed up tests by temporarily making the multipart minimum part size
++        small
++    """
++    orig_size = s3model.UPLOAD_PART_MIN_SIZE
++
++    @wraps(f)
++    def wrapped(*args, **kwargs):
++        try:
++            s3model.UPLOAD_PART_MIN_SIZE = REDUCED_PART_SIZE
++            return f(*args, **kwargs)
++        finally:
++            s3model.UPLOAD_PART_MIN_SIZE = orig_size
++
++    return wrapped
+ 
+ 
+ def _get_src_dst():
+@@ -10,13 +34,12 @@ def _get_src_dst():
+     return base_info / "from", base_info / "to"
+ 
+ 
++@mock_s3
+ def test_copy_singlepart_preserve_etag():
+     from_info, to_info = _get_src_dst()
+ 
+-    if not _should_test_aws():
+-        pytest.skip()
+-
+     s3 = boto3.client("s3")
++    s3.create_bucket(Bucket=from_info.bucket)
+     s3.put_object(Bucket=from_info.bucket, Key=from_info.path, Body="data")
+ 
+     RemoteS3._copy(s3, from_info, to_info, {})
+@@ -32,8 +55,8 @@ def _upload_multipart(s3, Bucket, Key):
+         # NOTE: Generation parts of variable size. Part size should be at
+         # least 5MB:
+         # https://docs.aws.amazon.com/AmazonS3/latest/API/mpUploadComplete.html
+-        part_size = 10 * 1024 * 1024 + 2 ** i
+-        body = str(i) * part_size
++        part_size = REDUCED_PART_SIZE + i
++        body = b"1" * part_size
+         part = s3.upload_part(
+             Bucket=Bucket,
+             Key=Key,
+@@ -52,12 +75,12 @@ def _upload_multipart(s3, Bucket, Key):
+     )
+ 
+ 
++@mock_s3
++@reduced_min_part_size
+ def test_copy_multipart_preserve_etag():
+     from_info, to_info = _get_src_dst()
+ 
+-    if not _should_test_aws():
+-        pytest.skip()
+-
+     s3 = boto3.client("s3")
++    s3.create_bucket(Bucket=from_info.bucket)
+     _upload_multipart(s3, from_info.bucket, from_info.path)
+     RemoteS3._copy(s3, from_info, to_info, {})
+diff --git a/tests/func/test_tree.py b/tests/func/test_tree.py
+index 7bec4ce71..9cc771480 100644
+--- a/tests/func/test_tree.py
++++ b/tests/func/test_tree.py
+@@ -9,7 +9,7 @@ from dvc.scm import SCM
+ from dvc.scm.git import GitTree
+ from dvc.scm.tree import WorkingTree
+ 
+-from tests.basic_env import TestDir, TestGit
++from tests.basic_env import TestDir, TestGit, TestGitSubmodule
+ 
+ 
+ class TestWorkingTree(TestDir):
+@@ -39,12 +39,7 @@ class TestWorkingTree(TestDir):
+         self.assertFalse(self.tree.isfile("not-existing-file"))
+ 
+ 
+-class TestGitTree(TestGit):
+-    def setUp(self):
+-        super(TestGitTree, self).setUp()
+-        self.scm = SCM(self._root_dir)
+-        self.tree = GitTree(self.git, "master")
+-
++class GitTreeTests(object):
+     def test_open(self):
+         self.scm.add([self.FOO, self.UNICODE, self.DATA_DIR])
+         self.scm.commit("add")
+@@ -83,6 +78,21 @@ class TestGitTree(TestGit):
+         self.assertFalse(self.tree.isfile("not-existing-file"))
+ 
+ 
++class TestGitTree(TestGit, GitTreeTests):
++    def setUp(self):
++        super(TestGitTree, self).setUp()
++        self.scm = SCM(self._root_dir)
++        self.tree = GitTree(self.git, "master")
++
++
++class TestGitSubmoduleTree(TestGitSubmodule, GitTreeTests):
++    def setUp(self):
++        super(TestGitSubmoduleTree, self).setUp()
++        self.scm = SCM(self._root_dir)
++        self.tree = GitTree(self.git, "master")
++        self._pushd(self._root_dir)
++
++
+ class AssertWalkEqualMixin(object):
+     def assertWalkEqual(self, actual, expected, msg=None):
+         def convert_to_sets(walk_results):
+diff --git a/tests/func/test_update.py b/tests/func/test_update.py
+index 9234b0ed4..7345627aa 100644
+--- a/tests/func/test_update.py
++++ b/tests/func/test_update.py
+@@ -1,4 +1,6 @@
+ import os
++import shutil
++import filecmp
+ 
+ from dvc.repo import Repo
+ 
+@@ -40,3 +42,28 @@ def test_update_import(dvc_repo, erepo):
+     assert os.path.isfile(dst)
+     with open(dst, "r+") as fobj:
+         assert fobj.read() == "updated"
++
++
++def test_update_import_url(repo_dir, dvc_repo):
++    src = "file"
++    dst = src + "_imported"
++
++    shutil.copyfile(repo_dir.FOO, src)
++
++    stage = dvc_repo.imp_url(src, dst)
++
++    assert os.path.exists(dst)
++    assert os.path.isfile(dst)
++    assert filecmp.cmp(src, dst, shallow=False)
++
++    # update data
++    os.unlink(src)
++    shutil.copyfile(repo_dir.BAR, src)
++
++    assert dvc_repo.status(stage.path) == {}
++    dvc_repo.update(stage.path)
++    assert dvc_repo.status(stage.path) == {}
++
++    assert os.path.exists(dst)
++    assert os.path.isfile(dst)
++    assert filecmp.cmp(src, dst, shallow=False)
+diff --git a/tests/unit/command/test_imp_url.py b/tests/unit/command/test_imp_url.py
+index 2e11ff520..3ec0efbaa 100644
+--- a/tests/unit/command/test_imp_url.py
++++ b/tests/unit/command/test_imp_url.py
+@@ -6,9 +6,7 @@ from dvc.command.imp_url import CmdImportUrl
+ 
+ 
+ def test_import_url(mocker, dvc_repo):
+-    cli_args = parse_args(
+-        ["import-url", "src", "out", "--resume", "--file", "file"]
+-    )
++    cli_args = parse_args(["import-url", "src", "out", "--file", "file"])
+     assert cli_args.func == CmdImportUrl
+ 
+     cmd = cli_args.func(cli_args)
+@@ -16,7 +14,7 @@ def test_import_url(mocker, dvc_repo):
+ 
+     assert cmd.run() == 0
+ 
+-    m.assert_called_once_with("src", out="out", resume=True, fname="file")
++    m.assert_called_once_with("src", out="out", fname="file")
+ 
+ 
+ def test_failed_import_url(mocker, caplog, dvc_repo):
+diff --git a/tests/unit/dependency/test_hdfs.py b/tests/unit/dependency/test_hdfs.py
+index 8362381ba..7a88219a3 100644
+--- a/tests/unit/dependency/test_hdfs.py
++++ b/tests/unit/dependency/test_hdfs.py
+@@ -1,8 +1,16 @@
++import os
++import sys
++import pytest
++
+ from dvc.dependency.hdfs import DependencyHDFS
+ 
+ from tests.unit.dependency.test_local import TestDependencyLOCAL
+ 
+ 
++@pytest.mark.skipif(
++    sys.version_info[0] == 2 and os.name == "nt",
++    reason="Not supported for python 2 on Windows.",
++)
+ class TestDependencyHDFS(TestDependencyLOCAL):
+     def _get_cls(self):
+         return DependencyHDFS
+diff --git a/tests/unit/output/test_hdfs.py b/tests/unit/output/test_hdfs.py
+index 039711260..b54490ecb 100644
+--- a/tests/unit/output/test_hdfs.py
++++ b/tests/unit/output/test_hdfs.py
+@@ -1,8 +1,16 @@
++import os
++import sys
++import pytest
++
+ from dvc.output.hdfs import OutputHDFS
+ 
+ from tests.unit.output.test_local import TestOutputLOCAL
+ 
+ 
++@pytest.mark.skipif(
++    sys.version_info[0] == 2 and os.name == "nt",
++    reason="Not supported for python 2 on Windows.",
++)
+ class TestOutputHDFS(TestOutputLOCAL):
+     def _get_cls(self):
+         return OutputHDFS
+diff --git a/tests/unit/test_path_info.py b/tests/unit/test_path_info.py
+index 46bd032b9..9ec73389b 100644
+--- a/tests/unit/test_path_info.py
++++ b/tests/unit/test_path_info.py
+@@ -1,4 +1,5 @@
+ import pytest
++import copy
+ 
+ from dvc.path_info import URLInfo, CloudURLInfo
+ 
+@@ -34,3 +35,10 @@ def test_url_info_parents(cls):
+         cls("ssh://user@test.com/test1"),
+         cls("ssh://user@test.com/"),
+     ]
++
++
++@pytest.mark.parametrize("cls", [URLInfo, CloudURLInfo])
++def test_url_info_deepcopy(cls):
++    u1 = cls("ssh://user@test.com:/test1/test2/test3")
++    u2 = copy.deepcopy(u1)
++    assert u1 == u2
+diff --git a/tests/unit/test_stage.py b/tests/unit/test_stage.py
+index c39a7f567..a477059a8 100644
+--- a/tests/unit/test_stage.py
++++ b/tests/unit/test_stage.py
+@@ -7,51 +7,43 @@ import pytest
+ from unittest import TestCase
+ 
+ 
+-class TestStageChecksum(TestCase):
+-    def test(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {"md5": "123456", "cmd": "mycmd", "outs": outs, "deps": deps}
++TEST_STAGE_DICT = {
++    "md5": "123456",
++    "cmd": "mycmd",
++    "outs": [{"path": "a", "md5": "123456789"}],
++    "deps": [{"path": "b", "md5": "987654321"}],
++}
+ 
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+-            )
+ 
+-    def test_wdir_default_ignored(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {
+-            "md5": "123456",
+-            "cmd": "mycmd",
+-            "outs": outs,
+-            "deps": deps,
+-            "wdir": ".",
+-        }
+-
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+-            )
+-
+-    def test_wdir_non_default_is_not_ignored(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {
+-            "md5": "123456",
+-            "cmd": "mycmd",
+-            "outs": outs,
+-            "deps": deps,
+-            "wdir": "..",
+-        }
+-
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "2ceba15e87f6848aa756502c1e6d24e9"
+-            )
++def test_stage_checksum():
++    stage = Stage(None, "path")
++
++    with mock.patch.object(stage, "dumpd", return_value=TEST_STAGE_DICT):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
++
++
++def test_wdir_default_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, wdir=".")
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
++
++
++def test_wdir_non_default_is_not_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, wdir="..")
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "2ceba15e87f6848aa756502c1e6d24e9"
++
++
++def test_meta_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, meta={"author": "Suor"})
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
+ 
+ 
+ class TestPathConversion(TestCase):
+2026-12-12 16:51:35,210 - INFO - Eval script for iterative__dvc_0.52.1_0.53.1 written to logs\run_evaluation\evo-oline64\pi-oline64\iterative__dvc_0.52.1_0.53.1\eval.sh; copying to container...
+2026-12-12 16:51:54,618 - INFO - Test runtime: 19.31 seconds
+2026-12-12 16:51:54,621 - INFO - Test output for iterative__dvc_0.52.1_0.53.1 written to logs\run_evaluation\evo-oline64\pi-oline64\iterative__dvc_0.52.1_0.53.1\test_output.txt
+2026-12-12 16:51:54,698 - INFO - Git diff after:
+diff --git a/dvc/command/version.py b/dvc/command/version.py
+index f6ad3f670..9b8d098f9 100644
+--- a/dvc/command/version.py
++++ b/dvc/command/version.py
+@@ -1,12 +1,16 @@
+ from __future__ import unicode_literals
+ 
+ import os
+-import psutil
+ import platform
+ import argparse
+ import logging
+ import uuid
+ 
++try:
++    import psutil
++except ImportError:
++    psutil = None
++
+ from dvc.utils import is_binary
+ from dvc.utils.compat import pathlib
+ from dvc.repo import Repo
+@@ -61,6 +65,9 @@ class CmdVersion(CmdBaseNoRepo):
+ 
+     @staticmethod
+     def get_fs_type(path):
++        if psutil is None:
++            return ("unknown", "none")
++
+         partition = {
+             pathlib.Path(part.mountpoint): (part.fstype, part.device)
+             for part in psutil.disk_partitions()
+diff --git a/dvc/path_info.py b/dvc/path_info.py
+index 27f21bcce..ae83cce93 100644
+--- a/dvc/path_info.py
++++ b/dvc/path_info.py
+@@ -54,6 +54,11 @@ class PathInfo(pathlib.PurePath):
+ 
+     url = fspath
+ 
++    def __deepcopy__(self, memo):
++        # PathInfo objects are immutable; returning self also avoids pathlib's
++        # recursive reconstruction of PurePath subclasses.
++        return self
++
+     def relpath(self, other):
+         return self.__class__(relpath(self, other))
+ 
+@@ -160,6 +165,11 @@ class URLInfo(object):
+     def __repr__(self):
+         return "{}: '{}'".format(type(self).__name__, self)
+ 
++    def __deepcopy__(self, memo):
++        # URLInfo is immutable as well, and contains parsed URL data that is
++        # safe to share between copies.
++        return self
++
+     def __eq__(self, other):
+         if isinstance(other, basestring):
+             other = self.__class__(other)
+diff --git a/dvc/remote/base.py b/dvc/remote/base.py
+index 1953fa0e7..2288e3e30 100644
+--- a/dvc/remote/base.py
++++ b/dvc/remote/base.py
+@@ -11,7 +11,7 @@ import itertools
+ from contextlib import contextmanager
+ from operator import itemgetter
+ from multiprocessing import cpu_count
+-from concurrent.futures import as_completed, ThreadPoolExecutor
++from concurrent.futures import Future, as_completed, ThreadPoolExecutor
+ 
+ import dvc.prompt as prompt
+ from dvc.config import Config
+@@ -160,9 +160,17 @@ class RemoteBASE(object):
+ 
+                     file_info = root_info / fname
+                     relative_path = file_info.relative_to(path_info)
+-                    checksum = executor.submit(
+-                        self.get_file_checksum, file_info
+-                    )
++                    # State's SQLite connection is owned by this thread.
++                    # Resolve cached checksums here, and only hash cache misses
++                    # in the worker pool.
++                    cached_checksum = self.state.get(file_info)
++                    if cached_checksum:
++                        checksum = Future()
++                        checksum.set_result(cached_checksum)
++                    else:
++                        checksum = executor.submit(
++                            self.get_file_checksum, file_info
++                        )
+                     dir_info[checksum] = {
+                         # NOTE: this is lossy transformation:
+                         #   "hey\there" -> "hey/there"
+@@ -172,7 +180,9 @@ class RemoteBASE(object):
+                         #
+                         # Yes, this is a BUG, as long as we permit "/" in
+                         # filenames on Windows and "\" on Unix
+-                        self.PARAM_RELPATH: relative_path.as_posix()
++                        self.PARAM_RELPATH: relative_path.as_posix(),
++                        "_path_info": file_info,
++                        "_cached": bool(cached_checksum),
+                     }
+ 
+             checksums = as_completed(dir_info)
+@@ -184,10 +194,16 @@ class RemoteBASE(object):
+                 logger.info(msg)
+                 checksums = progress(checksums, total=len(dir_info))
+ 
+-            # Resolving futures
++            # Resolve futures and update the state database from this thread.
+             for checksum in checksums:
+                 entry = dir_info[checksum]
+                 entry[self.PARAM_CHECKSUM] = checksum.result()
++                if not entry.pop("_cached"):
++                    self.state.save(
++                        entry.pop("_path_info"), entry[self.PARAM_CHECKSUM]
++                    )
++                else:
++                    entry.pop("_path_info")
+ 
+         # Sorting the list by path to ensure reproducibility
+         return sorted(dir_info.values(), key=itemgetter(self.PARAM_RELPATH))
+diff --git a/dvc/remote/ssh/__init__.py b/dvc/remote/ssh/__init__.py
+index 3e34e9ce9..f9037ec06 100644
+--- a/dvc/remote/ssh/__init__.py
++++ b/dvc/remote/ssh/__init__.py
+@@ -5,6 +5,7 @@ import getpass
+ import logging
+ import itertools
+ import errno
++import threading
+ from concurrent.futures import ThreadPoolExecutor
+ 
+ try:
+@@ -73,6 +74,8 @@ class RemoteSSH(RemoteBASE):
+         self.ask_password = config.get(
+             Config.SECTION_REMOTE_ASK_PASSWORD, False
+         )
++        self._password_prompted = bool(self.password)
++        self._password_lock = threading.Lock()
+ 
+     @staticmethod
+     def ssh_config_filename():
+@@ -109,13 +112,16 @@ class RemoteSSH(RemoteBASE):
+         host, user, port = path_info.host, path_info.user, path_info.port
+ 
+         # NOTE: we use the same password regardless of the server :(
+-        if self.ask_password and not self.password:
+-            self.password = prompt.password(
+-                "Enter a private key passphrase or a password for "
+-                "host '{host}' port '{port}' user '{user}'".format(
+-                    host=host, port=port, user=user
+-                )
+-            )
++        if self.ask_password and not self._password_prompted:
++            with self._password_lock:
++                if not self._password_prompted:
++                    self.password = prompt.password(
++                        "Enter a private key passphrase or a password for "
++                        "host '{host}' port '{port}' user '{user}'".format(
++                            host=host, port=port, user=user
++                        )
++                    )
++                    self._password_prompted = True
+ 
+         return ssh_connection(
+             host,
+diff --git a/dvc/remote/ssh/connection.py b/dvc/remote/ssh/connection.py
+index 3aa6eb598..fc5817125 100644
+--- a/dvc/remote/ssh/connection.py
++++ b/dvc/remote/ssh/connection.py
+@@ -3,6 +3,7 @@ import posixpath
+ import logging
+ import errno
+ import stat
++import pipes
+ from contextlib import contextmanager
+ 
+ try:
+@@ -53,6 +54,7 @@ class SSHConnection:
+             )
+         )
+         self.timeout = kwargs.get("timeout", 1800)
++        self._uname = None
+ 
+         self._ssh = paramiko.SSHClient()
+         self._ssh.load_system_host_keys()
+@@ -84,7 +86,12 @@ class SSHConnection:
+         return 0
+ 
+     def exists(self, path, sftp=None):
+-        return bool(self.st_mode(path))
++        if sftp is None:
++            return bool(self.st_mode(path))
++
++        with ignore_file_not_found():
++            return bool(sftp.stat(path).st_mode)
++        return False
+ 
+     def isdir(self, path):
+         return stat.S_ISDIR(self.st_mode(path))
+@@ -173,14 +180,14 @@ class SSHConnection:
+     def _remove_dir(self, path):
+         for root, dirs, files in self.walk(path, topdown=False):
+             for fname in files:
+-                path = posixpath.join(root, fname)
++                file_path = posixpath.join(root, fname)
+                 with ignore_file_not_found():
+-                    self._remove_file(path)
++                    self._remove_file(file_path)
+ 
+             for dname in dirs:
+-                path = posixpath.join(root, dname)
++                dir_path = posixpath.join(root, dname)
+                 with ignore_file_not_found():
+-                    self._sftp.rmdir(dname)
++                    self._sftp.rmdir(dir_path)
+ 
+         with ignore_file_not_found():
+             self._sftp.rmdir(path)
+@@ -277,34 +284,37 @@ class SSHConnection:
+         return b"".join(stdout_chunks).decode("utf-8")
+ 
+     def md5(self, path):
+-        """
+-        Use different md5 commands depending on the OS:
+-
+-         - Darwin's `md5` returns BSD-style checksums by default
+-         - Linux's `md5sum` needs the `--tag` flag for a similar output
+-
+-         Example:
+-              MD5 (foo.txt) = f3d220a856b52aabbf294351e8a24300
+-        """
+-        uname = self.execute("uname").strip()
+-
+-        command = {
+-            "Darwin": "md5 {}".format(path),
+-            "Linux": "md5sum --tag {}".format(path),
+-        }.get(uname)
+-
+-        if not command:
++        """Return a file's MD5 using the utility available on the host."""
++        if getattr(self, "_uname", None) is None:
++            self._uname = self.execute("uname").strip()
++        uname = self._uname
++        quoted_path = pipes.quote(path)
++
++        if uname == "Darwin":
++            output = self.execute("md5 {}".format(quoted_path))
++            md5 = output.split()[-1]
++        elif uname == "Linux":
++            try:
++                # --tag is not available in older md5sum versions.
++                output = self.execute("md5sum --tag {}".format(quoted_path))
++                md5 = output.split()[-1]
++            except RemoteCmdError:
++                output = self.execute("md5sum {}".format(quoted_path))
++                md5 = output.split()[0]
++        else:
+             raise DvcException(
+                 "'{uname}' is not supported as a remote".format(uname=uname)
+             )
+ 
+-        md5 = self.execute(command).split()[-1]
+-        assert len(md5) == 32
++        if len(md5) != 32:
++            raise DvcException("failed to compute md5 for '{}'".format(path))
+         return md5
+ 
+     def cp(self, src, dest):
+         self.makedirs(posixpath.dirname(dest))
+-        self.execute("cp {} {}".format(src, dest))
++        self.execute(
++            "cp {} {}".format(pipes.quote(src), pipes.quote(dest))
++        )
+ 
+     @contextmanager
+     def open_max_sftp_channels(self):
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index 94d3c9002..7cf242c96 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -24,5 +24,5 @@ def fetch(
+             recursive=recursive,
+         )["local"]
+         return self.cloud.pull(
+-            used, jobs, remote=remote, show_checksums=show_checksums
++            used, jobs=jobs, remote=remote, show_checksums=show_checksums
+         )
+diff --git a/dvc/repo/imp_url.py b/dvc/repo/imp_url.py
+index c0eae3314..ee2c2898f 100644
+--- a/dvc/repo/imp_url.py
++++ b/dvc/repo/imp_url.py
+@@ -4,7 +4,7 @@ from dvc.repo.scm_context import scm_context
+ 
+ @scm_context
+ def imp_url(
+-    self, url, out=None, resume=False, fname=None, erepo=None, locked=False
++    self, url, out=None, resume=False, fname=None, erepo=None, locked=True
+ ):
+     from dvc.stage import Stage
+ 
+diff --git a/dvc/repo/pull.py b/dvc/repo/pull.py
+index 7496fa56b..d164e3511 100644
+--- a/dvc/repo/pull.py
++++ b/dvc/repo/pull.py
+@@ -14,8 +14,8 @@ def pull(
+     recursive=False,
+ ):
+     processed_files_count = self.fetch(
+-        target,
+-        jobs,
++        target=target,
++        jobs=jobs,
+         remote=remote,
+         all_branches=all_branches,
+         all_tags=all_tags,
+diff --git a/dvc/repo/push.py b/dvc/repo/push.py
+index 09ddca34c..38120a00f 100644
+--- a/dvc/repo/push.py
++++ b/dvc/repo/push.py
+@@ -24,5 +24,5 @@ def push(
+             recursive=recursive,
+         )["local"]
+         return self.cloud.push(
+-            used, jobs, remote=remote, show_checksums=show_checksums
++            used, jobs=jobs, remote=remote, show_checksums=show_checksums
+         )
+diff --git a/dvc/repo/status.py b/dvc/repo/status.py
+index a3a2c7e0f..57dbeb979 100644
+--- a/dvc/repo/status.py
++++ b/dvc/repo/status.py
+@@ -75,7 +75,7 @@ def _cloud_status(
+ 
+     ret = {}
+     status_info = self.cloud.status(
+-        used, jobs, remote=remote, show_checksums=show_checksums
++        used, jobs=jobs, remote=remote, show_checksums=show_checksums
+     )
+     for md5, info in status_info.items():
+         name = info["name"]
+@@ -105,8 +105,8 @@ def status(
+         if cloud or remote:
+             return _cloud_status(
+                 self,
+-                target,
+-                jobs,
++                target=target,
++                jobs=jobs,
+                 remote=remote,
+                 show_checksums=show_checksums,
+                 all_branches=all_branches,
+diff --git a/dvc/scm/git/__init__.py b/dvc/scm/git/__init__.py
+index 339e64339..f21b13074 100644
+--- a/dvc/scm/git/__init__.py
++++ b/dvc/scm/git/__init__.py
+@@ -44,8 +44,30 @@ class Git(Base):
+         try:
+             self.git = git.Repo(self.root_dir)
+         except InvalidGitRepositoryError:
+-            msg = "{} is not a git repository"
+-            raise SCMError(msg.format(self.root_dir))
++            # Older GitPython releases do not consistently resolve the
++            # relative gitdir in a submodule's .git file. Resolve it
++            # ourselves and initialize Repo from the actual git directory.
++            if not self.is_submodule(self.root_dir):
++                msg = "{} is not a git repository"
++                raise SCMError(msg.format(self.root_dir))
++
++            dot_git = self._get_git_dir(self.root_dir)
++            with open(dot_git) as fobj:
++                gitdir = fobj.readline().strip()
++            prefix = "gitdir: "
++            if not gitdir.startswith(prefix):
++                msg = "{} is not a git repository"
++                raise SCMError(msg.format(self.root_dir))
++
++            gitdir = gitdir[len(prefix) :]
++            if not os.path.isabs(gitdir):
++                gitdir = os.path.join(self.root_dir, gitdir)
++            self.git = git.Repo(os.path.abspath(gitdir))
++            # GitPython may keep core.worktree as a relative path when Repo
++            # is opened through the gitdir; make both its Repo and command
++            # wrapper use the actual worktree path.
++            self.git._working_tree_dir = self.root_dir
++            self.git.git._working_dir = self.root_dir
+ 
+         # NOTE: fixing LD_LIBRARY_PATH for binary built by PyInstaller.
+         # http://pyinstaller.readthedocs.io/en/stable/runtime-information.html
+diff --git a/dvc/stage.py b/dvc/stage.py
+index ddf1e1342..d1a074db0 100644
+--- a/dvc/stage.py
++++ b/dvc/stage.py
+@@ -675,6 +675,7 @@ class Stage(object):
+             d,
+             exclude=[
+                 self.PARAM_LOCKED,
++                self.PARAM_META,
+                 OutputBase.PARAM_METRIC,
+                 OutputBase.PARAM_TAGS,
+                 OutputBase.PARAM_PERSIST,
+diff --git a/dvc/version.py b/dvc/version.py
+index d2d4926a6..348f1c184 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -7,7 +7,7 @@ import os
+ import subprocess
+ 
+ 
+-_BASE_VERSION = "0.52.1"
++_BASE_VERSION = "0.53.1"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/scripts/completion/dvc.bash b/scripts/completion/dvc.bash
+index 18c64b6ab..b89addeeb 100644
+--- a/scripts/completion/dvc.bash
++++ b/scripts/completion/dvc.bash
+@@ -15,14 +15,14 @@ _dvc_commands='add cache checkout commit config destroy diff fetch get-url get g
+ _dvc_options='-h --help -V --version'
+ _dvc_global_options='-h --help -q --quiet -v --verbose'
+ 
+-_dvc_add='-R --recursive -f --file --no-commit $(compgen -G *)'
++_dvc_add='-R --recursive -f --file --no-commit'
+ _dvc_cache=''
+-_dvc_checkout='-f --force -d --with-deps -R --recursive $(compgen -G *.dvc)'
+-_dvc_commit='-f --force -d --with-deps -R --recursive $(compgen -G *.dvc)'
++_dvc_checkout='-f --force -d --with-deps -R --recursive'
++_dvc_commit='-f --force -d --with-deps -R --recursive'
+ _dvc_config='-u --unset --local --system --global'
+ _dvc_destroy='-f --force'
+ _dvc_diff='-t --target'
+-_dvc_fetch='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -R --recursive $(compgen -G *.dvc)'
++_dvc_fetch='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -R --recursive'
+ _dvc_get_url=''
+ _dvc_get='-o --out --rev'
+ _dvc_gc='-a --all-branches -T --all-tags -c --cloud -r --remote -f --force -p --projects -j --jobs'
+@@ -30,22 +30,22 @@ _dvc_import_url='--resume -f --file'
+ _dvc_import='-o --out --rev'
+ _dvc_init='--no-scm -f --force'
+ _dvc_install=''
+-_dvc_lock='$(compgen -G *.dvc)'
++_dvc_lock=''
+ _dvc_metrics=''
+-_dvc_move='$(compgen -G *)'
++_dvc_move=''
+ _dvc_pipeline=''
+-_dvc_pull='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -f --force -d --with-deps -R --recursive $(compgen -G *.dvc)'
+-_dvc_push='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -R --recursive $(compgen -G *.dvc)'
++_dvc_pull='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -f --force -d --with-deps -R --recursive'
++_dvc_push='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -R --recursive'
+ _dvc_remote=''
+-_dvc_remove='-o --outs -p --purge -f --force $(compgen -G *.dvc)'
+-_dvc_repro='-f --force -s --single-item -c --cwd -m --metrics --dry -i --interactive -p --pipeline -P --all-pipelines --ignore-build-cache --no-commit -R --recursive --downstream $(compgen -G *.dvc)'
++_dvc_remove='-o --outs -p --purge -f --force'
++_dvc_repro='-f --force -s --single-item -c --cwd -m --metrics --dry -i --interactive -p --pipeline -P --all-pipelines --ignore-build-cache --no-commit -R --recursive --downstream'
+ _dvc_root=''
+ _dvc_run='--no-exec -f --file -c --cwd -d --deps -o --outs -O --outs-no-cache --outs-persist --outs-persist-no-cache -m --metrics -M --metrics-no-cache -y --yes --overwrite-dvcfile --ignore-build-cache --remove-outs --no-commit -w --wdir'
+-_dvc_status='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -c --cloud $(compgen -G *.dvc)'
+-_dvc_unlock='$(compgen -G *.dvc)'
+-_dvc_unprotect='$(compgen -G *)'
++_dvc_status='--show-checksums -j --jobs -r --remote -a --all-branches -T --all-tags -d --with-deps -c --cloud'
++_dvc_unlock=''
++_dvc_unprotect=''
+ _dvc_version=''
+-_dvc_update='$(compgen -G *.dvc)'
++_dvc_update=''
+ 
+ # Notes:
+ #
+@@ -61,20 +61,45 @@ _dvc_update='$(compgen -G *.dvc)'
+ #
+ _dvc () {
+   local word="${COMP_WORDS[COMP_CWORD]}"
++  local command=""
++  local options_list=""
++  local command_options=""
++  local file
++  local i
+ 
+   COMPREPLY=()
+ 
+-  if [ "${COMP_CWORD}" -eq 1 ]; then
++  # Find the command while allowing global options before it.
++  for ((i = 1; i < COMP_CWORD; i++)); do
++    case "${COMP_WORDS[i]}" in
++      -h|--help|-q|--quiet|-v|--verbose|-V|--version) ;;
++      *) command="${COMP_WORDS[i]}"; break ;;
++    esac
++  done
++
++  if [ -z "$command" ]; then
+     case "$word" in
+-      -*) COMPREPLY=($(compgen -W "$_dvc_options" -- "$word")) ;;
+-      *)  COMPREPLY=($(compgen -W "$_dvc_commands" -- "$word")) ;;
++      -*) COMPREPLY=( $(compgen -W "$_dvc_options" -- "$word") ) ;;
++      *)  COMPREPLY=( $(compgen -W "$_dvc_commands" -- "$word") ) ;;
+     esac
+-  elif [ "${COMP_CWORD}" -eq 2 ]; then
+-    local options_list="_dvc_${COMP_WORDS[1]}"
++  else
++    options_list="_dvc_${command}"
++    command_options="${!options_list}"
++    COMPREPLY=(
++      $(compgen -W "$_dvc_global_options $command_options" -- "$word")
++    )
+ 
+-    COMPREPLY=($(compgen -W "$_dvc_global_options ${!options_list}" -- "$word"))
++    # Positional arguments are generally paths (including .dvc stage files).
++    if [[ "$word" != -* ]]; then
++      while IFS= read -r file; do
++        COMPREPLY+=("$file")
++      done < <(compgen -f -- "$word")
++    fi
+   fi
+ 
++  if type compopt &>/dev/null; then
++    compopt -o filenames
++  fi
+   return 0
+ }
+ 
+diff --git a/tests/conftest.py b/tests/conftest.py
+index c87b4e2d5..8010ff18f 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -83,17 +83,18 @@ key_path = os.path.join(here, "{0}.key".format(user))
+ def ssh_server():
+     users = {user: key_path}
+     with mockssh.Server(users) as s:
++        s.test_creds = {
++            "host": s.host,
++            "port": s.port,
++            "username": user,
++            "key_filename": key_path,
++        }
+         yield s
+ 
+ 
+ @pytest.fixture
+ def ssh(ssh_server):
+-    yield SSHConnection(
+-        ssh_server.host,
+-        username=user,
+-        port=ssh_server.port,
+-        key_filename=key_path,
+-    )
++    yield SSHConnection(**ssh_server.test_creds)
+ 
+ 
+ @pytest.fixture
+@@ -168,3 +169,11 @@ def erepo(repo_dir):
+         yield repo
+     finally:
+         repo.tearDown()
++
++
++@pytest.fixture(scope="session", autouse=True)
++def _close_pools():
++    from dvc.remote.pool import close_pools
++
++    yield
++    close_pools()
+diff --git a/tests/func/test_data_cloud.py b/tests/func/test_data_cloud.py
+index ef6558939..a6092c61f 100644
+--- a/tests/func/test_data_cloud.py
++++ b/tests/func/test_data_cloud.py
+@@ -31,8 +31,6 @@ from dvc.utils import file_md5
+ from dvc.utils.stage import load_stage_file, dump_stage_file
+ 
+ from tests.basic_env import TestDvc
+-from tests.conftest import user
+-from tests.conftest import key_path
+ from tests.utils import spy
+ 
+ 
+@@ -460,10 +458,11 @@ class TestRemoteSSHMocked(TestDataCloudBase):
+         self.method_name = request.function.__name__
+ 
+     def _get_url(self):
++        user = self.ssh_server.test_creds["username"]
+         return get_ssh_url_mocked(user, self.ssh_server.port)
+ 
+     def _get_keyfile(self):
+-        return key_path
++        return self.ssh_server.test_creds["key_filename"]
+ 
+     def _should_test(self):
+         return True
+@@ -569,15 +568,6 @@ class TestDataCloudCLIBase(TestDvc):
+         self._test()
+ 
+ 
+-class TestCompatRemoteLOCALCLI(TestDataCloudCLIBase):
+-    def _test(self):
+-        storagepath = get_local_storagepath()
+-        self.main(["config", "core.cloud", "local"])
+-        self.main(["config", "local.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteLOCALCLI(TestDataCloudCLIBase):
+     def _test(self):
+         url = get_local_url()
+@@ -611,18 +601,6 @@ class TestRemoteHDFSCLI(TestDataCloudCLIBase):
+         self._test_cloud(TEST_REMOTE)
+ 
+ 
+-class TestCompatRemoteS3CLI(TestDataCloudCLIBase):
+-    def _should_test(self):
+-        return _should_test_aws()
+-
+-    def _test(self):
+-        storagepath = get_aws_storagepath()
+-        self.main(["config", "core.cloud", "aws"])
+-        self.main(["config", "aws.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteS3CLI(TestDataCloudCLIBase):
+     def _should_test(self):
+         return _should_test_aws()
+@@ -635,18 +613,6 @@ class TestRemoteS3CLI(TestDataCloudCLIBase):
+         self._test_cloud(TEST_REMOTE)
+ 
+ 
+-class TestCompatRemoteGSCLI(TestDataCloudCLIBase):
+-    def _should_test(self):
+-        return _should_test_gcp()
+-
+-    def _test(self):
+-        storagepath = get_gcp_storagepath()
+-        self.main(["config", "core.cloud", "gcp"])
+-        self.main(["config", "gcp.storagepath", storagepath])
+-
+-        self._test_cloud()
+-
+-
+ class TestRemoteGSCLI(TestDataCloudCLIBase):
+     def _should_test(self):
+         return _should_test_gcp()
+diff --git a/tests/func/test_import_url.py b/tests/func/test_import_url.py
+index c257061d4..4938d8e49 100644
+--- a/tests/func/test_import_url.py
++++ b/tests/func/test_import_url.py
+@@ -5,12 +5,10 @@ from dvc.utils.compat import str
+ import os
+ from uuid import uuid4
+ 
+-from dvc.utils.compat import urljoin
+ from dvc.main import main
+-from mock import patch, mock_open, call
++from mock import patch
+ from tests.basic_env import TestDvc
+ from tests.utils import spy
+-from tests.utils.httpd import StaticFileServer
+ 
+ 
+ class TestCmdImport(TestDvc):
+@@ -43,71 +41,6 @@ class TestDefaultOutput(TestDvc):
+             self.assertEqual(fd.read(), "content")
+ 
+ 
+-class TestInterruptedDownload(TestDvc):
+-    def _prepare_interrupted_download(self, port):
+-        import_url = urljoin("http://localhost:{}/".format(port), self.FOO)
+-        import_output = "imported_file"
+-        tmp_file_name = import_output + ".part"
+-        tmp_file_path = os.path.realpath(
+-            os.path.join(self._root_dir, tmp_file_name)
+-        )
+-        self._import_with_interrupt(import_output, import_url)
+-        self.assertTrue(os.path.exists(tmp_file_name))
+-        self.assertFalse(os.path.exists(import_output))
+-        return import_output, import_url, tmp_file_path
+-
+-    def _import_with_interrupt(self, import_output, import_url):
+-        def interrupting_generator():
+-            yield self.FOO[0].encode("utf8")
+-            raise KeyboardInterrupt
+-
+-        with patch(
+-            "requests.models.Response.iter_content",
+-            return_value=interrupting_generator(),
+-        ):
+-            with patch(
+-                "dvc.remote.http.RemoteHTTP._content_length", return_value=3
+-            ):
+-                result = main(["import-url", import_url, import_output])
+-                self.assertEqual(result, 252)
+-
+-
+-class TestShouldResumeDownload(TestInterruptedDownload):
+-    @patch("dvc.remote.http.RemoteHTTP.CHUNK_SIZE", 1)
+-    def test(self):
+-        with StaticFileServer() as httpd:
+-            output, url, file_path = self._prepare_interrupted_download(
+-                httpd.server_port
+-            )
+-
+-            m = mock_open()
+-            with patch("dvc.remote.http.open", m):
+-                result = main(["import-url", "--resume", url, output])
+-                self.assertEqual(result, 0)
+-        m.assert_called_once_with(file_path, "ab")
+-        m_handle = m()
+-        expected_calls = [call(b"o"), call(b"o")]
+-        m_handle.write.assert_has_calls(expected_calls, any_order=False)
+-
+-
+-class TestShouldNotResumeDownload(TestInterruptedDownload):
+-    @patch("dvc.remote.http.RemoteHTTP.CHUNK_SIZE", 1)
+-    def test(self):
+-        with StaticFileServer() as httpd:
+-            output, url, file_path = self._prepare_interrupted_download(
+-                httpd.server_port
+-            )
+-
+-            m = mock_open()
+-            with patch("dvc.remote.http.open", m):
+-                result = main(["import-url", url, output])
+-                self.assertEqual(result, 0)
+-        m.assert_called_once_with(file_path, "wb")
+-        m_handle = m()
+-        expected_calls = [call(b"f"), call(b"o"), call(b"o")]
+-        m_handle.write.assert_has_calls(expected_calls, any_order=False)
+-
+-
+ class TestShouldRemoveOutsBeforeImport(TestDvc):
+     def setUp(self):
+         super(TestShouldRemoveOutsBeforeImport, self).setUp()
+diff --git a/tests/func/test_output.py b/tests/func/test_output.py
+index 2be628328..20764ea9f 100644
+--- a/tests/func/test_output.py
++++ b/tests/func/test_output.py
+@@ -1,3 +1,6 @@
++import os
++import sys
++
+ import pytest
+ 
+ from dvc.stage import Stage
+@@ -8,7 +11,14 @@ TESTS = [
+     ("s3://bucket/path", "s3"),
+     ("gs://bucket/path", "gs"),
+     ("ssh://example.com:/dir/path", "ssh"),
+-    ("hdfs://example.com/dir/path", "hdfs"),
++    pytest.param(
++        "hdfs://example.com/dir/path",
++        "hdfs",
++        marks=pytest.mark.skipif(
++            sys.version_info[0] == 2 and os.name == "nt",
++            reason="Not supported for python 2 on Windows.",
++        ),
++    ),
+     ("path/to/file", "local"),
+     ("path\\to\\file", "local"),
+     ("file", "local"),
+diff --git a/tests/func/test_remote.py b/tests/func/test_remote.py
+index da4a1de35..dadae44ff 100644
+--- a/tests/func/test_remote.py
++++ b/tests/func/test_remote.py
+@@ -229,7 +229,7 @@ def test_partial_push_n_pull(dvc_repo, repo_dir, caplog):
+ 
+     with patch.object(RemoteLOCAL, "_upload", unreliable_upload):
+         assert main(["push"]) == 1
+-        assert str(get_last_exc(caplog)) == "1 file(s) failed to upload"
++        assert str(get_last_exc(caplog)) == "1 files failed to upload"
+ 
+         assert not remote.exists(remote.checksum_to_path_info(foo.checksum))
+         assert remote.exists(remote.checksum_to_path_info(bar.checksum))
+@@ -240,7 +240,7 @@ def test_partial_push_n_pull(dvc_repo, repo_dir, caplog):
+ 
+     with patch.object(RemoteLOCAL, "_download", side_effect=Exception):
+         assert main(["pull"]) == 1
+-        assert str(get_last_exc(caplog)) == "2 file(s) failed to download"
++        assert str(get_last_exc(caplog)) == "2 files failed to download"
+ 
+ 
+ def get_last_exc(caplog):
+diff --git a/tests/func/test_repro.py b/tests/func/test_repro.py
+index 7c8fc60ba..a827e6441 100644
+--- a/tests/func/test_repro.py
++++ b/tests/func/test_repro.py
+@@ -837,7 +837,9 @@ class TestReproExternalBase(TestDvc):
+             with patch_download as mock_download:
+                 with patch_checkout as mock_checkout:
+                     with patch_run as mock_run:
++                        stage.locked = False
+                         stage.run()
++                        stage.locked = True
+ 
+                         mock_run.assert_not_called()
+                         mock_download.assert_not_called()
+@@ -918,14 +920,12 @@ class TestReproExternalBase(TestDvc):
+ 
+         self.assertNotEqual(self.dvc.status(), {})
+ 
+-        stages = self.dvc.reproduce(import_stage.path)
+-        self.assertEqual(len(stages), 1)
++        self.dvc.update(import_stage.path)
+         self.assertTrue(os.path.exists("import"))
+         self.assertTrue(filecmp.cmp("import", self.BAR, shallow=False))
+         self.assertEqual(self.dvc.status(import_stage.path), {})
+ 
+-        stages = self.dvc.reproduce(import_remote_stage.path)
+-        self.assertEqual(len(stages), 1)
++        self.dvc.update(import_remote_stage.path)
+         self.assertEqual(self.dvc.status(import_remote_stage.path), {})
+ 
+         stages = self.dvc.reproduce(cmd_stage.path)
+@@ -1323,6 +1323,7 @@ class TestReproAlreadyCached(TestRepro):
+ 
+         with patch_download as mock_download:
+             with patch_checkout as mock_checkout:
++                assert main(["unlock", "bar.dvc"]) == 0
+                 ret = main(["repro", "--force", "bar.dvc"])
+                 self.assertEqual(ret, 0)
+                 self.assertEqual(mock_download.call_count, 1)
+diff --git a/tests/func/test_s3.py b/tests/func/test_s3.py
+index 3bcb64ba3..9cead965f 100644
+--- a/tests/func/test_s3.py
++++ b/tests/func/test_s3.py
+@@ -1,8 +1,32 @@
+ import boto3
+-import pytest
++
++from moto import mock_s3
++from functools import wraps
++import moto.s3.models as s3model
+ 
+ from dvc.remote.s3 import RemoteS3
+-from tests.func.test_data_cloud import _should_test_aws, get_aws_url
++from tests.func.test_data_cloud import get_aws_url
++
++
++# from https://github.com/spulec/moto/blob/v1.3.5/tests/test_s3/test_s3.py#L40
++REDUCED_PART_SIZE = 256
++
++
++def reduced_min_part_size(f):
++    """ speed up tests by temporarily making the multipart minimum part size
++        small
++    """
++    orig_size = s3model.UPLOAD_PART_MIN_SIZE
++
++    @wraps(f)
++    def wrapped(*args, **kwargs):
++        try:
++            s3model.UPLOAD_PART_MIN_SIZE = REDUCED_PART_SIZE
++            return f(*args, **kwargs)
++        finally:
++            s3model.UPLOAD_PART_MIN_SIZE = orig_size
++
++    return wrapped
+ 
+ 
+ def _get_src_dst():
+@@ -10,13 +34,12 @@ def _get_src_dst():
+     return base_info / "from", base_info / "to"
+ 
+ 
++@mock_s3
+ def test_copy_singlepart_preserve_etag():
+     from_info, to_info = _get_src_dst()
+ 
+-    if not _should_test_aws():
+-        pytest.skip()
+-
+     s3 = boto3.client("s3")
++    s3.create_bucket(Bucket=from_info.bucket)
+     s3.put_object(Bucket=from_info.bucket, Key=from_info.path, Body="data")
+ 
+     RemoteS3._copy(s3, from_info, to_info, {})
+@@ -32,8 +55,8 @@ def _upload_multipart(s3, Bucket, Key):
+         # NOTE: Generation parts of variable size. Part size should be at
+         # least 5MB:
+         # https://docs.aws.amazon.com/AmazonS3/latest/API/mpUploadComplete.html
+-        part_size = 10 * 1024 * 1024 + 2 ** i
+-        body = str(i) * part_size
++        part_size = REDUCED_PART_SIZE + i
++        body = b"1" * part_size
+         part = s3.upload_part(
+             Bucket=Bucket,
+             Key=Key,
+@@ -52,12 +75,12 @@ def _upload_multipart(s3, Bucket, Key):
+     )
+ 
+ 
++@mock_s3
++@reduced_min_part_size
+ def test_copy_multipart_preserve_etag():
+     from_info, to_info = _get_src_dst()
+ 
+-    if not _should_test_aws():
+-        pytest.skip()
+-
+     s3 = boto3.client("s3")
++    s3.create_bucket(Bucket=from_info.bucket)
+     _upload_multipart(s3, from_info.bucket, from_info.path)
+     RemoteS3._copy(s3, from_info, to_info, {})
+diff --git a/tests/func/test_tree.py b/tests/func/test_tree.py
+index 7bec4ce71..9cc771480 100644
+--- a/tests/func/test_tree.py
++++ b/tests/func/test_tree.py
+@@ -9,7 +9,7 @@ from dvc.scm import SCM
+ from dvc.scm.git import GitTree
+ from dvc.scm.tree import WorkingTree
+ 
+-from tests.basic_env import TestDir, TestGit
++from tests.basic_env import TestDir, TestGit, TestGitSubmodule
+ 
+ 
+ class TestWorkingTree(TestDir):
+@@ -39,12 +39,7 @@ class TestWorkingTree(TestDir):
+         self.assertFalse(self.tree.isfile("not-existing-file"))
+ 
+ 
+-class TestGitTree(TestGit):
+-    def setUp(self):
+-        super(TestGitTree, self).setUp()
+-        self.scm = SCM(self._root_dir)
+-        self.tree = GitTree(self.git, "master")
+-
++class GitTreeTests(object):
+     def test_open(self):
+         self.scm.add([self.FOO, self.UNICODE, self.DATA_DIR])
+         self.scm.commit("add")
+@@ -83,6 +78,21 @@ class TestGitTree(TestGit):
+         self.assertFalse(self.tree.isfile("not-existing-file"))
+ 
+ 
++class TestGitTree(TestGit, GitTreeTests):
++    def setUp(self):
++        super(TestGitTree, self).setUp()
++        self.scm = SCM(self._root_dir)
++        self.tree = GitTree(self.git, "master")
++
++
++class TestGitSubmoduleTree(TestGitSubmodule, GitTreeTests):
++    def setUp(self):
++        super(TestGitSubmoduleTree, self).setUp()
++        self.scm = SCM(self._root_dir)
++        self.tree = GitTree(self.git, "master")
++        self._pushd(self._root_dir)
++
++
+ class AssertWalkEqualMixin(object):
+     def assertWalkEqual(self, actual, expected, msg=None):
+         def convert_to_sets(walk_results):
+diff --git a/tests/func/test_update.py b/tests/func/test_update.py
+index 9234b0ed4..7345627aa 100644
+--- a/tests/func/test_update.py
++++ b/tests/func/test_update.py
+@@ -1,4 +1,6 @@
+ import os
++import shutil
++import filecmp
+ 
+ from dvc.repo import Repo
+ 
+@@ -40,3 +42,28 @@ def test_update_import(dvc_repo, erepo):
+     assert os.path.isfile(dst)
+     with open(dst, "r+") as fobj:
+         assert fobj.read() == "updated"
++
++
++def test_update_import_url(repo_dir, dvc_repo):
++    src = "file"
++    dst = src + "_imported"
++
++    shutil.copyfile(repo_dir.FOO, src)
++
++    stage = dvc_repo.imp_url(src, dst)
++
++    assert os.path.exists(dst)
++    assert os.path.isfile(dst)
++    assert filecmp.cmp(src, dst, shallow=False)
++
++    # update data
++    os.unlink(src)
++    shutil.copyfile(repo_dir.BAR, src)
++
++    assert dvc_repo.status(stage.path) == {}
++    dvc_repo.update(stage.path)
++    assert dvc_repo.status(stage.path) == {}
++
++    assert os.path.exists(dst)
++    assert os.path.isfile(dst)
++    assert filecmp.cmp(src, dst, shallow=False)
+diff --git a/tests/unit/command/test_imp_url.py b/tests/unit/command/test_imp_url.py
+index 2e11ff520..3ec0efbaa 100644
+--- a/tests/unit/command/test_imp_url.py
++++ b/tests/unit/command/test_imp_url.py
+@@ -6,9 +6,7 @@ from dvc.command.imp_url import CmdImportUrl
+ 
+ 
+ def test_import_url(mocker, dvc_repo):
+-    cli_args = parse_args(
+-        ["import-url", "src", "out", "--resume", "--file", "file"]
+-    )
++    cli_args = parse_args(["import-url", "src", "out", "--file", "file"])
+     assert cli_args.func == CmdImportUrl
+ 
+     cmd = cli_args.func(cli_args)
+@@ -16,7 +14,7 @@ def test_import_url(mocker, dvc_repo):
+ 
+     assert cmd.run() == 0
+ 
+-    m.assert_called_once_with("src", out="out", resume=True, fname="file")
++    m.assert_called_once_with("src", out="out", fname="file")
+ 
+ 
+ def test_failed_import_url(mocker, caplog, dvc_repo):
+diff --git a/tests/unit/dependency/test_hdfs.py b/tests/unit/dependency/test_hdfs.py
+index 8362381ba..7a88219a3 100644
+--- a/tests/unit/dependency/test_hdfs.py
++++ b/tests/unit/dependency/test_hdfs.py
+@@ -1,8 +1,16 @@
++import os
++import sys
++import pytest
++
+ from dvc.dependency.hdfs import DependencyHDFS
+ 
+ from tests.unit.dependency.test_local import TestDependencyLOCAL
+ 
+ 
++@pytest.mark.skipif(
++    sys.version_info[0] == 2 and os.name == "nt",
++    reason="Not supported for python 2 on Windows.",
++)
+ class TestDependencyHDFS(TestDependencyLOCAL):
+     def _get_cls(self):
+         return DependencyHDFS
+diff --git a/tests/unit/output/test_hdfs.py b/tests/unit/output/test_hdfs.py
+index 039711260..b54490ecb 100644
+--- a/tests/unit/output/test_hdfs.py
++++ b/tests/unit/output/test_hdfs.py
+@@ -1,8 +1,16 @@
++import os
++import sys
++import pytest
++
+ from dvc.output.hdfs import OutputHDFS
+ 
+ from tests.unit.output.test_local import TestOutputLOCAL
+ 
+ 
++@pytest.mark.skipif(
++    sys.version_info[0] == 2 and os.name == "nt",
++    reason="Not supported for python 2 on Windows.",
++)
+ class TestOutputHDFS(TestOutputLOCAL):
+     def _get_cls(self):
+         return OutputHDFS
+diff --git a/tests/unit/test_path_info.py b/tests/unit/test_path_info.py
+index 46bd032b9..9ec73389b 100644
+--- a/tests/unit/test_path_info.py
++++ b/tests/unit/test_path_info.py
+@@ -1,4 +1,5 @@
+ import pytest
++import copy
+ 
+ from dvc.path_info import URLInfo, CloudURLInfo
+ 
+@@ -34,3 +35,10 @@ def test_url_info_parents(cls):
+         cls("ssh://user@test.com/test1"),
+         cls("ssh://user@test.com/"),
+     ]
++
++
++@pytest.mark.parametrize("cls", [URLInfo, CloudURLInfo])
++def test_url_info_deepcopy(cls):
++    u1 = cls("ssh://user@test.com:/test1/test2/test3")
++    u2 = copy.deepcopy(u1)
++    assert u1 == u2
+diff --git a/tests/unit/test_stage.py b/tests/unit/test_stage.py
+index c39a7f567..a477059a8 100644
+--- a/tests/unit/test_stage.py
++++ b/tests/unit/test_stage.py
+@@ -7,51 +7,43 @@ import pytest
+ from unittest import TestCase
+ 
+ 
+-class TestStageChecksum(TestCase):
+-    def test(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {"md5": "123456", "cmd": "mycmd", "outs": outs, "deps": deps}
++TEST_STAGE_DICT = {
++    "md5": "123456",
++    "cmd": "mycmd",
++    "outs": [{"path": "a", "md5": "123456789"}],
++    "deps": [{"path": "b", "md5": "987654321"}],
++}
+ 
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+-            )
+ 
+-    def test_wdir_default_ignored(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {
+-            "md5": "123456",
+-            "cmd": "mycmd",
+-            "outs": outs,
+-            "deps": deps,
+-            "wdir": ".",
+-        }
+-
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+-            )
+-
+-    def test_wdir_non_default_is_not_ignored(self):
+-        stage = Stage(None, "path")
+-        outs = [{"path": "a", "md5": "123456789"}]
+-        deps = [{"path": "b", "md5": "987654321"}]
+-        d = {
+-            "md5": "123456",
+-            "cmd": "mycmd",
+-            "outs": outs,
+-            "deps": deps,
+-            "wdir": "..",
+-        }
+-
+-        with mock.patch.object(stage, "dumpd", return_value=d):
+-            self.assertEqual(
+-                stage._compute_md5(), "2ceba15e87f6848aa756502c1e6d24e9"
+-            )
++def test_stage_checksum():
++    stage = Stage(None, "path")
++
++    with mock.patch.object(stage, "dumpd", return_value=TEST_STAGE_DICT):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
++
++
++def test_wdir_default_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, wdir=".")
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
++
++
++def test_wdir_non_default_is_not_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, wdir="..")
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "2ceba15e87f6848aa756502c1e6d24e9"
++
++
++def test_meta_ignored():
++    stage = Stage(None, "path")
++    d = dict(TEST_STAGE_DICT, meta={"author": "Suor"})
++
++    with mock.patch.object(stage, "dumpd", return_value=d):
++        assert stage._compute_md5() == "e9521a22111493406ea64a88cda63e0b"
+ 
+ 
+ class TestPathConversion(TestCase):
+2026-12-12 16:51:54,699 - INFO - Grading answer for iterative__dvc_0.52.1_0.53.1...
+2026-12-12 16:51:54,708 - INFO - report: {'iterative__dvc_0.52.1_0.53.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/func/test_data_cloud.py::TestCheckSumRecalculation::test', 'tests/func/test_data_cloud.py::TestDataCloud::test', 'tests/func/test_data_cloud.py::TestDataCloudCLIBase::test', 'tests/func/test_data_cloud.py::TestDataCloudErrorCLI::test_error', 'tests/func/test_data_cloud.py::TestRecursiveSyncOperations::test', 'tests/func/test_data_cloud.py::TestRemoteLOCAL::test', 'tests/func/test_data_cloud.py::TestRemoteLOCALCLI::test', 'tests/func/test_data_cloud.py::TestRemoteSSHMocked::test', 'tests/func/test_data_cloud.py::TestShouldWarnOnNoChecksumInLocalAndRemoteCache::test', 'tests/func/test_data_cloud.py::TestWarnOnOutdatedStage::test', 'tests/func/test_import_url.py::TestCmdImport::test', 'tests/func/test_import_url.py::TestCmdImport::test_unsupported', 'tests/func/test_import_url.py::TestDefaultOutput::test', 'tests/func/test_import_url.py::TestImportFilename::test', 'tests/func/test_import_url.py::TestShouldRemoveOutsBeforeImport::test', 'tests/func/test_output.py::test_scheme[../file-local]', 'tests/func/test_output.py::test_scheme[..\\\\file-local]', 'tests/func/test_output.py::test_scheme[./file-local]', 'tests/func/test_output.py::test_scheme[.\\\\file-local]', 'tests/func/test_output.py::test_scheme[file-local]', 'tests/func/test_output.py::test_scheme[gs://bucket/path-gs]', 'tests/func/test_output.py::test_scheme[path/to/file-local]', 'tests/func/test_output.py::test_scheme[path\\\\to\\\\file-local]', 'tests/func/test_output.py::test_scheme[s3://bucket/path-s3]', 'tests/func/test_output.py::test_scheme[ssh://example.com:/dir/path-ssh]', 'tests/func/test_output.py::test_scheme[unknown://path-local]', 'tests/func/test_remote.py::TestRemote::test', 'tests/func/test_remote.py::TestRemote::test_overwrite', 'tests/func/test_remote.py::TestRemote::test_referencing_other_remotes', 'tests/func/test_remote.py::TestRemote::test_relative_path', 'tests/func/test_remote.py::TestRemoteDefault::test', 'tests/func/test_remote.py::TestRemoteRemove::test', 'tests/func/test_remote.py::TestRemoteRemoveDefault::test', 'tests/func/test_remote.py::TestRemoteShouldHandleUppercaseRemoteName::test', 'tests/func/test_remote.py::test_dir_checksum_should_be_key_order_agnostic', 'tests/func/test_remote.py::test_large_dir_progress', 'tests/func/test_remote.py::test_partial_push_n_pull', 'tests/func/test_repro.py::TestCmdRepro::test', 'tests/func/test_repro.py::TestCmdReproChdir::test', 'tests/func/test_repro.py::TestCmdReproChdirCwdBackwardCompatible::test', 'tests/func/test_repro.py::TestNonExistingOutput::test', 'tests/func/test_repro.py::TestReproAllPipelines::test', 'tests/func/test_repro.py::TestReproAlreadyCached::test', 'tests/func/test_repro.py::TestReproAlreadyCached::test_force_import', 'tests/func/test_repro.py::TestReproAlreadyCached::test_force_with_dependencies', 'tests/func/test_repro.py::TestReproChangedCode::test', 'tests/func/test_repro.py::TestReproChangedData::test', 'tests/func/test_repro.py::TestReproChangedDeepData::test', 'tests/func/test_repro.py::TestReproChangedDir::test', 'tests/func/test_repro.py::TestReproChangedDirData::test', 'tests/func/test_repro.py::TestReproCyclicGraph::test', 'tests/func/test_repro.py::TestReproDataSource::test', 'tests/func/test_repro.py::TestReproDepDirWithOutputsUnderIt::test', 'tests/func/test_repro.py::TestReproDepUnderDir::test', 'tests/func/test_repro.py::TestReproDownstream::test', 'tests/func/test_repro.py::TestReproDry::test', 'tests/func/test_repro.py::TestReproDryNoExec::test', 'tests/func/test_repro.py::TestReproExternalBase::test', 'tests/func/test_repro.py::TestReproExternalGS::test', 'tests/func/test_repro.py::TestReproExternalHDFS::test', 'tests/func/test_repro.py::TestReproExternalHTTP::test', 'tests/func/test_repro.py::TestReproExternalLOCAL::test', 'tests/func/test_repro.py::TestReproExternalS3::test', 'tests/func/test_repro.py::TestReproExternalSSH::test', 'tests/func/test_repro.py::TestReproFail::test', 'tests/func/test_repro.py::TestReproForce::test', 'tests/func/test_repro.py::TestReproIgnoreBuildCache::test', 'tests/func/test_repro.py::TestReproLocked::test', 'tests/func/test_repro.py::TestReproLocked::test_non_existing', 'tests/func/test_repro.py::TestReproLockedCallback::test', 'tests/func/test_repro.py::TestReproLockedUnchanged::test', 'tests/func/test_repro.py::TestReproMetricsAddUnchanged::test', 'tests/func/test_repro.py::TestReproMissingMd5InStageFile::test', 'tests/func/test_repro.py::TestReproNoCommit::test', 'tests/func/test_repro.py::TestReproNoDeps::test', 'tests/func/test_repro.py::TestReproPhony::test', 'tests/func/test_repro.py::TestReproPipeline::test', 'tests/func/test_repro.py::TestReproPipeline::test_cli', 'tests/func/test_repro.py::TestReproPipelines::test', 'tests/func/test_repro.py::TestReproPipelines::test_cli', 'tests/func/test_repro.py::TestReproUpToDate::test', 'tests/func/test_repro.py::TestReproWorkingDirectoryAsOutput::test', 'tests/func/test_repro.py::TestReproWorkingDirectoryAsOutput::test_nested', 'tests/func/test_repro.py::TestReproWorkingDirectoryAsOutput::test_similar_paths', 'tests/func/test_repro.py::TestShouldDisplayMetricsOnReproWithMetricsOption::test', 'tests/func/test_repro.py::test_dvc_formatting_retained', 'tests/func/test_repro.py::test_recursive_repro_default', 'tests/func/test_repro.py::test_recursive_repro_empty_dir', 'tests/func/test_repro.py::test_recursive_repro_on_stage_file', 'tests/func/test_repro.py::test_recursive_repro_recursive_missing_file', 'tests/func/test_repro.py::test_recursive_repro_single', 'tests/func/test_repro.py::test_recursive_repro_single_force', 'tests/func/test_tree.py::TestGitSubmoduleTree::test_exists', 'tests/func/test_tree.py::TestGitSubmoduleTree::test_isdir', 'tests/func/test_tree.py::TestGitSubmoduleTree::test_isfile', 'tests/func/test_tree.py::TestGitSubmoduleTree::test_open', 'tests/func/test_tree.py::TestGitTree::test_exists', 'tests/func/test_tree.py::TestGitTree::test_isdir', 'tests/func/test_tree.py::TestGitTree::test_isfile', 'tests/func/test_tree.py::TestGitTree::test_open', 'tests/func/test_tree.py::TestWalkInGit::test_branch', 'tests/func/test_tree.py::TestWalkInGit::test_nobranch', 'tests/func/test_tree.py::TestWalkInNoSCM::test', 'tests/func/test_tree.py::TestWalkInNoSCM::test_subdir', 'tests/func/test_tree.py::TestWorkingTree::test_exists', 'tests/func/test_tree.py::TestWorkingTree::test_isdir', 'tests/func/test_tree.py::TestWorkingTree::test_isfile', 'tests/func/test_tree.py::TestWorkingTree::test_open', 'tests/func/test_update.py::test_update_import', 'tests/func/test_update.py::test_update_import_url', 'tests/unit/command/test_imp_url.py::test_failed_import_url', 'tests/unit/command/test_imp_url.py::test_import_url', 'tests/unit/dependency/test_hdfs.py::TestDependencyLOCAL::test_save_missing', 'tests/unit/output/test_hdfs.py::TestOutputLOCAL::test_save_missing', 'tests/unit/remote/ssh/test_pool.py::test_doesnt_swallow_errors', 'tests/unit/test_path_info.py::test_url_info_deepcopy[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_deepcopy[URLInfo]', 'tests/unit/test_path_info.py::test_url_info_eq[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_eq[URLInfo]', 'tests/unit/test_path_info.py::test_url_info_parent[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_parent[URLInfo]', 'tests/unit/test_path_info.py::test_url_info_parents[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_parents[URLInfo]', 'tests/unit/test_path_info.py::test_url_info_str[CloudURLInfo]', 'tests/unit/test_path_info.py::test_url_info_str[URLInfo]', 'tests/unit/test_stage.py::test_meta_ignored', 'tests/unit/test_stage.py::test_stage_checksum', 'tests/unit/test_stage.py::test_stage_fname[False]', 'tests/unit/test_stage.py::test_stage_fname[True]', 'tests/unit/test_stage.py::test_stage_update', 'tests/unit/test_stage.py::test_wdir_default_ignored', 'tests/unit/test_stage.py::test_wdir_non_default_is_not_ignored']}, 'PASS_TO_PASS': {'success': [], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_0.52.1_0.53.1: resolved: False
+2026-12-12 16:51:54,709 - INFO - Attempting to stop container sweb.eval.iterative__dvc_0.52.1_0.53.1.evo-oline64...
+2026-12-12 16:52:10,014 - INFO - Attempting to remove container sweb.eval.iterative__dvc_0.52.1_0.53.1.evo-oline64...
+2026-12-12 16:52:10,077 - INFO - Container sweb.eval.iterative__dvc_0.52.1_0.53.1.evo-oline64 removed.
+2026-12-12 16:52:10,077 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_0.52.1_0.53.1:latest...
+2026-12-12 16:52:10,096 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.52.1_0.53.1:latest removed.

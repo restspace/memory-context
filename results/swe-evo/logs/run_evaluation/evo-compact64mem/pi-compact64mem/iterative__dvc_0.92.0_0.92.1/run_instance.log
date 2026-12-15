@@ -1,0 +1,928 @@
+2026-12-13 23:30:26,964 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_0.92.0_0.92.1
+Building instance image sweb.eval.x86_64.iterative__dvc_0.92.0_0.92.1:latest for iterative__dvc_0.92.0_0.92.1
+2026-12-13 23:30:26,973 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.92.0_0.92.1:latest already exists, skipping build.
+2026-12-13 23:30:26,973 - INFO - Creating container for iterative__dvc_0.92.0_0.92.1...
+2026-12-13 23:30:27,143 - INFO - Container for iterative__dvc_0.92.0_0.92.1 created: d8ec132f91442611ed598d80f0d3867485e16dcbca107edec0991ad8f04861e7
+2026-12-13 23:30:27,465 - INFO - Container for iterative__dvc_0.92.0_0.92.1 started: d8ec132f91442611ed598d80f0d3867485e16dcbca107edec0991ad8f04861e7
+2026-12-13 23:30:27,467 - INFO - Intermediate patch for iterative__dvc_0.92.0_0.92.1 written to logs\run_evaluation\evo-compact64mem\pi-compact64mem\iterative__dvc_0.92.0_0.92.1\patch.diff, now applying to container...
+2026-12-13 23:30:28,208 - INFO - >>>>> Applied Patch:
+Checking patch tests/unit/command/test_data_sync.py...
+Checking patch tests/unit/command/test_metrics.py...
+Checking patch tests/unit/command/test_status.py...
+Checking patch dvc/command/data_sync.py...
+Checking patch dvc/command/metrics.py...
+Checking patch dvc/command/status.py...
+Checking patch dvc/main.py...
+Checking patch dvc/progress.py...
+Checking patch dvc/repo/fetch.py...
+Checking patch dvc/repo/metrics/show.py...
+Checking patch dvc/repo/pull.py...
+Checking patch dvc/repo/push.py...
+Checking patch dvc/repo/status.py...
+Checking patch dvc/system.py...
+Checking patch dvc/version.py...
+Checking patch setup.py...
+Applied patch tests/unit/command/test_data_sync.py cleanly.
+Applied patch tests/unit/command/test_metrics.py cleanly.
+Applied patch tests/unit/command/test_status.py cleanly.
+Applied patch dvc/command/data_sync.py cleanly.
+Applied patch dvc/command/metrics.py cleanly.
+Applied patch dvc/command/status.py cleanly.
+Applied patch dvc/main.py cleanly.
+Applied patch dvc/progress.py cleanly.
+Applied patch dvc/repo/fetch.py cleanly.
+Applied patch dvc/repo/metrics/show.py cleanly.
+Applied patch dvc/repo/pull.py cleanly.
+Applied patch dvc/repo/push.py cleanly.
+Applied patch dvc/repo/status.py cleanly.
+Applied patch dvc/system.py cleanly.
+Applied patch dvc/version.py cleanly.
+Applied patch setup.py cleanly.
+
+2026-12-13 23:30:28,361 - INFO - Git diff before:
+diff --git a/dvc/command/data_sync.py b/dvc/command/data_sync.py
+index e44e8ea7a..5af14d498 100644
+--- a/dvc/command/data_sync.py
++++ b/dvc/command/data_sync.py
+@@ -26,6 +26,7 @@ class CmdDataPull(CmdDataBase):
+                 remote=self.args.remote,
+                 all_branches=self.args.all_branches,
+                 all_tags=self.args.all_tags,
++                all_commits=self.args.all_commits,
+                 with_deps=self.args.with_deps,
+                 force=self.args.force,
+                 recursive=self.args.recursive,
+@@ -49,6 +50,7 @@ class CmdDataPush(CmdDataBase):
+                 remote=self.args.remote,
+                 all_branches=self.args.all_branches,
+                 all_tags=self.args.all_tags,
++                all_commits=self.args.all_commits,
+                 with_deps=self.args.with_deps,
+                 recursive=self.args.recursive,
+             )
+@@ -128,6 +130,12 @@ def add_parser(subparsers, _parent_parser):
+         default=False,
+         help="Fetch cache for all tags.",
+     )
++    pull_parser.add_argument(
++        "--all-commits",
++        action="store_true",
++        default=False,
++        help="Fetch cache for all commits.",
++    )
+     pull_parser.add_argument(
+         "-f",
+         "--force",
+@@ -178,6 +186,12 @@ def add_parser(subparsers, _parent_parser):
+         default=False,
+         help="Push cache for all tags.",
+     )
++    push_parser.add_argument(
++        "--all-commits",
++        action="store_true",
++        default=False,
++        help="Push cache for all commits.",
++    )
+     push_parser.add_argument(
+         "-d",
+         "--with-deps",
+@@ -289,6 +303,12 @@ def add_parser(subparsers, _parent_parser):
+         help="Show status of a local cache compared to a remote repository "
+         "for all tags.",
+     )
++    status_parser.add_argument(
++        "--all-commits",
++        action="store_true",
++        default=False,
++        help="Show status for all commits.",
++    )
+     status_parser.add_argument(
+         "-d",
+         "--with-deps",
+diff --git a/dvc/command/metrics.py b/dvc/command/metrics.py
+index 04c2f80ee..657915bf0 100644
+--- a/dvc/command/metrics.py
++++ b/dvc/command/metrics.py
+@@ -11,7 +11,9 @@ from dvc.exceptions import DvcException
+ logger = logging.getLogger(__name__)
+ 
+ 
+-def show_metrics(metrics, all_branches=False, all_tags=False):
++def show_metrics(
++    metrics, all_branches=False, all_tags=False, all_commits=False
++):
+     """
+     Args:
+         metrics (list): Where each element is either a `list`
+@@ -22,7 +24,7 @@ def show_metrics(metrics, all_branches=False, all_tags=False):
+     missing = metrics.pop(None, None)
+ 
+     for branch, val in metrics.items():
+-        if all_branches or all_tags:
++        if all_branches or all_tags or all_commits:
+             logger.info("{branch}:".format(branch=branch))
+ 
+         for fname, metric in val.items():
+@@ -55,10 +57,16 @@ class CmdMetricsShow(CmdBase):
+                 xpath=self.args.xpath,
+                 all_branches=self.args.all_branches,
+                 all_tags=self.args.all_tags,
++                all_commits=self.args.all_commits,
+                 recursive=self.args.recursive,
+             )
+ 
+-            show_metrics(metrics, self.args.all_branches, self.args.all_tags)
++            show_metrics(
++                metrics,
++                self.args.all_branches,
++                self.args.all_tags,
++                self.args.all_commits,
++            )
+         except DvcException:
+             logger.exception("failed to show metrics")
+             return 1
+@@ -148,7 +156,7 @@ class CmdMetricsDiff(CmdBase):
+                 import json
+ 
+                 logger.info(json.dumps(diff))
+-            else:
++            elif diff:
+                 logger.info(_show_diff(diff))
+ 
+         except DvcException:
+@@ -215,6 +223,12 @@ def add_parser(subparsers, parent_parser):
+         default=False,
+         help="Show metrics for all tags.",
+     )
++    metrics_show_parser.add_argument(
++        "--all-commits",
++        action="store_true",
++        default=False,
++        help="Show metrics for all commits.",
++    )
+     metrics_show_parser.add_argument(
+         "-R",
+         "--recursive",
+diff --git a/dvc/command/status.py b/dvc/command/status.py
+index 640294860..a441f7136 100644
+--- a/dvc/command/status.py
++++ b/dvc/command/status.py
+@@ -47,6 +47,7 @@ class CmdDataStatus(CmdDataBase):
+                 remote=self.args.remote,
+                 all_branches=self.args.all_branches,
+                 all_tags=self.args.all_tags,
++                all_commits=self.args.all_commits,
+                 with_deps=self.args.with_deps,
+             )
+             if st:
+diff --git a/dvc/main.py b/dvc/main.py
+index 9caaedd29..f863c2f45 100644
+--- a/dvc/main.py
++++ b/dvc/main.py
+@@ -2,6 +2,7 @@
+ 
+ import errno
+ import logging
++import warnings
+ 
+ from dvc import analytics
+ from dvc.cli import parse_args
+@@ -23,6 +24,13 @@ from dvc.remote.pool import close_pools
+ logger = logging.getLogger("dvc")
+ 
+ 
++def _showwarning(message, category, filename, lineno, file=None, line=None):
++    formatted = warnings.formatwarning(
++        message, category, filename, lineno, line=line
++    ).rstrip()
++    logger.warning(formatted)
++
++
+ def main(argv=None):
+     """Run dvc CLI command.
+ 
+@@ -34,6 +42,8 @@ def main(argv=None):
+     """
+     args = None
+     cmd = None
++    old_showwarning = warnings.showwarning
++    warnings.showwarning = _showwarning
+     disable_other_loggers()
+ 
+     outerLogLevel = logger.level
+@@ -73,6 +83,7 @@ def main(argv=None):
+             logger.exception("unexpected error")
+         ret = 255
+     finally:
++        warnings.showwarning = old_showwarning
+         logger.setLevel(outerLogLevel)
+ 
+         # Closing pools by-hand to prevent wierd messages when closing SSH
+diff --git a/dvc/progress.py b/dvc/progress.py
+index dd7341398..d98fbfcf2 100644
+--- a/dvc/progress.py
++++ b/dvc/progress.py
+@@ -85,7 +85,6 @@ class Tqdm(tqdm):
+             leave=leave,
+             desc=desc,
+             bar_format="!",
+-            lock_args=(False,),
+             total=total,
+             **kwargs
+         )
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index fbbaab1be..f77491bb7 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -20,6 +20,7 @@ def _fetch(
+     with_deps=False,
+     all_tags=False,
+     recursive=False,
++    all_commits=False,
+ ):
+     """Download data items from a cloud and imported repositories
+ 
+@@ -37,6 +38,7 @@ def _fetch(
+         targets,
+         all_branches=all_branches,
+         all_tags=all_tags,
++        all_commits=all_commits,
+         with_deps=with_deps,
+         force=True,
+         remote=remote,
+diff --git a/dvc/repo/metrics/show.py b/dvc/repo/metrics/show.py
+index 9f0f3ef13..fcd71b632 100644
+--- a/dvc/repo/metrics/show.py
++++ b/dvc/repo/metrics/show.py
+@@ -267,6 +267,7 @@ def show(
+     all_tags=False,
+     recursive=False,
+     revs=None,
++    all_commits=False,
+ ):
+     res = {}
+     found = set()
+@@ -276,7 +277,10 @@ def show(
+         targets = [None]
+ 
+     for branch in repo.brancher(
+-        revs=revs, all_branches=all_branches, all_tags=all_tags
++        revs=revs,
++        all_branches=all_branches,
++        all_tags=all_tags,
++        all_commits=all_commits,
+     ):
+         metrics = {}
+ 
+diff --git a/dvc/repo/pull.py b/dvc/repo/pull.py
+index 993d50be8..4623f6a4e 100644
+--- a/dvc/repo/pull.py
++++ b/dvc/repo/pull.py
+@@ -17,6 +17,7 @@ def pull(
+     all_tags=False,
+     force=False,
+     recursive=False,
++    all_commits=False,
+ ):
+     processed_files_count = self._fetch(
+         targets,
+@@ -24,6 +25,7 @@ def pull(
+         remote=remote,
+         all_branches=all_branches,
+         all_tags=all_tags,
++        all_commits=all_commits,
+         with_deps=with_deps,
+         recursive=recursive,
+     )
+diff --git a/dvc/repo/push.py b/dvc/repo/push.py
+index 4ea1dd0b3..43946d37c 100644
+--- a/dvc/repo/push.py
++++ b/dvc/repo/push.py
+@@ -11,11 +11,13 @@ def push(
+     with_deps=False,
+     all_tags=False,
+     recursive=False,
++    all_commits=False,
+ ):
+     used = self.used_cache(
+         targets,
+         all_branches=all_branches,
+         all_tags=all_tags,
++        all_commits=all_commits,
+         with_deps=with_deps,
+         force=True,
+         remote=remote,
+diff --git a/dvc/repo/status.py b/dvc/repo/status.py
+index b8c3a8fcf..40780c66e 100644
+--- a/dvc/repo/status.py
++++ b/dvc/repo/status.py
+@@ -44,6 +44,7 @@ def _cloud_status(
+     all_branches=False,
+     with_deps=False,
+     all_tags=False,
++    all_commits=False,
+ ):
+     """Returns a dictionary with the files that are new or deleted.
+ 
+@@ -77,6 +78,7 @@ def _cloud_status(
+         targets,
+         all_branches=all_branches,
+         all_tags=all_tags,
++        all_commits=all_commits,
+         with_deps=with_deps,
+         force=True,
+         remote=remote,
+@@ -108,6 +110,7 @@ def status(
+     all_branches=False,
+     with_deps=False,
+     all_tags=False,
++    all_commits=False,
+ ):
+     if cloud or remote:
+         return _cloud_status(
+@@ -118,12 +121,13 @@ def status(
+             with_deps=with_deps,
+             remote=remote,
+             all_tags=all_tags,
++            all_commits=all_commits,
+         )
+ 
+     ignored = list(
+         compress(
+-            ["--all-branches", "--all-tags", "--jobs"],
+-            [all_branches, all_tags, jobs],
++            ["--all-branches", "--all-tags", "--all-commits", "--jobs"],
++            [all_branches, all_tags, all_commits, jobs],
+         )
+     )
+     if ignored:
+diff --git a/dvc/system.py b/dvc/system.py
+index 8867edde9..4b2e4f670 100644
+--- a/dvc/system.py
++++ b/dvc/system.py
+@@ -11,12 +11,16 @@ from dvc.exceptions import DvcException
+ logger = logging.getLogger(__name__)
+ 
+ if platform.system() == "Windows" and sys.version_info < (3, 8):
+-    try:
+-        import speedcopy
++    windows_version = sys.getwindowsversion()
++    if windows_version.major > 6 or (
++        windows_version.major == 6 and windows_version.minor > 1
++    ):
++        try:
++            import speedcopy
+ 
+-        speedcopy.patch_copyfile()
+-    except ImportError:
+-        pass
++            speedcopy.patch_copyfile()
++        except ImportError:
++            pass
+ 
+ 
+ class System(object):
+diff --git a/dvc/version.py b/dvc/version.py
+index 655743fa7..ca5cc4bb4 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -7,7 +7,7 @@ import os
+ import subprocess
+ 
+ 
+-_BASE_VERSION = "0.92.0"
++_BASE_VERSION = "0.92.1"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/setup.py b/setup.py
+index 3b57acc4c..ec3539771 100644
+--- a/setup.py
++++ b/setup.py
+@@ -88,7 +88,7 @@ install_requires = [
+ # Extra dependencies for remote integrations
+ 
+ gs = ["google-cloud-storage==1.19.0"]
+-gdrive = ["pydrive2>=1.4.8"]
++gdrive = ["pydrive2>=1.5.0"]
+ s3 = ["boto3>=1.9.201"]
+ azure = ["azure-storage-blob==2.1.0"]
+ oss = ["oss2==2.6.1"]
+@@ -128,7 +128,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.6.0",
+-    "moto==1.3.14.dev464",
++    "moto==1.3.14",
+     "rangehttpserver==1.2.0",
+ ]
+ 
+diff --git a/tests/unit/command/test_metrics.py b/tests/unit/command/test_metrics.py
+index 2127c5c78..7a520dddf 100644
+--- a/tests/unit/command/test_metrics.py
++++ b/tests/unit/command/test_metrics.py
+@@ -1,5 +1,5 @@
+ from dvc.cli import parse_args
+-from dvc.command.metrics import CmdMetricsDiff, _show_diff
++from dvc.command.metrics import CmdMetricsDiff, _show_diff, CmdMetricsShow
+ 
+ 
+ def test_metrics_diff(dvc, mocker):
+@@ -64,7 +64,7 @@ def test_metrics_diff_no_diff():
+ 
+ 
+ def test_metrics_diff_no_changes():
+-    assert _show_diff({}) == "No changes."
++    assert _show_diff({}) == ""
+ 
+ 
+ def test_metrics_diff_new_metric():
+@@ -83,3 +83,39 @@ def test_metrics_diff_deleted_metric():
+         "   Path      Metric   Value         Change      \n"
+         "other.json   a.b.d    None    diff not supported"
+     )
++
++
++def test_metrics_show(dvc, mocker):
++    cli_args = parse_args(
++        [
++            "metrics",
++            "show",
++            "-t",
++            "json",
++            "-x",
++            "x.path",
++            "-R",
++            "--all-tags",
++            "--all-branches",
++            "--all-commits",
++            "target1",
++            "target2",
++        ]
++    )
++    assert cli_args.func == CmdMetricsShow
++
++    cmd = cli_args.func(cli_args)
++    m = mocker.patch("dvc.repo.metrics.show.show", return_value={})
++
++    assert cmd.run() == 0
++
++    m.assert_called_once_with(
++        cmd.repo,
++        ["target1", "target2"],
++        typ="json",
++        xpath="x.path",
++        recursive=True,
++        all_tags=True,
++        all_branches=True,
++        all_commits=True,
++    )
+2026-12-13 23:30:28,364 - INFO - Eval script for iterative__dvc_0.92.0_0.92.1 written to logs\run_evaluation\evo-compact64mem\pi-compact64mem\iterative__dvc_0.92.0_0.92.1\eval.sh; copying to container...
+2026-12-13 23:31:00,538 - INFO - Test runtime: 32.02 seconds
+2026-12-13 23:31:00,540 - INFO - Test output for iterative__dvc_0.92.0_0.92.1 written to logs\run_evaluation\evo-compact64mem\pi-compact64mem\iterative__dvc_0.92.0_0.92.1\test_output.txt
+2026-12-13 23:31:00,627 - INFO - Git diff after:
+diff --git a/dvc/command/data_sync.py b/dvc/command/data_sync.py
+index e44e8ea7a..5af14d498 100644
+--- a/dvc/command/data_sync.py
++++ b/dvc/command/data_sync.py
+@@ -26,6 +26,7 @@ class CmdDataPull(CmdDataBase):
+                 remote=self.args.remote,
+                 all_branches=self.args.all_branches,
+                 all_tags=self.args.all_tags,
++                all_commits=self.args.all_commits,
+                 with_deps=self.args.with_deps,
+                 force=self.args.force,
+                 recursive=self.args.recursive,
+@@ -49,6 +50,7 @@ class CmdDataPush(CmdDataBase):
+                 remote=self.args.remote,
+                 all_branches=self.args.all_branches,
+                 all_tags=self.args.all_tags,
++                all_commits=self.args.all_commits,
+                 with_deps=self.args.with_deps,
+                 recursive=self.args.recursive,
+             )
+@@ -128,6 +130,12 @@ def add_parser(subparsers, _parent_parser):
+         default=False,
+         help="Fetch cache for all tags.",
+     )
++    pull_parser.add_argument(
++        "--all-commits",
++        action="store_true",
++        default=False,
++        help="Fetch cache for all commits.",
++    )
+     pull_parser.add_argument(
+         "-f",
+         "--force",
+@@ -178,6 +186,12 @@ def add_parser(subparsers, _parent_parser):
+         default=False,
+         help="Push cache for all tags.",
+     )
++    push_parser.add_argument(
++        "--all-commits",
++        action="store_true",
++        default=False,
++        help="Push cache for all commits.",
++    )
+     push_parser.add_argument(
+         "-d",
+         "--with-deps",
+@@ -289,6 +303,12 @@ def add_parser(subparsers, _parent_parser):
+         help="Show status of a local cache compared to a remote repository "
+         "for all tags.",
+     )
++    status_parser.add_argument(
++        "--all-commits",
++        action="store_true",
++        default=False,
++        help="Show status for all commits.",
++    )
+     status_parser.add_argument(
+         "-d",
+         "--with-deps",
+diff --git a/dvc/command/metrics.py b/dvc/command/metrics.py
+index 04c2f80ee..657915bf0 100644
+--- a/dvc/command/metrics.py
++++ b/dvc/command/metrics.py
+@@ -11,7 +11,9 @@ from dvc.exceptions import DvcException
+ logger = logging.getLogger(__name__)
+ 
+ 
+-def show_metrics(metrics, all_branches=False, all_tags=False):
++def show_metrics(
++    metrics, all_branches=False, all_tags=False, all_commits=False
++):
+     """
+     Args:
+         metrics (list): Where each element is either a `list`
+@@ -22,7 +24,7 @@ def show_metrics(metrics, all_branches=False, all_tags=False):
+     missing = metrics.pop(None, None)
+ 
+     for branch, val in metrics.items():
+-        if all_branches or all_tags:
++        if all_branches or all_tags or all_commits:
+             logger.info("{branch}:".format(branch=branch))
+ 
+         for fname, metric in val.items():
+@@ -55,10 +57,16 @@ class CmdMetricsShow(CmdBase):
+                 xpath=self.args.xpath,
+                 all_branches=self.args.all_branches,
+                 all_tags=self.args.all_tags,
++                all_commits=self.args.all_commits,
+                 recursive=self.args.recursive,
+             )
+ 
+-            show_metrics(metrics, self.args.all_branches, self.args.all_tags)
++            show_metrics(
++                metrics,
++                self.args.all_branches,
++                self.args.all_tags,
++                self.args.all_commits,
++            )
+         except DvcException:
+             logger.exception("failed to show metrics")
+             return 1
+@@ -148,7 +156,7 @@ class CmdMetricsDiff(CmdBase):
+                 import json
+ 
+                 logger.info(json.dumps(diff))
+-            else:
++            elif diff:
+                 logger.info(_show_diff(diff))
+ 
+         except DvcException:
+@@ -215,6 +223,12 @@ def add_parser(subparsers, parent_parser):
+         default=False,
+         help="Show metrics for all tags.",
+     )
++    metrics_show_parser.add_argument(
++        "--all-commits",
++        action="store_true",
++        default=False,
++        help="Show metrics for all commits.",
++    )
+     metrics_show_parser.add_argument(
+         "-R",
+         "--recursive",
+diff --git a/dvc/command/status.py b/dvc/command/status.py
+index 640294860..a441f7136 100644
+--- a/dvc/command/status.py
++++ b/dvc/command/status.py
+@@ -47,6 +47,7 @@ class CmdDataStatus(CmdDataBase):
+                 remote=self.args.remote,
+                 all_branches=self.args.all_branches,
+                 all_tags=self.args.all_tags,
++                all_commits=self.args.all_commits,
+                 with_deps=self.args.with_deps,
+             )
+             if st:
+diff --git a/dvc/main.py b/dvc/main.py
+index 9caaedd29..f863c2f45 100644
+--- a/dvc/main.py
++++ b/dvc/main.py
+@@ -2,6 +2,7 @@
+ 
+ import errno
+ import logging
++import warnings
+ 
+ from dvc import analytics
+ from dvc.cli import parse_args
+@@ -23,6 +24,13 @@ from dvc.remote.pool import close_pools
+ logger = logging.getLogger("dvc")
+ 
+ 
++def _showwarning(message, category, filename, lineno, file=None, line=None):
++    formatted = warnings.formatwarning(
++        message, category, filename, lineno, line=line
++    ).rstrip()
++    logger.warning(formatted)
++
++
+ def main(argv=None):
+     """Run dvc CLI command.
+ 
+@@ -34,6 +42,8 @@ def main(argv=None):
+     """
+     args = None
+     cmd = None
++    old_showwarning = warnings.showwarning
++    warnings.showwarning = _showwarning
+     disable_other_loggers()
+ 
+     outerLogLevel = logger.level
+@@ -73,6 +83,7 @@ def main(argv=None):
+             logger.exception("unexpected error")
+         ret = 255
+     finally:
++        warnings.showwarning = old_showwarning
+         logger.setLevel(outerLogLevel)
+ 
+         # Closing pools by-hand to prevent wierd messages when closing SSH
+diff --git a/dvc/progress.py b/dvc/progress.py
+index dd7341398..d98fbfcf2 100644
+--- a/dvc/progress.py
++++ b/dvc/progress.py
+@@ -85,7 +85,6 @@ class Tqdm(tqdm):
+             leave=leave,
+             desc=desc,
+             bar_format="!",
+-            lock_args=(False,),
+             total=total,
+             **kwargs
+         )
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index fbbaab1be..f77491bb7 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -20,6 +20,7 @@ def _fetch(
+     with_deps=False,
+     all_tags=False,
+     recursive=False,
++    all_commits=False,
+ ):
+     """Download data items from a cloud and imported repositories
+ 
+@@ -37,6 +38,7 @@ def _fetch(
+         targets,
+         all_branches=all_branches,
+         all_tags=all_tags,
++        all_commits=all_commits,
+         with_deps=with_deps,
+         force=True,
+         remote=remote,
+diff --git a/dvc/repo/metrics/show.py b/dvc/repo/metrics/show.py
+index 9f0f3ef13..fcd71b632 100644
+--- a/dvc/repo/metrics/show.py
++++ b/dvc/repo/metrics/show.py
+@@ -267,6 +267,7 @@ def show(
+     all_tags=False,
+     recursive=False,
+     revs=None,
++    all_commits=False,
+ ):
+     res = {}
+     found = set()
+@@ -276,7 +277,10 @@ def show(
+         targets = [None]
+ 
+     for branch in repo.brancher(
+-        revs=revs, all_branches=all_branches, all_tags=all_tags
++        revs=revs,
++        all_branches=all_branches,
++        all_tags=all_tags,
++        all_commits=all_commits,
+     ):
+         metrics = {}
+ 
+diff --git a/dvc/repo/pull.py b/dvc/repo/pull.py
+index 993d50be8..4623f6a4e 100644
+--- a/dvc/repo/pull.py
++++ b/dvc/repo/pull.py
+@@ -17,6 +17,7 @@ def pull(
+     all_tags=False,
+     force=False,
+     recursive=False,
++    all_commits=False,
+ ):
+     processed_files_count = self._fetch(
+         targets,
+@@ -24,6 +25,7 @@ def pull(
+         remote=remote,
+         all_branches=all_branches,
+         all_tags=all_tags,
++        all_commits=all_commits,
+         with_deps=with_deps,
+         recursive=recursive,
+     )
+diff --git a/dvc/repo/push.py b/dvc/repo/push.py
+index 4ea1dd0b3..43946d37c 100644
+--- a/dvc/repo/push.py
++++ b/dvc/repo/push.py
+@@ -11,11 +11,13 @@ def push(
+     with_deps=False,
+     all_tags=False,
+     recursive=False,
++    all_commits=False,
+ ):
+     used = self.used_cache(
+         targets,
+         all_branches=all_branches,
+         all_tags=all_tags,
++        all_commits=all_commits,
+         with_deps=with_deps,
+         force=True,
+         remote=remote,
+diff --git a/dvc/repo/status.py b/dvc/repo/status.py
+index b8c3a8fcf..40780c66e 100644
+--- a/dvc/repo/status.py
++++ b/dvc/repo/status.py
+@@ -44,6 +44,7 @@ def _cloud_status(
+     all_branches=False,
+     with_deps=False,
+     all_tags=False,
++    all_commits=False,
+ ):
+     """Returns a dictionary with the files that are new or deleted.
+ 
+@@ -77,6 +78,7 @@ def _cloud_status(
+         targets,
+         all_branches=all_branches,
+         all_tags=all_tags,
++        all_commits=all_commits,
+         with_deps=with_deps,
+         force=True,
+         remote=remote,
+@@ -108,6 +110,7 @@ def status(
+     all_branches=False,
+     with_deps=False,
+     all_tags=False,
++    all_commits=False,
+ ):
+     if cloud or remote:
+         return _cloud_status(
+@@ -118,12 +121,13 @@ def status(
+             with_deps=with_deps,
+             remote=remote,
+             all_tags=all_tags,
++            all_commits=all_commits,
+         )
+ 
+     ignored = list(
+         compress(
+-            ["--all-branches", "--all-tags", "--jobs"],
+-            [all_branches, all_tags, jobs],
++            ["--all-branches", "--all-tags", "--all-commits", "--jobs"],
++            [all_branches, all_tags, all_commits, jobs],
+         )
+     )
+     if ignored:
+diff --git a/dvc/system.py b/dvc/system.py
+index 8867edde9..4b2e4f670 100644
+--- a/dvc/system.py
++++ b/dvc/system.py
+@@ -11,12 +11,16 @@ from dvc.exceptions import DvcException
+ logger = logging.getLogger(__name__)
+ 
+ if platform.system() == "Windows" and sys.version_info < (3, 8):
+-    try:
+-        import speedcopy
++    windows_version = sys.getwindowsversion()
++    if windows_version.major > 6 or (
++        windows_version.major == 6 and windows_version.minor > 1
++    ):
++        try:
++            import speedcopy
+ 
+-        speedcopy.patch_copyfile()
+-    except ImportError:
+-        pass
++            speedcopy.patch_copyfile()
++        except ImportError:
++            pass
+ 
+ 
+ class System(object):
+diff --git a/dvc/version.py b/dvc/version.py
+index 655743fa7..ca5cc4bb4 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -7,7 +7,7 @@ import os
+ import subprocess
+ 
+ 
+-_BASE_VERSION = "0.92.0"
++_BASE_VERSION = "0.92.1"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/setup.py b/setup.py
+index 3b57acc4c..ec3539771 100644
+--- a/setup.py
++++ b/setup.py
+@@ -88,7 +88,7 @@ install_requires = [
+ # Extra dependencies for remote integrations
+ 
+ gs = ["google-cloud-storage==1.19.0"]
+-gdrive = ["pydrive2>=1.4.8"]
++gdrive = ["pydrive2>=1.5.0"]
+ s3 = ["boto3>=1.9.201"]
+ azure = ["azure-storage-blob==2.1.0"]
+ oss = ["oss2==2.6.1"]
+@@ -128,7 +128,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.6.0",
+-    "moto==1.3.14.dev464",
++    "moto==1.3.14",
+     "rangehttpserver==1.2.0",
+ ]
+ 
+diff --git a/tests/unit/command/test_metrics.py b/tests/unit/command/test_metrics.py
+index 2127c5c78..7a520dddf 100644
+--- a/tests/unit/command/test_metrics.py
++++ b/tests/unit/command/test_metrics.py
+@@ -1,5 +1,5 @@
+ from dvc.cli import parse_args
+-from dvc.command.metrics import CmdMetricsDiff, _show_diff
++from dvc.command.metrics import CmdMetricsDiff, _show_diff, CmdMetricsShow
+ 
+ 
+ def test_metrics_diff(dvc, mocker):
+@@ -64,7 +64,7 @@ def test_metrics_diff_no_diff():
+ 
+ 
+ def test_metrics_diff_no_changes():
+-    assert _show_diff({}) == "No changes."
++    assert _show_diff({}) == ""
+ 
+ 
+ def test_metrics_diff_new_metric():
+@@ -83,3 +83,39 @@ def test_metrics_diff_deleted_metric():
+         "   Path      Metric   Value         Change      \n"
+         "other.json   a.b.d    None    diff not supported"
+     )
++
++
++def test_metrics_show(dvc, mocker):
++    cli_args = parse_args(
++        [
++            "metrics",
++            "show",
++            "-t",
++            "json",
++            "-x",
++            "x.path",
++            "-R",
++            "--all-tags",
++            "--all-branches",
++            "--all-commits",
++            "target1",
++            "target2",
++        ]
++    )
++    assert cli_args.func == CmdMetricsShow
++
++    cmd = cli_args.func(cli_args)
++    m = mocker.patch("dvc.repo.metrics.show.show", return_value={})
++
++    assert cmd.run() == 0
++
++    m.assert_called_once_with(
++        cmd.repo,
++        ["target1", "target2"],
++        typ="json",
++        xpath="x.path",
++        recursive=True,
++        all_tags=True,
++        all_branches=True,
++        all_commits=True,
++    )
+2026-12-13 23:31:00,627 - INFO - Grading answer for iterative__dvc_0.92.0_0.92.1...
+2026-12-13 23:31:00,630 - INFO - report: {'iterative__dvc_0.92.0_0.92.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/unit/command/test_data_sync.py::test_pull', 'tests/unit/command/test_data_sync.py::test_push', 'tests/unit/command/test_status.py::test_cloud_status'], 'failure': ['tests/unit/command/test_data_sync.py::test_fetch']}, 'PASS_TO_PASS': {'success': ['tests/unit/command/test_metrics.py::test_metrics_diff', 'tests/unit/command/test_metrics.py::test_metrics_diff_deleted_metric', 'tests/unit/command/test_metrics.py::test_metrics_diff_new_metric', 'tests/unit/command/test_metrics.py::test_metrics_diff_no_diff', 'tests/unit/command/test_metrics.py::test_metrics_show_json_diff', 'tests/unit/command/test_metrics.py::test_metrics_show_raw_diff'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_0.92.0_0.92.1: resolved: False
+2026-12-13 23:31:00,631 - INFO - Attempting to stop container sweb.eval.iterative__dvc_0.92.0_0.92.1.evo-compact64mem...
+2026-12-13 23:31:16,284 - INFO - Attempting to remove container sweb.eval.iterative__dvc_0.92.0_0.92.1.evo-compact64mem...
+2026-12-13 23:31:16,347 - INFO - Container sweb.eval.iterative__dvc_0.92.0_0.92.1.evo-compact64mem removed.
+2026-12-13 23:31:16,348 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_0.92.0_0.92.1:latest...
+2026-12-13 23:31:16,361 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.92.0_0.92.1:latest removed.

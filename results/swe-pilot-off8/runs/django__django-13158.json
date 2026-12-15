@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13158",
+  "arm": "off8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py\nindex 686e75c979..c4c5b4bc86\n--- a/django/db/models/sql/compiler.py\n+++ b/django/db/models/sql/compiler.py\n@@ -431,6 +431,8 @@ class SQLCompiler:\n         return sql, params\n \n     def get_combinator_sql(self, combinator, all):\n+        if self.query.is_empty():\n+            raise EmptyResultSet\n         features = self.connection.features\n         compilers = [\n             query.get_compiler(self.using, self.connection)\n",
+  "patch_lines": 14,
+  "summary": "Updated `django/db/models/sql/compiler.py` so the combined-query compiler raises `EmptyResultSet` when the combined query itself is empty. This makes `.none()` on a `union()` return no results instead of compiling the union’s underlying queries. Validation passed: all 388 tests in the `queries` suite passed (13 skipped, 2 expected failures).",
+  "totals": {
+    "input": 72,
+    "output": 3117,
+    "cacheRead": 154911,
+    "cacheWrite": 34429,
+    "cost": 0.007418434999999999,
+    "modelCalls": 24
+  },
+  "tool_calls": 35,
+  "memory_calls": 1,
+  "compactions": 0,
+  "ms": 71883
+}

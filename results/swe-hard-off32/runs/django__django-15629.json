@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-15629",
+  "arm": "off32",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/fields/related.py b/django/db/models/fields/related.py\nindex fad5560486..96aa38b6e8 100644\n--- a/django/db/models/fields/related.py\n+++ b/django/db/models/fields/related.py\n@@ -1180,7 +1180,14 @@ class ForeignKey(ForeignObject):\n         return self.target_field.rel_db_type(connection=connection)\n \n     def db_parameters(self, connection):\n-        return {\"type\": self.db_type(connection), \"check\": self.db_check(connection)}\n+        db_params = {\n+            \"type\": self.db_type(connection),\n+            \"check\": self.db_check(connection),\n+        }\n+        collation = self.target_field.db_parameters(connection).get(\"collation\")\n+        if collation:\n+            db_params[\"collation\"] = collation\n+        return db_params\n \n     def convert_empty_strings(self, value, expression, connection):\n         if (not value) and isinstance(value, str):\n",
+  "patch_lines": 21,
+  "summary": "Updated `ForeignKey.db_parameters()` in `django/db/models/fields/related.py` to propagate a target field’s explicit collation to the foreign-key column, so schema changes generate matching collations on both sides of the constraint. Verified with the schema test suite (179 tests; 28 skipped) and the ForeignKey tests (12 passed).",
+  "totals": {
+    "input": 36,
+    "output": 3055,
+    "cacheRead": 158043,
+    "cacheWrite": 20014,
+    "cost": 0.00561328,
+    "modelCalls": 12
+  },
+  "tool_calls": 23,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 164360
+}

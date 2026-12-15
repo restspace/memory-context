@@ -1,0 +1,69 @@
+{
+  "question_id": "1a8a66a6",
+  "question_type": "multi-session",
+  "question_date": "2023/04/01 (Sat) 23:49",
+  "question": "How many magazine subscriptions do I currently have?",
+  "answer": 2,
+  "hypothesis": "From what you’ve shared, you currently have **2 magazine subscriptions**: *The New Yorker* and *Architectural Digest*. You said you canceled *Forbes*.",
+  "history_messages": 501,
+  "history_chars": 505838,
+  "evidence_seqs": [
+    12,
+    89,
+    387
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 126641,
+      "summaryChars": 1987
+    }
+  ],
+  "build_ms": 1378,
+  "query_ms": 23661,
+  "totals": {
+    "input": 24,
+    "output": 1782,
+    "cacheRead": 89779,
+    "cacheWrite": 116246,
+    "cost": 0.01632194,
+    "modelCalls": 8
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.session_id, e.seq, e.ts, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE events_fts MATCH 'magazine subscription OR magazines' ORDER BY bm25(events_fts) LIMIT 30;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, ts, role, content FROM events WHERE session_id='01a26f42-13aa-757d-b99d-58044aef68ad' AND role='user' AND (content LIKE '%magazine%' OR content LIKE '%subscribe%') ORDER BY seq LIMIT 200;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content FROM events e JOIN events_fts f ON f.rowid=e.id WHERE e.session_id='01a26f42-13aa-757d-b99d-58044aef68ad' AND events_fts MATCH 'subscribe OR subscription OR magazine OR magazines' ORDER BY e.seq LIMIT 100;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a26f42-13aa-757d-b99d-58044aef68ad' AND seq BETWEEN 78 AND 100 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a26f42-13aa-757d-b99d-58044aef68ad' AND seq BETWEEN 380 AND 394 ORDER BY seq;"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT seq, role, content FROM events WHERE session_id='01a26f42-13aa-757d-b99d-58044aef68ad' AND role='user' AND (content LIKE '%New York Times%' OR content LIKE '%Architectural Digest%' OR content LIKE '%New Yorker%' OR content LIKE '%Forbes%') ORDER BY seq;"
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "question_id": "88432d0a",
+  "question_type": "multi-session",
+  "question_date": "2023/05/30 (Tue) 23:45",
+  "question": "How many times did I bake something in the past two weeks?",
+  "answer": 4,
+  "hypothesis": "I can identify **at least four distinct baking occasions**: sourdough bread, a chocolate cake, a whole-wheat baguette, and cookies. Some are mentioned again later, and the dates are inconsistent, so I can’t tell whether those were repeat batches.",
+  "history_messages": 479,
+  "history_chars": 507960,
+  "evidence_seqs": [
+    98,
+    239,
+    395,
+    417
+  ],
+  "evidence_in_context": 0,
+  "offload": {
+    "cuts": 1,
+    "horizon": 452,
+    "keptFrom": 419
+  },
+  "build_ms": 220,
+  "query_ms": 16592,
+  "totals": {
+    "input": 9,
+    "output": 1972,
+    "cacheRead": 34052,
+    "cacheWrite": 20549,
+    "cost": 0.003896045,
+    "modelCalls": 3
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.role, e.content, e.ts FROM current_events e WHERE e.role='user' AND (e.content LIKE '%bake%' OR e.content LIKE '%baking%' OR e.content LIKE '%baked%' OR e.content LIKE '%cake%' OR e.content LIKE '%bread%' OR e.content LIKE '%focaccia%' OR e.content LIKE '%recipe%') ORDER BY e.seq"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.content FROM current_events e WHERE e.role='user' AND e.ts >= '2023-05-16' AND e.ts <= '2023-05-30T23:59:59' AND e.id IN (SELECT rowid FROM events_fts WHERE events_fts MATCH 'bake* OR bread OR cake* OR cookie* OR pastry OR loaf OR tart OR muffin*') ORDER BY e.seq"
+      }
+    }
+  ]
+}

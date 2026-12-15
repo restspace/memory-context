@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-10554",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py\nindex 08d7faf194..bf407482dd 100644\n--- a/django/db/models/sql/query.py\n+++ b/django/db/models/sql/query.py\n@@ -304,6 +304,9 @@ class Query(BaseExpression):\n         obj.external_aliases = self.external_aliases.copy()\n         obj.table_map = self.table_map.copy()\n         obj.where = self.where.clone()\n+        if self.combined_queries:\n+            # Compiling a combined query can modify its component queries.\n+            obj.combined_queries = tuple(query.clone() for query in self.combined_queries)\n         obj.annotations = self.annotations.copy()\n         if self.annotation_select_mask is None:\n             obj.annotation_select_mask = None\n",
+  "patch_lines": 15,
+  "summary": "Updated `Query.clone()` in `django/db/models/sql/query.py` to clone a combined query’s component queries as well, preventing compilation of a derived queryset from changing the original union’s components. The queryset combinator tests pass (`26` tests, `2` skipped).",
+  "totals": {
+    "input": 72,
+    "output": 14896,
+    "cacheRead": 471831,
+    "cacheWrite": 36606,
+    "cost": 0.016749260000000002,
+    "modelCalls": 24
+  },
+  "tool_calls": 31,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 267025
+}

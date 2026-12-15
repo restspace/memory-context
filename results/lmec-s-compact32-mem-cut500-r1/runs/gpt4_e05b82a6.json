@@ -1,0 +1,52 @@
+{
+  "question_id": "gpt4_e05b82a6",
+  "question_type": "multi-session",
+  "question_date": "2023/11/04 (Sat) 23:49",
+  "question": "How many times did I ride rollercoasters across all the events I attended from July to October?",
+  "answer": "10 times",
+  "hypothesis": "You rode rollercoasters **10 times** across the events you mentioned: 3 at SeaWorld in July, 3 on Space Mountain at Disneyland in September, 1 on Xcelerator on October 8, and 3 on Revenge of the Mummy on October 15.",
+  "history_messages": 497,
+  "history_chars": 504034,
+  "evidence_seqs": [
+    48,
+    220,
+    399,
+    455
+  ],
+  "compactions": [
+    {
+      "tokensBefore": 126198,
+      "summaryChars": 2267
+    }
+  ],
+  "build_ms": 1445,
+  "query_ms": 214711,
+  "totals": {
+    "input": 315,
+    "output": 1807,
+    "cacheRead": 38373,
+    "cacheWrite": 110862,
+    "cost": 0.015176480000000001,
+    "modelCalls": 7
+  },
+  "tool_calls": [
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, s.name, e.seq, e.ts, e.role, e.content FROM events e JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rollercoaster OR rollercoasters OR coaster OR coasters' AND events_fts.rowid=e.id ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT s.id, s.started_at, s.name, e.seq, e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid JOIN sessions s ON s.id=e.session_id WHERE events_fts MATCH 'rollercoaster OR rollercoasters OR coaster OR coasters' ORDER BY e.ts LIMIT 200"
+      }
+    },
+    {
+      "name": "sessions_query",
+      "args": {
+        "sql": "SELECT e.seq, e.ts, e.role, e.content FROM events_fts JOIN events e ON e.id=events_fts.rowid WHERE events_fts MATCH 'rode OR ridden OR ride OR rides' AND e.role='user' ORDER BY e.seq LIMIT 200"
+      }
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+diff --git a/tests/unit/command/test_data_sync.py b/tests/unit/command/test_data_sync.py
+new file mode 100644
+index 000000000..41d464dbd
+--- /dev/null
++++ b/tests/unit/command/test_data_sync.py
+@@ -0,0 +1,112 @@
++from dvc.cli import parse_args
++from dvc.command.data_sync import CmdDataFetch, CmdDataPull, CmdDataPush
++
++
++def test_fetch(mocker):
++    cli_args = parse_args(
++        [
++            "fetch",
++            "target1",
++            "target2",
++            "--jobs",
++            "2",
++            "--remote",
++            "remote",
++            "--all-branches",
++            "--all-tags",
++            "--all-commits",
++            "--with-deps",
++            "--recursive",
++        ]
++    )
++    assert cli_args.func == CmdDataFetch
++
++    cmd = cli_args.func(cli_args)
++    m = mocker.patch.object(cmd.repo, "fetch", autospec=True)
++
++    assert cmd.run() == 0
++
++    m.assert_called_once_with(
++        targets=["target1", "target2"],
++        jobs=2,
++        remote="remote",
++        all_branches=True,
++        all_tags=True,
++        all_commits=True,
++        with_deps=True,
++        recursive=True,
++    )
++
++
++def test_pull(mocker):
++    cli_args = parse_args(
++        [
++            "pull",
++            "target1",
++            "target2",
++            "--jobs",
++            "2",
++            "--remote",
++            "remote",
++            "--all-branches",
++            "--all-tags",
++            "--all-commits",
++            "--with-deps",
++            "--force",
++            "--recursive",
++        ]
++    )
++    assert cli_args.func == CmdDataPull
++
++    cmd = cli_args.func(cli_args)
++    m = mocker.patch.object(cmd.repo, "pull", autospec=True)
++
++    assert cmd.run() == 0
++
++    m.assert_called_once_with(
++        targets=["target1", "target2"],
++        jobs=2,
++        remote="remote",
++        all_branches=True,
++        all_tags=True,
++        all_commits=True,
++        with_deps=True,
++        force=True,
++        recursive=True,
++    )
++
++
++def test_push(mocker):
++    cli_args = parse_args(
++        [
++            "push",
++            "target1",
++            "target2",
++            "--jobs",
++            "2",
++            "--remote",
++            "remote",
++            "--all-branches",
++            "--all-tags",
++            "--all-commits",
++            "--with-deps",
++            "--recursive",
++        ]
++    )
++    assert cli_args.func == CmdDataPush
++
++    cmd = cli_args.func(cli_args)
++    m = mocker.patch.object(cmd.repo, "push", autospec=True)
++
++    assert cmd.run() == 0
++
++    m.assert_called_once_with(
++        targets=["target1", "target2"],
++        jobs=2,
++        remote="remote",
++        all_branches=True,
++        all_tags=True,
++        all_commits=True,
++        with_deps=True,
++        recursive=True,
++    )
+diff --git a/tests/unit/command/test_metrics.py b/tests/unit/command/test_metrics.py
+index 2127c5c78..7a520dddf 100644
+--- a/tests/unit/command/test_metrics.py
++++ b/tests/unit/command/test_metrics.py
+@@ -1,5 +1,5 @@
+ from dvc.cli import parse_args
+-from dvc.command.metrics import CmdMetricsDiff, _show_diff
++from dvc.command.metrics import CmdMetricsDiff, _show_diff, CmdMetricsShow
+ 
+ 
+ def test_metrics_diff(dvc, mocker):
+@@ -64,7 +64,7 @@ def test_metrics_diff_no_diff():
+ 
+ 
+ def test_metrics_diff_no_changes():
+-    assert _show_diff({}) == "No changes."
++    assert _show_diff({}) == ""
+ 
+ 
+ def test_metrics_diff_new_metric():
+@@ -83,3 +83,39 @@ def test_metrics_diff_deleted_metric():
+         "   Path      Metric   Value         Change      \n"
+         "other.json   a.b.d    None    diff not supported"
+     )
++
++
++def test_metrics_show(dvc, mocker):
++    cli_args = parse_args(
++        [
++            "metrics",
++            "show",
++            "-t",
++            "json",
++            "-x",
++            "x.path",
++            "-R",
++            "--all-tags",
++            "--all-branches",
++            "--all-commits",
++            "target1",
++            "target2",
++        ]
++    )
++    assert cli_args.func == CmdMetricsShow
++
++    cmd = cli_args.func(cli_args)
++    m = mocker.patch("dvc.repo.metrics.show.show", return_value={})
++
++    assert cmd.run() == 0
++
++    m.assert_called_once_with(
++        cmd.repo,
++        ["target1", "target2"],
++        typ="json",
++        xpath="x.path",
++        recursive=True,
++        all_tags=True,
++        all_branches=True,
++        all_commits=True,
++    )
+diff --git a/tests/unit/command/test_status.py b/tests/unit/command/test_status.py
+new file mode 100644
+index 000000000..7b8ea3324
+--- /dev/null
++++ b/tests/unit/command/test_status.py
+@@ -0,0 +1,38 @@
++from dvc.cli import parse_args
++from dvc.command.status import CmdDataStatus
++
++
++def test_cloud_status(mocker):
++    cli_args = parse_args(
++        [
++            "status",
++            "--cloud",
++            "target1",
++            "target2",
++            "--jobs",
++            "2",
++            "--remote",
++            "remote",
++            "--all-branches",
++            "--all-tags",
++            "--all-commits",
++            "--with-deps",
++        ]
++    )
++    assert cli_args.func == CmdDataStatus
++
++    cmd = cli_args.func(cli_args)
++    m = mocker.patch.object(cmd.repo, "status", autospec=True, return_value={})
++
++    assert cmd.run() == 0
++
++    m.assert_called_once_with(
++        cloud=True,
++        targets=["target1", "target2"],
++        jobs=2,
++        remote="remote",
++        all_branches=True,
++        all_tags=True,
++        all_commits=True,
++        with_deps=True,
++    )

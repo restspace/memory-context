@@ -1,0 +1,20 @@
+{
+  "instance_id": "django__django-13279",
+  "arm": "compact8",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/django/contrib/sessions/backends/base.py b/django/contrib/sessions/backends/base.py\nindex b5453160a5..a4ab5f5863 100644\n--- a/django/contrib/sessions/backends/base.py\n+++ b/django/contrib/sessions/backends/base.py\n@@ -108,6 +108,10 @@ class SessionBase:\n \n     def encode(self, session_dict):\n         \"Return the given session dictionary serialized and encoded as a string.\"\n+        if settings.DEFAULT_HASHING_ALGORITHM == 'sha1':\n+            serialized = self.serializer().dumps(session_dict)\n+            hash = self._hash(serialized)\n+            return base64.b64encode(hash.encode() + b\":\" + serialized).decode('ascii')\n         return signing.dumps(\n             session_dict, salt=self.key_salt, serializer=self.serializer,\n             compress=True,\n",
+  "patch_lines": 16,
+  "summary": "Updated `django/contrib/sessions/backends/base.py` so `SessionBase.encode()` uses the legacy HMAC/base64 format when `DEFAULT_HASHING_ALGORITHM` is `sha1`, preserving compatibility during the Django 3.1 transition; otherwise, it retains the signing-based format. The existing session test suite passed (375 tests; 2 skipped, 1 expected failure), and `git diff --check` reported no issues. No tests were changed.",
+  "totals": {
+    "input": 78,
+    "output": 8939,
+    "cacheRead": 86229,
+    "cacheWrite": 50753,
+    "cost": 0.011683714999999999,
+    "modelCalls": 26
+  },
+  "tool_calls": 37,
+  "memory_calls": 0,
+  "compactions": 5,
+  "ms": 94351
+}
