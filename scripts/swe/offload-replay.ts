@@ -30,7 +30,8 @@ const policies: Record<string, OffloadConfig> = sweep ? {
 	"outline 4k": { ...base, middle: "outline", outlineBudget: 4_000 },
 };
 
-const tok = (m: any) => Math.ceil(charsOf(m) / 4) + 4;
+// Sizes of what a cut leaves are in characters, the unit the harness compares (pi's estimate is characters / 4).
+const tok = (m: any) => charsOf(m);
 const stubbed = (m: any) => JSON.stringify(m?.content ?? "").includes("[offloaded to memory");
 
 interface Rec { msgs: any[]; calls: number[]; touchOf: Map<string, Touch[]>; reads: { t: number; file: string; start: number; end: number; tokens: number }[]; edits: Touch[] }
@@ -117,6 +118,6 @@ for (const [name, cfg] of Object.entries(policies)) {
 		});
 	}
 	console.log(
-		`${name.padEnd(14)} cuts ${String(cuts).padStart(4)}  after-cut avg ${Math.round(after / cuts)} tok: verbatim tail ${Math.round(recentTok / cuts)}, marker ${Math.round(markerTok / cuts)}, stubs ${Math.round(stubTok / cuts)}  | re-read ${Math.round(reread / 1000)}k tok, visible at cut ${((visible / reread) * 100).toFixed(1)}%`,
+		`${name.padEnd(14)} cuts ${String(cuts).padStart(4)}  after-cut avg ${Math.round(after / cuts)} (pi estimate); chars: verbatim tail ${Math.round(recentTok / cuts)}, marker ${Math.round(markerTok / cuts)}, stubs ${Math.round(stubTok / cuts)}  | re-read ${Math.round(reread / 1000)}k (estimate), visible at cut ${((visible / reread) * 100).toFixed(1)}%`,
 	);
 }

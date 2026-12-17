@@ -23,9 +23,11 @@ const price = (t: Tok, s: (typeof SCHEMES)[number]) =>
 // ---- SWE-EVO: one run per release per arm ----
 const SWE_ARMS: Record<string, string> = {
 	full: "swe-evo-full", olplus: "swe-evo-olplus", "full-r2": "swe-evo-full-r2", "olplus-r2": "swe-evo-olplus-r2",
-	compact64mem: "swe-evo-compact64mem", compact32mem: "swe-evo-compact32mem", compact32: "swe-evo-compact32", off32: "swe-evo-off32",
+	compact64mem: "swe-evo-compact64mem", compact32mem: "swe-evo-compact32mem", compact32: "swe-evo-compact32", off32: "swe-evo-off32", compact85mem: "swe-evo-compact85mem",
 };
-const ids = readFileSync(join(ROOT, "data/swe/evo-all26.txt"), "utf8").trim().split(/\r?\n/);
+// EXCLUDE=id,id,... drops releases from every SWE-EVO arm (e.g. those decided by one import); OUT names the output file.
+const EXCLUDE = (process.env.EXCLUDE ?? "").split(",").filter(Boolean);
+const ids = readFileSync(join(ROOT, "data/swe/evo-all26.txt"), "utf8").trim().split(/\r?\n/).filter((id) => !EXCLUDE.includes(id));
 type Run = { tok: Tok; ms: number; error?: string };
 const swe: Record<string, Record<string, Run>> = {};
 for (const [a, dir] of Object.entries(SWE_ARMS)) {
@@ -105,7 +107,7 @@ for (const a in swe) for (const id in swe[a]) { rec += swe[a][id].tok.cost; rep 
 out.push(`Check: the "as billed" scheme reproduces recorded SWE-EVO cost to ${fmt((100 * rep) / rec, 1)}% (recorded $${fmt(rec)}, recomputed $${fmt(rep)}).`, "");
 
 // SWE totals per scheme
-const SWE_SHOW = ["full", "olplus", "full-r2", "olplus-r2", "compact64mem", "compact32mem", "compact32", "off32"];
+const SWE_SHOW = ["full", "olplus", "full-r2", "olplus-r2", "compact64mem", "compact32mem", "compact32", "off32", "compact85mem"];
 out.push("## SWE-EVO, 26 releases: total cost (USD) by pricing structure", "");
 out.push(`| Scheme | ${SWE_SHOW.join(" | ")} | olplus / full (r1, r2) |`, `|---|${SWE_SHOW.map(() => "---").join("|")}|---|`);
 for (const s of SCHEMES) {
@@ -121,7 +123,7 @@ out.push("", "Token totals (millions):", "", "| Arm | uncached input | output | 
 
 // paired tests per release
 const pairs: [string, string, string][] = [
-	["olplus", "full", "round 1"], ["olplus-r2", "full-r2", "round 2"], ["olplus", "compact64mem", "round 1"], ["olplus-r2", "compact64mem", "olplus round 2"],
+	["olplus", "full", "round 1"], ["olplus-r2", "full-r2", "round 2"], ["olplus", "compact64mem", "round 1"], ["olplus-r2", "compact64mem", "olplus round 2"], ["olplus", "compact85mem", "round 1"], ["olplus-r2", "compact85mem", "olplus round 2"],
 ];
 out.push("## SWE-EVO: paired per-release tests (Wilcoxon signed-rank, two-sided, normal approximation with tie correction)", "");
 out.push("Cost: a release counts as \"cheaper\" when the first arm cost less on it.", "");
@@ -180,5 +182,5 @@ for (const a of LME_SHOW) {
 	out.push(`| ${a} | ${fmt(median(v), 1)} | ${fmt(v.reduce((x, y) => x + y, 0) / v.length, 1)} |`);
 }
 
-writeFileSync(join(ROOT, "paper/cost-analysis.md"), out.join("\n") + "\n");
+writeFileSync(join(ROOT, process.env.OUT ?? "paper/cost-analysis.md"), out.join("\n") + "\n");
 console.log(out.join("\n"));

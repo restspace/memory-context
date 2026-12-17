@@ -2,17 +2,17 @@
 
 Every arm is repriced from its recorded tokens. Base prices stay at Luna's ($0.10 uncached input, $0.50 output per Mtok); only the cache-read and cache-write multipliers change. Summarisation calls made by compaction are included in the compaction arms' tokens.
 
-Check: the "as billed" scheme reproduces recorded SWE-EVO cost to 100.0% (recorded $27.03, recomputed $27.03).
+Check: the "as billed" scheme reproduces recorded SWE-EVO cost to 100.0% (recorded $29.43, recomputed $29.43).
 
 ## SWE-EVO, 26 releases: total cost (USD) by pricing structure
 
-| Scheme | full | olplus | full-r2 | olplus-r2 | compact64mem | compact32mem | compact32 | off32 | olplus / full (r1, r2) |
-|---|---|---|---|---|---|---|---|---|---|
-| As billed: read 0.1x, write 1.25x (Luna via OpenRouter) | 2.87 | 2.15 | 3.05 | 2.46 | 3.69 | 6.35 | 1.48 | 5.00 | 0.75, 0.81 |
-| Long-lived cache: read 0.1x, write 2x | 3.10 | 2.47 | 3.29 | 2.82 | 4.55 | 8.49 | 1.95 | 6.44 | 0.80, 0.86 |
-| No write premium: read 0.1x, write 1x | 2.79 | 2.04 | 2.96 | 2.34 | 3.40 | 5.63 | 1.32 | 4.52 | 0.73, 0.79 |
-| Shallow discount: read 0.5x, write 1x | 11.10 | 6.96 | 11.77 | 8.09 | 9.68 | 9.37 | 2.67 | 11.99 | 0.63, 0.69 |
-| No caching: every input token at 1x | 21.48 | 13.12 | 22.78 | 15.29 | 17.54 | 14.05 | 4.35 | 21.32 | 0.61, 0.67 |
+| Scheme | full | olplus | full-r2 | olplus-r2 | compact64mem | compact32mem | compact32 | off32 | compact85mem | olplus / full (r1, r2) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| As billed: read 0.1x, write 1.25x (Luna via OpenRouter) | 2.87 | 2.15 | 3.05 | 2.46 | 3.69 | 6.35 | 1.48 | 5.00 | 2.41 | 0.75, 0.81 |
+| Long-lived cache: read 0.1x, write 2x | 3.10 | 2.47 | 3.29 | 2.82 | 4.55 | 8.49 | 1.95 | 6.44 | 2.78 | 0.80, 0.86 |
+| No write premium: read 0.1x, write 1x | 2.79 | 2.04 | 2.96 | 2.34 | 3.40 | 5.63 | 1.32 | 4.52 | 2.29 | 0.73, 0.79 |
+| Shallow discount: read 0.5x, write 1x | 11.10 | 6.96 | 11.77 | 8.09 | 9.68 | 9.37 | 2.67 | 11.99 | 7.82 | 0.63, 0.69 |
+| No caching: every input token at 1x | 21.48 | 13.12 | 22.78 | 15.29 | 17.54 | 14.05 | 4.35 | 21.32 | 14.74 | 0.61, 0.67 |
 
 Token totals (millions):
 
@@ -26,6 +26,7 @@ Token totals (millions):
 | compact32mem | 0.02 | 3.70 | 93.48 | 28.50 |
 | compact32 | 0.01 | 0.71 | 33.67 | 6.26 |
 | off32 | 0.02 | 1.45 | 186.75 | 19.21 |
+| compact85mem | 0.01 | 0.82 | 138.37 | 4.93 |
 
 ## SWE-EVO: paired per-release tests (Wilcoxon signed-rank, two-sided, normal approximation with tie correction)
 
@@ -45,6 +46,12 @@ Cost: a release counts as "cheaper" when the first arm cost less on it.
 | olplus-r2 vs compact64mem (olplus round 2) | billed | 26 | 14 | 12 | 0.187 | 0.93 |
 | olplus-r2 vs compact64mem (olplus round 2) | w1 | 26 | 13 | 13 | 0.233 | 0.94 |
 | olplus-r2 vs compact64mem (olplus round 2) | none | 26 | 11 | 15 | 0.666 | 1.03 |
+| olplus vs compact85mem (round 1) | billed | 26 | 18 | 8 | 0.024 | 0.83 |
+| olplus vs compact85mem (round 1) | w1 | 26 | 18 | 8 | 0.029 | 0.83 |
+| olplus vs compact85mem (round 1) | none | 26 | 17 | 9 | 0.033 | 0.85 |
+| olplus-r2 vs compact85mem (olplus round 2) | billed | 26 | 13 | 13 | 0.859 | 1.01 |
+| olplus-r2 vs compact85mem (olplus round 2) | w1 | 26 | 13 | 13 | 0.800 | 1.01 |
+| olplus-r2 vs compact85mem (olplus round 2) | none | 26 | 12 | 14 | 0.629 | 1.01 |
 
 Both rounds pooled (per release, mean of round 1 and round 2 for each arm):
 
@@ -72,6 +79,7 @@ Runs went two releases at a time on one machine, with tools running in Docker; t
 | compact32mem | 8.5 | 18.2 | 7.9 | 4 |
 | compact32 | 5.5 | 5.8 | 2.5 | 0 |
 | off32 | 7.5 | 17.4 | 7.6 | 3 |
+| compact85mem | 7.3 | 10.1 | 4.4 | 0 |
 
 | Comparison | n | first arm faster | slower | p | median time ratio |
 |---|---|---|---|---|---|
@@ -79,6 +87,8 @@ Runs went two releases at a time on one machine, with tools running in Docker; t
 | olplus-r2 vs full-r2 (round 2) | 26 | 10 | 16 | 0.264 | 1.09 |
 | olplus vs compact64mem (round 1) | 26 | 22 | 4 | <0.001 | 0.82 |
 | olplus-r2 vs compact64mem (olplus round 2) | 26 | 9 | 17 | 0.959 | 1.12 |
+| olplus vs compact85mem (round 1) | 26 | 17 | 9 | 0.051 | 0.85 |
+| olplus-r2 vs compact85mem (olplus round 2) | 26 | 10 | 16 | 0.243 | 1.05 |
 
 ## Continuous LongMemEval-S dev (211 questions, Luna): cost per run (USD) by pricing structure
 

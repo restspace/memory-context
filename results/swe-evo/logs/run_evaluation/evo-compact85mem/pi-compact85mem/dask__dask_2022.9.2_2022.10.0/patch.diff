@@ -1,0 +1,1539 @@
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+index 482688cd5..28156630e 100644
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -38,7 +38,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v2
++        uses: actions/checkout@v3.1.0
+         with:
+           fetch-depth: 0  # Needed by codecov.io
+       - name: Setup Java
+@@ -74,4 +74,4 @@ jobs:
+         run: source continuous_integration/scripts/run_tests.sh
+ 
+       - name: Coverage
+-        uses: codecov/codecov-action@v1
++        uses: codecov/codecov-action@v3
+diff --git a/continuous_integration/scripts/test_imports.sh b/continuous_integration/scripts/test_imports.sh
+index 6845a31e4..e49f38a0e 100644
+--- a/continuous_integration/scripts/test_imports.sh
++++ b/continuous_integration/scripts/test_imports.sh
+@@ -15,6 +15,10 @@ test_import () {
+     mamba list
+     echo "python -c '$2'"
+     python -c "$2"
++    # Ensure that no non-deterministic objects are tokenized at init time,
++    # which can prevent the library from being imported at all.
++    echo "python -c '$2' (ensure deterministic)"
++    DASK_TOKENIZE__ENSURE_DETERMINISTIC=True python -c "$2"
+     conda deactivate
+     mamba env remove -n test-imports
+ }
+diff --git a/dask/array/tests/test_array_core.py b/dask/array/tests/test_array_core.py
+index ffb9c6363..5e17ddb32 100644
+--- a/dask/array/tests/test_array_core.py
++++ b/dask/array/tests/test_array_core.py
+@@ -2709,14 +2709,14 @@ def test_from_array_minus_one():
+     assert_eq(x, y)
+ 
+ 
+-def test_from_array_copy():
+-    # Regression test for https://github.com/dask/dask/issues/3751
++@pytest.mark.parametrize("chunks", [-1, 2])
++def test_array_copy_noop(chunks):
++    # Regression test for https://github.com/dask/dask/issues/9533
++    # Which is a revert of the solution for https://github.com/dask/dask/issues/3751
+     x = np.arange(10)
+-    y = da.from_array(x, -1)
+-    assert y.npartitions == 1
++    y = da.from_array(x, chunks=chunks)
+     y_c = y.copy()
+-    assert y is not y_c
+-    assert y.compute() is not y_c.compute()
++    assert y.name == y_c.name
+ 
+ 
+ def test_from_array_dask_array():
+@@ -4271,6 +4271,11 @@ def test_setitem_errs():
+     with pytest.raises(ValueError, match="Arrays chunk sizes are unknown"):
+         dx[0] = 0
+ 
++    # np.nan assigned to integer array
++    x = da.ones((3, 3), dtype=int)
++    with pytest.raises(ValueError, match="cannot convert float NaN to integer"):
++        x[:, 1] = np.nan
++
+ 
+ def test_zero_slice_dtypes():
+     x = da.arange(5, chunks=1)
+diff --git a/dask/array/tests/test_creation.py b/dask/array/tests/test_creation.py
+index 3facb28f3..cbc8bb0b8 100644
+--- a/dask/array/tests/test_creation.py
++++ b/dask/array/tests/test_creation.py
+@@ -12,6 +12,10 @@ from dask.array.core import normalize_chunks
+ from dask.array.utils import assert_eq, same_keys
+ 
+ 
++@pytest.mark.parametrize(
++    "backend",
++    ["numpy", pytest.param("cupy", marks=pytest.mark.gpu)],
++)
+ @pytest.mark.parametrize(
+     "funcname",
+     [
+@@ -31,45 +35,54 @@ from dask.array.utils import assert_eq, same_keys
+ @pytest.mark.parametrize("name", [None, "my-name"])
+ @pytest.mark.parametrize("order", ["C", "F"])
+ @pytest.mark.parametrize("dtype", ["i4"])
+-def test_arr_like(funcname, shape, cast_shape, dtype, cast_chunks, chunks, name, order):
+-    np_func = getattr(np, funcname)
+-    da_func = getattr(da, funcname)
+-    shape = cast_shape(shape)
+-    chunks = cast_chunks(chunks)
++def test_arr_like(
++    funcname, shape, cast_shape, dtype, cast_chunks, chunks, name, order, backend
++):
++    backend_lib = pytest.importorskip(backend)
++    with dask.config.set({"array.backend": backend}):
+ 
+-    if "full" in funcname:
+-        old_np_func = np_func
+-        old_da_func = da_func
++        np_func = getattr(backend_lib, funcname)
++        da_func = getattr(da, funcname)
++        shape = cast_shape(shape)
++        chunks = cast_chunks(chunks)
+ 
+-        np_func = lambda *a, **k: old_np_func(*a, fill_value=5, **k)
+-        da_func = lambda *a, **k: old_da_func(*a, fill_value=5, **k)
++        if "full" in funcname:
++            old_np_func = np_func
++            old_da_func = da_func
+ 
+-    dtype = np.dtype(dtype)
++            np_func = lambda *a, **k: old_np_func(*a, fill_value=5, **k)
++            da_func = lambda *a, **k: old_da_func(*a, fill_value=5, **k)
+ 
+-    if "like" in funcname:
+-        a = np.random.randint(0, 10, shape).astype(dtype)
++        dtype = np.dtype(dtype)
+ 
+-        np_r = np_func(a, order=order)
+-        da_r = da_func(a, order=order, chunks=chunks, name=name)
+-    else:
+-        np_r = np_func(shape, order=order, dtype=dtype)
+-        da_r = da_func(shape, order=order, dtype=dtype, chunks=chunks, name=name)
++        if "like" in funcname:
++            a = backend_lib.random.randint(0, 10, shape).astype(dtype)
+ 
+-    assert np_r.shape == da_r.shape
+-    assert np_r.dtype == da_r.dtype
++            np_r = np_func(a, order=order)
++            da_r = da_func(a, order=order, chunks=chunks, name=name)
++        else:
++            np_r = np_func(shape, order=order, dtype=dtype)
++            da_r = da_func(shape, order=order, dtype=dtype, chunks=chunks, name=name)
+ 
+-    if "empty" not in funcname:
+-        assert (np_r == np.asarray(da_r)).all()
++        assert np_r.shape == da_r.shape
++        assert np_r.dtype == da_r.dtype
+ 
+-    if name is None:
+-        assert funcname.split("_")[0] in da_r.name
+-    else:
+-        assert da_r.name == name
++        # Make sure we are using the desired backend
++        assert isinstance(da_r._meta, backend_lib.ndarray)
++        assert isinstance(da_r.compute(), backend_lib.ndarray)
+ 
+-    if "order" == "F":
+-        assert np.isfortran(da_r.compute())
+-    else:
+-        assert not np.isfortran(da_r.compute())
++        if "empty" not in funcname:
++            assert_eq(np_r, da_r)
++
++        if name is None:
++            assert funcname.split("_")[0] in da_r.name
++        else:
++            assert da_r.name == name
++
++        if "order" == "F":
++            assert np.isfortran(da_r.compute())
++        else:
++            assert not np.isfortran(da_r.compute())
+ 
+ 
+ @pytest.mark.parametrize(
+diff --git a/dask/array/tests/test_testing.py b/dask/array/tests/test_testing.py
+index 60cd92ba9..df0578168 100644
+--- a/dask/array/tests/test_testing.py
++++ b/dask/array/tests/test_testing.py
+@@ -7,7 +7,7 @@ import dask.array as da
+ from dask.array.utils import assert_eq
+ 
+ 
+-@pytest.mark.skipif(sys.flags.optimize, reason="Assertions disabled.")
++@pytest.mark.skipif(bool(sys.flags.optimize), reason="Assertions disabled.")
+ def test_assert_eq_checks_scalars():
+     # https://github.com/dask/dask/issues/2680
+     with pytest.raises(AssertionError):
+diff --git a/dask/dataframe/io/tests/test_csv.py b/dask/dataframe/io/tests/test_csv.py
+index 71cb458f5..1f8f588f0 100644
+--- a/dask/dataframe/io/tests/test_csv.py
++++ b/dask/dataframe/io/tests/test_csv.py
+@@ -1770,3 +1770,18 @@ def test_csv_name_should_be_different_even_if_head_is_same(tmpdir):
+     )
+ 
+     assert new_df.dask.keys() != old_df.dask.keys()
++
++
++def test_select_with_include_path_column(tmpdir):
++    # https://github.com/dask/dask/issues/9518
++
++    d = {"col1": [i for i in range(0, 100)], "col2": [i for i in range(100, 200)]}
++    df = pd.DataFrame(data=d)
++
++    temp_path = str(tmpdir) + "/"
++    for i in range(6):
++        df.to_csv(f"{temp_path}file_{i}.csv", index=False)
++
++    ddf = dd.read_csv(temp_path + "*.csv", include_path_column=True)
++
++    assert_eq(ddf.col1, pd.concat([df.col1] * 6))
+diff --git a/dask/dataframe/io/tests/test_demo.py b/dask/dataframe/io/tests/test_demo.py
+index 114cd43c6..d53eb63bd 100644
+--- a/dask/dataframe/io/tests/test_demo.py
++++ b/dask/dataframe/io/tests/test_demo.py
+@@ -5,6 +5,7 @@ import dask.dataframe as dd
+ from dask.blockwise import Blockwise, optimize_blockwise
+ from dask.dataframe._compat import tm
+ from dask.dataframe.optimize import optimize_dataframe_getitem
++from dask.dataframe.utils import assert_eq
+ 
+ 
+ def test_make_timeseries():
+@@ -157,3 +158,15 @@ def test_make_timeseries_getitem_compute():
+     df3 = df2.compute()
+     assert df3["y"].min() > 0
+     assert list(df.columns) == list(df3.columns)
++
++
++def test_make_timeseries_column_projection():
++    ddf = dd.demo.make_timeseries(
++        "2001", "2002", freq="1D", partition_freq="3M", seed=42
++    )
++
++    assert_eq(ddf[["x"]].compute(), ddf.compute()[["x"]])
++    assert_eq(
++        ddf.groupby("name").aggregate({"x": "sum", "y": "max"}).compute(),
++        ddf.compute().groupby("name").aggregate({"x": "sum", "y": "max"}),
++    )
+diff --git a/dask/dataframe/tests/test_format.py b/dask/dataframe/tests/test_format.py
+index 81b892b94..b8e01a5c4 100644
+--- a/dask/dataframe/tests/test_format.py
++++ b/dask/dataframe/tests/test_format.py
+@@ -480,7 +480,7 @@ D       ...
+ G       ...
+ H       ...
+ dtype: object
+-Dask Name: from_pandas, 2 graph layers"""
++Dask Name: from_pandas-index, 2 graph layers"""
+     assert repr(ds.index) == exp
+     assert str(ds.index) == exp
+ 
+@@ -498,7 +498,7 @@ Dask Name: from_pandas, 2 graph layers"""
+     7                ...
+     8                ...
+     Name: YYY, dtype: category
+-    Dask Name: from_pandas, 2 graph layers"""
++    Dask Name: from_pandas-index, 2 graph layers"""
+     )
+     assert repr(ds.index) == exp
+     assert str(ds.index) == exp
+diff --git a/dask/dataframe/tests/test_groupby.py b/dask/dataframe/tests/test_groupby.py
+index f5f9d17f1..d355afb69 100644
+--- a/dask/dataframe/tests/test_groupby.py
++++ b/dask/dataframe/tests/test_groupby.py
+@@ -30,6 +30,7 @@ if dd._compat.PANDAS_GT_110:
+ AGG_FUNCS = [
+     "sum",
+     "mean",
++    "median",
+     "min",
+     "max",
+     "count",
+@@ -1000,7 +1001,8 @@ def test_aggregate__single_element_groups(agg_func):
+     if spec in {"mean", "var"}:
+         expected = expected.astype(float)
+ 
+-    assert_eq(expected, ddf.groupby(["a", "d"]).agg(spec))
++    shuffle = {"shuffle": "tasks"} if agg_func == "median" else {}
++    assert_eq(expected, ddf.groupby(["a", "d"]).agg(spec, **shuffle))
+ 
+ 
+ def test_aggregate_build_agg_args__reuse_of_intermediates():
+@@ -1207,6 +1209,29 @@ def test_shuffle_aggregate_defaults(shuffle_method):
+     assert any("shuffle" in l for l in dsk.layers)
+ 
+ 
++@pytest.mark.parametrize("spec", [{"c": "median"}, {"b": np.median, "c": np.max}])
++@pytest.mark.parametrize("keys", ["a", ["a", "d"]])
++def test_aggregate_median(spec, keys, shuffle_method):
++    pdf = pd.DataFrame(
++        {
++            "a": [1, 2, 3, 1, 1, 2, 4, 3, 7] * 10,
++            "b": [4, 2, 7, 3, 3, 1, 1, 1, 2] * 10,
++            "c": [0, 1, 2, 3, 4, 5, 6, 7, 8] * 10,
++            "d": [3, 2, 1, 3, 2, 1, 2, 6, 4] * 10,
++        },
++        columns=["c", "b", "a", "d"],
++    )
++    ddf = dd.from_pandas(pdf, npartitions=10)
++    actual = ddf.groupby(keys).aggregate(spec, shuffle=shuffle_method)
++    expected = pdf.groupby(keys).aggregate(spec)
++    assert_eq(actual, expected)
++
++    with pytest.raises(ValueError, match="must use shuffl"):
++        ddf.groupby(keys).aggregate(spec, shuffle=False)
++    with pytest.raises(ValueError, match="must use shuffl"):
++        ddf.groupby(keys).median(shuffle=False)
++
++
+ @pytest.mark.parametrize("axis", [0, 1])
+ @pytest.mark.parametrize("group_keys", [True, False, None])
+ @pytest.mark.parametrize("method", ["ffill", "bfill"])
+@@ -1321,7 +1346,10 @@ def test_bfill():
+         lambda df: [df["a"] > 2, df["b"] > 1],
+     ],
+ )
+-def test_dataframe_aggregations_multilevel(grouper, agg_func):
++@pytest.mark.parametrize("split_out", [1, 2])
++def test_dataframe_aggregations_multilevel(grouper, split_out, agg_func):
++    sort = split_out == 1  # Don't sort for split_out > 1
++
+     def call(g, m, **kwargs):
+         return getattr(g, m)(**kwargs)
+ 
+@@ -1340,31 +1368,53 @@ def test_dataframe_aggregations_multilevel(grouper, agg_func):
+     # covariance only works with N+1 columns
+     if agg_func not in ("cov", "corr"):
+         assert_eq(
+-            call(pdf.groupby(grouper(pdf))["c"], agg_func),
+-            call(ddf.groupby(grouper(ddf))["c"], agg_func, split_every=2),
++            call(pdf.groupby(grouper(pdf), sort=sort)["c"], agg_func),
++            call(
++                ddf.groupby(grouper(ddf), sort=sort)["c"],
++                agg_func,
++                split_out=split_out,
++                split_every=2,
++            ),
+         )
+ 
+     # not supported by pandas
+     if agg_func != "nunique":
++        if agg_func in ("cov", "corr") and split_out > 1:
++            pytest.skip("https://github.com/dask/dask/issues/9509")
+         assert_eq(
+-            call(pdf.groupby(grouper(pdf))[["c", "d"]], agg_func),
+-            call(ddf.groupby(grouper(ddf))[["c", "d"]], agg_func, split_every=2),
++            call(pdf.groupby(grouper(pdf), sort=sort)[["c", "d"]], agg_func),
++            call(
++                ddf.groupby(grouper(ddf), sort=sort)[["c", "d"]],
++                agg_func,
++                split_out=split_out,
++                split_every=2,
++            ),
+         )
+ 
+         if agg_func in ("cov", "corr"):
+             # there are sorting issues between pandas and chunk cov w/dask
+-            df = call(pdf.groupby(grouper(pdf)), agg_func).sort_index()
++            df = call(pdf.groupby(grouper(pdf), sort=sort), agg_func).sort_index()
+             cols = sorted(list(df.columns))
+             df = df[cols]
+-            dddf = call(ddf.groupby(grouper(ddf)), agg_func, split_every=2).compute()
++            dddf = call(
++                ddf.groupby(grouper(ddf), sort=sort),
++                agg_func,
++                split_out=split_out,
++                split_every=2,
++            ).compute()
+             dddf = dddf.sort_index()
+             cols = sorted(list(dddf.columns))
+             dddf = dddf[cols]
+             assert_eq(df, dddf)
+         else:
+             assert_eq(
+-                call(pdf.groupby(grouper(pdf)), agg_func),
+-                call(ddf.groupby(grouper(ddf)), agg_func, split_every=2),
++                call(pdf.groupby(grouper(pdf), sort=sort), agg_func),
++                call(
++                    ddf.groupby(grouper(ddf), sort=sort),
++                    agg_func,
++                    split_out=split_out,
++                    split_every=2,
++                ),
+             )
+ 
+ 
+@@ -1376,11 +1426,13 @@ def test_dataframe_aggregations_multilevel(grouper, agg_func):
+         lambda df: [df["a"] > 2, df["b"] > 1],
+     ],
+ )
+-def test_series_aggregations_multilevel(grouper, agg_func):
++@pytest.mark.parametrize("split_out", [1, 2])
++def test_series_aggregations_multilevel(grouper, split_out, agg_func):
+     """
+     similar to ``test_dataframe_aggregations_multilevel``, but series do not
+     support all groupby args.
+     """
++    sort = split_out == 1  # Don't sort for split_out > 1
+ 
+     def call(g, m, **kwargs):
+         return getattr(g, m)(**kwargs)
+@@ -1401,8 +1453,13 @@ def test_series_aggregations_multilevel(grouper, agg_func):
+     ddf = dd.from_pandas(pdf, npartitions=10)
+ 
+     assert_eq(
+-        call(pdf["c"].groupby(grouper(pdf)), agg_func),
+-        call(ddf["c"].groupby(grouper(ddf)), agg_func, split_every=2),
++        call(pdf["c"].groupby(grouper(pdf), sort=sort), agg_func),
++        call(
++            ddf["c"].groupby(grouper(ddf), sort=sort),
++            agg_func,
++            split_out=split_out,
++            split_every=2,
++        ),
+         # for pandas ~ 0.18, the name is not not properly propagated for
+         # the mean aggregation
+         check_names=(agg_func not in {"mean", "nunique"}),
+@@ -2780,8 +2837,8 @@ def test_groupby_sort_true_split_out():
+         M.sum(ddf.groupby("x"), split_out=2)
+ 
+     with pytest.raises(NotImplementedError):
+-        # Cannot use sort=True with split_out>1 (for now)
+-        M.sum(ddf.groupby("x", sort=True), split_out=2)
++        # Cannot use sort=True with split_out>1 using non-shuffle-based approach
++        M.sum(ddf.groupby("x", sort=True), shuffle=False, split_out=2)
+ 
+     # Can use sort=True with split_out>1 with agg() if shuffle=True
+     ddf.groupby("x", sort=True).agg("sum", split_out=2, shuffle=True)
+@@ -2790,10 +2847,10 @@ def test_groupby_sort_true_split_out():
+ @pytest.mark.skipif(
+     not PANDAS_GT_110, reason="observed only supported for newer pandas"
+ )
+-@pytest.mark.parametrize("known_cats", [True, False])
+-@pytest.mark.parametrize("ordered_cats", [True, False])
++@pytest.mark.parametrize("known_cats", [True, False], ids=["known", "unknown"])
++@pytest.mark.parametrize("ordered_cats", [True, False], ids=["ordered", "unordererd"])
+ @pytest.mark.parametrize("groupby", ["cat_1", ["cat_1", "cat_2"]])
+-@pytest.mark.parametrize("observed", [True, False])
++@pytest.mark.parametrize("observed", [True, False], ids=["observed", "unobserved"])
+ def test_groupby_aggregate_categorical_observed(
+     known_cats, ordered_cats, agg_func, groupby, observed
+ ):
+diff --git a/dask/dataframe/tests/test_rolling.py b/dask/dataframe/tests/test_rolling.py
+index 3b11847f5..e05f4491a 100644
+--- a/dask/dataframe/tests/test_rolling.py
++++ b/dask/dataframe/tests/test_rolling.py
+@@ -202,10 +202,14 @@ def test_map_overlap_errors():
+     with pytest.raises(NotImplementedError):
+         ddf.map_overlap(shifted_sum, 0, 100, 0, 100, c=2).compute()
+ 
+-    # Offset with non-datetime
++    # Timedelta offset with non-datetime
+     with pytest.raises(TypeError):
+         ddf.map_overlap(shifted_sum, pd.Timedelta("1s"), pd.Timedelta("1s"), 0, 2, c=2)
+ 
++    # String timedelta offset with non-datetime
++    with pytest.raises(TypeError):
++        ddf.map_overlap(shifted_sum, "1s", "1s", 0, 2, c=2)
++
+ 
+ def test_map_overlap_provide_meta():
+     df = pd.DataFrame(
+@@ -459,10 +463,16 @@ def test_time_rolling_large_window_variable_chunks(window):
+ @pytest.mark.parametrize("before, after", [("6s", "6s"), ("2s", "2s"), ("6s", "2s")])
+ def test_time_rolling(before, after):
+     window = before
++    expected = dts.compute().rolling(window).count()
++
++    # String timedelta
++    result = dts.map_overlap(lambda x: x.rolling(window).count(), before, after)
++    assert_eq(result, expected)
++
++    # Timedelta
+     before = pd.Timedelta(before)
+     after = pd.Timedelta(after)
+     result = dts.map_overlap(lambda x: x.rolling(window).count(), before, after)
+-    expected = dts.compute().rolling(window).count()
+     assert_eq(result, expected)
+ 
+ 
+diff --git a/dask/diagnostics/tests/test_profiler.py b/dask/diagnostics/tests/test_profiler.py
+index f98dbf079..9b3c8036a 100644
+--- a/dask/diagnostics/tests/test_profiler.py
++++ b/dask/diagnostics/tests/test_profiler.py
+@@ -18,7 +18,7 @@ except ImportError:
+ try:
+     import psutil
+ except ImportError:
+-    psutil = None
++    psutil = None  # type: ignore
+ 
+ 
+ prof = Profiler()
+diff --git a/dask/tests/test_base.py b/dask/tests/test_base.py
+index f108b05d0..39d31cb7a 100644
+--- a/dask/tests/test_base.py
++++ b/dask/tests/test_base.py
+@@ -574,6 +574,78 @@ def test_tokenize_datetime_date():
+     assert tokenize(datetime.date(2021, 6, 25)) != tokenize(datetime.date(2021, 6, 26))
+ 
+ 
++def test_tokenize_datetime_time():
++    # Same time
++    assert tokenize(datetime.time(1, 2, 3, 4, datetime.timezone.utc)) == tokenize(
++        datetime.time(1, 2, 3, 4, datetime.timezone.utc)
++    )
++    assert tokenize(datetime.time(1, 2, 3, 4)) == tokenize(datetime.time(1, 2, 3, 4))
++    assert tokenize(datetime.time(1, 2, 3)) == tokenize(datetime.time(1, 2, 3))
++    assert tokenize(datetime.time(1, 2)) == tokenize(datetime.time(1, 2))
++    # Different hour
++    assert tokenize(datetime.time(1, 2, 3, 4, datetime.timezone.utc)) != tokenize(
++        datetime.time(2, 2, 3, 4, datetime.timezone.utc)
++    )
++    # Different minute
++    assert tokenize(datetime.time(1, 2, 3, 4, datetime.timezone.utc)) != tokenize(
++        datetime.time(1, 3, 3, 4, datetime.timezone.utc)
++    )
++    # Different second
++    assert tokenize(datetime.time(1, 2, 3, 4, datetime.timezone.utc)) != tokenize(
++        datetime.time(1, 2, 4, 4, datetime.timezone.utc)
++    )
++    # Different micros
++    assert tokenize(datetime.time(1, 2, 3, 4, datetime.timezone.utc)) != tokenize(
++        datetime.time(1, 2, 3, 5, datetime.timezone.utc)
++    )
++    # Different tz
++    assert tokenize(datetime.time(1, 2, 3, 4, datetime.timezone.utc)) != tokenize(
++        datetime.time(1, 2, 3, 4)
++    )
++
++
++def test_tokenize_datetime_datetime():
++    # Same datetime
++    required = [1, 2, 3]  # year, month, day
++    optional = [4, 5, 6, 7, datetime.timezone.utc]
++    for i in range(len(optional) + 1):
++        args = required + optional[:i]
++        assert tokenize(datetime.datetime(*args)) == tokenize(datetime.datetime(*args))
++
++    # Different year
++    assert tokenize(
++        datetime.datetime(1, 2, 3, 4, 5, 6, 7, datetime.timezone.utc)
++    ) != tokenize(datetime.datetime(2, 2, 3, 4, 5, 6, 7, datetime.timezone.utc))
++    # Different month
++    assert tokenize(
++        datetime.datetime(1, 2, 3, 4, 5, 6, 7, datetime.timezone.utc)
++    ) != tokenize(datetime.datetime(1, 1, 3, 4, 5, 6, 7, datetime.timezone.utc))
++    # Different day
++    assert tokenize(
++        datetime.datetime(1, 2, 3, 4, 5, 6, 7, datetime.timezone.utc)
++    ) != tokenize(datetime.datetime(1, 2, 2, 4, 5, 6, 7, datetime.timezone.utc))
++    # Different hour
++    assert tokenize(
++        datetime.datetime(1, 2, 3, 4, 5, 6, 7, datetime.timezone.utc)
++    ) != tokenize(datetime.datetime(1, 2, 3, 3, 5, 6, 7, datetime.timezone.utc))
++    # Different minute
++    assert tokenize(
++        datetime.datetime(1, 2, 3, 4, 5, 6, 7, datetime.timezone.utc)
++    ) != tokenize(datetime.datetime(1, 2, 3, 4, 4, 6, 7, datetime.timezone.utc))
++    # Different second
++    assert tokenize(
++        datetime.datetime(1, 2, 3, 4, 5, 6, 7, datetime.timezone.utc)
++    ) != tokenize(datetime.datetime(1, 2, 3, 4, 5, 5, 7, datetime.timezone.utc))
++    # Different micros
++    assert tokenize(
++        datetime.datetime(1, 2, 3, 4, 5, 6, 7, datetime.timezone.utc)
++    ) != tokenize(datetime.datetime(1, 2, 3, 4, 5, 6, 6, datetime.timezone.utc))
++    # Different tz
++    assert tokenize(
++        datetime.datetime(1, 2, 3, 4, 5, 6, 7, datetime.timezone.utc)
++    ) != tokenize(datetime.datetime(1, 2, 3, 4, 5, 6, 7, None))
++
++
+ def test_is_dask_collection():
+     class DummyCollection:
+         def __init__(self, dsk):
+@@ -1048,7 +1120,7 @@ def test_compute_nested():
+ 
+ @pytest.mark.skipif("not da")
+ @pytest.mark.skipif(
+-    sys.flags.optimize, reason="graphviz exception with Python -OO flag"
++    bool(sys.flags.optimize), reason="graphviz exception with Python -OO flag"
+ )
+ @pytest.mark.xfail(
+     sys.platform == "win32",
+@@ -1098,7 +1170,7 @@ def test_visualize():
+ 
+ @pytest.mark.skipif("not da")
+ @pytest.mark.skipif(
+-    sys.flags.optimize, reason="graphviz exception with Python -OO flag"
++    bool(sys.flags.optimize), reason="graphviz exception with Python -OO flag"
+ )
+ def test_visualize_highlevelgraph():
+     graphviz = pytest.importorskip("graphviz")
+@@ -1111,7 +1183,7 @@ def test_visualize_highlevelgraph():
+ 
+ @pytest.mark.skipif("not da")
+ @pytest.mark.skipif(
+-    sys.flags.optimize, reason="graphviz exception with Python -OO flag"
++    bool(sys.flags.optimize), reason="graphviz exception with Python -OO flag"
+ )
+ def test_visualize_order():
+     pytest.importorskip("graphviz")
+diff --git a/dask/tests/test_cli.py b/dask/tests/test_cli.py
+new file mode 100644
+index 000000000..44e6ceb4e
+--- /dev/null
++++ b/dask/tests/test_cli.py
+@@ -0,0 +1,109 @@
++import pytest
++
++click = pytest.importorskip("click")
++
++import importlib.metadata
++import json
++import platform
++import sys
++
++from click.testing import CliRunner
++
++import dask
++import dask.cli
++
++
++def test_version():
++    runner = CliRunner()
++    result = runner.invoke(dask.cli.cli, ["--version"])
++    assert result.exit_code == 0
++    assert result.output == f"cli, version {dask.__version__}\n"
++
++
++def test_info_versions():
++    runner = CliRunner()
++    result = runner.invoke(dask.cli.versions)
++    assert result.exit_code == 0
++
++    # $ dask info versions
++    # will print to stdout a json like struct, so result.output can be
++    # loaded with json.
++    table = json.loads(result.output)
++
++    assert table["Python"] == ".".join(str(x) for x in sys.version_info[:3])
++    assert table["dask"] == dask.__version__
++    assert table["Platform"] == platform.uname().system
++
++    try:
++        from distributed import __version__ as distributed_version
++    except ImportError:
++        distributed_version = None
++
++    assert table["distributed"] == distributed_version
++
++
++@click.group
++def dummy_cli():
++    pass
++
++
++def bad_command():
++    pass
++
++
++@click.command(name="good")
++def good_command():
++    pass
++
++
++@click.command(name="good")
++def good_command_2():
++    pass
++
++
++def test_register_command_ep():
++    from dask.cli import _register_command_ep
++
++    bad_ep = importlib.metadata.EntryPoint(
++        name="bad",
++        value="dask.tests.test_cli:bad_command",
++        group="dask_cli",
++    )
++
++    good_ep = importlib.metadata.EntryPoint(
++        name="good",
++        value="dask.tests.test_cli:good_command",
++        group="dask_cli",
++    )
++
++    with pytest.warns(UserWarning, match="must be instances of"):
++        _register_command_ep(dummy_cli, bad_ep)
++
++    _register_command_ep(dummy_cli, good_ep)
++    assert "good" in dummy_cli.commands
++    assert dummy_cli.commands["good"] is good_command
++
++
++@click.group
++def dummy_cli_2():
++    pass
++
++
++def test_repeated_name_registration_warn():
++    from dask.cli import _register_command_ep
++
++    one = importlib.metadata.EntryPoint(
++        name="one",
++        value="dask.tests.test_cli:good_command",
++        group="dask_cli",
++    )
++
++    two = importlib.metadata.EntryPoint(
++        name="two",
++        value="dask.tests.test_cli:good_command_2",
++        group="dask_cli",
++    )
++
++    _register_command_ep(dummy_cli_2, one)
++    with pytest.warns(UserWarning, match="While registering the command with name"):
++        _register_command_ep(dummy_cli_2, two)
+diff --git a/dask/tests/test_spark_compat.py b/dask/tests/test_spark_compat.py
+index aadfce194..65436acf6 100644
+--- a/dask/tests/test_spark_compat.py
++++ b/dask/tests/test_spark_compat.py
+@@ -13,11 +13,10 @@ pytest.importorskip("fastparquet")
+ 
+ from dask.dataframe.utils import assert_eq
+ 
+-if not sys.platform.startswith("linux"):
+-    pytest.skip(
+-        "Unnecessary, and hard to get spark working on non-linux platforms",
+-        allow_module_level=True,
+-    )
++pytestmark = pytest.mark.skipif(
++    sys.platform != "linux",
++    reason="Unnecessary, and hard to get spark working on non-linux platforms",
++)
+ 
+ # pyspark auto-converts timezones -- round-tripping timestamps is easier if
+ # we set everything to UTC.
+diff --git a/dask/tests/test_threaded.py b/dask/tests/test_threaded.py
+index 7275e12f4..24c121e8f 100644
+--- a/dask/tests/test_threaded.py
++++ b/dask/tests/test_threaded.py
+@@ -1,5 +1,5 @@
+-import os
+ import signal
++import sys
+ import threading
+ from concurrent.futures import ThreadPoolExecutor
+ from multiprocessing.pool import ThreadPool
+@@ -154,7 +154,7 @@ def test_interrupt():
+     # Windows implements `queue.get` using polling,
+     # which means we can set an exception to interrupt the call to `get`.
+     # Python 3 on other platforms requires sending SIGINT to the main thread.
+-    if os.name == "nt":
++    if sys.platform == "win32":
+         from _thread import interrupt_main
+     else:
+         main_thread = threading.get_ident()
+@@ -162,7 +162,7 @@ def test_interrupt():
+         def interrupt_main() -> None:
+             signal.pthread_kill(main_thread, signal.SIGINT)
+ 
+-    # 7 seconds is is how long the test will take when you factor in teardown.
++    # 7 seconds is how long the test will take when you factor in teardown.
+     # Don't set it too short or the test will become flaky on non-performing CI
+     dsk = {("x", i): (sleep, 7) for i in range(20)}
+     dsk["x"] = (len, list(dsk.keys()))
+diff --git a/continuous_integration/environment-3.10.yaml b/continuous_integration/environment-3.10.yaml
+index e2ef2fc4..bc07665d 100644
+--- a/continuous_integration/environment-3.10.yaml
++++ b/continuous_integration/environment-3.10.yaml
+@@ -22,7 +22,7 @@ dependencies:
+   - h5py
+   - pytables
+   - zarr
+-  - tiledb-py
++  - tiledb-py<0.17.0
+   - pyspark
+   - tiledb>=2.5.0
+   - xarray
+diff --git a/continuous_integration/environment-3.8.yaml b/continuous_integration/environment-3.8.yaml
+index f80e0dc9..4ff789dc 100644
+--- a/continuous_integration/environment-3.8.yaml
++++ b/continuous_integration/environment-3.8.yaml
+@@ -22,7 +22,7 @@ dependencies:
+   - h5py
+   - pytables
+   - zarr
+-  - tiledb-py
++  - tiledb-py<0.17.0
+   - pyspark
+   - tiledb>=2.5.0
+   - xarray
+diff --git a/continuous_integration/environment-3.9.yaml b/continuous_integration/environment-3.9.yaml
+index 1bc3f171..8f001266 100644
+--- a/continuous_integration/environment-3.9.yaml
++++ b/continuous_integration/environment-3.9.yaml
+@@ -22,7 +22,7 @@ dependencies:
+   - h5py
+   - pytables
+   - zarr
+-  - tiledb-py
++  - tiledb-py<0.17.0
+   - pyspark
+   - tiledb>=2.5.0
+   - xarray
+diff --git a/continuous_integration/gpuci/axis.yaml b/continuous_integration/gpuci/axis.yaml
+index bf0be897..3a6274d7 100644
+--- a/continuous_integration/gpuci/axis.yaml
++++ b/continuous_integration/gpuci/axis.yaml
+@@ -8,6 +8,6 @@ LINUX_VER:
+ - ubuntu18.04
+ 
+ RAPIDS_VER:
+-- "22.10"
++- "22.12"
+ 
+ excludes:
+diff --git a/dask/array/core.py b/dask/array/core.py
+index 7932135f..d5c1cc62 100644
+--- a/dask/array/core.py
++++ b/dask/array/core.py
+@@ -38,6 +38,7 @@ from dask.array.chunk_types import is_valid_array_chunk, is_valid_chunk_type
+ 
+ # Keep einsum_lookup and tensordot_lookup here for backwards compatibility
+ from dask.array.dispatch import (  # noqa: F401
++    array_creation_dispatch,
+     concatenate_lookup,
+     einsum_lookup,
+     tensordot_lookup,
+@@ -2850,13 +2851,8 @@ class Array(DaskMethodsMixin):
+         return round(self, decimals=decimals)
+ 
+     def copy(self):
+-        """
+-        Copy array.  This is a no-op for dask.arrays, which are immutable
+-        """
+-        if self.npartitions == 1:
+-            return self.map_blocks(M.copy)
+-        else:
+-            return Array(self.dask, self.name, self.chunks, meta=self)
++        """Copy each block of the array."""
++        return self.map_blocks(M.copy)
+ 
+     def __deepcopy__(self, memo):
+         c = self.copy()
+@@ -3520,6 +3516,7 @@ def from_zarr(
+     chunks=None,
+     name=None,
+     inline_array=False,
++    backend=None,
+     **kwargs,
+ ):
+     """Load array from the zarr storage format
+@@ -3554,6 +3551,19 @@ def from_zarr(
+     --------
+     from_array
+     """
++    backend_name = array_creation_dispatch.backend_name(backend)
++    if backend_name != "numpy":
++        implementation = array_creation_dispatch.dispatch(backend_name)
++        return implementation.from_zarr(
++            url,
++            component=component,
++            storage_options=storage_options,
++            chunks=chunks,
++            name=name,
++            inline_array=inline_array,
++            **kwargs,
++        )
++
+     import zarr
+ 
+     storage_options = storage_options or {}
+@@ -3582,6 +3592,7 @@ def to_zarr(
+     region=None,
+     compute=True,
+     return_stored=False,
++    backend=None,
+     **kwargs,
+ ):
+     """Save array to the zarr storage format
+@@ -3627,6 +3638,21 @@ def to_zarr(
+     dask.array.Array.compute_chunk_sizes
+ 
+     """
++    backend_name = array_creation_dispatch.backend_name(backend)
++    if backend_name != "numpy":
++        implementation = array_creation_dispatch.dispatch(backend_name)
++        return implementation.to_zarr(
++            arr,
++            url,
++            component=component,
++            storage_options=storage_options,
++            overwrite=overwrite,
++            region=region,
++            compute=compute,
++            return_stored=return_stored,
++            **kwargs,
++        )
++
+     import zarr
+ 
+     if np.isnan(arr.shape).any():
+diff --git a/dask/array/dispatch.py b/dask/array/dispatch.py
+index 34b44791..3d7100a0 100644
+--- a/dask/array/dispatch.py
++++ b/dask/array/dispatch.py
+@@ -4,8 +4,11 @@ Dispatch in dask.array.
+ Also see backends.py
+ """
+ 
++from dask.backends import CreationDispatch
+ from dask.utils import Dispatch
+ 
++array_creation_dispatch = CreationDispatch("array", default="numpy")
++
+ concatenate_lookup = Dispatch("concatenate")
+ tensordot_lookup = Dispatch("tensordot")
+ einsum_lookup = Dispatch("einsum")
+diff --git a/dask/backends.py b/dask/backends.py
+new file mode 100644
+index 00000000..bda28462
+--- /dev/null
++++ b/dask/backends.py
+@@ -0,0 +1,68 @@
++"""Utilities for selecting optional collection backends."""
++
++from __future__ import annotations
++
++from threading import RLock
++
++from dask import config
++from dask.compatibility import entry_points
++
++
++class CreationDispatch:
++    """Dispatch collection creation and IO to a named backend.
++
++    Backends may be registered directly with :meth:`register_backend` or
++    exposed as entry points in the ``dask.<collection>`` group.  A backend is
++    typically a class containing static methods for the supported IO
++    functions.
++    """
++
++    def __init__(self, collection, default=None):
++        self.collection = collection
++        self.default = default
++        self._lookup = {}
++        self._loaded = False
++        self._lock = RLock()
++
++    def register_backend(self, name, backend=None):
++        """Register a backend object, optionally as a decorator."""
++        def register(obj):
++            with self._lock:
++                self._lookup[name] = obj
++            return obj
++
++        return register(backend) if backend is not None else register
++
++    def _load_entry_points(self):
++        with self._lock:
++            if self._loaded:
++                return
++            self._loaded = True
++            for ep in entry_points(f"dask.{self.collection}"):
++                self._lookup.setdefault(ep.name, ep.load())
++
++    def backend_name(self, backend=None):
++        if backend is not None:
++            return backend
++        configured = config.get(f"{self.collection}.backend", None)
++        return configured if configured is not None else self.default
++
++    def dispatch(self, backend=None):
++        """Return a backend implementation by name."""
++        name = self.backend_name(backend)
++        if name is None:
++            raise ValueError(f"No backend specified for {self.collection}")
++        try:
++            return self._lookup[name]
++        except KeyError:
++            self._load_entry_points()
++        try:
++            return self._lookup[name]
++        except KeyError as e:
++            available = sorted(self._lookup)
++            raise ValueError(
++                f"Unknown {self.collection} backend {name!r}. "
++                f"Available backends: {available}"
++            ) from e
++
++    __call__ = dispatch
+diff --git a/dask/base.py b/dask/base.py
+index 1af3559e..b201deff 100644
+--- a/dask/base.py
++++ b/dask/base.py
+@@ -954,6 +954,19 @@ normalize_token.register(
+ )
+ 
+ 
++@normalize_token.register(datetime.datetime)
++def normalize_datetime(dt):
++    # ``datetime`` is a subclass of ``date`` and would otherwise be returned
++    # unchanged by the registration above.  Use a stable representation so
++    # timezone-aware values tokenize consistently across pickle round-trips.
++    return dt.isoformat(), dt.fold
++
++
++@normalize_token.register(datetime.time)
++def normalize_time(t):
++    return t.isoformat(), t.fold
++
++
+ @normalize_token.register(dict)
+ def normalize_dict(d):
+     return normalize_token(sorted(d.items(), key=str))
+diff --git a/dask/cli.py b/dask/cli.py
+new file mode 100644
+index 00000000..d1898a04
+--- /dev/null
++++ b/dask/cli.py
+@@ -0,0 +1,56 @@
++"""Extensible command-line interface for Dask.
++
++Third-party packages can add commands by declaring entry points in the
++``dask.cli`` group.  Entry points are loaded on demand, so merely invoking
++``dask --help`` does not import every installed Dask extension.
++"""
++
++import click
++
++from dask.compatibility import entry_points
++
++
++class DaskCLI(click.Group):
++    """A Click group that discovers commands from package entry points."""
++
++    entrypoint_group = "dask.cli"
++
++    def __init__(self, *args, **kwargs):
++        super().__init__(*args, **kwargs)
++        self._entry_points = None
++
++    def _commands_from_entry_points(self):
++        if self._entry_points is None:
++            self._entry_points = {
++                ep.name: ep for ep in entry_points(self.entrypoint_group)
++            }
++        return self._entry_points
++
++    def list_commands(self, ctx):
++        return sorted(
++            set(super().list_commands(ctx)) | set(self._commands_from_entry_points())
++        )
++
++    def get_command(self, ctx, name):
++        command = super().get_command(ctx, name)
++        if command is not None:
++            return command
++
++        ep = self._commands_from_entry_points().get(name)
++        if ep is None:
++            return None
++        command = ep.load()
++        if not isinstance(command, click.Command):
++            raise TypeError(
++                f"Dask CLI entry point {name!r} must load a click.Command, "
++                f"not {type(command).__name__}"
++            )
++        return command
++
++
++@click.group(name="dask", cls=DaskCLI, help="Dask command line interface.")
++def cli():
++    """Run Dask commands supplied by Dask and its extensions."""
++
++
++main = cli
+diff --git a/dask/dataframe/core.py b/dask/dataframe/core.py
+index cc82fd79..167e0094 100644
+--- a/dask/dataframe/core.py
++++ b/dask/dataframe/core.py
+@@ -4641,6 +4641,24 @@ class DataFrame(_Frame):
+             or is_series_like(key)
+             or isinstance(key, (DataFrame, Series))
+         ):
++            # Masked assignment of NaN can promote integer columns in some
++            # partitions but not others (depending on whether the mask matches
++            # any rows).  Reject this ambiguous operation rather than create a
++            # collection whose partitions disagree with its metadata.
++            if isinstance(value, (float, np.floating)) and np.isnan(value):
++                columns = self._meta.columns
++                if is_dataframe_like(key):
++                    columns = columns.intersection(key.columns)
++                integer_columns = [
++                    c
++                    for c in columns
++                    if pd.api.types.is_integer_dtype(self._meta[c].dtype)
++                ]
++                if integer_columns:
++                    raise TypeError(
++                        "Cannot set NaN into integer columns with a boolean mask. "
++                        "Cast the columns to a floating-point dtype first."
++                    )
+             df = self.where(~key, value)
+         elif not isinstance(key, str):
+             raise NotImplementedError(f"Item assignment with {type(key)} not supported")
+diff --git a/dask/dataframe/dispatch.py b/dask/dataframe/dispatch.py
+index 4c6badb5..81363980 100644
+--- a/dask/dataframe/dispatch.py
++++ b/dask/dataframe/dispatch.py
+@@ -8,8 +8,11 @@ import pandas as pd
+ 
+ import dask.array as da
+ import dask.dataframe as dd
++from dask.backends import CreationDispatch
+ from dask.utils import Dispatch
+ 
++dataframe_creation_dispatch = CreationDispatch("dataframe", default="pandas")
++
+ make_meta_dispatch = Dispatch("make_meta_dispatch")
+ make_meta_obj = Dispatch("make_meta_obj")
+ meta_nonempty = Dispatch("meta_nonempty")
+diff --git a/dask/dataframe/groupby.py b/dask/dataframe/groupby.py
+index e2db913e..def378e6 100644
+--- a/dask/dataframe/groupby.py
++++ b/dask/dataframe/groupby.py
+@@ -170,6 +170,15 @@ def _groupby_raise_unaligned(df, **kwargs):
+     return df.groupby(**kwargs)
+ 
+ 
++def _groupby_slice_median(df, grouper, key, sort, dropna=None, observed=None):
++    dropna = {"dropna": dropna} if dropna is not None else {}
++    observed = {"observed": observed} if observed is not None else {}
++    grouped = df.groupby(grouper, sort=sort, **observed, **dropna)
++    if key:
++        grouped = grouped[key]
++    return grouped.median()
++
++
+ def _groupby_slice_apply(
+     df,
+     grouper,
+@@ -1414,7 +1423,7 @@ class _GroupBy:
+             "specific group using ``.get_group()`` before calling ``compute()``"
+         )
+ 
+-    def _shuffle(self, meta):
++    def _shuffle(self, meta, npartitions=None):
+         df = self.obj
+ 
+         if isinstance(self.obj, Series):
+@@ -1434,7 +1443,7 @@ class _GroupBy:
+             df2 = df
+             by = df._select_columns_or_index(self.by)
+ 
+-        df3 = shuffle(df2, by)  # shuffle dataframe and index
++        df3 = shuffle(df2, by, npartitions=npartitions)  # shuffle dataframe and index
+ 
+         if isinstance(self.by, DataFrame):
+             # extract by from dataframe
+@@ -1564,6 +1573,28 @@ class _GroupBy:
+             c = c[s.columns]
+         return s / c
+ 
++    @derived_from(pd.core.groupby.GroupBy)
++    def median(self, split_out=1):
++        """Compute group medians after shuffling rows by their group key."""
++        if self.sort is None and split_out > 1:
++            warnings.warn(SORT_SPLIT_OUT_WARNING, FutureWarning)
++
++        with check_numeric_only_deprecation():
++            meta = self._meta_nonempty.median()
++
++        df, by = self._shuffle(meta, npartitions=split_out)
++        return map_partitions(
++            _groupby_slice_median,
++            df,
++            by,
++            self._slice,
++            self.sort,
++            **self.observed,
++            **self.dropna,
++            meta=meta,
++            token="groupby-median",
++        )
++
+     @derived_from(pd.core.groupby.GroupBy)
+     def size(self, split_every=None, split_out=1):
+         return self._aca_agg(
+diff --git a/dask/dataframe/io/csv.py b/dask/dataframe/io/csv.py
+index 9276a06f..2e1c4361 100644
+--- a/dask/dataframe/io/csv.py
++++ b/dask/dataframe/io/csv.py
+@@ -26,6 +26,7 @@ from pandas.api.types import (
+ from dask.base import tokenize
+ from dask.bytes import read_bytes
+ from dask.core import flatten
++from dask.dataframe.dispatch import dataframe_creation_dispatch
+ from dask.dataframe.io.io import from_map
+ from dask.dataframe.io.utils import DataFrameIOFunction
+ from dask.dataframe.utils import clear_known_categories
+@@ -114,16 +115,11 @@ class CSVFunctionWrapper(DataFrameIOFunction):
+ 
+         # Deal with column projection
+         columns = self.full_columns
+-        project_after_read = False
+-        if self._columns is not None:
+-            if self.kwargs:
+-                # To be safe, if any kwargs are defined, avoid
+-                # changing `usecols` here. Instead, we can just
+-                # select columns after the read
+-                project_after_read = True
+-            else:
+-                columns = self._columns
+-                rest_kwargs["usecols"] = columns
++        if self._columns is not None and not self.kwargs:
++            # To be safe, if any kwargs are defined, avoid changing `usecols`.
++            # The requested columns are selected after the read instead.
++            columns = self._columns
++            rest_kwargs["usecols"] = columns
+ 
+         # Call `pandas_read_text`
+         df = pandas_read_text(
+@@ -137,7 +133,10 @@ class CSVFunctionWrapper(DataFrameIOFunction):
+             self.enforce,
+             path_info,
+         )
+-        if project_after_read:
++        # ``usecols`` is not required to preserve its input order across
++        # pandas versions.  Reorder explicitly to the projected metadata so
++        # optimized column selections remain stable.
++        if self._columns is not None:
+             return df[self.columns]
+         return df
+ 
+@@ -739,8 +738,25 @@ def make_reader(reader, reader_name, file_type):
+         assume_missing=False,
+         storage_options=None,
+         include_path_column=False,
++        backend=None,
+         **kwargs,
+     ):
++        backend_name = dataframe_creation_dispatch.backend_name(backend)
++        if backend_name != "pandas":
++            implementation = dataframe_creation_dispatch.dispatch(backend_name)
++            return getattr(implementation, reader_name)(
++                urlpath,
++                blocksize=blocksize,
++                lineterminator=lineterminator,
++                compression=compression,
++                sample=sample,
++                sample_rows=sample_rows,
++                enforce=enforce,
++                assume_missing=assume_missing,
++                storage_options=storage_options,
++                include_path_column=include_path_column,
++                **kwargs,
++            )
+         return read_pandas(
+             reader,
+             urlpath,
+diff --git a/dask/dataframe/io/demo.py b/dask/dataframe/io/demo.py
+index 960cfbd0..68eeebe2 100644
+--- a/dask/dataframe/io/demo.py
++++ b/dask/dataframe/io/demo.py
+@@ -71,7 +71,8 @@ class MakeTimeseriesPart(DataFrameIOFunction):
+     """
+ 
+     def __init__(self, dtypes, freq, kwargs, columns=None):
+-        self._columns = columns or list(dtypes.keys())
++        selected = dtypes if columns is None else columns
++        self._columns = sorted(selected)
+         self.dtypes = {c: dtypes[c] for c in self.columns}
+         self.freq = freq
+         self.kwargs = kwargs
+@@ -84,6 +85,10 @@ class MakeTimeseriesPart(DataFrameIOFunction):
+         """Return a new MakeTimeseriesPart object with
+         a sub-column projection.
+         """
++        # Projection order must be independent of the order in which the
++        # optimizer discovers columns.  The generated frame is sorted by
++        # column name, so retain that same stable order here.
++        columns = [c for c in self.columns if c in columns]
+         if columns == self.columns:
+             return self
+         return MakeTimeseriesPart(
+diff --git a/dask/dataframe/io/json.py b/dask/dataframe/io/json.py
+index 20874549..680b8600 100644
+--- a/dask/dataframe/io/json.py
++++ b/dask/dataframe/io/json.py
+@@ -8,6 +8,7 @@ from fsspec.core import open_files
+ from dask.base import compute as dask_compute
+ from dask.bytes import read_bytes
+ from dask.core import flatten
++from dask.dataframe.dispatch import dataframe_creation_dispatch
+ from dask.dataframe.io.io import from_delayed
+ from dask.dataframe.utils import insert_meta_param_description, make_meta
+ from dask.delayed import delayed
+@@ -118,6 +119,7 @@ def read_json(
+     engine=pd.read_json,
+     include_path_column=False,
+     path_converter=None,
++    backend=None,
+     **kwargs,
+ ):
+     """Create a dataframe from a set of JSON files
+@@ -191,6 +193,26 @@ def read_json(
+ 
+     >> dd.read_json('data/file*.csv', blocksize=2**28)
+     """
++    backend_name = dataframe_creation_dispatch.backend_name(backend)
++    if backend_name != "pandas":
++        implementation = dataframe_creation_dispatch.dispatch(backend_name)
++        return implementation.read_json(
++            url_path,
++            orient=orient,
++            lines=lines,
++            storage_options=storage_options,
++            blocksize=blocksize,
++            sample=sample,
++            encoding=encoding,
++            errors=errors,
++            compression=compression,
++            meta=meta,
++            engine=engine,
++            include_path_column=include_path_column,
++            path_converter=path_converter,
++            **kwargs,
++        )
++
+     if lines is None:
+         lines = orient == "records"
+     if orient != "records" and lines:
+diff --git a/dask/dataframe/io/parquet/core.py b/dask/dataframe/io/parquet/core.py
+index 43851052..ea977e7a 100644
+--- a/dask/dataframe/io/parquet/core.py
++++ b/dask/dataframe/io/parquet/core.py
+@@ -13,6 +13,7 @@ import dask
+ from dask.base import tokenize
+ from dask.blockwise import BlockIndex
+ from dask.dataframe.core import DataFrame, Scalar
++from dask.dataframe.dispatch import dataframe_creation_dispatch
+ from dask.dataframe.io.io import from_map
+ from dask.dataframe.io.parquet.utils import Engine, _sort_and_analyze_paths
+ from dask.dataframe.io.utils import DataFrameIOFunction, _is_local_fs
+@@ -186,6 +187,7 @@ def read_parquet(
+     chunksize=None,
+     aggregate_files=None,
+     parquet_file_extension=(".parq", ".parquet", ".pq"),
++    backend=None,
+     **kwargs,
+ ):
+     """
+@@ -359,6 +361,27 @@ def read_parquet(
+     pyarrow.parquet.ParquetDataset
+     """
+ 
++    backend_name = dataframe_creation_dispatch.backend_name(backend)
++    if backend_name != "pandas":
++        implementation = dataframe_creation_dispatch.dispatch(backend_name)
++        return implementation.read_parquet(
++            path,
++            columns=columns,
++            filters=filters,
++            categories=categories,
++            index=index,
++            storage_options=storage_options,
++            engine=engine,
++            calculate_divisions=calculate_divisions,
++            ignore_metadata_file=ignore_metadata_file,
++            metadata_task_size=metadata_task_size,
++            split_row_groups=split_row_groups,
++            chunksize=chunksize,
++            aggregate_files=aggregate_files,
++            parquet_file_extension=parquet_file_extension,
++            **kwargs,
++        )
++
+     # "Pre-deprecation" warning for `chunksize`
+     if chunksize:
+         warnings.warn(
+diff --git a/dask/dataframe/rolling.py b/dask/dataframe/rolling.py
+index 38df268a..2f5498f7 100644
+--- a/dask/dataframe/rolling.py
++++ b/dask/dataframe/rolling.py
+@@ -149,6 +149,13 @@ def map_overlap(
+ 
+     dfs = [df for df in args if isinstance(df, _Frame)]
+ 
++    # pandas accepts offsets as strings (for example ``"2D"``), so mirror
++    # that behavior for the overlap sizes accepted here.
++    if isinstance(before, str):
++        before = pd.Timedelta(before)
++    if isinstance(after, str):
++        after = pd.Timedelta(after)
++
+     if isinstance(before, datetime.timedelta) or isinstance(after, datetime.timedelta):
+         if not is_datetime64_any_dtype(dfs[0].index._meta_nonempty.inferred_type):
+             raise TypeError(
+diff --git a/dask/delayed.py b/dask/delayed.py
+index 8f879436..fdf5ba59 100644
+--- a/dask/delayed.py
++++ b/dask/delayed.py
+@@ -1,3 +1,4 @@
++import functools
+ import operator
+ import types
+ import uuid
+@@ -496,13 +497,13 @@ def delayed(obj, name=None, pure=None, nout=None, traverse=True):
+         return Delayed(name, graph, nout)
+ 
+ 
+-def right(method):
+-    """Wrapper to create 'right' version of operator given left version"""
++def _right(method, self, other):
++    return method(other, self)
+ 
+-    def _inner(self, other):
+-        return method(other, self)
+ 
+-    return _inner
++def right(method):
++    """Wrapper to create a pickleable 'right' version of an operator."""
++    return functools.partial(_right, method)
+ 
+ 
+ def optimize(dsk, keys, **kwargs):
+diff --git a/dask/utils.py b/dask/utils.py
+index cc6fd920..32b0e166 100644
+--- a/dask/utils.py
++++ b/dask/utils.py
+@@ -18,7 +18,7 @@ from functools import lru_cache
+ from importlib import import_module
+ from numbers import Integral, Number
+ from operator import add
+-from threading import Lock
++from threading import Lock, RLock
+ from typing import Any, ClassVar, Literal, TypeVar, overload
+ from weakref import WeakValueDictionary
+ 
+@@ -579,6 +579,7 @@ class Dispatch:
+     def __init__(self, name=None):
+         self._lookup = {}
+         self._lazy = {}
++        self._lock = RLock()
+         if name:
+             self.__name__ = name
+ 
+@@ -602,7 +603,8 @@ class Dispatch:
+         """
+ 
+         def wrapper(func):
+-            self._lazy[toplevel] = func
++            with self._lock:
++                self._lazy[toplevel] = func
+             return func
+ 
+         return wrapper(func) if func is not None else wrapper
+@@ -622,13 +624,23 @@ class Dispatch:
+                 return impl
+             # Is a lazy registration function present?
+             toplevel, _, _ = cls2.__module__.partition(".")
+-            try:
+-                register = self._lazy.pop(toplevel)
+-            except KeyError:
+-                pass
+-            else:
+-                register()
++            # Lazy registration must be atomic with respect to dispatch.  In
++            # particular, another thread must not observe the registration as
++            # consumed before its implementation has been added to ``_lookup``.
++            with self._lock:
++                register = self._lazy.pop(toplevel, None)
++                if register is not None:
++                    register()
++                else:
++                    # Another thread may have completed registration while
++                    # this thread was waiting for the lock.
++                    impl = lk.get(cls2)
++            if register is not None:
+                 return self.dispatch(cls)  # recurse
++            if impl is not None:
++                if cls is not cls2:
++                    lk[cls] = impl
++                return impl
+         raise TypeError(f"No dispatch for {cls}")
+ 
+     def __call__(self, arg, *args, **kwargs):
+diff --git a/docs/source/dataframe-parquet.rst b/docs/source/dataframe-parquet.rst
+index 5eef342d..3da0b73b 100644
+--- a/docs/source/dataframe-parquet.rst
++++ b/docs/source/dataframe-parquet.rst
+@@ -110,7 +110,7 @@ Partition Size
+ By default, Dask will load each parquet file individually as a partition in
+ the Dask dataframe. This is performant provided all files are of reasonable size.
+ 
+-We recommend aiming for 10-250 MiB in-memory size per file once loaded into
++We recommend aiming for 100-300 MiB in-memory size per file once loaded into
+ pandas. Too large files can lead to excessive memory usage on a single worker,
+ while too small files can lead to poor performance as the overhead of Dask
+ dominates. If you need to read a parquet dataset composed of large files,
+@@ -206,7 +206,7 @@ For more information on connecting to remote data, see
+ 
+ Dask will write one file per Dask dataframe partition to this directory. To
+ optimize access for downstream consumers, we recommend aiming for an in-memory
+-size of 10-250 MiB per partition. This helps balance worker memory usage
++size of 100-300 MiB per partition. This helps balance worker memory usage
+ against Dask overhead. You may find the
+ :meth:`DataFrame.memory_usage_per_partition` method useful for determining if
+ your data is partitioned optimally.
+diff --git a/setup.py b/setup.py
+index 9db0daf5..39ae973e 100755
+--- a/setup.py
++++ b/setup.py
+@@ -15,7 +15,7 @@ extras_require: dict[str, list[str]] = {
+     "array": ["numpy >= 1.18"],
+     "bag": [],  # keeping for backwards compatibility
+     "dataframe": ["numpy >= 1.18", "pandas >= 1.0"],
+-    "distributed": ["distributed == 2022.9.2"],
++    "distributed": ["distributed == 2022.10.0"],
+     "diagnostics": [
+         "bokeh >= 2.4.2",
+         "jinja2",
+@@ -33,6 +33,7 @@ extras_require["test"] = [
+ ]
+ 
+ install_requires = [
++    "click >= 7.0",
+     "cloudpickle >= 1.1.1",
+     "fsspec >= 0.6.0",
+     "packaging >= 20.0",
+@@ -89,6 +90,7 @@ setup(
+     long_description=open("README.rst").read() if exists("README.rst") else "",
+     python_requires=">=3.8",
+     install_requires=install_requires,
++    entry_points={"console_scripts": ["dask=dask.cli:cli"]},
+     setup_requires=setup_requires,
+     tests_require=["pytest"],
+     extras_require=extras_require,

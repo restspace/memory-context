@@ -14,6 +14,7 @@
 //             (compaction + a memory system, as Hermes does it)
 //   compact64mem  the fair version: 64k keeping 32k (olplus's budget), task kept verbatim after each summary
 //             (PI_MEMORY_KEEP_TASK), work-item instruction
+//   compact85mem  compact64mem with the trigger at 85k billed tokens, matching olplus's 64k (estimated) start
 //   olplus    oline64 + work-item prompt with a pinned progress note, files-changed list in the marker,
 //             old command output trimmed, cut trigger set from cost (auto)
 //   oline32 / oline64  offload with middle "outline": old turns dropped whole (no stubs), the marker carries a
@@ -106,6 +107,15 @@ const ARMS: Record<string, Arm> = {
 		tools: [...CODE_TOOLS, "sessions_query"],
 		env: { PI_MEMORY_SQL_GUIDE: "3", PI_MEMORY_KEEP_TASK: "1" },
 		compaction: { threshold: 64000, keepRecent: 32000 },
+		prompt: "COMPACT_WORK_PROMPT",
+	},
+	// compact64mem with the trigger in olplus's units. pi compacts on billed tokens (last usage), while offload's
+	// thresholds are pi's chars/4 estimate, which undercounts code by ~1.35x: olplus's 64k start is ~85k billed and
+	// its cost-set cuts landed at a median ~75k billed. keepRecent is an estimate in both, so it stays at 32k.
+	compact85mem: {
+		tools: [...CODE_TOOLS, "sessions_query"],
+		env: { PI_MEMORY_SQL_GUIDE: "3", PI_MEMORY_KEEP_TASK: "1" },
+		compaction: { threshold: 85000, keepRecent: 32000 },
 		prompt: "COMPACT_WORK_PROMPT",
 	},
 	mask10: { tools: CODE_TOOLS, env: { PI_MEMORY_TOOLS: "0", SWE_MASK_KEEP: "10" } },

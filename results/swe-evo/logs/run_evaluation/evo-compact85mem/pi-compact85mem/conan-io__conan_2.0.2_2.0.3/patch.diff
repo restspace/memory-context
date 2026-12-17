@@ -1,0 +1,3155 @@
+diff --git a/conans/test/functional/command/test_install_deploy.py b/conans/test/functional/command/test_install_deploy.py
+index fcdbfbd04..2c36b2596 100644
+--- a/conans/test/functional/command/test_install_deploy.py
++++ b/conans/test/functional/command/test_install_deploy.py
+@@ -1,4 +1,6 @@
+ import os
++import platform
++import shutil
+ import textwrap
+ 
+ import pytest
+@@ -15,8 +17,30 @@ from conans.util.files import save
+ def test_install_deploy():
+     c = TestClient()
+     c.run("new cmake_lib -d name=hello -d version=0.1")
++    c.run("create . -o *:shared=True -tf=")
++    conanfile = textwrap.dedent("""
++        import os
++        from conan import ConanFile
++        from conan.tools.files import save
++        class Tool(ConanFile):
++            name = "tool"
++            version = "1.0"
++            def package(self):
++                save(self, os.path.join(self.package_folder, "build", "my_tools.cmake"),
++                     'set(MY_TOOL_VARIABLE "Hello world!")')
++
++            def package_info(self):
++                self.cpp_info.includedirs = []
++                self.cpp_info.libdirs = []
++                self.cpp_info.bindirs = []
++                path_build_modules = os.path.join("build", "my_tools.cmake")
++                self.cpp_info.set_property("cmake_build_modules", [path_build_modules])
++            """)
++    c.save({"conanfile.py": conanfile}, clean_first=True)
+     c.run("create .")
+-    cmake = gen_cmakelists(appname="my_app", appsources=["main.cpp"], find_package=["hello"])
++    custom_content = 'message(STATUS "MY_TOOL_VARIABLE=${MY_TOOL_VARIABLE}!")'
++    cmake = gen_cmakelists(appname="my_app", appsources=["main.cpp"], find_package=["hello", "tool"],
++                           custom_content=custom_content)
+     deploy = textwrap.dedent("""
+         import os, shutil
+ 
+@@ -28,23 +52,36 @@ def test_install_deploy():
+                 shutil.copytree(d.package_folder, new_folder)
+                 d.set_deploy_folder(new_folder)
+         """)
+-    c.save({"conanfile.txt": "[requires]\nhello/0.1",
++    c.save({"conanfile.txt": "[requires]\nhello/0.1\ntool/1.0",
+             "deploy.py": deploy,
+             "CMakeLists.txt": cmake,
+             "main.cpp": gen_function_cpp(name="main", includes=["hello"], calls=["hello"])},
+            clean_first=True)
+-    c.run("install . --deploy=deploy.py -of=mydeploy -g CMakeToolchain -g CMakeDeps")
++    c.run("install . -o *:shared=True "
++          "--deploy=deploy.py -of=mydeploy -g CMakeToolchain -g CMakeDeps")
++    print(c.out)
+     c.run("remove * -c")  # Make sure the cache is clean, no deps there
+-    cwd = c.current_folder.replace("\\", "/")
+     arch = c.get_default_host_profile().settings['arch']
+     deps = c.load(f"mydeploy/hello-release-{arch}-data.cmake")
+-    assert f'set(hello_PACKAGE_FOLDER_RELEASE "{cwd}/mydeploy/hello")' in deps
++    assert 'set(hello_PACKAGE_FOLDER_RELEASE "${CMAKE_CURRENT_LIST_DIR}/hello")' in deps
+     assert 'set(hello_INCLUDE_DIRS_RELEASE "${hello_PACKAGE_FOLDER_RELEASE}/include")' in deps
+     assert 'set(hello_LIB_DIRS_RELEASE "${hello_PACKAGE_FOLDER_RELEASE}/lib")' in deps
+ 
++    # We can fully move it to another folder, and still works
++    tmp = os.path.join(temp_folder(), "relocated")
++    shutil.copytree(c.current_folder, tmp)
++    shutil.rmtree(c.current_folder)
++    c2 = TestClient(current_folder=tmp)
+     # I can totally build without errors with deployed
+-    c.run_command("cmake . -DCMAKE_TOOLCHAIN_FILE=mydeploy/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release")
+-    c.run_command("cmake --build . --config Release")
++    c2.run_command("cmake . -DCMAKE_TOOLCHAIN_FILE=mydeploy/conan_toolchain.cmake "
++                   "-DCMAKE_BUILD_TYPE=Release")
++    assert "MY_TOOL_VARIABLE=Hello world!!" in c2.out
++    c2.run_command("cmake --build . --config Release")
++    if platform.system() == "Windows":  # Only the .bat env-generators are relocatable
++        cmd = r"mydeploy\conanrun.bat && Release\my_app.exe"
++        # For Lunux: cmd = ". mydeploy/conanrun.sh && ./my_app"
++        c2.run_command(cmd)
++        assert "hello/0.1: Hello World Release!" in c2.out
+ 
+ 
+ def test_copy_files_deploy():
+@@ -108,7 +145,7 @@ def test_multi_deploy():
+     assert "conanfile.txt: deploy cache!!" in c.out
+ 
+ 
+-def test_builtin_deploy():
++def test_builtin_full_deploy():
+     """ check the built-in full_deploy
+     """
+     c = TestClient()
+@@ -121,6 +158,10 @@ def test_builtin_deploy():
+             def package(self):
+                 content = f"{self.settings.build_type}-{self.settings.arch}"
+                 save(self, os.path.join(self.package_folder, "include/hello.h"), content)
++
++            def package_info(self):
++                path_build_modules = os.path.join("build", "my_tools_{}.cmake".format(self.context))
++                self.cpp_info.set_property("cmake_build_modules", [path_build_modules])
+             """)
+     c.save({"conanfile.py": conanfile})
+     c.run("create . --name=dep --version=0.1")
+@@ -138,10 +179,14 @@ def test_builtin_deploy():
+     assert "Debug-x86" in debug
+     cmake_release = c.load(f"output/dep-release-{host_arch}-data.cmake")
+     assert 'set(dep_INCLUDE_DIRS_RELEASE "${dep_PACKAGE_FOLDER_RELEASE}/include")' in cmake_release
+-    assert f"output/host/dep/0.1/Release/{host_arch}" in cmake_release
++    assert f"${{CMAKE_CURRENT_LIST_DIR}}/host/dep/0.1/Release/{host_arch}" in cmake_release
++    assert 'set(dep_BUILD_MODULES_PATHS_RELEASE ' \
++           '"${dep_PACKAGE_FOLDER_RELEASE}/build/my_tools_host.cmake")' in cmake_release
+     cmake_debug = c.load("output/dep-debug-x86-data.cmake")
+     assert 'set(dep_INCLUDE_DIRS_DEBUG "${dep_PACKAGE_FOLDER_DEBUG}/include")' in cmake_debug
+-    assert "output/host/dep/0.1/Debug/x86" in cmake_debug
++    assert "${CMAKE_CURRENT_LIST_DIR}/host/dep/0.1/Debug/x86" in cmake_debug
++    assert 'set(dep_BUILD_MODULES_PATHS_DEBUG ' \
++           '"${dep_PACKAGE_FOLDER_DEBUG}/build/my_tools_host.cmake")' in cmake_debug
+ 
+ 
+ def test_deploy_reference():
+diff --git a/conans/test/integration/cache/backup_sources_test.py b/conans/test/integration/cache/backup_sources_test.py
+new file mode 100644
+index 000000000..ed19f5b1b
+--- /dev/null
++++ b/conans/test/integration/cache/backup_sources_test.py
+@@ -0,0 +1,622 @@
++import json
++import os
++import textwrap
++from unittest import mock
++from bottle import static_file, request, HTTPError
++
++from conans.errors import NotFoundException
++from conans.test.utils.test_files import temp_folder
++from conans.test.utils.tools import TestClient, StoppableThreadBottle
++from conans.util.files import save, load, rmdir
++
++
++class TestDownloadCacheBackupSources:
++    def test_users_download_cache_summary(self):
++        def custom_download(this, url, filepath, *args, **kwargs):
++            if url.startswith("http://myback"):
++                raise NotFoundException()
++            save(filepath, f"Hello, world!")
++
++        with mock.patch("conans.client.downloaders.file_downloader.FileDownloader.download",
++                        custom_download):
++            client = TestClient(default_server_user=True)
++            tmp_folder = temp_folder()
++            client.save({"global.conf": f"core.sources:download_cache={tmp_folder}\n"
++                                        "core.sources:download_urls=['origin', 'http://myback']"},
++                        path=client.cache.cache_folder)
++            sha256 = "d9014c4624844aa5bac314773d6b689ad467fa4e1d1a50a1b8a99d5a95f72ff5"
++            conanfile = textwrap.dedent(f"""
++                from conan import ConanFile
++                from conan.tools.files import download
++                class Pkg(ConanFile):
++                   def source(self):
++                       download(self, "http://localhost:5000/myfile.txt", "myfile.txt",
++                                sha256="{sha256}")
++                """)
++            client.save({"conanfile.py": conanfile})
++            client.run("source .")
++
++            assert 2 == len(os.listdir(os.path.join(tmp_folder, "s")))
++            content = json.loads(load(os.path.join(tmp_folder, "s", sha256 + ".json")))
++            assert "http://localhost:5000/myfile.txt" in content["references"]["unknown"]
++            assert len(content["references"]["unknown"]) == 1
++
++            conanfile = textwrap.dedent(f"""
++                from conan import ConanFile
++                from conan.tools.files import download
++                class Pkg2(ConanFile):
++                    name = "pkg"
++                    version = "1.0"
++                    def source(self):
++                        download(self, "http://localhost.mirror:5000/myfile.txt", "myfile.txt",
++                                 sha256="{sha256}")
++                """)
++            client.save({"conanfile.py": conanfile})
++            client.run("source .")
++
++            assert 2 == len(os.listdir(os.path.join(tmp_folder, "s")))
++            content = json.loads(load(os.path.join(tmp_folder, "s", sha256 + ".json")))
++            assert "http://localhost.mirror:5000/myfile.txt" in content["references"]["unknown"]
++            assert "http://localhost:5000/myfile.txt" in content["references"]["unknown"]
++            assert len(content["references"]["unknown"]) == 2
++
++            # Ensure the cache is working and we didn't break anything by modifying the summary
++            client.run("source .")
++            assert "Downloading file" not in client.out
++
++            client.run("create .")
++            content = json.loads(load(os.path.join(tmp_folder, "s", sha256 + ".json")))
++            assert content["references"]["pkg/1.0"] == \
++                   ["http://localhost.mirror:5000/myfile.txt"]
++
++            client.run("create . --user=barbarian --channel=stable")
++            content = json.loads(load(os.path.join(tmp_folder, "s", sha256 + ".json")))
++            assert content["references"]["pkg/1.0@barbarian/stable"] == \
++                   ["http://localhost.mirror:5000/myfile.txt"]
++
++    def test_upload_sources_backup(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++        http_server_base_folder_backups = temp_folder()
++        http_server_base_folder_internet = temp_folder()
++
++        save(os.path.join(http_server_base_folder_internet, "myfile.txt"), "Hello, world!")
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return static_file(file, http_server_base_folder_internet)
++
++        @http_server.server.get("/downloader/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backups)
++
++        @http_server.server.put("/uploader/<file>")
++        def put_file(file):
++            dest = os.path.join(http_server_base_folder_backups, file)
++            with open(dest, 'wb') as f:
++                f.write(request.body.read())
++
++        http_server.run_server()
++
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++        conanfile = textwrap.dedent(f"""
++            from conan import ConanFile
++            from conan.tools.files import download
++            class Pkg2(ConanFile):
++                name = "pkg"
++                version = "1.0"
++                def source(self):
++                    download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                             sha256="{sha256}")
++            """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:download_urls=['origin', 'http://localhost:{http_server.port}/downloader/']\n"
++                                    f"core.sources:upload_url=http://localhost:{http_server.port}/uploader/"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .")
++        client.run("upload * -c -r=default")
++
++        server_contents = os.listdir(http_server_base_folder_backups)
++        assert sha256 in server_contents
++        assert sha256 + ".json" in server_contents
++
++        client.run("upload * -c -r=default")
++        assert "already in server, skipping upload" in client.out
++
++        client.run("source .")
++        assert f"Source http://localhost:{http_server.port}/internet/myfile.txt retrieved from local download cache" in client.out
++
++    def test_download_origin_first(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++        http_server_base_folder_backups = temp_folder()
++        http_server_base_folder_internet = temp_folder()
++
++        save(os.path.join(http_server_base_folder_internet, "myfile.txt"), "Hello, world!")
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return static_file(file, http_server_base_folder_internet)
++
++        @http_server.server.get("/downloader/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backups)
++
++        @http_server.server.put("/uploader/<file>")
++        def put_file(file):
++            dest = os.path.join(http_server_base_folder_backups, file)
++            with open(dest, 'wb') as f:
++                f.write(request.body.read())
++
++        http_server.run_server()
++
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++        conanfile = textwrap.dedent(f"""
++                    from conan import ConanFile
++                    from conan.tools.files import download
++                    class Pkg2(ConanFile):
++                        name = "pkg"
++                        version = "1.0"
++                        def source(self):
++                            download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                                     sha256="{sha256}")
++                    """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:download_urls=['origin', 'http://localhost:{http_server.port}/downloader/']\n"
++                                    f"core.sources:upload_url=http://localhost:{http_server.port}/uploader/"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .")
++        client.run("upload * -c -r=default")
++
++        rmdir(download_cache_folder)
++
++        client.run("source .")
++        assert f"Sources for http://localhost:{http_server.port}/internet/myfile.txt found in origin" in client.out
++        client.run("source .")
++        assert f"Source http://localhost:{http_server.port}/internet/myfile.txt retrieved from local download cache" in client.out
++
++    def test_download_origin_last(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++        http_server_base_folder_backups = temp_folder()
++        http_server_base_folder_internet = temp_folder()
++
++        save(os.path.join(http_server_base_folder_internet, "myfile.txt"), "Hello, world!")
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return static_file(file, http_server_base_folder_internet)
++
++        @http_server.server.get("/downloader/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backups)
++
++        @http_server.server.put("/uploader/<file>")
++        def put_file(file):
++            dest = os.path.join(http_server_base_folder_backups, file)
++            with open(dest, 'wb') as f:
++                f.write(request.body.read())
++
++        http_server.run_server()
++
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++        conanfile = textwrap.dedent(f"""
++                    from conan import ConanFile
++                    from conan.tools.files import download
++                    class Pkg2(ConanFile):
++                        name = "pkg"
++                        version = "1.0"
++                        def source(self):
++                            download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                                     sha256="{sha256}")
++                    """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:download_urls=['http://localhost:{http_server.port}/downloader/', 'origin']\n"
++                                    f"core.sources:upload_url=http://localhost:{http_server.port}/uploader/"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .")
++        client.run("upload * -c -r=default")
++
++        rmdir(download_cache_folder)
++
++        client.run("source .")
++        assert f"Sources for http://localhost:{http_server.port}/internet/myfile.txt found in remote backup" in client.out
++        client.run("source .")
++        assert f"Source http://localhost:{http_server.port}/internet/myfile.txt retrieved from local download cache" in client.out
++
++    def test_sources_backup_server_error_500(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++        http_server_base_folder_internet = temp_folder()
++
++        save(os.path.join(http_server_base_folder_internet, "myfile.txt"), "Hello, world!")
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return static_file(file, http_server_base_folder_internet)
++
++        @http_server.server.get("/downloader/<file>")
++        def get_file(file):
++            return HTTPError(500, "The server has crashed :( :( :(")
++
++        http_server.run_server()
++
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++        conanfile = textwrap.dedent(f"""
++           from conan import ConanFile
++           from conan.tools.files import download
++           class Pkg2(ConanFile):
++               name = "pkg"
++               version = "1.0"
++               def source(self):
++                   download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                            sha256="{sha256}")
++           """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:download_urls=['http://localhost:{http_server.port}/downloader/', "
++                                    f"'http://localhost:{http_server.port}/downloader2/']\n"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .", assert_error=True)
++        assert "ConanException: Error 500 downloading file " in client.out
++
++    def test_upload_sources_backup_creds_needed(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++        http_server_base_folder_backups = temp_folder()
++        http_server_base_folder_internet = temp_folder()
++
++        save(os.path.join(http_server_base_folder_internet, "myfile.txt"), "Hello, world!")
++
++        def valid_auth(token):
++            auth = request.headers.get("Authorization")
++            if auth == f"Bearer {token}":
++                return
++            return HTTPError(401, "Authentication required")
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return static_file(file, http_server_base_folder_internet)
++
++        @http_server.server.get("/downloader/<file>")
++        def get_file(file):
++            ret = valid_auth("mytoken")
++            return ret or static_file(file, http_server_base_folder_backups)
++
++        @http_server.server.put("/uploader/<file>")
++        def put_file(file):
++            ret = valid_auth("myuploadtoken")
++            if ret:
++                return ret
++            dest = os.path.join(http_server_base_folder_backups, file)
++            with open(dest, 'wb') as f:
++                f.write(request.body.read())
++
++        http_server.run_server()
++
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++        conanfile = textwrap.dedent(f"""
++            from conan import ConanFile
++            from conan.tools.files import download, load
++            class Pkg2(ConanFile):
++                name = "pkg"
++                version = "1.0"
++                def source(self):
++                    download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                             sha256="{sha256}")
++                    self.output.info(f"CONTENT: {{load(self, 'myfile.txt')}}")
++            """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:download_urls=['http://localhost:{http_server.port}/downloader/', 'origin']\n"
++                                    f"core.sources:upload_url=http://localhost:{http_server.port}/uploader/"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .", assert_error=True)
++        assert f"ConanException: The source backup server 'http://localhost:{http_server.port}" \
++               f"/downloader/' needs authentication" in client.out
++        content = {"credentials":
++                   [{"url": f"http://localhost:{http_server.port}", "token": "mytoken"}]}
++        save(os.path.join(client.cache_folder, "source_credentials.json"), json.dumps(content))
++
++        client.run("create .")
++        assert "CONTENT: Hello, world!" in client.out
++        client.run("upload * -c -r=default", assert_error=True)
++        assert f"The source backup server 'http://localhost:{http_server.port}" \
++               f"/uploader/' needs authentication" in client.out
++        content = {"credentials":
++                   [{"url": f"http://localhost:{http_server.port}", "token": "myuploadtoken"}]}
++        # Now use the correct UPLOAD token
++        save(os.path.join(client.cache_folder, "source_credentials.json"), json.dumps(content))
++        client.run("upload * -c -r=default --force")  # need --force to guarantee cached updated
++
++        server_contents = os.listdir(http_server_base_folder_backups)
++        assert sha256 in server_contents
++        assert sha256 + ".json" in server_contents
++
++        client.run("upload * -c -r=default")
++        assert "already in server, skipping upload" in client.out
++
++        content = {"credentials":
++                   [{"url": f"http://localhost:{http_server.port}", "token": "mytoken"}]}
++
++        save(os.path.join(client.cache_folder, "source_credentials.json"), json.dumps(content))
++        rmdir(download_cache_folder)
++
++        # Remove the "remote" myfile.txt so if it raises
++        # we know it tried to download the original source
++        os.remove(os.path.join(http_server_base_folder_internet, "myfile.txt"))
++
++        client.run("source .")
++        assert f"Sources for http://localhost:{http_server.port}/internet/myfile.txt found in remote backup" in client.out
++        assert "CONTENT: Hello, world!" in client.out
++        client.run("source .")
++        assert f"Source http://localhost:{http_server.port}/internet/myfile.txt retrieved from local download cache" in client.out
++        assert "CONTENT: Hello, world!" in client.out
++
++    def test_download_sources_multiurl(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++        http_server_base_folder_internet = temp_folder()
++        http_server_base_folder_backup1 = temp_folder()
++        http_server_base_folder_backup2 = temp_folder()
++
++        server_folders = {"internet": http_server_base_folder_internet,
++                          "backup1": http_server_base_folder_backup1,
++                          "backup2": http_server_base_folder_backup2,
++                          "upload": http_server_base_folder_backup2}
++
++        save(os.path.join(server_folders["internet"], "myfile.txt"), "Hello, world!")
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return static_file(file, server_folders["internet"])
++
++        @http_server.server.get("/downloader1/<file>")
++        def get_file(file):
++            return static_file(file, server_folders["backup1"])
++
++        @http_server.server.get("/downloader2/<file>")
++        def get_file(file):
++            return static_file(file, server_folders["backup2"])
++
++        # Uploader and backup2 are the same
++        @http_server.server.put("/uploader/<file>")
++        def put_file(file):
++            dest = os.path.join(server_folders["upload"], file)
++            with open(dest, 'wb') as f:
++                f.write(request.body.read())
++
++        http_server.run_server()
++
++        conanfile = textwrap.dedent(f"""
++            from conan import ConanFile
++            from conan.tools.files import download
++            class Pkg2(ConanFile):
++                name = "pkg"
++                version = "1.0"
++                def source(self):
++                    download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                             sha256="{sha256}")
++            """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:upload_url=http://localhost:{http_server.port}/uploader/\n"
++                                    f"core.sources:download_urls=['origin', 'http://localhost:{http_server.port}/downloader1/', 'http://localhost:{http_server.port}/downloader2/']"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .")
++        client.run("upload * -c -r=default")
++        # We upload files to second backup,
++        # to ensure that the first one gets skipped in the list but finds in the second one
++        server_contents = os.listdir(server_folders["upload"])
++        assert sha256 in server_contents
++        assert sha256 + ".json" in server_contents
++
++        rmdir(download_cache_folder)
++        # Remove the "remote" myfile.txt so if it raises
++        # we know it tried to download the original source
++        os.remove(os.path.join(server_folders["internet"], "myfile.txt"))
++
++        client.run("source .")
++        assert f"Sources for http://localhost:{http_server.port}/internet/myfile.txt found in remote backup http://localhost:{http_server.port}/downloader2/" in client.out
++
++        # And if the first one has them, prefer it before others in the list
++        server_folders["backup1"] = server_folders["backup2"]
++        rmdir(download_cache_folder)
++        client.run("source .")
++        assert f"Sources for http://localhost:{http_server.port}/internet/myfile.txt found in remote backup http://localhost:{http_server.port}/downloader1/" in client.out
++
++    def test_list_urls_miss(self):
++        def custom_download(this, url, *args, **kwargs):
++            raise NotFoundException()
++
++        with mock.patch("conans.client.downloaders.file_downloader.FileDownloader.download",
++                        custom_download):
++            client = TestClient(default_server_user=True)
++            download_cache_folder = temp_folder()
++
++            sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++
++            conanfile = textwrap.dedent(f"""
++                from conan import ConanFile
++                from conan.tools.files import download
++                class Pkg2(ConanFile):
++                    name = "pkg"
++                    version = "1.0"
++                    def source(self):
++                        download(self, "http://fake/myfile.txt", "myfile.txt", sha256="{sha256}")
++                """)
++
++            client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                        f"core.sources:download_urls=['origin', 'http://extrafake/']\n"},
++                        path=client.cache.cache_folder)
++            client.save({"conanfile.py": conanfile})
++            client.run("source .", assert_error=True)
++            assert "WARN: Sources for http://fake/myfile.txt failed in 'origin'" in client.out
++            assert "WARN: Checking backups" in client.out
++            assert "NotFoundException: File http://fake/myfile.txt not found " \
++                   "in ['origin', 'http://extrafake/']" in client.out
++
++    def test_ok_when_origin_breaks_midway_list(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++
++        http_server_base_folder_backup1 = temp_folder()
++        http_server_base_folder_backup2 = temp_folder()
++
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++        save(os.path.join(http_server_base_folder_backup2, sha256), "Hello, world!")
++        save(os.path.join(http_server_base_folder_backup2, sha256 + ".json"), '{"references": {}}')
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return HTTPError(500, "The server has crashed :( :( :(")
++
++        @http_server.server.get("/downloader1/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backup1)
++
++        @http_server.server.get("/downloader2/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backup2)
++
++        http_server.run_server()
++
++        conanfile = textwrap.dedent(f"""
++           from conan import ConanFile
++           from conan.tools.files import download
++           class Pkg2(ConanFile):
++               name = "pkg"
++               version = "1.0"
++               def source(self):
++                   download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                            sha256="{sha256}")
++           """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:download_urls=['http://localhost:{http_server.port}/downloader1/', "
++                                    f"'origin', 'http://localhost:{http_server.port}/downloader2/']\n"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .")
++        assert f"Sources for http://localhost:{http_server.port}/internet/myfile.txt found in remote backup http://localhost:{http_server.port}/downloader2/" in client.out
++
++    def test_ok_when_origin_authorization_error(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++
++        http_server_base_folder_backup1 = temp_folder()
++        http_server_base_folder_backup2 = temp_folder()
++
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++        save(os.path.join(http_server_base_folder_backup2, sha256), "Hello, world!")
++        save(os.path.join(http_server_base_folder_backup2, sha256 + ".json"), '{"references": {}}')
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return HTTPError(401, "You Are Not Allowed Here")
++
++        @http_server.server.get("/downloader1/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backup1)
++
++        @http_server.server.get("/downloader2/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backup2)
++
++        http_server.run_server()
++
++        conanfile = textwrap.dedent(f"""
++           from conan import ConanFile
++           from conan.tools.files import download
++           class Pkg2(ConanFile):
++               name = "pkg"
++               version = "1.0"
++               def source(self):
++                   download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                            sha256="{sha256}")
++           """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:download_urls=['http://localhost:{http_server.port}/downloader1/', "
++                                    f"'origin', 'http://localhost:{http_server.port}/downloader2/']\n"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .")
++        assert f"Sources for http://localhost:{http_server.port}/internet/myfile.txt found in remote backup http://localhost:{http_server.port}/downloader2/" in client.out
++        # TODO: Check better message with Authentication error message
++        assert "failed in 'origin'" in client.out
++
++    def test_ok_when_origin_bad_sha256(self):
++        client = TestClient(default_server_user=True)
++        download_cache_folder = temp_folder()
++        http_server = StoppableThreadBottle()
++
++        http_server_base_folder_internet = temp_folder()
++        http_server_base_folder_backup1 = temp_folder()
++        http_server_base_folder_backup2 = temp_folder()
++
++        sha256 = "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3"
++        save(os.path.join(http_server_base_folder_internet, "myfile.txt"), "Bye, world!")
++        save(os.path.join(http_server_base_folder_backup2, sha256), "Hello, world!")
++        save(os.path.join(http_server_base_folder_backup2, sha256 + ".json"), '{"references": {}}')
++
++        @http_server.server.get("/internet/<file>")
++        def get_internet_file(file):
++            return static_file(file, http_server_base_folder_internet)
++
++        @http_server.server.get("/downloader1/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backup1)
++
++        @http_server.server.get("/downloader2/<file>")
++        def get_file(file):
++            return static_file(file, http_server_base_folder_backup2)
++
++        http_server.run_server()
++
++        conanfile = textwrap.dedent(f"""
++           from conan import ConanFile
++           from conan.tools.files import download
++           class Pkg2(ConanFile):
++               name = "pkg"
++               version = "1.0"
++               def source(self):
++                   download(self, "http://localhost:{http_server.port}/internet/myfile.txt", "myfile.txt",
++                            sha256="{sha256}")
++           """)
++
++        client.save({"global.conf": f"core.sources:download_cache={download_cache_folder}\n"
++                                    f"core.sources:download_urls=['http://localhost:{http_server.port}/downloader1/', "
++                                    f"'origin', 'http://localhost:{http_server.port}/downloader2/']\n"},
++                    path=client.cache.cache_folder)
++
++        client.save({"conanfile.py": conanfile})
++        client.run("create .")
++        assert f"Sources for http://localhost:{http_server.port}/internet/myfile.txt found in remote backup http://localhost:{http_server.port}/downloader2/" in client.out
++        assert "sha256 signature failed for" in client.out
+diff --git a/conans/test/integration/cache/download_cache_test.py b/conans/test/integration/cache/download_cache_test.py
+index c5287c8bc..d5d66be89 100644
+--- a/conans/test/integration/cache/download_cache_test.py
++++ b/conans/test/integration/cache/download_cache_test.py
+@@ -1,14 +1,12 @@
+-import json
+ import os
+ import textwrap
+-from unittest import mock
+ 
+ from bottle import static_file, request
+ 
+ from conans.test.assets.genconanfile import GenConanfile
+ from conans.test.utils.test_files import temp_folder
+ from conans.test.utils.tools import TestClient, StoppableThreadBottle
+-from conans.util.files import save, set_dirty, load
++from conans.util.files import save, set_dirty
+ 
+ 
+ class TestDownloadCache:
+@@ -77,21 +75,22 @@ class TestDownloadCache:
+ 
+     def test_user_downloads_cached_newtools(self):
+         http_server = StoppableThreadBottle()
+-        file_path = os.path.join(temp_folder(), "myfile.txt")
+-        save(file_path, "some content")
+-        file_path_query = os.path.join(temp_folder(), "myfile2.txt")
+-        save(file_path_query, "some query")
++        http_folder = temp_folder()
++        save(os.path.join(http_folder, "myfile.txt"), "some content")
++        save(os.path.join(http_folder, "myfile2.txt"), "some query")
++        save(os.path.join(http_folder, "myfile3.txt"), "some content 3")
+ 
+-        @http_server.server.get("/myfile.txt")
+-        def get_file():
+-            f = file_path_query if request.query else file_path
+-            return static_file(os.path.basename(f), os.path.dirname(f))
++        @http_server.server.get("/<file>")
++        def get_file(file):
++            if request.query:
++                return static_file("myfile2.txt", http_folder)
++            return static_file(file, http_folder)
+ 
+         http_server.run_server()
+ 
+         client = TestClient()
+         tmp_folder = temp_folder()
+-        client.save({"global.conf": f"tools.files.download:download_cache={tmp_folder}"},
++        client.save({"global.conf": f"core.sources:download_cache={tmp_folder}"},
+                     path=client.cache.cache_folder)
+         # badchecksums are not cached
+         conanfile = textwrap.dedent("""
+@@ -106,8 +105,8 @@ class TestDownloadCache:
+         assert "ConanException: md5 signature failed for" in client.out
+         assert "Provided signature: kk" in client.out
+ 
+-        # There are 2 things in the cache, the "locks" folder and the .dirty file because failure
+-        assert 2 == len(os.listdir(tmp_folder))  # Nothing was cached
++        # There are 2 things in the cache, not sha256, no caching
++        assert 0 == len(os.listdir(tmp_folder))  # Nothing was cached
+ 
+         # This is the right checksum
+         conanfile = textwrap.dedent("""
+@@ -117,40 +116,32 @@ class TestDownloadCache:
+                 def source(self):
+                     md5 = "9893532233caff98cd083a116b013c0b"
+                     md5_2 = "0dc8a17658b1c7cfa23657780742a353"
++                    sha256 = "bcc23055e479c1050455f5bb457088cfae3cbb2783f7579a7df9e33ea9f43429"
+                     download(self, "http://localhost:{0}/myfile.txt", "myfile.txt", md5=md5)
++                    download(self, "http://localhost:{0}/myfile3.txt", "myfile3.txt", sha256=sha256)
+                     download(self, "http://localhost:{0}/myfile.txt?q=2", "myfile2.txt", md5=md5_2)
+             """).format(http_server.port)
+         client.save({"conanfile.py": conanfile})
+         client.run("source .")
+-        local_path = os.path.join(client.current_folder, "myfile.txt")
+-        assert os.path.exists(local_path)
+         assert "some content" in client.load("myfile.txt")
+-        local_path2 = os.path.join(client.current_folder, "myfile2.txt")
+-        assert os.path.exists(local_path2)
+         assert "some query" in client.load("myfile2.txt")
++        assert "some content 3" in client.load("myfile3.txt")
+ 
+-        # 2 files cached, plus "locks" folder = 3
+-        # "locks" folder + 2 files cached + .dirty file from previous failure
+-        assert 2 == len(os.listdir(tmp_folder))
+-        assert 3 == len(os.listdir(os.path.join(tmp_folder, "c")))
+-
+-        # remove remote file
+-        os.remove(file_path)
+-        os.remove(local_path)
+-        os.remove(local_path2)
++        # remove remote and local files
++        os.remove(os.path.join(http_folder, "myfile3.txt"))
++        os.remove(os.path.join(client.current_folder, "myfile.txt"))
++        os.remove(os.path.join(client.current_folder, "myfile2.txt"))
++        os.remove(os.path.join(client.current_folder, "myfile3.txt"))
+         # Will use the cached one
+         client.run("source .")
+-        assert os.path.exists(local_path)
+-        assert os.path.exists(local_path2)
+         assert "some content" == client.load("myfile.txt")
+         assert "some query" == client.load("myfile2.txt")
++        assert "some content 3" in client.load("myfile3.txt")
+ 
+         # disabling cache will make it fail
+-        os.remove(local_path)
+-        os.remove(local_path2)
+         save(client.cache.new_config_path, "")
+         client.run("source .", assert_error=True)
+-        assert "ERROR: conanfile.py: Error in source() method, line 8" in client.out
++        assert "ERROR: conanfile.py: Error in source() method, line 10" in client.out
+         assert "Not found: http://localhost" in client.out
+ 
+     def test_download_relative_error(self):
+@@ -167,57 +158,3 @@ class TestDownloadCache:
+                path=c.cache.cache_folder)
+         c.run("install --requires=mypkg/0.1@user/testing", assert_error=True)
+         assert 'core.download:download_cache must be an absolute path' in c.out
+-
+-    def test_users_download_cache_summary(self):
+-        def custom_download(this, url, filepath, **kwargs):
+-            print("Downloading file")
+-            save(filepath, f"Hello, world!")
+-
+-        with mock.patch("conans.client.downloaders.file_downloader.FileDownloader.download", custom_download):
+-            client = TestClient()
+-            tmp_folder = temp_folder()
+-            client.save({"global.conf": f"tools.files.download:download_cache={tmp_folder}"},
+-                        path=client.cache.cache_folder)
+-            sha256 = "d9014c4624844aa5bac314773d6b689ad467fa4e1d1a50a1b8a99d5a95f72ff5"
+-            conanfile = textwrap.dedent(f"""
+-                from conan import ConanFile
+-                from conan.tools.files import download
+-                class Pkg(ConanFile):
+-                   def source(self):
+-                       download(self, "http://localhost:5000/myfile.txt", "myfile.txt",
+-                                sha256="{sha256}")
+-                """)
+-            client.save({"conanfile.py": conanfile})
+-            client.run("source .")
+-
+-            assert 2 == len(os.listdir(os.path.join(tmp_folder, "s")))
+-            content = json.loads(load(os.path.join(tmp_folder, "s", sha256 + ".json")))
+-            assert "http://localhost:5000/myfile.txt" in content["unknown"]
+-            assert len(content["unknown"]) == 1
+-
+-            conanfile = textwrap.dedent(f"""
+-                from conan import ConanFile
+-                from conan.tools.files import download
+-                class Pkg2(ConanFile):
+-                    name = "pkg"
+-                    version = "1.0"
+-                    def source(self):
+-                        download(self, "http://localhost.mirror:5000/myfile.txt", "myfile.txt",
+-                                 sha256="{sha256}")
+-                """)
+-            client.save({"conanfile.py": conanfile})
+-            client.run("source .")
+-
+-            assert 2 == len(os.listdir(os.path.join(tmp_folder, "s")))
+-            content = json.loads(load(os.path.join(tmp_folder, "s", sha256 + ".json")))
+-            assert "http://localhost.mirror:5000/myfile.txt" in content["unknown"]
+-            assert "http://localhost:5000/myfile.txt" in content["unknown"]
+-            assert len(content["unknown"]) == 2
+-
+-            # Ensure the cache is working and we didn't break anything by modifying the summary
+-            client.run("source .")
+-            assert "Downloading file" not in client.out
+-
+-            client.run("create . --format=json")
+-            content = json.loads(load(os.path.join(tmp_folder, "s", sha256 + ".json")))
+-            assert content["pkg/1.0#" + client.exported_recipe_revision()] == ["http://localhost.mirror:5000/myfile.txt"]
+diff --git a/conans/test/integration/command/download/download_revisions_test.py b/conans/test/integration/command/download/download_revisions_test.py
+deleted file mode 100644
+index c45da5c33..000000000
+--- a/conans/test/integration/command/download/download_revisions_test.py
++++ /dev/null
+@@ -1,64 +0,0 @@
+-import unittest
+-
+-import pytest
+-
+-from conans.model.recipe_ref import RecipeReference
+-from conans.test.utils.tools import TestClient, TestServer, TurboTestClient, GenConanfile
+-
+-
+-@pytest.mark.artifactory_ready
+-class DownloadRevisionsTest(unittest.TestCase):
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_download_revs_enabled_with_rrev(self):
+-        ref = RecipeReference.loads("pkg/1.0@user/channel")
+-        client = TurboTestClient(default_server_user=True)
+-        pref = client.create(ref, conanfile=GenConanfile())
+-        client.run("upload pkg/1.0@user/channel --confirm -r default")
+-        # create new revision from recipe
+-        client.create(ref, conanfile=GenConanfile().with_build_msg("new revision"))
+-        client.run("upload pkg/1.0@user/channel --confirm -r default")
+-        client.run("remove * -c")
+-        client.run("download pkg/1.0@user/channel#{}".format(pref.ref.revision))
+-        self.assertIn("pkg/1.0@user/channel: Package installed {}".format(pref.package_id),
+-                      client.out)
+-        search_result = client.search("pkg/1.0@user/channel --revisions")[0]
+-        self.assertIn(pref.ref.revision, search_result["revision"])
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_download_revs_enabled_with_rrev_no_user_channel(self):
+-        ref = RecipeReference.loads("pkg/1.0@")
+-        servers = {"default": TestServer([("*/*@*/*", "*")], [("*/*@*/*", "*")],
+-                                         users={"user": "password"})}
+-        client = TurboTestClient(servers=servers, inputs=["admin", "password"])
+-        pref = client.create(ref, conanfile=GenConanfile())
+-        client.run("upload pkg/1.0@ --confirm -r default")
+-        # create new revision from recipe
+-        client.create(ref, conanfile=GenConanfile().with_build_msg("new revision"))
+-        client.run("upload pkg/1.0@ --confirm -r default")
+-        client.run("remove * -c")
+-        client.run("download pkg/1.0@#{}".format(pref.ref.revision))
+-        self.assertIn("pkg/1.0: Package installed {}".format(pref.package_id), client.out)
+-        search_result = client.search("pkg/1.0@ --revisions")[0]
+-        self.assertIn(pref.ref.revision, search_result["revision"])
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_download_revs_enabled_with_prev(self):
+-        # https://github.com/conan-io/conan/issues/6106
+-        ref = RecipeReference.loads("pkg/1.0@user/channel")
+-        client = TurboTestClient(default_server_user=True)
+-        pref = client.create(ref, conanfile=GenConanfile())
+-        client.run("upload pkg/1.0@user/channel --confirm -r default")
+-        client.create(ref, conanfile=GenConanfile().with_build_msg("new revision"))
+-        client.run("upload pkg/1.0@user/channel --confirm -r default")
+-        client.run("remove * -c")
+-        client.run("download pkg/1.0@user/channel#{}:{}#{}".format(pref.ref.revision,
+-                                                                   pref.package_id,
+-                                                                   pref.revision))
+-        self.assertIn("pkg/1.0@user/channel: Package installed {}".format(pref.package_id),
+-                      client.out)
+-        search_result = client.search("pkg/1.0@user/channel --revisions")[0]
+-        self.assertIn(pref.ref.revision, search_result["revision"])
+-        search_result = client.search(
+-            "pkg/1.0@user/channel#{}:{} --revisions".format(pref.ref.revision, pref.package_id))[0]
+-        self.assertIn(pref.revision, search_result["revision"])
+diff --git a/conans/test/integration/command/export/export_test.py b/conans/test/integration/command/export/export_test.py
+index eddafb812..cab06af46 100644
+--- a/conans/test/integration/command/export/export_test.py
++++ b/conans/test/integration/command/export/export_test.py
+@@ -319,78 +319,6 @@ class OpenSSLConan(ConanFile):
+         self.assertEqual(sorted(os.listdir(reg_path)),
+                          ['CMakeLists.txt', CONANFILE, CONAN_MANIFEST])
+ 
+-    @pytest.mark.xfail(reason="cache2.0")
+-    def test_export_the_same_code(self):
+-        file_list = self._create_packages_and_builds()
+-        # Export the same conans
+-        # Do not adjust cpu_count, it is reusing a cache
+-        client2 = TestClient(self.client.cache_folder, cpu_count=False)
+-        files2 = {"conanfile.py": GenConanfile("hello0", "0.1").with_exports("*"),
+-                  "main.cpp": "MyMain",
+-                  "CMakeLists.txt": "MyCmake",
+-                  "executable": "myexe"}
+-        client2.save(files2)
+-        client2.run("export . --user=lasote --channel=stable")
+-        reg_path2 = client2.get_latest_ref_layout(self.ref).export()
+-        digest2 = FileTreeManifest.load(client2.get_latest_ref_layout(self.ref).export())
+-
+-        self.assertNotIn('A new Conan version was exported', client2.out)
+-        self.assertNotIn('Cleaning the old builds ...', client2.out)
+-        self.assertNotIn('Cleaning the old packs ...', client2.out)
+-        self.assertNotIn('All the previous packs were cleaned', client2.out)
+-        self.assertIn('%s: Exported' % str(self.ref),
+-                      self.client.out)
+-        self.assertIn('%s: Folder: %s' % (str(self.ref), reg_path2), self.client.out)
+-        self.assertTrue(os.path.exists(reg_path2))
+-
+-        for name in list(files2.keys()):
+-            self.assertTrue(os.path.exists(os.path.join(reg_path2, name)))
+-
+-        expected_sums = {'CMakeLists.txt': '3cf710785270c7e98a30d4a90ea66492',
+-                         'conanfile.py': '73eb512b9f02ac18278823a217cfff79',
+-                         'executable': 'db299d5f0d82f113fad627a21f175e59',
+-                         'main.cpp': 'd9c03c934a4b3b1670775c17c26f39e9'}
+-        self.assertEqual(expected_sums, digest2.file_sums)
+-
+-        for f in file_list:
+-            self.assertTrue(os.path.exists(f))
+-
+-    @pytest.mark.xfail(reason="cache2.0")
+-    def test_export_a_new_version(self):
+-        self._create_packages_and_builds()
+-        # Export an update of the same conans
+-
+-        client2 = TestClient(self.client.cache_folder)
+-        files2 = {"conanfile.py": "# insert comment\n" +
+-                                  str(GenConanfile("hello0", "0.1").with_exports("*")),
+-                  "main.cpp": "MyMain",
+-                  "CMakeLists.txt": "MyCmake",
+-                  "executable": "myexe"}
+-
+-        client2.save(files2)
+-        client2.run("export . --user=lasote --channel=stable")
+-
+-        reg_path3 = client2.get_latest_ref_layout(self.ref).export()
+-        digest3 = FileTreeManifest.load(client2.get_latest_ref_layout(self.ref).export())
+-
+-        self.assertIn('%s: Exported' % str(self.ref),
+-                      self.client.out)
+-        self.assertIn('%s: Folder: %s' % (str(self.ref), reg_path3), self.client.out)
+-
+-        self.assertTrue(os.path.exists(reg_path3))
+-
+-        for name in list(files2.keys()):
+-            self.assertTrue(os.path.exists(os.path.join(reg_path3, name)))
+-
+-        expected_sums = {'CMakeLists.txt': '3cf710785270c7e98a30d4a90ea66492',
+-                         'conanfile.py': 'dd0b69a21ef8b37ed93fce4d5a470ba0',
+-                         'executable': 'db299d5f0d82f113fad627a21f175e59',
+-                         'main.cpp': 'd9c03c934a4b3b1670775c17c26f39e9'}
+-        self.assertEqual(expected_sums, digest3.file_sums)
+-
+-        # for f in file_list:
+-        #    self.assertFalse(os.path.exists(f))
+-
+     def _create_packages_and_builds(self):
+         pref = self.client.get_latest_package_reference(self.ref)
+         pkg_layout = self.client.get_latest_pkg_layout(pref)
+diff --git a/conans/test/integration/command/export_pkg_test.py b/conans/test/integration/command/export_pkg_test.py
+index d63b2fdb0..98ae0fd17 100644
+--- a/conans/test/integration/command/export_pkg_test.py
++++ b/conans/test/integration/command/export_pkg_test.py
+@@ -594,3 +594,17 @@ def test_export_pkg_test_package_build_require():
+     assert "RUN TEST PACKAGE!!!!" in c.out
+     lock = json.loads(c.load("conan.lock"))
+     assert "pkg/1.0" in lock["build_requires"][0]
++
++
++def test_export_pkg_remote_python_requires():
++    """ Test that remote python-requires can be resolved
++    """
++    c = TestClient(default_server_user=True)
++    c.save({"tool/conanfile.py": GenConanfile("tool", "1.0"),
++            "pkg/conanfile.py": GenConanfile("pkg", "1.0").with_python_requires("tool/1.0")})
++
++    c.run("create tool")
++    c.run("upload tool* -r=default -c")
++    c.run("remove * -c")
++    c.run("export-pkg pkg")
++    assert "conanfile.py (pkg/1.0): Exported package binary" in c.out
+diff --git a/conans/test/integration/command/install/install_update_test.py b/conans/test/integration/command/install/install_update_test.py
+index e20a917a4..307501758 100644
+--- a/conans/test/integration/command/install/install_update_test.py
++++ b/conans/test/integration/command/install/install_update_test.py
+@@ -148,3 +148,25 @@ def test_update_binaries_failed():
+     client.run("create . --name=pkg --version=0.1 --user=lasote --channel=testing")
+     client.run("install --requires=pkg/0.1@lasote/testing --update")
+     assert "WARN: Can't update, there are no remotes defined" in client.out
++
++
++def test_install_update_repeated_tool_requires():
++    """
++    Test that requiring the same thing multiple times, like a tool-requires, only
++    require checking the servers 1, so it is much faster
++
++    https://github.com/conan-io/conan/issues/13508
++    """
++    c = TestClient(default_server_user=True)
++    c.save({"tool/conanfile.py": GenConanfile("tool", "0.1"),
++            "liba/conanfile.py": GenConanfile("liba", "0.1"),
++            "libb/conanfile.py": GenConanfile("libb", "0.1").with_requires("liba/0.1"),
++            "libc/conanfile.py": GenConanfile("libc", "0.1").with_requires("libb/0.1"),
++            "profile": "[tool_requires]\ntool/0.1"
++            })
++    c.run("create tool")
++    c.run("create liba")
++    c.run("create libb")
++    c.run("create libc")
++    c.run("install libc --update -pr=profile")
++    assert 1 == str(c.out).count("tool/0.1: Checking remote")
+diff --git a/conans/test/integration/command/remote_test.py b/conans/test/integration/command/remote_test.py
+index cf90c87b6..617202ee3 100644
+--- a/conans/test/integration/command/remote_test.py
++++ b/conans/test/integration/command/remote_test.py
+@@ -308,3 +308,21 @@ def test_add_duplicated_url():
+     c.run("remote list")
+     assert "remote1" in c.out
+     assert "remote2" in c.out
++    # make sure we can remove both
++    # https://github.com/conan-io/conan/issues/13569
++    c.run("remote remove *")
++    c.run("remote list")
++    assert "remote1" not in c.out
++    assert "remote2" not in c.out
++
++
++def test_add_duplicated_name_url():
++    """ do not add extra remote with same name and same url
++        # https://github.com/conan-io/conan/issues/13569
++    """
++    c = TestClient()
++    c.run("remote add remote1 http://url")
++    c.run("remote add remote1 http://url --force")
++    assert "WARN: Remote 'remote1' already exists in remotes" in c.out
++    c.run("remote list")
++    assert 1 == str(c.out).count("remote1")
+diff --git a/conans/test/integration/command/remove_test.py b/conans/test/integration/command/remove_test.py
+index c323793bf..16d2a2d7d 100644
+--- a/conans/test/integration/command/remove_test.py
++++ b/conans/test/integration/command/remove_test.py
+@@ -12,39 +12,6 @@ from conans.test.utils.tools import NO_SETTINGS_PACKAGE_ID, TestClient, TestServ
+ from conans.util.env import environment_update
+ 
+ 
+-class RemoveOutdatedTest(unittest.TestCase):
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_remove_query(self):
+-        test_server = TestServer(users={"admin": "password"})  # exported users and passwords
+-        servers = {"default": test_server}
+-        client = TestClient(servers=servers, inputs=["admin", "password"])
+-        conanfile = """from conan import ConanFile
+-class Test(ConanFile):
+-    settings = "os"
+-    """
+-        client.save({"conanfile.py": conanfile})
+-        client.run("create . --name=Test --version=0.1 --user=lasote --channel=testing -s os=Windows")
+-        client.run("create . --name=Test --version=0.1 --user=lasote --channel=testing -s os=Linux")
+-        client.save({"conanfile.py": conanfile.replace("settings", "pass #")})
+-        client.run("create . --name=Test2 --version=0.1 --user=lasote --channel=testing")
+-        client.run("upload * --confirm -r default")
+-
+-        for remote in ("", "-r=default"):
+-            client.run("remove Test/0.1@lasote/testing -q=os=Windows -c %s" % remote)
+-            client.run("search Test/0.1@lasote/testing %s" % remote)
+-            self.assertNotIn("os: Windows", client.out)
+-            self.assertIn("os: Linux", client.out)
+-
+-            client.run("remove Test2/0.1@lasote/testing -q=os=Windows -c %s" % remote)
+-            client.run("search Test2/0.1@lasote/testing %s" % remote)
+-            self.assertIn("Package_ID: %s" % NO_SETTINGS_PACKAGE_ID, client.out)
+-            client.run("remove Test2/0.1@lasote/testing -q=os=None -c %s" % remote)
+-            client.run("search Test2/0.1@lasote/testing %s" % remote)
+-            self.assertNotIn("Package_ID: %s" % NO_SETTINGS_PACKAGE_ID, client.out)
+-            self.assertIn("There are no packages", client.out)
+-
+-
+ conaninfo = '''
+ [settings]
+     arch=x64
+@@ -224,12 +191,7 @@ def _populated_client_base():
+     client.save({"conanfile.py": conanfile + "\n # THIS IS ANOTHER RECIPE REVISION"})
+     client.run("create . --name=bar --version=1.1 -s build_type=Debug")
+ 
+-    client.run("upload '*' -c -r default")
+-    # By default only the latest is uploaded, we want all of them
+-    client.run("upload {} -c -r default".format(bar_rrev))
+-    client.run("upload {} -c -r default".format(bar_rrev2))
+-    client.run("upload {} -c -r default".format(bar_rrev2_release_prev1))
+-    client.run("upload {} -c -r default".format(bar_rrev2_release_prev2))
++    client.run("upload '*#*:*#*' -c -r default")
+ 
+     return client
+ 
+@@ -269,15 +231,13 @@ def populated_client(_populated_client_base):
+     {"remove": "*/*#", "recipes": []},
+ ])
+ def test_new_remove_recipes_expressions(populated_client, with_remote, data):
+-
+-    with populated_client.mocked_servers():
+-        r = "-r default" if with_remote else ""
+-        error = data.get("error", False)
+-        populated_client.run("remove {} -c {}".format(data["remove"], r), assert_error=error)
+-        if not error:
+-            assert _get_all_recipes(populated_client, with_remote) == set(data["recipes"])
+-        elif data.get("error_msg"):
+-            assert data.get("error_msg") in populated_client.out
++    r = "-r default" if with_remote else ""
++    error = data.get("error", False)
++    populated_client.run("remove {} -c {}".format(data["remove"], r), assert_error=error)
++    if not error:
++        assert _get_all_recipes(populated_client, with_remote) == set(data["recipes"])
++    elif data.get("error_msg"):
++        assert data.get("error_msg") in populated_client.out
+ 
+ 
+ @pytest.mark.parametrize("with_remote", [True, False])
+@@ -287,15 +247,16 @@ def test_new_remove_recipes_expressions(populated_client, with_remote, data):
+     {"remove": "bar/1.1#*9*", "rrevs": []},
+     {"remove": "bar/1.1#*2a", "rrevs": [bar_rrev]},
+     {"remove": "bar*#*50", "rrevs": [bar_rrev, bar_rrev2]},
++    {"remove": "bar*#latest", "rrevs": [bar_rrev2]},  # latest is bar_rrev
++    {"remove": "bar*#!latest", "rrevs": [bar_rrev]},  # latest is bar_rrev
+ ])
+ def test_new_remove_recipe_revisions_expressions(populated_client, with_remote, data):
+-    with populated_client.mocked_servers():
+-        r = "-r default" if with_remote else ""
+-        error = data.get("error", False)
+-        populated_client.run("remove {} -c {}".format(data["remove"], r), assert_error=error)
+-        if not error:
+-            rrevs = _get_revisions_recipes(populated_client, "bar/1.1", with_remote)
+-            assert rrevs == set(data["rrevs"])
++    r = "-r default" if with_remote else ""
++    error = data.get("error", False)
++    populated_client.run("remove {} -c {}".format(data["remove"], r), assert_error=error)
++    if not error:
++        rrevs = _get_revisions_recipes(populated_client, "bar/1.1", with_remote)
++        assert rrevs == set(data["rrevs"])
+ 
+ 
+ @pytest.mark.parametrize("with_remote", [True, False])
+@@ -325,14 +286,13 @@ def test_new_remove_package_expressions(populated_client, with_remote, data):
+     pids = _get_all_packages(populated_client, bar_rrev2, with_remote)
+     assert pids == {bar_rrev2_debug, bar_rrev2_release}
+ 
+-    with populated_client.mocked_servers():
+-        error = data.get("error", False)
+-        populated_client.run("remove {} -c {}".format(data["remove"], r), assert_error=error)
+-        if not error:
+-            pids = _get_all_packages(populated_client, bar_rrev2, with_remote)
+-            assert pids == set(data["prefs"])
+-        elif data.get("error_msg"):
+-            assert data.get("error_msg") in populated_client.out
++    error = data.get("error", False)
++    populated_client.run("remove {} -c {}".format(data["remove"], r), assert_error=error)
++    if not error:
++        pids = _get_all_packages(populated_client, bar_rrev2, with_remote)
++        assert pids == set(data["prefs"])
++    elif data.get("error_msg"):
++        assert data.get("error_msg") in populated_client.out
+ 
+ 
+ @pytest.mark.parametrize("with_remote", [True, False])
+@@ -349,6 +309,8 @@ def test_new_remove_package_expressions(populated_client, with_remote, data):
+      "prevs": [bar_rrev2_release_prev1, bar_rrev2_release_prev2]},
+     # Errors
+     {"remove": '{}#'.format(bar_rrev2_release), "prevs": []},
++    {"remove": '{}#latest'.format(bar_rrev2_release), "prevs": [bar_rrev2_release_prev1]},
++    {"remove": '{}#!latest'.format(bar_rrev2_release), "prevs": [bar_rrev2_release_prev2]},
+ ])
+ def test_new_remove_package_revisions_expressions(populated_client, with_remote, data):
+     # Remove the ones we are not testing here
+@@ -358,14 +320,13 @@ def test_new_remove_package_revisions_expressions(populated_client, with_remote,
+     prefs = _get_revisions_packages(populated_client, bar_rrev2_release, with_remote)
+     assert set(prefs) == {bar_rrev2_release_prev1, bar_rrev2_release_prev2}
+ 
+-    with populated_client.mocked_servers():
+-        error = data.get("error", False)
+-        populated_client.run("remove {} -c {}".format(data["remove"], r), assert_error=error)
+-        if not error:
+-            prefs = _get_revisions_packages(populated_client, bar_rrev2_release, with_remote)
+-            assert set(prefs) == set(data["prevs"])
+-        elif data.get("error_msg"):
+-            assert data.get("error_msg") in populated_client.out
++    error = data.get("error", False)
++    populated_client.run("remove {} -c {}".format(data["remove"], r), assert_error=error)
++    if not error:
++        prefs = _get_revisions_packages(populated_client, bar_rrev2_release, with_remote)
++        assert set(prefs) == set(data["prevs"])
++    elif data.get("error_msg"):
++        assert data.get("error_msg") in populated_client.out
+ 
+ 
+ def _get_all_recipes(client, with_remote):
+@@ -406,4 +367,3 @@ def _get_revisions_packages(client, pref, with_remote):
+             return set([r.repr_notime() for r in api.list.package_revisions(pref, remote=remote)])
+         except NotFoundException:
+             return set()
+-
+diff --git a/conans/test/integration/command/source_test.py b/conans/test/integration/command/source_test.py
+index bece91a89..43261d272 100644
+--- a/conans/test/integration/command/source_test.py
++++ b/conans/test/integration/command/source_test.py
+@@ -242,7 +242,7 @@ class TestSourceWithoutDefaultProfile:
+     def client(self):
+         c = TestClient()
+         # The ``source()`` should still receive necessary configuration
+-        save(c.cache.new_config_path, "tools.files.download:download_cache=MYCACHE")
++        save(c.cache.new_config_path, "tools.files.download:retry=MYCACHE")
+         # Make sure we don't have default profile
+         os.remove(c.cache.default_profile_path)
+         return c
+@@ -253,7 +253,7 @@ class TestSourceWithoutDefaultProfile:
+ 
+             class Pkg(ConanFile):
+                 def source(self):
+-                    c = self.conf.get("tools.files.download:download_cache")
++                    c = self.conf.get("tools.files.download:retry")
+                     self.output.info("CACHE:{}!!".format(c))
+                 """)
+         client.save({"conanfile.py": conanfile})
+@@ -270,7 +270,7 @@ class TestSourceWithoutDefaultProfile:
+                 def layout(self):
+                     cmake_layout(self)
+                 def source(self):
+-                    c = self.conf.get("tools.files.download:download_cache")
++                    c = self.conf.get("tools.files.download:retry")
+                     self.output.info("CACHE:{}!!".format(c))
+                 """)
+         client.save({"conanfile.py": conanfile})
+diff --git a/conans/test/integration/command_v2/custom_commands_test.py b/conans/test/integration/command_v2/custom_commands_test.py
+index 2bbc03053..4d6128ba5 100644
+--- a/conans/test/integration/command_v2/custom_commands_test.py
++++ b/conans/test/integration/command_v2/custom_commands_test.py
+@@ -161,6 +161,36 @@ class TestCustomCommands:
+         client.run("complex sub1 myargument -f json")
+         assert f'{{"argument1": "myargument"}}' in client.out
+ 
++    def test_custom_command_with_subcommands_with_underscore(self):
++        complex_command = textwrap.dedent("""
++            import json
++
++            from conan.cli.command import conan_command, conan_subcommand
++            from conan.api.output import cli_out_write
++
++            @conan_command()
++            def command_with_underscores(conan_api, parser, *args, **kwargs):
++                \"""
++                this is a command with subcommands
++                \"""
++
++            @conan_subcommand()
++            def command_with_underscores_subcommand_with_underscores_too(conan_api, parser, subparser, *args):
++                \"""
++                sub1 subcommand
++                \"""
++                subparser.add_argument("argument1", help="This is argument number 1")
++                args = parser.parse_args(*args)
++                cli_out_write(args.argument1)
++            """)
++
++        client = TestClient()
++        command_file_path = os.path.join(client.cache_folder, 'extensions',
++                                         'commands', 'cmd_command_with_underscores.py')
++        client.save({f"{command_file_path}": complex_command})
++        client.run("command-with-underscores subcommand-with-underscores-too myargument")
++        assert "myargument" in client.out
++
+     def test_overwrite_builtin_command(self):
+         complex_command = textwrap.dedent("""
+             import json
+diff --git a/conans/test/integration/command_v2/test_cache_clean.py b/conans/test/integration/command_v2/test_cache_clean.py
+index 472740a0b..7c23c5acc 100644
+--- a/conans/test/integration/command_v2/test_cache_clean.py
++++ b/conans/test/integration/command_v2/test_cache_clean.py
+@@ -24,12 +24,25 @@ def test_cache_clean():
+     assert os.path.exists(ref_layout.download_export())
+     assert os.path.exists(pkg_layout.download_package())
+ 
+-    c.run('cache clean "*" -d')
++    c.run('cache clean -d')
+     assert not os.path.exists(ref_layout.download_export())
+     assert not os.path.exists(pkg_layout.download_package())
+ 
+ 
+-def test_cache_clean_noargs_error():
++def test_cache_clean_all():
+     c = TestClient()
+-    c.run('cache clean "*"', assert_error=True)
+-    assert "Define at least one argument among [--source, --build, --download]" in c.out
++    c.save({"pkg1/conanfile.py": GenConanfile("pkg", "0.1").with_package("error"),
++            "pkg2/conanfile.py": GenConanfile("pkg", "0.2")})
++    c.run("create pkg1", assert_error=True)
++    c.run("create pkg2")
++    pref = c.created_package_reference("pkg/0.2")
++    folder = os.path.join(c.cache_folder, "p", "t")
++    assert len(os.listdir(folder)) == 1
++    c.run('cache clean')
++    assert not os.path.exists(folder)
++    ref_layout = c.get_latest_ref_layout(pref.ref)
++    pkg_layout = c.get_latest_pkg_layout(pref)
++    assert not os.path.exists(ref_layout.source())
++    assert not os.path.exists(ref_layout.download_export())
++    assert not os.path.exists(pkg_layout.build())
++    assert not os.path.exists(pkg_layout.download_package())
+diff --git a/conans/test/integration/command_v2/test_cache_integrity.py b/conans/test/integration/command_v2/test_cache_integrity.py
+new file mode 100644
+index 000000000..090e72204
+--- /dev/null
++++ b/conans/test/integration/command_v2/test_cache_integrity.py
+@@ -0,0 +1,28 @@
++import os
++
++from conans.test.assets.genconanfile import GenConanfile
++from conans.test.utils.tools import TestClient
++from conans.util.files import save
++
++
++def test_cache_integrity():
++    t = TestClient()
++    t.save({"conanfile.py": GenConanfile()})
++    t.run("create . --name pkg1 --version 1.0")
++    t.run("create . --name pkg2 --version=2.0")
++    pref = t.created_package_reference("pkg2/2.0")
++    layout = t.get_latest_pkg_layout(pref)
++    conaninfo = os.path.join(layout.package(), "conaninfo.txt")
++    save(conaninfo, "[settings]")
++    t.run("create . --name pkg3 --version=3.0")
++    pref = t.created_package_reference("pkg3/3.0")
++    layout = t.get_latest_pkg_layout(pref)
++    conaninfo = os.path.join(layout.package(), "conaninfo.txt")
++    save(conaninfo, "[settings]")
++
++    t.run("cache check-integrity *", assert_error=True)
++    assert "pkg1/1.0: Integrity checked: ok" in t.out
++    assert "pkg1/1.0:da39a3ee5e6b4b0d3255bfef95601890afd80709: Integrity checked: ok" in t.out
++    assert "ERROR: pkg2/2.0:da39a3ee5e6b4b0d3255bfef95601890afd80709: Manifest mismatch" in t.out
++    assert "ERROR: pkg3/3.0:da39a3ee5e6b4b0d3255bfef95601890afd80709: Manifest mismatch" in t.out
++    
+diff --git a/conans/test/integration/configuration/test_profile_priority.py b/conans/test/integration/configuration/test_profile_priority.py
+index b34881d0d..4f2e73eae 100644
+--- a/conans/test/integration/configuration/test_profile_priority.py
++++ b/conans/test/integration/configuration/test_profile_priority.py
+@@ -1,4 +1,5 @@
+ import os
++import textwrap
+ 
+ from conans.test.utils.tools import TestClient
+ from conans.util.files import save
+@@ -43,3 +44,35 @@ def test_profile_cache_folder_priority():
+ 
+     c.run("install . -pr=default")
+     assert "os=AIX" in c.out
++
++
++def test_profile_cli_priority():
++    c = TestClient()
++    profile1 = textwrap.dedent("""\
++        [settings]
++        os=AIX
++        [conf]
++        user.myconf:myvalue1=1
++        user.myconf:myvalue2=[2]
++        user.myconf:myvalue3={"3": "4", "a": "b"}
++        user.myconf:myvalue4={"1": "2"}
++        user.myconf:myvalue5={"6": "7"}
++        """)
++    profile2 = textwrap.dedent("""\
++        [settings]
++        os=FreeBSD
++        [conf]
++        user.myconf:myvalue1=2
++        user.myconf:myvalue2+=4
++        user.myconf:myvalue3*={"3": "5"}
++        user.myconf:myvalue5={"6": "7"}
++        """)
++    c.save({"profile1": profile1,
++            "profile2": profile2})
++    c.run("profile show -pr=./profile1 -pr=./profile2")
++    assert "os=FreeBSD" in c.out
++    assert "user.myconf:myvalue1=2" in c.out
++    assert "user.myconf:myvalue2=[2, 4]" in c.out
++    assert "user.myconf:myvalue3={'3': '5', 'a': 'b'}" in c.out
++    assert "user.myconf:myvalue4={'1': '2'}" in c.out
++    assert "user.myconf:myvalue5={'6': '7'}" in c.out
+diff --git a/conans/test/integration/corrupted_packages_test.py b/conans/test/integration/corrupted_packages_test.py
+deleted file mode 100644
+index ebee08ebf..000000000
+--- a/conans/test/integration/corrupted_packages_test.py
++++ /dev/null
+@@ -1,150 +0,0 @@
+-import os
+-import unittest
+-
+-import pytest
+-
+-from conans.model.package_ref import PkgReference
+-from conans.model.recipe_ref import RecipeReference
+-from conans.test.utils.tools import TestClient, TestServer, NO_SETTINGS_PACKAGE_ID, GenConanfile
+-
+-
+-class CorruptedPackagesTest(unittest.TestCase):
+-    """
+-    Simulate a connection failure or file corruption in the server with missing files for a
+-    package and make sure the search, install are possible. Check re-upload is always possible
+-    even if the package in the server is not accessible
+-    """
+-
+-    def setUp(self):
+-        self.server = TestServer([("*/*@*/*", "*")], [("*/*@*/*", "*")])
+-        self.client = TestClient(servers={"default": self.server}, inputs=["admin", "password"])
+-        self.client.save({"conanfile.py": GenConanfile()})
+-
+-        self.client.run("create . --name=pkg --version=0.1 --user=user --channel=testing")
+-        self.client.run("upload * --confirm -r default")
+-        # Check files are uploded in this order: conan_package.tgz, conaninfo.txt, conanmanifest.txt
+-        order1 = str(self.client.out).find("Uploading conan_package.tgz")
+-        order2 = str(self.client.out).find("Uploading conaninfo.txt", order1)
+-        order3 = str(self.client.out).find("Uploading conanmanifest.txt", order2)
+-        self.assertTrue(order1 < order2 < order3)
+-        rrev = "4d670581ccb765839f2239cc8dff8fbd"
+-        pref_str = "pkg/0.1@user/testing#%s" % rrev
+-        prev = "cf924fbb5ed463b8bb960cf3a4ad4f3a"
+-        self.pref = pref = PkgReference(RecipeReference.loads(pref_str),
+-                                        NO_SETTINGS_PACKAGE_ID, prev)
+-        self.manifest_path = self.server.server_store.get_package_file_path(pref,
+-                                                                            "conanmanifest.txt")
+-        self.info_path = self.server.server_store.get_package_file_path(pref, "conaninfo.txt")
+-        self.tgz_path = self.server.server_store.get_package_file_path(pref, "conan_package.tgz")
+-
+-    def _assert_all_package_files_in_server(self):
+-        self.assertTrue(os.path.exists(self.manifest_path))
+-        self.assertTrue(os.path.exists(self.info_path))
+-        self.assertTrue(os.path.exists(self.tgz_path))
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_info_manifest_missing(self):
+-        os.unlink(self.info_path)
+-        os.unlink(self.manifest_path)
+-        # Try search
+-        self.client.run("search pkg/0.1@user/testing -r default")
+-        self.assertIn("There are no packages for reference 'pkg/0.1@user/testing', "
+-                      "but package recipe found", self.client.out)
+-        # Try fresh install
+-        self.client.run("remove * -c")
+-        self.client.run("install --requires=pkg/0.1@user/testing", assert_error=True)
+-        self.assertIn(f"pkg/0.1@user/testing:{NO_SETTINGS_PACKAGE_ID} - Missing",
+-                      self.client.out)
+-        # Try upload of fresh package
+-
+-        self.client.run("create . --name=pkg --version=0.1 --user=user --channel=testing")
+-        self.client.run("upload * --confirm -r default")
+-        self._assert_all_package_files_in_server()
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_manifest_missing(self):
+-        os.unlink(self.manifest_path)
+-        # Try search
+-        self.client.run("search pkg/0.1@user/testing -r default")
+-        self.assertIn(f"Package_ID: {NO_SETTINGS_PACKAGE_ID}", self.client.out)
+-        # Try fresh install
+-        self.client.run("remove * -c")
+-        self.client.run("install --requires=pkg/0.1@user/testing", assert_error=True)
+-        self.assertIn("ERROR: Binary package not found", self.client.out)
+-        self.assertIn(NO_SETTINGS_PACKAGE_ID, self.client.out)
+-        # Try upload of fresh package
+-
+-        self.client.run("create . --name=pkg --version=0.1 --user=user --channel=testing")
+-        self.client.run("upload * --confirm -r default")
+-        self._assert_all_package_files_in_server()
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_tgz_info_missing(self):
+-        os.unlink(self.tgz_path)
+-        os.unlink(self.info_path)
+-        # Try search
+-        self.client.run("search pkg/0.1@user/testing -r default")
+-        self.assertIn("There are no packages for reference 'pkg/0.1@user/testing', "
+-                      "but package recipe found", self.client.out)
+-        # Try fresh install
+-        self.client.run("remove * -c")
+-        self.client.run("install --requires=pkg/0.1@user/testing", assert_error=True)
+-        self.assertIn(f"pkg/0.1@user/testing:{NO_SETTINGS_PACKAGE_ID} - Missing", self.client.out)
+-        # Try upload of fresh package
+-
+-        self.client.run("create . --name=pkg --version=0.1 --user=user --channel=testing")
+-        self.client.run("upload * --confirm -r default")
+-        self.assertIn("Uploading conan_package.tgz", self.client.out)
+-        self.assertIn("Uploading conaninfo.txt", self.client.out)
+-        self._assert_all_package_files_in_server()
+-
+-    @pytest.mark.xfail(reason="It is the server the one reporting errors or Not found")
+-    def test_tgz_missing(self):
+-        os.unlink(self.tgz_path)
+-        # Try search
+-        self.client.run("search pkg/0.1@user/testing -r default")
+-        # Try fresh install
+-        self.client.run("remove * -c")
+-        self.client.run("install --requires=pkg/0.1@user/testing", assert_error=True)
+-        self.assertIn("ERROR: Binary package not found", self.client.out)
+-        # Try upload of fresh package
+-        self.client.run("create . --name=pkg --version=0.1 --user=user --channel=testing")
+-        # We need the --force to actually fix a broken package
+-        # TODO: If the server reported missing package, or whatever, it wouldn't be necessary
+-        self.client.run("upload * --confirm -r default --force")
+-        self.assertIn("Uploading conan_package.tgz", self.client.out)
+-        self._assert_all_package_files_in_server()
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_tgz_manifest_missing(self):
+-        os.unlink(self.tgz_path)
+-        os.unlink(self.manifest_path)
+-        # Try search
+-        self.client.run("search pkg/0.1@user/testing -r default")
+-        self.assertIn(f"Package_ID: {NO_SETTINGS_PACKAGE_ID}", self.client.out)
+-        # Try fresh install
+-        self.client.run("remove * -c")
+-        self.client.run("install --requires=pkg/0.1@user/testing", assert_error=True)
+-        self.assertIn("ERROR: Binary package not found", self.client.out)
+-        # Try upload of fresh package
+-        self.client.run("create . --name=pkg --version=0.1 --user=user --channel=testing")
+-        self.client.run("upload * --confirm -r default")
+-        self._assert_all_package_files_in_server()
+-
+-    @pytest.mark.xfail(reason="Tests using the Search command are temporarely disabled")
+-    def test_tgz_manifest_info_missing(self):
+-        os.unlink(self.tgz_path)
+-        os.unlink(self.manifest_path)
+-        os.unlink(self.info_path)
+-        # Try search
+-        self.client.run("search pkg/0.1@user/testing -r default")
+-        self.assertIn("There are no packages for reference 'pkg/0.1@user/testing', "
+-                      "but package recipe found", self.client.out)
+-        # Try fresh install
+-        self.client.run("remove * -c")
+-        self.client.run("install --requires=pkg/0.1@user/testing", assert_error=True)
+-        self.assertIn(f"pkg/0.1@user/testing:{NO_SETTINGS_PACKAGE_ID} - Missing", self.client.out)
+-        # Try upload of fresh package
+-        self.client.run("create . --name=pkg --version=0.1 --user=user --channel=testing")
+-        self.client.run("upload * --confirm -r default")
+-        self._assert_all_package_files_in_server()
+diff --git a/conans/test/integration/editable/transitive_editable_test.py b/conans/test/integration/editable/transitive_editable_test.py
+index 74f9a458d..9a2836406 100644
+--- a/conans/test/integration/editable/transitive_editable_test.py
++++ b/conans/test/integration/editable/transitive_editable_test.py
+@@ -1,40 +1,76 @@
+-# coding=utf-8
++import textwrap
+ 
+-import os
+-import unittest
++from conans.test.utils.tools import TestClient, GenConanfile
+ 
+-import pytest
+ 
+-from conans.model.recipe_ref import RecipeReference
+-from conans.test.utils.tools import TestClient, GenConanfile
+-from conans.util.files import mkdir
++def test_transitive_editables_half_diamond():
++    # https://github.com/conan-io/conan/issues/4445
++    client = TestClient()
++    client.save({"libc/conanfile.py": GenConanfile("libc", "0.1"),
++                 "libb/conanfile.py": GenConanfile("libb", "0.1").with_require("libc/0.1"),
++                 "liba/conanfile.py": GenConanfile("liba", "0.1").with_requires("libb/0.1",
++                                                                                "libc/0.1")})
++    client.run("editable add libc")
++    client.run("create libb")
++    client.run("install liba")
++    assert "libc/0.1 - Editable" in client.out
++    with client.chdir("liba/build"):
++        client.run("install ..")
++        assert "libc/0.1 - Editable" in client.out
++
++
++def test_transitive_editable_test_requires():
++    """
++    This test was crashing because editable packages was "SKIP"ing some dependencies as
++    "test_requires", but editables need the dependencies to generate() and to build()
++
++    https://github.com/conan-io/conan/issues/13543
++    """
++    c = TestClient()
++    pkga = textwrap.dedent("""
++        from conan import ConanFile
++        from conan.tools.cmake import CMakeDeps, cmake_layout
++
++        class Pkg(ConanFile):
++            name = "pkga"
++            version = "1.0"
++
++            # Binary configuration
++            settings = "os", "compiler", "build_type", "arch"
+ 
++            def build_requirements(self):
++                self.test_requires("gtest/1.0")
+ 
+-class TransitiveEditableTest(unittest.TestCase):
++            def layout(self):
++                cmake_layout(self)
+ 
+-    @pytest.mark.xfail(reason="Editables not taken into account for cache2.0 yet."
+-                              "TODO: cache2.0 fix with editables")
+-    def test_transitive_editables(self):
+-        # https://github.com/conan-io/conan/issues/4445
+-        libc_ref = RecipeReference.loads("LibC/0.1@user/testing")
+-        libb_ref = RecipeReference.loads("LibB/0.1@user/testing")
++            def generate(self):
++                cd = CMakeDeps(self)
++                cd.generate()
++        """)
++    pkgb = textwrap.dedent("""
++        from conan import ConanFile
++        from conan.tools.cmake import cmake_layout
+ 
+-        client = TestClient()
+-        conanfileC = GenConanfile()
+-        client.save({"conanfile.py": str(conanfileC)})
+-        client.run("editable add . LibC/0.1@user/testing")
++        class Pkg(ConanFile):
++            name = "pkgb"
++            version = "1.0"
+ 
+-        client2 = TestClient(client.cache_folder)
+-        conanfileB = GenConanfile().with_name("LibB").with_version("0.1").with_require(libc_ref)
++            # Binary configuration
++            settings = "os", "compiler", "build_type", "arch"
+ 
+-        client2.save({"conanfile.py": str(conanfileB)})
+-        client2.run("create . --user=user --channel=testing")
++            def requirements(self):
++                self.requires("pkga/1.0")
+ 
+-        conanfileA = GenConanfile().with_name("LibA").with_version("0.1")\
+-                                   .with_require(libb_ref)\
+-                                   .with_require(libc_ref)
+-        client2.save({"conanfile.py": str(conanfileA)})
+-        client2.run("install .")
+-        client2.current_folder = os.path.join(client2.current_folder, "build")
+-        mkdir(client2.current_folder)
+-        client2.run("install ..")
++            def layout(self):
++                cmake_layout(self)
++            """)
++    c.save({"gtest/conanfile.py": GenConanfile("gtest", "1.0"),
++            "pkga/conanfile.py": pkga,
++            "pkgb/conanfile.py": pkgb})
++    c.run("create gtest")
++    c.run("build pkga")
++    c.run("editable add pkga")
++    # This used to crash, due to paths in test_requires not being processed (package_info() not
++    # being called
++    c.run("build pkgb")
+diff --git a/conans/test/integration/environment/test_env.py b/conans/test/integration/environment/test_env.py
+index d80c1aff3..23ec08fe3 100644
+--- a/conans/test/integration/environment/test_env.py
++++ b/conans/test/integration/environment/test_env.py
+@@ -325,7 +325,6 @@ def test_buildenv_from_requires():
+     assert "BUILDENV OpenSSL: MyOpenSSLLinuxValue!!!" in client.out
+ 
+ 
+-@pytest.mark.xfail(reason="The VirtualEnv generator is not fully complete")
+ def test_diamond_repeated():
+     pkga = textwrap.dedent(r"""
+         from conan import ConanFile
+@@ -392,15 +391,20 @@ def test_diamond_repeated():
+     client.run("export pkgc --name=pkgc --version=1.0")
+     client.run("export pkgd --name=pkgd --version=1.0")
+ 
+-    client.run("install --requires=pkge --build")
++    client.run("install pkge --build=missing")
++    # PkgB has higher priority (included first) so it is appended last and prepended first (wrtC)
+     assert "MYVAR1: PkgAValue1 PkgCValue1 PkgBValue1 PkgDValue1!!!" in client.out
+     assert "MYVAR2: PkgAValue2 PkgCValue2 PkgBValue2 PkgDValue2!!!" in client.out
+     assert "MYVAR3: PkgDValue3 PkgBValue3 PkgCValue3 PkgAValue3!!!" in client.out
+     assert "MYVAR4: PkgDValue4!!!" in client.out
+ 
+     # No settings always sh
+-    conanrun = client.load("conanrunenv.sh")
++    conanrun = client.load("pkge/conanrunenv.sh")
+     assert "PATH" not in conanrun
++    assert 'export MYVAR1="PkgAValue1 PkgCValue1 PkgBValue1 PkgDValue1"' in conanrun
++    assert 'export MYVAR2="$MYVAR2 PkgAValue2 PkgCValue2 PkgBValue2 PkgDValue2"' in conanrun
++    assert 'export MYVAR3="PkgDValue3 PkgBValue3 PkgCValue3 PkgAValue3 $MYVAR3"' in conanrun
++    assert 'export MYVAR4="PkgDValue4"' in conanrun
+ 
+ 
+ @pytest.mark.parametrize("require_run", [True, False])
+@@ -422,8 +426,8 @@ def test_environment_scripts_generated_envvars(require_run):
+                                   .with_package_file("lib/mylib", "mylibcontent")
+                                   .with_settings("os"))
+     conanfile_require = (GenConanfile().with_package_file("bin/myapp", "myexe")
+-                    .with_package_file("lib/mylib", "mylibcontent")
+-                    .with_settings("os"))
++                                       .with_package_file("lib/mylib", "mylibcontent")
++                                       .with_settings("os"))
+     if require_run:
+         conanfile_require.with_package_type("application")
+     client.save({"build_require_pkg/conanfile.py": conanfile_br,
+@@ -622,7 +626,7 @@ def test_profile_build_env_spaces():
+                               shell=True, cwd=client.current_folder).communicate()
+     out = out.decode()
+     assert "VAR1= VALUE1!!" in out
+-    assert  "Restoring environment" in out
++    assert "Restoring environment" in out
+     assert "VAR1=!!" in out
+ 
+ 
+diff --git a/conans/test/integration/extensions/test_plugin_cmd_wrapper.py b/conans/test/integration/extensions/test_plugin_cmd_wrapper.py
+index 663573434..7c13f4e4f 100644
+--- a/conans/test/integration/extensions/test_plugin_cmd_wrapper.py
++++ b/conans/test/integration/extensions/test_plugin_cmd_wrapper.py
+@@ -10,10 +10,9 @@ def test_plugin_cmd_wrapper():
+     c = TestClient()
+     plugins = os.path.join(c.cache.cache_folder, "extensions", "plugins")
+     wrapper = textwrap.dedent("""
+-        def cmd_wrapper(cmd):
++        def cmd_wrapper(cmd, **kwargs):
+             return 'echo "{}"'.format(cmd)
+         """)
+-    # TODO: Decide name
+     save(os.path.join(plugins, "cmd_wrapper.py"), wrapper)
+     conanfile = textwrap.dedent("""
+         from conan import ConanFile
+@@ -28,6 +27,28 @@ def test_plugin_cmd_wrapper():
+     assert 'Other stuff' in c.out
+ 
+ 
++def test_plugin_cmd_wrapper_conanfile():
++    """
++    we can get the name of the caller conanfile too
++    """
++    c = TestClient()
++    plugins = os.path.join(c.cache.cache_folder, "extensions", "plugins")
++    wrapper = textwrap.dedent("""
++        def cmd_wrapper(cmd, conanfile, **kwargs):
++            return 'echo "{}!:{}!"'.format(conanfile.ref, cmd)
++        """)
++    save(os.path.join(plugins, "cmd_wrapper.py"), wrapper)
++    conanfile = textwrap.dedent("""
++        from conan import ConanFile
++        class Pkg(ConanFile):
++            def generate(self):
++                self.run("Hello world")
++        """)
++    c.save({"conanfile.py": conanfile})
++    c.run("install . --name=pkg --version=0.1")
++    assert 'pkg/0.1!:Hello world!' in c.out
++
++
+ def test_plugin_profile_error_vs():
+     c = TestClient()
+     c.save({"conanfile.py": GenConanfile("pkg", "1.0")})
+diff --git a/conans/test/integration/options/options_test.py b/conans/test/integration/options/options_test.py
+index a6b92d9f0..2714d314b 100644
+--- a/conans/test/integration/options/options_test.py
++++ b/conans/test/integration/options/options_test.py
+@@ -462,7 +462,8 @@ class TestMultipleOptionsPatterns:
+ 
+                 def configure(self):
+                     self.options["*"].shared = True
+-                    self.options["dep1*"].shared = False
++                    # Without * also works, equivalent to dep1/*
++                    self.options["dep1"].shared = False
+                     self.options["dep2*"].shared = False
+             """)
+         c.save({"dep/conanfile.py": self.dep,
+diff --git a/conans/test/integration/py_requires/python_requires_test.py b/conans/test/integration/py_requires/python_requires_test.py
+index 9c5e66428..7ffb09291 100644
+--- a/conans/test/integration/py_requires/python_requires_test.py
++++ b/conans/test/integration/py_requires/python_requires_test.py
+@@ -737,6 +737,44 @@ class PyRequiresExtendTest(unittest.TestCase):
+         self.assertIn("pkg/0.1@user/testing: My cool package!", client.out)
+         self.assertIn("pkg/0.1@user/testing: My cool package_info!", client.out)
+ 
++    def test_options_errors(self):
++        c = TestClient()
++        base = textwrap.dedent("""
++            from conan import ConanFile
++            class BaseConan:
++                options = {"base": [True, False]}
++                default_options = {"base": True}
++
++            class PyReq(ConanFile):
++                name = "base"
++                version = "1.0.0"
++                package_type = "python-require"
++                """)
++        derived = textwrap.dedent("""
++            import conan
++
++            class DerivedConan(conan.ConanFile):
++                name = "derived"
++                python_requires = "base/1.0.0"
++                python_requires_extend = "base.BaseConan"
++                options = {"derived": [True, False]}
++                default_options = {"derived": False}
++
++                def init(self):
++                    base = self.python_requires["base"].module.BaseConan
++                    self.options.update(base.options, base.default_options)
++
++                def generate(self):
++                    self.output.info(f"OptionBASE: {self.options.base}")
++                    self.output.info(f"OptionDERIVED: {self.options.derived}")
++            """)
++        c.save({"base/conanfile.py": base,
++                "derived/conanfile.py": derived})
++        c.run("create base")
++        c.run("install derived")
++        assert "OptionBASE: True" in c.out
++        assert "OptionDERIVED: False" in c.out
++
+ 
+ def test_transitive_python_requires():
+     # https://github.com/conan-io/conan/issues/8546
+diff --git a/conans/test/integration/test_source_download_password.py b/conans/test/integration/test_source_download_password.py
+new file mode 100644
+index 000000000..f8af724ec
+--- /dev/null
++++ b/conans/test/integration/test_source_download_password.py
+@@ -0,0 +1,81 @@
++import base64
++import json
++import os
++import textwrap
++
++from bottle import static_file, request, HTTPError
++
++from conans.test.utils.test_files import temp_folder
++from conans.test.utils.tools import TestClient, StoppableThreadBottle
++from conans.util.files import save
++
++
++def test_source_download_password():
++    http_server = StoppableThreadBottle()
++    http_server_base_folder = temp_folder()
++    save(os.path.join(http_server_base_folder, "myfile.txt"), "hello world!")
++
++    def valid_auth():
++        auth = request.headers.get("Authorization")
++        if auth == "Bearer mytoken":
++            return
++        if auth and "Basic" in auth and \
++                base64.b64decode(auth[6:], validate=False) == b"myuser:mypassword":
++            return
++        return HTTPError(401, "Authentication required")
++
++    @http_server.server.get("/<file>")
++    def get_file(file):
++        ret = valid_auth()
++        return ret or static_file(file, http_server_base_folder)
++
++    @http_server.server.put("/<file>")
++    def put_file(file):
++        ret = valid_auth()
++        if ret:
++            return ret
++        dest = os.path.join(http_server_base_folder, file)
++        with open(dest, 'wb') as f:
++            f.write(request.body.read())
++
++    http_server.run_server()
++
++    server_url = f"http://localhost:{http_server.port}"
++
++    c = TestClient()
++    conanfile = textwrap.dedent(f"""
++        from conan import ConanFile
++        from conan.tools.files import download, load
++        class Pkg(ConanFile):
++            def source(self):
++                download(self, "{server_url}/myfile.txt", "myfile.txt")
++                self.output.info(f"Content: {{load(self, 'myfile.txt')}}")
++            """)
++    c.save({"conanfile.py": conanfile})
++    content = {"credentials": [{"url": server_url, "token": "mytoken"}]}
++    save(os.path.join(c.cache_folder, "source_credentials.json"), json.dumps(content))
++    c.run("source .")
++    assert "Content: hello world!" in c.out
++    content = {"credentials": [{"url": server_url,
++                                "user": "myuser", "password": "mypassword"}]}
++    save(os.path.join(c.cache_folder, "source_credentials.json"), json.dumps(content))
++    c.run("source .")
++    assert "Content: hello world!" in c.out
++
++    content = {"credentials": [{"url": server_url, "token": "{{mytk}}"}]}
++    content = "{% set mytk = 'mytoken' %}\n" + json.dumps(content)
++    save(os.path.join(c.cache_folder, "source_credentials.json"), content)
++    c.run("source .")
++    assert "Content: hello world!" in c.out
++
++    # Errors
++    for invalid in [{"token": "mytoken"},
++                    {"url": server_url, "token": "mytoken2"},  # Unauthorized
++                    {},
++                    {"url": server_url},
++                    {"auth": {}},
++                    {"user": "other", "password": "pass"}]:
++        content = {"credentials": [invalid]}
++        save(os.path.join(c.cache_folder, "source_credentials.json"), json.dumps(content))
++        c.run("source .", assert_error=True)
++        assert "Authentication" in c.out or "Unknown credentials" in c.out
+diff --git a/conans/test/integration/toolchains/cmake/test_cmaketoolchain.py b/conans/test/integration/toolchains/cmake/test_cmaketoolchain.py
+index fc327eeed..125e37d87 100644
+--- a/conans/test/integration/toolchains/cmake/test_cmaketoolchain.py
++++ b/conans/test/integration/toolchains/cmake/test_cmaketoolchain.py
+@@ -580,6 +580,53 @@ def test_android_c_library():
+     client.run("create . --name=foo --version=1.0 " + settings)
+ 
+ 
++@pytest.mark.parametrize("cmake_legacy_toolchain", [True, False, None])
++def test_android_legacy_toolchain_flag(cmake_legacy_toolchain):
++    client = TestClient()
++    conanfile = GenConanfile().with_settings("os", "arch")\
++        .with_generator("CMakeToolchain")
++    client.save({"conanfile.py": conanfile})
++    settings = "-s arch=x86_64 -s os=Android -s os.api_level=23 -c tools.android:ndk_path=/foo"
++    if cmake_legacy_toolchain is not None:
++        settings += f" -c tools.android:cmake_legacy_toolchain={cmake_legacy_toolchain}"
++        expected = "ON" if cmake_legacy_toolchain else "OFF"
++    client.run("install . " + settings)
++    conan_toolchain = client.load(os.path.join(client.current_folder, "conan_toolchain.cmake"))
++    if cmake_legacy_toolchain is not None:
++        assert f"set(ANDROID_USE_LEGACY_TOOLCHAIN_FILE {expected})" in conan_toolchain
++    else:
++        assert "ANDROID_USE_LEGACY_TOOLCHAIN_FILE" not in conan_toolchain
++
++
++@pytest.mark.parametrize("cmake_legacy_toolchain", [True, False, None])
++def test_android_legacy_toolchain_with_compileflags(cmake_legacy_toolchain):
++    # https://github.com/conan-io/conan/issues/13374
++    client = TestClient()
++    conanfile = GenConanfile().with_settings("os", "arch")\
++        .with_generator("CMakeToolchain")
++    profile = textwrap.dedent("""
++    [settings]
++    os=Android
++    os.api_level=23
++    arch=armv8
++
++    [conf]
++    tools.android:ndk_path=/foo
++    tools.build:cflags=["-foobar"]
++    tools.build:cxxflags=["-barfoo"]
++    """)
++    if cmake_legacy_toolchain is not None:
++        profile += f"\ntools.android:cmake_legacy_toolchain={cmake_legacy_toolchain}"
++
++    client.save({"conanfile.py": conanfile, "profile_host": profile})
++    client.run("install . -pr profile_host")
++    warning_text = "Consider setting tools.android:cmake_legacy_toolchain to False"
++    if cmake_legacy_toolchain is not False:
++        assert warning_text in client.out
++    else:
++        assert warning_text not in client.out
++
++
+ @pytest.mark.skipif(platform.system() != "Windows", reason="Only Windows")
+ def test_presets_paths_normalization():
+     # https://github.com/conan-io/conan/issues/11795
+@@ -781,6 +828,33 @@ def test_cmake_layout_toolchain_folder():
+                                        "build/linux/Debug/generators/conan_toolchain.cmake"))
+ 
+ 
++def test_build_folder_vars_editables():
++    """ when packages are in editable, they must also follow the build_folder_vars
++    https://github.com/conan-io/conan/issues/13485
++    """
++    c = TestClient()
++    conanfile = textwrap.dedent("""
++        from conan import ConanFile
++        from conan.tools.cmake import cmake_layout
++
++        class Conan(ConanFile):
++            name = "dep"
++            version = "0.1"
++            settings = "os", "build_type"
++            generators = "CMakeToolchain"
++
++            def layout(self):
++                cmake_layout(self)
++        """)
++    c.save({"dep/conanfile.py": conanfile,
++            "app/conanfile.py": GenConanfile().with_requires("dep/0.1")})
++    c.run("editable add dep")
++    conf = "tools.cmake.cmake_layout:build_folder_vars='[\"settings.os\", \"settings.build_type\"]'"
++    settings = " -s os=FreeBSD -s arch=armv8 -s build_type=Debug"
++    c.run("install app -c={} {}".format(conf, settings))
++    assert os.path.exists(os.path.join(c.current_folder, "dep", "build", "freebsd-debug"))
++
++
+ def test_set_linker_scripts():
+     profile = textwrap.dedent(r"""
+     [settings]
+diff --git a/conans/test/integration/ui/json_output_test.py b/conans/test/integration/ui/json_output_test.py
+deleted file mode 100644
+index 2e3effbf6..000000000
+--- a/conans/test/integration/ui/json_output_test.py
++++ /dev/null
+@@ -1,214 +0,0 @@
+-import json
+-import os
+-import textwrap
+-import unittest
+-
+-import pytest
+-
+-from conans.model.recipe_ref import RecipeReference
+-from conans.test.assets.genconanfile import GenConanfile
+-from conans.test.utils.tools import TestClient, TestServer
+-from conans.util.files import save
+-
+-
+-@pytest.mark.xfail(reason="JSon output to be revisited, because based on ActionRecorder")
+-class JsonOutputTest(unittest.TestCase):
+-
+-    def setUp(self):
+-        self.servers = {"default": TestServer()}
+-        self.client = TestClient(servers=self.servers)
+-
+-    def test_simple_fields(self):
+-        # Result of a create
+-        self.client.save({"conanfile.py": GenConanfile("cc", "1.0")}, clean_first=True)
+-        self.client.run("create . private_user/channel --json=myfile.json")
+-        my_json = json.loads(self.client.load("myfile.json"))
+-        self.assertFalse(my_json["error"])
+-        tmp = RecipeReference.loads(my_json["installed"][0]["recipe"]["id"])
+-        self.assertEqual(str(tmp), "cc/1.0@private_user/channel")
+-        self.assertIsNotNone(tmp.revision)
+-        self.assertFalse(my_json["installed"][0]["recipe"]["dependency"])
+-        self.assertTrue(my_json["installed"][0]["recipe"]["exported"])
+-        self.assertFalse(my_json["installed"][0]["recipe"]["downloaded"])
+-        self.assertIsNone(my_json["installed"][0]["recipe"]["remote"])
+-        self.assertTrue(my_json["installed"][0]["packages"][0]["built"])
+-        self.assertTrue(my_json["installed"][0]["packages"][0]["cpp_info"])
+-
+-        # Result of an install retrieving only the recipe
+-        self.client.run("upload cc/1.0@private_user/channel -c -r default --only-recipe")
+-        self.client.run("remove '*' -c")
+-        self.client.run("install --requires=c/1.0@private_user/channel --json=myfile.json --build missing ")
+-        my_json = json.loads(self.client.load("myfile.json"))
+-
+-        the_time_str = my_json["installed"][0]["recipe"]["time"]
+-        self.assertIn("T", the_time_str)  # Weak validation of the ISO 8601
+-        self.assertFalse(my_json["error"])
+-        self.assertEqual(my_json["installed"][0]["recipe"]["id"], "cc/1.0@private_user/channel")
+-        self.assertTrue(my_json["installed"][0]["recipe"]["dependency"])
+-        self.assertTrue(my_json["installed"][0]["recipe"]["downloaded"])
+-        self.assertIsNotNone(my_json["installed"][0]["recipe"]["remote"])
+-        self.assertTrue(my_json["installed"][0]["packages"][0]["built"])
+-        self.assertTrue(my_json["installed"][0]["packages"][0]["cpp_info"])
+-
+-        # Upload the binary too
+-        self.client.run("upload cc/1.0@private_user/channel -c -r default")
+-        self.client.run("remove '*' -c")
+-        self.client.run("install --requires=c/1.0@private_user/channel --json=myfile.json")
+-        my_json = json.loads(self.client.load("myfile.json"))
+-
+-        self.assertFalse(my_json["error"])
+-        self.assertEqual(my_json["installed"][0]["recipe"]["id"], "cc/1.0@private_user/channel")
+-        self.assertTrue(my_json["installed"][0]["recipe"]["downloaded"])
+-        self.assertIsNotNone(my_json["installed"][0]["recipe"]["remote"])
+-        self.assertFalse(my_json["installed"][0]["packages"][0]["built"])
+-        self.assertTrue(my_json["installed"][0]["packages"][0]["downloaded"])
+-        self.assertTrue(my_json["installed"][0]["packages"][0]["cpp_info"])
+-
+-        # Force build
+-        self.client.run("remove '*' -c")
+-        self.client.run("install --requires=cc/1.0@private_user/channel --json=myfile.json --build")
+-        my_json = json.loads(self.client.load("myfile.json"))
+-
+-        self.assertFalse(my_json["error"])
+-        self.assertEqual(my_json["installed"][0]["recipe"]["id"], "cc/1.0@private_user/channel")
+-        self.assertTrue(my_json["installed"][0]["recipe"]["downloaded"])
+-        self.assertIsNotNone(my_json["installed"][0]["recipe"]["remote"])
+-        self.assertTrue(my_json["installed"][0]["packages"][0]["built"])
+-        self.assertFalse(my_json["installed"][0]["packages"][0]["downloaded"])
+-        self.assertTrue(my_json["installed"][0]["packages"][0]["cpp_info"])
+-
+-    def test_errors(self):
+-
+-        # Missing recipe
+-        self.client.run("install --requires=cc/1.0@private_user/channel --json=myfile.json", assert_error=True)
+-        my_json = json.loads(self.client.load("myfile.json"))
+-        self.assertTrue(my_json["error"])
+-        self.assertEqual(len(my_json["installed"]), 1)
+-        self.assertFalse(my_json["installed"][0]["recipe"]["downloaded"])
+-        self.assertEqual(my_json["installed"][0]["recipe"]["error"],
+-                         {'type': 'missing', 'remote': None,
+-                          'description': "Unable to find 'c/1.0@private_user/channel' in remotes"})
+-
+-        # Missing binary package
+-        self.client.save({"conanfile.py": GenConanfile("c", "1.0")}, clean_first=True)
+-        self.client.run("create . private_user/channel --json=myfile.json ")
+-        self.client.run("upload c/1.0@private_user/channel -c -r default --only-recipe")
+-        self.client.run("remove '*' -c")
+-        self.client.run("install --requires=c/1.0@private_user/channel --json=myfile.json", assert_error=True)
+-        my_json = json.loads(self.client.load("myfile.json"))
+-
+-        self.assertTrue(my_json["error"])
+-        self.assertEqual(len(my_json["installed"]), 1)
+-        self.assertTrue(my_json["installed"][0]["recipe"]["downloaded"])
+-        self.assertFalse(my_json["installed"][0]["recipe"]["error"])
+-        self.assertEqual(len(my_json["installed"][0]["packages"]), 1)
+-        self.assertFalse(my_json["installed"][0]["packages"][0]["downloaded"])
+-        self.assertEqual(my_json["installed"][0]["packages"][0]["error"]["type"], "missing")
+-        self.assertIsNone(my_json["installed"][0]["packages"][0]["error"]["remote"])
+-        self.assertIn("Can't find a 'c/1.0@private_user/channel' package",
+-                      my_json["installed"][0]["packages"][0]["error"]["description"])
+-
+-        # Error building
+-        conanfile = str(GenConanfile("c", "1.0")) + """
+-    def build(self):
+-        raise Exception("Build error!")
+-        """
+-        self.client.save({"conanfile.py": conanfile}, clean_first=True)
+-        self.client.run("create . private_user/channel --json=myfile.json ", assert_error=True)
+-        my_json = json.loads(self.client.load("myfile.json"))
+-        self.assertTrue(my_json["error"])
+-        self.assertEqual(my_json["installed"][0]["packages"][0]["error"]["type"], "building")
+-        self.assertIsNone(my_json["installed"][0]["packages"][0]["error"]["remote"])
+-        self.assertIn("c/1.0@private_user/channel: Error in build() method, line 6",
+-                      my_json["installed"][0]["packages"][0]["error"]["description"])
+-
+-    def test_json_generation(self):
+-
+-        self.client.save({"conanfile.py": GenConanfile("c", "1.0").
+-                         with_option("static", [True, False]).with_default_option("static", True)},
+-                         clean_first=True)
+-        self.client.run("create . private_user/channel --json=myfile.json ")
+-
+-        self.client.run('upload "*" -c -r default')
+-
+-        conanfile = str(GenConanfile("BB", "1.0")) + """
+-    def configure(self):
+-        self.options["c"].static = False
+-
+-    def build_requirements(self):
+-        self.build_requires("c/1.0@private_user/channel")
+-"""
+-        self.client.save({"conanfile.py": conanfile}, clean_first=True)
+-        self.client.run("create . private_user/channel --build missing")
+-        self.client.run('upload "*" -c -r default')
+-
+-        self.client.save({"conanfile.py": GenConanfile("AA", "1.0").
+-                         with_require("BB/1.0@private_user/channel")},
+-                         clean_first=True)
+-        self.client.run("create . private_user/channel")
+-        self.client.run('upload "*" -c -r default')
+-
+-        save(os.path.join(self.client.cache.profiles_path, "mybr"),
+-             """
+-include(default)
+-[tool_requires]
+-AA*: c/1.0@private_user/channel
+-""")
+-        self.client.save({"conanfile.py": GenConanfile("PROJECT", "1.0").
+-                         with_require("AA/1.0@private_user/channel")}, clean_first=True)
+-        self.client.run("install . --profile mybr --json=myfile.json --build AA --build BB")
+-        my_json = self.client.load("myfile.json")
+-        my_json = json.loads(my_json)
+-
+-        self.assertTrue(my_json["installed"][0]["recipe"]["dependency"])
+-        self.assertTrue(my_json["installed"][1]["recipe"]["dependency"])
+-        self.assertTrue(my_json["installed"][2]["recipe"]["dependency"])
+-
+-        # Installed the build require c with two options
+-        self.assertEqual(len(my_json["installed"][2]["packages"]), 2)
+-        tmp = RecipeReference.loads(my_json["installed"][2]["recipe"]["id"])
+-        self.assertIsNotNone(tmp.revision)
+-        self.assertEqual(str(tmp), "c/1.0@private_user/channel")
+-        self.assertFalse(my_json["installed"][2]["recipe"]["downloaded"])
+-        self.assertFalse(my_json["installed"][2]["packages"][0]["downloaded"])
+-        self.assertFalse(my_json["installed"][2]["packages"][1]["downloaded"])
+-
+-    def test_json_create_multiconfig(self):
+-        conanfile = textwrap.dedent("""
+-            from conan import ConanFile
+-
+-            class Lib(ConanFile):
+-                def package_info(self):
+-                    self.cpp_info.release.libs = ["hello"]
+-                    self.cpp_info.debug.libs = ["hello_d"]
+-
+-                    self.cpp_info.debug.libdirs = ["lib-debug"]
+-
+-            """)
+-        self.client.save({'conanfile.py': conanfile})
+-        self.client.run("create . --name=name --version=version --user=user --channel=channel --json=myfile.json")
+-        my_json = self.client.load("myfile.json")
+-        my_json = json.loads(my_json)
+-
+-        # Nodes with cpp_info
+-        cpp_info = my_json["installed"][0]["packages"][0]["cpp_info"]
+-        cpp_info_debug = cpp_info["configs"]["debug"]
+-        cpp_info_release = cpp_info["configs"]["release"]
+-
+-        # Each node should have its own information
+-        self.assertFalse("libs" in cpp_info)
+-        self.assertEqual(cpp_info_debug["libs"], ["hello_d"])
+-        self.assertEqual(cpp_info_release["libs"], ["hello"])
+-        self.assertEqual(cpp_info_debug["libdirs"], ["lib-debug"])
+-        self.assertEqual(cpp_info_release["libdirs"], [DEFAULT_LIB])
+-
+-        # FIXME: There are _empty_ nodes
+-        self.assertEqual(cpp_info_debug["builddirs"], [""])
+-        self.assertEqual(cpp_info_release["builddirs"], [""])
+-
+-        # FIXME: Default information is duplicated in all the nodes
+-        dupe_nodes = ["rootpath", "includedirs", "resdirs",
+-                      "bindirs", "builddirs", "filter_empty"]
+-        for dupe in dupe_nodes:
+-            self.assertEqual(cpp_info[dupe], cpp_info_debug[dupe])
+-            self.assertEqual(cpp_info[dupe], cpp_info_release[dupe])
+diff --git a/conans/test/unittests/client/build/cpp_std_flags_test.py b/conans/test/unittests/client/build/cpp_std_flags_test.py
+index f76c5593e..abe0593d4 100644
+--- a/conans/test/unittests/client/build/cpp_std_flags_test.py
++++ b/conans/test/unittests/client/build/cpp_std_flags_test.py
+@@ -235,6 +235,7 @@ class CompilerFlagsTest(unittest.TestCase):
+         self.assertEqual(_make_cppstd_flag("msvc", "170", "17"), None)
+ 
+         self.assertEqual(_make_cppstd_flag("msvc", "180", "11"), None)
++
+         self.assertEqual(_make_cppstd_flag("msvc", "190", "14"), '/std:c++14')
+         self.assertEqual(_make_cppstd_flag("msvc", "190", "17"), '/std:c++latest')
+ 
+@@ -244,7 +245,7 @@ class CompilerFlagsTest(unittest.TestCase):
+         self.assertEqual(_make_cppstd_flag("msvc", "191", "20"), '/std:c++latest')
+ 
+         self.assertEqual(_make_cppstd_flag("msvc", "192", "17"), '/std:c++17')
+-        self.assertEqual(_make_cppstd_flag("msvc", "192", "20"), '/std:c++latest')
++        self.assertEqual(_make_cppstd_flag("msvc", "192", "20"), '/std:c++20')
+ 
+         self.assertEqual(_make_cppstd_flag("msvc", "193", "20"), '/std:c++20')
+         self.assertEqual(_make_cppstd_flag("msvc", "193", "23"), '/std:c++latest')
+diff --git a/conans/test/unittests/client/profile_loader/profile_loader_test.py b/conans/test/unittests/client/profile_loader/profile_loader_test.py
+index 07d9c4ee3..07a23b449 100644
+--- a/conans/test/unittests/client/profile_loader/profile_loader_test.py
++++ b/conans/test/unittests/client/profile_loader/profile_loader_test.py
+@@ -109,6 +109,47 @@ def test_profiles_includes():
+                                            RecipeReference.loads("two/1.2@lasote/stable")]}
+ 
+ 
++def test_profile_compose_system_tools():
++    tmp = temp_folder()
++    save(os.path.join(tmp, "profile0"), "[system_tools]\ntool1/1.0")
++    save(os.path.join(tmp, "profile1"), "[system_tools]\ntool2/2.0")
++    save(os.path.join(tmp, "profile2"), "include(./profile0)\n[system_tools]\ntool3/3.0")
++    save(os.path.join(tmp, "profile3"), "include(./profile0)\n[system_tools]\ntool1/1.1")
++
++    profile_loader = ProfileLoader(cache=None)  # If not used cache, will not error
++    profile2 = profile_loader.load_profile("./profile2", tmp)
++    assert profile2.system_tools == [RecipeReference.loads("tool1/1.0"),
++                                     RecipeReference.loads("tool3/3.0")]
++    profile3 = profile_loader.load_profile("./profile3", tmp)
++    assert profile3.system_tools == [RecipeReference.loads("tool1/1.1")]
++    profile0 = profile_loader.load_profile("./profile0", tmp)
++    profile1 = profile_loader.load_profile("./profile1", tmp)
++    profile0.compose_profile(profile1)
++    assert profile0.system_tools == [RecipeReference.loads("tool1/1.0"),
++                                     RecipeReference.loads("tool2/2.0")]
++
++
++def test_profile_compose_tool_requires():
++    tmp = temp_folder()
++    save(os.path.join(tmp, "profile0"), "[tool_requires]\ntool1/1.0")
++    save(os.path.join(tmp, "profile1"), "[tool_requires]\ntool2/2.0")
++    save(os.path.join(tmp, "profile2"), "include(./profile0)\n[tool_requires]\ntool3/3.0")
++    save(os.path.join(tmp, "profile3"), "include(./profile0)\n[tool_requires]\ntool1/1.1")
++
++    profile_loader = ProfileLoader(cache=None)  # If not used cache, will not error
++    profile2 = profile_loader.load_profile("./profile2", tmp)
++    assert profile2.tool_requires == {"*": [RecipeReference.loads("tool1/1.0"),
++                                            RecipeReference.loads("tool3/3.0")]}
++    profile3 = profile_loader.load_profile("./profile3", tmp)
++    assert profile3.tool_requires == {"*": [RecipeReference.loads("tool1/1.1")]}
++
++    profile0 = profile_loader.load_profile("./profile0", tmp)
++    profile1 = profile_loader.load_profile("./profile1", tmp)
++    profile0.compose_profile(profile1)
++    assert profile0.tool_requires == {"*": [RecipeReference.loads("tool1/1.0"),
++                                            RecipeReference.loads("tool2/2.0")]}
++
++
+ def test_profile_include_order():
+     tmp = temp_folder()
+ 
+diff --git a/conans/test/unittests/model/test_conf.py b/conans/test/unittests/model/test_conf.py
+index 602d4fad1..58bd99894 100644
+--- a/conans/test/unittests/model/test_conf.py
++++ b/conans/test/unittests/model/test_conf.py
+@@ -1,4 +1,3 @@
+-import sys
+ import textwrap
+ 
+ import pytest
+@@ -196,11 +195,19 @@ def test_compose_conf_complex():
+         zlib:user.company.check:shared_str="False"
+     """)
+ 
+-    if sys.version_info.major == 2:  # problems with the order in Python 2.x
+-        text = c.dumps()
+-        assert all([line in text for line in expected_text.splitlines()])
+-    else:
+-        assert c.dumps() == expected_text
++    assert c.dumps() == expected_text
++
++
++def test_compose_conf_dict_updates():
++    c = ConfDefinition()
++    c.loads("user.company:mydict={'1': 'a'}\n"
++            "user.company:mydict2={'1': 'a'}")
++    c2 = ConfDefinition()
++    c2.loads("user.company:mydict={'2': 'b'}\n"
++             "user.company:mydict2*={'2': 'b'}")
++    c.update_conf_definition(c2)
++    assert c.dumps() == ("user.company:mydict={'2': 'b'}\n"
++                         "user.company:mydict2={'1': 'a', '2': 'b'}\n")
+ 
+ 
+ def test_conf_get_check_type_and_default():
+diff --git a/conans/test/unittests/tools/cmake/test_cmakedeps.py b/conans/test/unittests/tools/cmake/test_cmakedeps.py
+index 1d606505f..95ce84b81 100644
+--- a/conans/test/unittests/tools/cmake/test_cmakedeps.py
++++ b/conans/test/unittests/tools/cmake/test_cmakedeps.py
+@@ -22,6 +22,7 @@ def test_cpp_info_name_cmakedeps():
+                                    "arch": ["x86"]})
+     conanfile.settings.build_type = "Release"
+     conanfile.settings.arch = "x86"
++    conanfile.folders.set_base_generators("/")
+ 
+     cpp_info = CppInfo(set_defaults=True)
+     cpp_info.set_property("cmake_target_name", "MySuperPkg1::MySuperPkg1")
+@@ -62,6 +63,7 @@ def test_cpp_info_name_cmakedeps_components():
+                                    "arch": ["x86", "x64"]})
+     conanfile.settings.build_type = "Debug"
+     conanfile.settings.arch = "x64"
++    conanfile.folders.set_base_generators("/")
+ 
+     cpp_info = CppInfo()
+     cpp_info.set_property("cmake_file_name", "ComplexFileName1")
+@@ -111,6 +113,7 @@ def test_cmake_deps_links_flags():
+                                    "arch": ["x86"]})
+     conanfile.settings.build_type = "Release"
+     conanfile.settings.arch = "x86"
++    conanfile.folders.set_base_generators("/")
+ 
+     cpp_info = CppInfo()
+     # https://github.com/conan-io/conan/issues/8811 regression, fix with explicit - instead of /
+@@ -158,6 +161,7 @@ def test_component_name_same_package():
+                                    "arch": ["x86"]})
+     conanfile.settings.build_type = "Release"
+     conanfile.settings.arch = "x86"
++    conanfile.folders.set_base_generators("/")
+ 
+     cpp_info = CppInfo(set_defaults=True)
+ 
+diff --git a/conans/test/unittests/tools/files/test_downloads.py b/conans/test/unittests/tools/files/test_downloads.py
+index 9231a4c41..e837f5278 100644
+--- a/conans/test/unittests/tools/files/test_downloads.py
++++ b/conans/test/unittests/tools/files/test_downloads.py
+@@ -1,5 +1,4 @@
+ import os
+-import platform
+ 
+ import pytest
+ import requests
+@@ -165,9 +164,8 @@ class TestDownload:
+ 
+     def test_download_localfile(self):
+         conanfile = ConanFileMock()
+-        conanfile._conan_requester = requests
+ 
+-        file_location =  os.path.join(temp_folder(), "file.txt")
++        file_location = os.path.join(temp_folder(), "file.txt")
+         save(file_location, "this is some content")
+ 
+         file_url = f"file:///{file_location}"
+@@ -180,7 +178,6 @@ class TestDownload:
+ 
+     def test_download_localfile_notfound(self):
+         conanfile = ConanFileMock()
+-        conanfile._conan_requester = requests
+ 
+         file_url = "file:///path/to/missing/file.txt"
+         dest = os.path.join(temp_folder(), "file.txt")
+@@ -190,6 +187,7 @@ class TestDownload:
+ 
+         assert "No such file" in str(exc.value)
+ 
++
+ @pytest.fixture()
+ def bottle_server_zip():
+     http_server = StoppableThreadBottle()
+diff --git a/conans/test/utils/mocks.py b/conans/test/utils/mocks.py
+index 4e58a1b41..d682e013d 100644
+--- a/conans/test/utils/mocks.py
++++ b/conans/test/utils/mocks.py
+@@ -129,7 +129,7 @@ class ConanFileMock(ConanFile):
+         self.system_requires = {}
+         self.win_bash = None
+         self.conf = ConfDefinition().get_conanfile_conf(None)
+-        self._conan_helpers = ConanFileHelpers(None, None)
++        self._conan_helpers = ConanFileHelpers(None, None, self.conf, None)
+         self.cpp = Infos()
+ 
+     def run(self, command, win_bash=False, subsystem=None, env=None, ignore_errors=False):
+diff --git a/conans/test/utils/tools.py b/conans/test/utils/tools.py
+index 57452973c..5b993f808 100644
+--- a/conans/test/utils/tools.py
++++ b/conans/test/utils/tools.py
+@@ -178,6 +178,14 @@ class TestRequester:
+         else:
+             return requests.put(url, **kwargs)
+ 
++    def head(self, url, **kwargs):
++        app, url = self._prepare_call(url, kwargs)
++        if app:
++            response = app.head(url, **kwargs)
++            return TestingResponse(response)
++        else:
++            return requests.head(url, **kwargs)
++
+     def delete(self, url, **kwargs):
+         app, url = self._prepare_call(url, kwargs)
+         if app:
+diff --git a/conan/api/model.py b/conan/api/model.py
+index c09df2b5b..b57489765 100644
+--- a/conan/api/model.py
++++ b/conan/api/model.py
+@@ -127,6 +127,14 @@ class ListPattern:
+     def is_latest_prev(self):
+         return self.prev == "latest"
+ 
++    @property
++    def is_exclude_latest_rrev(self):
++        return self.rrev == "!latest"
++
++    @property
++    def is_exclude_latest_prev(self):
++        return self.prev == "!latest"
++
+     def check_refs(self, refs):
+         if not refs and self.ref and "*" not in self.ref:
+             raise ConanException(f"Recipe '{self.ref}' not found")
+diff --git a/conan/api/subapi/cache.py b/conan/api/subapi/cache.py
+index ad01078ca..25c8d3c96 100644
+--- a/conan/api/subapi/cache.py
++++ b/conan/api/subapi/cache.py
+@@ -1,3 +1,5 @@
++import os
++
+ from conan.internal.conan_app import ConanApp
+ from conan.internal.integrity_check import IntegrityChecker
+ from conans.errors import ConanException
+@@ -47,7 +49,7 @@ class CacheAPI:
+         checker = IntegrityChecker(app)
+         checker.check(package_list)
+ 
+-    def clean(self, package_list, source=None, build=None, download=None):
++    def clean(self, package_list, source=None, build=None, download=None, temp=False):
+         """
+         Remove non critical folders from the cache, like source, build and download (.tgz store)
+         folders.
+@@ -55,9 +57,12 @@ class CacheAPI:
+         :param source: boolean, remove the "source" folder if True
+         :param build: boolean, remove the "build" folder if True
+         :param download: boolena, remove the "download (.tgz)" folder if True
++        :param temp: remove temporary cache folders if True
+         :return:
+         """
+         app = ConanApp(self.conan_api.cache_folder)
++        if temp:
++            rmdir(os.path.join(app.cache.store, "t"))
+         for ref, ref_bundle in package_list.refs():
+             ref_layout = app.cache.ref_layout(ref)
+             if source:
+diff --git a/conan/api/subapi/list.py b/conan/api/subapi/list.py
+index b44462612..11920e31a 100644
+--- a/conan/api/subapi/list.py
++++ b/conan/api/subapi/list.py
+@@ -118,7 +118,13 @@ class ListAPI:
+                 rrevs = [rrev]
+             else:
+                 rrevs = self.recipe_revisions(r, remote)
+-                rrevs = pattern.filter_rrevs(rrevs)
++                if pattern.is_exclude_latest_rrev:
++                    latest = self.latest_recipe_revision(r, remote)
++                    latest_revision = latest.revision if latest else None
++                    rrevs = [revision for revision in rrevs
++                             if revision.revision != latest_revision]
++                else:
++                    rrevs = pattern.filter_rrevs(rrevs)
+                 rrevs = list(reversed(rrevs))  # Order older revisions first
+             select_bundle.add_refs(rrevs)
+ 
+@@ -149,7 +155,13 @@ class ListAPI:
+                             new_prefs.append(prev)
+                         else:
+                             prevs = self.package_revisions(pref, remote)
+-                            prevs = pattern.filter_prevs(prevs)
++                            if pattern.is_exclude_latest_prev:
++                                latest = self.latest_package_revision(pref, remote)
++                                latest_revision = latest.revision if latest else None
++                                prevs = [revision for revision in prevs
++                                         if revision.revision != latest_revision]
++                            else:
++                                prevs = pattern.filter_prevs(prevs)
+                             prevs = list(reversed(prevs))  # Older revisions first
+                             new_prefs.extend(prevs)
+                     prefs = new_prefs
+diff --git a/conan/cli/command.py b/conan/cli/command.py
+index 7566baeef..e1dd9dea0 100644
+--- a/conan/cli/command.py
++++ b/conan/cli/command.py
+@@ -149,7 +149,7 @@ class ConanCommand(BaseConanCommand):
+             self._subcommand_parser = self._parser.add_subparsers(dest='subcommand',
+                                                                   help='sub-command help')
+             self._subcommand_parser.required = True
+-        subcommand.set_parser(self._parser, self._subcommand_parser)
++        subcommand.set_parser(self._parser, self._subcommand_parser, self._method.__name__)
+         self._subcommands[subcommand.name] = subcommand
+ 
+     def run(self, conan_api, parser, *args):
+@@ -174,14 +174,22 @@ class ConanSubCommand(BaseConanCommand):
+         super().__init__(method, formatters=formatters)
+         self._parent_parser = None
+         self._parser = None
+-        self._name = "-".join(method.__name__.split("_")[1:])
++        self._name = None
+ 
+     def run(self, conan_api, *args):
+         info = self._method(conan_api, self._parent_parser, self._parser, *args)
+         # It is necessary to do it after calling the "method" otherwise parser not complete
+         self._format(self._parent_parser, info, *args)
+ 
+-    def set_parser(self, parent_parser, subcommand_parser):
++    def set_parser(self, parent_parser, subcommand_parser, parent_name):
++        prefix = parent_name + "_"
++        method_name = self._method.__name__
++        if method_name.startswith(prefix):
++            self._name = method_name[len(prefix):].replace("_", "-")
++        else:
++            # Keep compatibility with custom command registration that doesn't follow the
++            # parent_method_subcommand_method naming convention.
++            self._name = "-".join(method_name.split("_")[1:])
+         self._parser = subcommand_parser.add_parser(self._name, help=self._doc)
+         self._parser.description = self._doc
+         self._parent_parser = parent_parser
+diff --git a/conan/cli/commands/cache.py b/conan/cli/commands/cache.py
+index ea03cec7b..e8f2a2eef 100644
+--- a/conan/cli/commands/cache.py
++++ b/conan/cli/commands/cache.py
+@@ -61,6 +61,10 @@ def cache_clean(conan_api: ConanAPI, parser, subparser, *args):
+     subparser.add_argument("pattern", help="Selection pattern for references to clean")
+     subparser.add_argument("-s", "--source", action='store_true', default=False,
+                            help="Clean source folders")
++    subparser.add_argument("--all", action='store_true', default=False,
++                           help="Clean all sources and build folders")
++    subparser.add_argument("--temp", action='store_true', default=False,
++                           help="Clean temporary cache folders")
+     subparser.add_argument("-b", "--build", action='store_true', default=False,
+                            help="Clean build folders")
+     subparser.add_argument("-d", "--download", action='store_true', default=False,
+@@ -70,10 +74,26 @@ def cache_clean(conan_api: ConanAPI, parser, subparser, *args):
+                                 "os=Windows AND (arch=x86 OR compiler=gcc)")
+     args = parser.parse_args(*args)
+ 
+-    if not args.source and not args.build and not args.download:
+-        raise ConanException("Define at least one argument among [--source, --build, --download]")
++    if not args.source and not args.build and not args.download and not args.all and not args.temp:
++        raise ConanException("Define at least one argument among [--source, --build, --download] "
++                             "or [--all, --temp]")
+ 
+     ref_pattern = ListPattern(args.pattern, rrev="*", package_id="*", prev="*")
+     package_list = conan_api.list.select(ref_pattern, package_query=args.package_query)
+-    conan_api.cache.clean(package_list, source=args.source, build=args.build,
+-                          download=args.download)
++    conan_api.cache.clean(package_list, source=args.source or args.all,
++                          build=args.build or args.all, download=args.download, temp=args.temp)
++
++
++@conan_subcommand()
++def cache_check_integrity(conan_api: ConanAPI, parser, subparser, *args):
++    """
++    Check the integrity of recipes and packages in the local cache.
++    """
++    subparser.add_argument("pattern", help="Selection pattern for references to check")
++    subparser.add_argument('-p', '--package-query', action=OnceArgument,
++                           help="Check only packages matching a specific query")
++    args = parser.parse_args(*args)
++
++    ref_pattern = ListPattern(args.pattern, rrev="*", package_id="*", prev="*")
++    package_list = conan_api.list.select(ref_pattern, package_query=args.package_query)
++    conan_api.cache.check_integrity(package_list)
+diff --git a/conan/cli/commands/export_pkg.py b/conan/cli/commands/export_pkg.py
+index 1181efa2b..eaeae07da 100644
+--- a/conan/cli/commands/export_pkg.py
++++ b/conan/cli/commands/export_pkg.py
+@@ -49,7 +49,8 @@ def export_pkg(conan_api, parser, *args):
+     remotes = conan_api.remotes.list(args.remote) if not args.no_remote else []
+ 
+     ref, conanfile = conan_api.export.export(path=path, name=args.name, version=args.version,
+-                                             user=args.user, channel=args.channel, lockfile=lockfile)
++                                             user=args.user, channel=args.channel, lockfile=lockfile,
++                                             remotes=remotes)
+     # The package_type is not fully processed at export
+     assert conanfile.package_type != "python-require", "A python-require cannot be export-pkg"
+     lockfile = conan_api.lockfile.update_lockfile_export(lockfile, conanfile, ref,
+diff --git a/conan/cli/formatters/list/search_table_html.py b/conan/cli/formatters/list/search_table_html.py
+index e88e0a09a..64fa21b95 100644
+--- a/conan/cli/formatters/list/search_table_html.py
++++ b/conan/cli/formatters/list/search_table_html.py
+@@ -53,6 +53,11 @@ list_packages_html_template = r"""
+             return new Date(timeStamp * 1000).toLocaleDateString('en', options);
+         }
+ 
++        function getInfoFilterText(property, info) {
++            if (!info || !(property in info)) return '';
++            return Object.entries(info[property]).map(([key, value]) => `${key}=${value}`).join(' ');
++        }
++
+         function getInfoFieldsBadges(property, info) {
+             let style = '';
+             let badges = '';
+@@ -74,7 +79,9 @@ list_packages_html_template = r"""
+                 tabContent += `<h3>Packages for revision ${revID}</h3>`;
+                 for (const [package, packageInfo] of Object.entries(revInfo["packages"])) {
+ 
+-                    tabContent += `<div class="bg-light">`;
++                    const packageSettings = getInfoFilterText("settings", packageInfo["info"]);
++                    const packageOptions = getInfoFilterText("options", packageInfo["info"]);
++                    tabContent += `<div class="bg-light package-entry" data-settings="${encodeURIComponent(packageSettings)}" data-options="${encodeURIComponent(packageOptions)}">`;
+                     tabContent += `<h6 class="mb-1">${package}</h6>`;
+                     tabContent += `${getInfoFieldsBadges("settings", packageInfo["info"])}${getInfoFieldsBadges("options", packageInfo["info"])}`;
+                     tabContent += `<br><br><b>Package revisions:</>`;
+@@ -142,6 +149,21 @@ list_packages_html_template = r"""
+             leftMenu.innerHTML = menu;
+             rightMenu.innerHTML = tabs;
+ 
++            const settingsFilter = document.getElementById('settingsFilter');
++            const optionsFilter = document.getElementById('optionsFilter');
++            const filterPackages = function () {
++                const settingsValue = settingsFilter.value.toLowerCase();
++                const optionsValue = optionsFilter.value.toLowerCase();
++                document.querySelectorAll('.package-entry').forEach(function (entry) {
++                    const settings = decodeURIComponent(entry.dataset.settings).toLowerCase();
++                    const options = decodeURIComponent(entry.dataset.options).toLowerCase();
++                    entry.style.display = settings.includes(settingsValue) &&
++                                          options.includes(optionsValue) ? '' : 'none';
++                });
++            };
++            settingsFilter.addEventListener('input', filterPackages);
++            optionsFilter.addEventListener('input', filterPackages);
++
+             var triggerTabList = [].slice.call(document.querySelectorAll('#leftTabs a'))
+             triggerTabList.forEach(function (triggerEl) {
+                 var tabTrigger = new bootstrap.Tab(triggerEl)
+@@ -163,6 +185,10 @@ list_packages_html_template = r"""
+     <nav class="navbar navbar-expand-lg bg-light">
+         <div class="container-fluid">
+             <a class="navbar-brand">conan list results</a>
++            <input id="settingsFilter" class="form-control ms-2" type="search"
++                placeholder="Filter settings" aria-label="Filter settings">
++            <input id="optionsFilter" class="form-control ms-2" type="search"
++                placeholder="Filter options" aria-label="Filter options">
+         </div>
+     </nav>
+ 
+diff --git a/conan/internal/conan_app.py b/conan/internal/conan_app.py
+index 0d9988234..3af54585a 100644
+--- a/conan/internal/conan_app.py
++++ b/conan/internal/conan_app.py
+@@ -1,3 +1,4 @@
++import inspect
+ import os
+ 
+ from conans.client.cache.cache import ClientCache
+@@ -21,9 +22,25 @@ class CmdWrapper:
+         else:
+             self._wrapper = None
+ 
+-    def wrap(self, cmd):
++    def wrap(self, cmd, conanfile=None):
+         if self._wrapper is None:
+             return cmd
++        # Preserve compatibility with existing one-argument plugins while exposing the recipe
++        # context to wrappers that need it.
++        try:
++            parameters = list(inspect.signature(self._wrapper).parameters.values())
++        except (TypeError, ValueError):
++            parameters = None
++        if parameters is None:
++            return self._wrapper(cmd, conanfile)
++        positional = [p for p in parameters if p.kind in (
++            inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)]
++        if len(positional) >= 2 or any(p.kind == inspect.Parameter.VAR_POSITIONAL
++                                       for p in parameters):
++            return self._wrapper(cmd, conanfile)
++        if any(p.name == "conanfile" or p.kind == inspect.Parameter.VAR_KEYWORD
++               for p in parameters):
++            return self._wrapper(cmd, conanfile=conanfile)
+         return self._wrapper(cmd)
+ 
+ 
+diff --git a/conan/tools/cmake/cmakedeps/templates/macros.py b/conan/tools/cmake/cmakedeps/templates/macros.py
+index 9d0824a04..a557e026e 100644
+--- a/conan/tools/cmake/cmakedeps/templates/macros.py
++++ b/conan/tools/cmake/cmakedeps/templates/macros.py
+@@ -47,6 +47,8 @@ class MacrosTemplate(CMakeDepsFileTemplate):
+            set(_out_libraries_target "")
+ 
+            foreach(_LIBRARY_NAME ${libraries})
++               unset(CONAN_SHARED_FOUND_LIBRARY CACHE)
++               unset(CONAN_SHARED_FOUND_LIBRARY)
+                find_library(CONAN_FOUND_LIBRARY NAMES ${_LIBRARY_NAME} PATHS ${package_libdir}
+                             NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+                if(CONAN_FOUND_LIBRARY)
+@@ -92,6 +94,8 @@ class MacrosTemplate(CMakeDepsFileTemplate):
+                    message(FATAL_ERROR "Library '${_LIBRARY_NAME}' not found in package. If '${_LIBRARY_NAME}' is a system library, declare it with 'cpp_info.system_libs' property")
+                endif()
+                unset(CONAN_FOUND_LIBRARY CACHE)
++               unset(CONAN_SHARED_FOUND_LIBRARY CACHE)
++               unset(CONAN_SHARED_FOUND_LIBRARY)
+            endforeach()
+ 
+            # Add the dependencies target for all the imported libraries
+diff --git a/conan/tools/cmake/cmakedeps/templates/target_data.py b/conan/tools/cmake/cmakedeps/templates/target_data.py
+index 3f13b3446..5fcb7bc14 100644
+--- a/conan/tools/cmake/cmakedeps/templates/target_data.py
++++ b/conan/tools/cmake/cmakedeps/templates/target_data.py
+@@ -47,7 +47,9 @@ class ConfigDataTemplate(CMakeDepsFileTemplate):
+         dependency_filenames = self._get_dependency_filenames()
+         # Get the nodes that have the property cmake_find_mode=None (no files to generate)
+         dependency_find_modes = self._get_dependencies_find_modes()
+-        root_folder = self._root_folder.replace('\\', '/').replace('$', '\\$').replace('"', '\\"')
++        root_folder = self._root_folder_var.replace('\\', '/').replace('$', '\\$').replace('"', '\\"')
++        root_folder = root_folder.replace('\\${CMAKE_CURRENT_LIST_DIR}',
++                                          '${CMAKE_CURRENT_LIST_DIR}')
+ 
+         return {"global_cpp": global_cpp,
+                 "has_components": self.conanfile.cpp_info.has_components,
+@@ -180,6 +182,28 @@ class ConfigDataTemplate(CMakeDepsFileTemplate):
+         return self.conanfile.recipe_folder if self.conanfile.package_folder is None \
+             else self.conanfile.package_folder
+ 
++    @property
++    def _root_folder_var(self):
++        """Return a path rooted at the generated CMake file for deployed packages.
++
++        Full deploy puts packages next to the generators directory. Expressing that relationship
++        relative to CMAKE_CURRENT_LIST_DIR makes generated CMakeDeps files relocatable.
++        """
++        package_folder = self._root_folder
++        generators_folder = self.cmakedeps._conanfile.generators_folder
++        if not package_folder or not generators_folder:
++            return package_folder
++        package_folder = os.path.abspath(package_folder)
++        generators_folder = os.path.abspath(generators_folder)
++        output_folder = os.path.dirname(generators_folder)
++        try:
++            if os.path.commonpath((package_folder, output_folder)) != output_folder:
++                return package_folder
++        except ValueError:  # Different drives on Windows
++            return package_folder
++        relative = os.path.relpath(package_folder, generators_folder)
++        return "${CMAKE_CURRENT_LIST_DIR}/{}".format(relative.replace('\\', '/'))
++
+     def _get_required_components_cpp(self):
+         """Returns a list of (component_name, DepsCppCMake)"""
+         ret = []
+diff --git a/conan/tools/cmake/layout.py b/conan/tools/cmake/layout.py
+index b815f3267..0f2401426 100644
+--- a/conan/tools/cmake/layout.py
++++ b/conan/tools/cmake/layout.py
+@@ -1,6 +1,6 @@
+ import os
+ 
+-from conans.client.graph.graph import RECIPE_CONSUMER
++from conans.client.graph.graph import RECIPE_CONSUMER, RECIPE_EDITABLE
+ from conans.errors import ConanException
+ 
+ 
+@@ -62,7 +62,7 @@ def get_build_folder_custom_vars(conanfile):
+             is_consumer = conanfile._conan_node.recipe == RECIPE_CONSUMER
+         except AttributeError:
+             is_consumer = False
+-        if is_consumer:
++        if is_consumer or getattr(getattr(conanfile, "_conan_node", None), "recipe", None) == RECIPE_EDITABLE:
+             build_vars = build_vars or conanfile_vars or []
+         else:
+             build_vars = conanfile_vars or []
+diff --git a/conan/tools/cmake/toolchain/blocks.py b/conan/tools/cmake/toolchain/blocks.py
+index 1f7773fcb..886c0b59e 100644
+--- a/conan/tools/cmake/toolchain/blocks.py
++++ b/conan/tools/cmake/toolchain/blocks.py
+@@ -261,6 +261,9 @@ class AndroidSystemBlock(Block):
+         set(ANDROID_STL {{ android_stl }})
+         {% endif %}
+         set(ANDROID_ABI {{ android_abi }})
++        {% if android_legacy_toolchain is defined %}
++        set(ANDROID_USE_LEGACY_TOOLCHAIN_FILE {{ android_legacy_toolchain | cmake_value }})
++        {% endif %}
+         include({{ android_ndk_path }}/build/cmake/android.toolchain.cmake)
+         """)
+ 
+@@ -284,6 +287,10 @@ class AndroidSystemBlock(Block):
+             'android_stl': libcxx_str,
+             'android_ndk_path': android_ndk_path,
+         }
++        legacy_toolchain = self._conanfile.conf.get("tools.android:cmake_legacy_toolchain",
++                                                     check_type=bool)
++        if legacy_toolchain is not None:
++            ctxt_toolchain["android_legacy_toolchain"] = legacy_toolchain
+         return ctxt_toolchain
+ 
+ 
+diff --git a/conan/tools/files/files.py b/conan/tools/files/files.py
+index b95da055e..2f381db3e 100644
+--- a/conan/tools/files/files.py
++++ b/conan/tools/files/files.py
+@@ -202,7 +202,9 @@ def download(conanfile, url, filename, verify=True, retry=None, retry_wait=None,
+ 
+     # Conan 2.0: Removed "tools.files.download:download_cache" from configuration
+     checksum = md5 or sha1 or sha256
+-    download_cache = config.get("tools.files.download:download_cache") if checksum else None
++    download_cache = (config.get("tools.files.download:download_cache",
++                                 default=config.get("core.download:download_cache"))
++                     if checksum else None)
+     if download_cache and not os.path.isabs(download_cache):
+         raise ConanException("core.download:download_cache must be an absolute path")
+ 
+diff --git a/conan/tools/meson/helpers.py b/conan/tools/meson/helpers.py
+index fc5231c90..b113afb47 100644
+--- a/conan/tools/meson/helpers.py
++++ b/conan/tools/meson/helpers.py
+@@ -50,7 +50,7 @@ _meson_cpu_family_map = {
+ _vs_cppstd_map = {
+     '14': "vc++14",
+     '17': "vc++17",
+-    '20': "vc++latest"
++    '20': "vc++20"
+ }
+ 
+ # Meson valid values
+diff --git a/conans/__init__.py b/conans/__init__.py
+index 64f249a2b..719406bfc 100644
+--- a/conans/__init__.py
++++ b/conans/__init__.py
+@@ -2,4 +2,4 @@ CHECKSUM_DEPLOY = "checksum_deploy"  # Only when v2
+ REVISIONS = "revisions"  # Only when enabled in config, not by default look at server_launcher.py
+ OAUTH_TOKEN = "oauth_token"
+ 
+-__version__ = '2.0.2'
++__version__ = '2.0.3'
+diff --git a/conans/client/cache/remote_registry.py b/conans/client/cache/remote_registry.py
+index 0ed7d1907..112aad13a 100644
+--- a/conans/client/cache/remote_registry.py
++++ b/conans/client/cache/remote_registry.py
+@@ -46,11 +46,7 @@ class _Remotes(object):
+         assert isinstance(new_remote, Remote)
+         current = self.get_by_name(new_remote.name)
+         if current:
+-            if force:
+-                ConanOutput().warning(f"Remote '{new_remote.name}' already exists in remotes")
+-            else:
+-                raise ConanException(f"Remote '{new_remote.name}' already exists in remotes "
+-                                     "(use --force to continue)")
++            raise ConanException(f"Remote '{new_remote.name}' already exists in remotes")
+         for r in self._remotes:
+             if r.url == new_remote.url:
+                 msg = f"Remote url already existing in remote '{r.name}'. " \
+diff --git a/conans/client/conf/__init__.py b/conans/client/conf/__init__.py
+index b96fb79a3..a9409e2ac 100644
+--- a/conans/client/conf/__init__.py
++++ b/conans/client/conf/__init__.py
+@@ -36,7 +36,7 @@ os:
+                         "13.0", "13.1", "13.2", "13.4", "14.0", "14.2", "14.3", "14.5", "15.0", "15.2", "15.4", "16.0", "16.1"]
+     Macos:
+         version: [null, "10.6", "10.7", "10.8", "10.9", "10.10", "10.11", "10.12", "10.13", "10.14", "10.15", "11.0", "12.0", "13.0"]
+-        sdk_version: [null, "10.13", "10.14", "10.15", "11.0", "11.1", "11.3", "12.0", "12.1", "12.3", "13.0"]
++        sdk_version: [null, "10.13", "10.14", "10.15", "11.0", "11.1", "11.3", "12.0", "12.1", "12.3", "13.0", "13.1"]
+         subsystem:
+             null:
+             catalyst:
+diff --git a/conans/client/graph/graph_binaries.py b/conans/client/graph/graph_binaries.py
+index 99b2227c2..1a5bdecf6 100644
+--- a/conans/client/graph/graph_binaries.py
++++ b/conans/client/graph/graph_binaries.py
+@@ -336,7 +336,8 @@ class GraphBinariesAnalyzer(object):
+         required_nodes = set()
+         required_nodes.add(graph.root)
+         for node in graph.nodes:
+-            if node.binary != BINARY_BUILD and node is not graph.root:
++            if node.binary not in (BINARY_BUILD, BINARY_EDITABLE, BINARY_EDITABLE_BUILD) \
++                    and node is not graph.root:
+                 continue
+             for req, dep in node.transitive_deps.items():
+                 dep_node = dep.node
+diff --git a/conans/client/graph/python_requires.py b/conans/client/graph/python_requires.py
+index 0524a7673..a233768b7 100644
+--- a/conans/client/graph/python_requires.py
++++ b/conans/client/graph/python_requires.py
+@@ -71,10 +71,18 @@ class PyRequireLoader(object):
+             py_requires_extend = conanfile.python_requires_extend
+             if isinstance(py_requires_extend, str):
+                 py_requires_extend = [py_requires_extend, ]
++            extended_default_options = {}
+             for p in py_requires_extend:
+                 pkg_name, base_class_name = p.rsplit(".", 1)
+                 base_class = getattr(py_requires[pkg_name].module, base_class_name)
++                extended_default_options.update(getattr(base_class, "default_options", None) or {})
+                 conanfile.__bases__ = (base_class,) + conanfile.__bases__
++            if extended_default_options:
++                # A recipe's declaration shadows a python_requires base class attribute, so
++                # explicitly merge both dictionaries. Values declared by the recipe take priority.
++                default_options = dict(extended_default_options)
++                default_options.update(getattr(conanfile, "default_options", None) or {})
++                conanfile.default_options = default_options
+         conanfile.python_requires = py_requires
+ 
+     def _resolve_py_requires(self, py_requires_refs, graph_lock, loader, remotes, update,
+diff --git a/conans/client/profile_loader.py b/conans/client/profile_loader.py
+index dde09adc7..b1e2bf249 100644
+--- a/conans/client/profile_loader.py
++++ b/conans/client/profile_loader.py
+@@ -280,7 +280,13 @@ class _ProfileValueParser(object):
+ 
+         # Create or update the profile
+         base_profile = base_profile or Profile()
+-        base_profile.system_tools = system_tools
++        if "system_tools" in doc._sections:
++            if system_tools:
++                composed_system_tools = {tool.name: tool for tool in base_profile.system_tools}
++                composed_system_tools.update({tool.name: tool for tool in system_tools})
++                base_profile.system_tools = list(composed_system_tools.values())
++            else:
++                base_profile.system_tools = []
+         base_profile.settings.update(settings)
+         for pkg_name, values_dict in package_settings.items():
+             base_profile.package_settings[pkg_name].update(values_dict)
+diff --git a/conans/model/conan_file.py b/conans/model/conan_file.py
+index 98082a8e4..e7ff1f185 100644
+--- a/conans/model/conan_file.py
++++ b/conans/model/conan_file.py
+@@ -299,7 +299,7 @@ class ConanFile:
+     def run(self, command, stdout=None, cwd=None, ignore_errors=False, env="", quiet=False,
+             shell=True, scope="build"):
+         # NOTE: "self.win_bash" is the new parameter "win_bash" for Conan 2.0
+-        command = self._conan_helpers.cmd_wrapper.wrap(command)
++        command = self._conan_helpers.cmd_wrapper.wrap(command, self)
+         if env == "":  # This default allows not breaking for users with ``env=None`` indicating
+             # they don't want any env-file applied
+             env = "conanbuild" if scope == "build" else "conanrun"
+diff --git a/conans/model/conf.py b/conans/model/conf.py
+index 31d618614..f2a5bb9fe 100644
+--- a/conans/model/conf.py
++++ b/conans/model/conf.py
+@@ -40,6 +40,7 @@ BUILT_IN_CONFS = {
+     "core.gzip:compresslevel": "The Gzip compresion level for Conan artifacts (default=9)",
+     # Tools
+     "tools.android:ndk_path": "Argument for the CMAKE_ANDROID_NDK",
++    "tools.android:cmake_legacy_toolchain": "Set ANDROID_USE_LEGACY_TOOLCHAIN_FILE in CMake projects targeting Android",
+     "tools.build:skip_test": "Do not execute CMake.test() and Meson.test() when enabled",
+     "tools.build:download_source": "Force download of sources for every package",
+     "tools.build:jobs": "Default compile jobs number -jX Ninja, Make, /MP VS (default: max CPUs)",
+@@ -121,13 +122,14 @@ class _ConfVarPlaceHolder:
+ 
+ class _ConfValue(object):
+ 
+-    def __init__(self, name, value, path=False):
++    def __init__(self, name, value, path=False, dict_update=False):
+         if name != name.lower():
+             raise ConanException("Conf '{}' must be lowercase".format(name))
+         self._name = name
+         self._value = value
+         self._value_type = type(value)
+         self._path = path
++        self._dict_update = dict_update
+ 
+     def __repr__(self):
+         return repr(self._value)
+@@ -141,7 +143,7 @@ class _ConfValue(object):
+         return self._value
+ 
+     def copy(self):
+-        return _ConfValue(self._name, self._value, self._path)
++        return _ConfValue(self._name, self._value, self._path, self._dict_update)
+ 
+     def dumps(self):
+         if self._value is None:
+@@ -213,6 +215,12 @@ class _ConfValue(object):
+             # It means any of those values were an "unset" so doing nothing because we don't
+             # really know the original value type
+             pass
++        elif v_type is dict and o_type is dict:
++            # A dictionary update composes with lower-priority values, while a regular definition
++            # replaces them. Preserve update semantics only if both layers were updates.
++            if self._dict_update:
++                self._value = {**other._value, **self._value}
++            self._dict_update = self._dict_update and other._dict_update
+         elif o_type != v_type:
+             raise ConanException("It's not possible to compose {} values "
+                                  "and {} ones.".format(v_type.__name__, o_type.__name__))
+@@ -360,7 +368,7 @@ class Conf:
+         :param name: Name of the configuration.
+         :param value: Value of the configuration.
+         """
+-        conf_value = _ConfValue(name, {})
++        conf_value = _ConfValue(name, {}, dict_update=True)
+         self._values.setdefault(name, conf_value).update(value)
+ 
+     def update_path(self, name, value):
+@@ -468,7 +476,7 @@ class Conf:
+ 
+ class ConfDefinition:
+ 
+-    actions = (("+=", "append"), ("=+", "prepend"),
++    actions = (("+=", "append"), ("=+", "prepend"), ("*=", "update"),
+                ("=!", "unset"), ("=", "define"))
+ 
+     def __init__(self):
+diff --git a/conans/model/options.py b/conans/model/options.py
+index f8bd4c342..533c85a4d 100644
+--- a/conans/model/options.py
++++ b/conans/model/options.py
+@@ -308,6 +308,10 @@ class Options:
+         self._package_options.__delattr__(field)
+ 
+     def __getitem__(self, item):
++        # Historically dependency options could be addressed by package name alone. Treat that
++        # shorthand like the equivalent wildcard reference pattern.
++        if isinstance(item, str) and "/" not in item and "*" not in item and item != "&":
++            item = item + "/*"
+         return self._deps_package_options.setdefault(item, _PackageOptions())
+ 
+     def scope(self, ref):

@@ -1,0 +1,1460 @@
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+index 42169be4f..429a3afa0 100644
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -55,7 +55,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout source
+-        uses: actions/checkout@v3.5.2
++        uses: actions/checkout@v3.5.3
+         with:
+           fetch-depth: 0  # Needed by codecov.io
+       - name: Setup Java
+diff --git a/dask/array/tests/test_rechunk.py b/dask/array/tests/test_rechunk.py
+index af74196fd..7282116de 100644
+--- a/dask/array/tests/test_rechunk.py
++++ b/dask/array/tests/test_rechunk.py
+@@ -722,6 +722,9 @@ def test_rechunk_unknown_raises():
+     with pytest.raises(ValueError, match="Chunks do not add"):
+         y.rechunk((None, (5, 5, 5)))
+ 
++    with pytest.raises(ValueError, match="Chunks must be unchanging"):
++        y.rechunk(((np.nan, np.nan, np.nan), (5, 5)))
++
+     with pytest.raises(ValueError, match="Chunks must be unchanging"):
+         y.rechunk(((5, 5), (5, 5)))
+ 
+@@ -772,13 +775,6 @@ def test_old_to_new_large():
+     assert result == expected
+ 
+ 
+-def test_changing_raises():
+-    with pytest.raises(ValueError) as record:
+-        old_to_new(((np.nan, np.nan), (4, 4)), ((np.nan, np.nan, np.nan), (4, 4)))
+-
+-    assert "unchanging" in str(record.value)
+-
+-
+ def test_old_to_new_known():
+     old = ((10, 10, 10, 10, 10),)
+     new = ((25, 5, 20),)
+diff --git a/dask/bag/tests/test_bag.py b/dask/bag/tests/test_bag.py
+index 1a560f9a1..ab46224b5 100644
+--- a/dask/bag/tests/test_bag.py
++++ b/dask/bag/tests/test_bag.py
+@@ -1681,3 +1681,12 @@ def test_npartitions_saturation(nworkers):
+         assert (
+             len(db.from_sequence(range(nitems), npartitions=nworkers).dask) >= nworkers
+         )
++
++
++def test_map_total_mem_usage():
++    """https://github.com/dask/dask/issues/10338"""
++    b = db.from_sequence(range(1, 100), npartitions=3)
++    total_mem_b = sum(b.map_partitions(total_mem_usage).compute())
++    c = b.map(lambda x: x)
++    total_mem_c = sum(c.map_partitions(total_mem_usage).compute())
++    assert total_mem_b == total_mem_c
+diff --git a/dask/dataframe/io/tests/test_csv.py b/dask/dataframe/io/tests/test_csv.py
+index 3c2ea1aa8..f40960c32 100644
+--- a/dask/dataframe/io/tests/test_csv.py
++++ b/dask/dataframe/io/tests/test_csv.py
+@@ -827,7 +827,8 @@ def test_windows_line_terminator():
+         assert df.a.sum().compute() == 1 + 2 + 3 + 4 + 5 + 6
+ 
+ 
+-def test_header_int():
++@pytest.mark.parametrize("header", [1, 2, 3])
++def test_header_int(header):
+     text = (
+         "id0,name0,x0,y0\n"
+         "id,name,x,y\n"
+@@ -838,8 +839,8 @@ def test_header_int():
+         "989,Zelda,-0.04,0.03\n"
+     )
+     with filetexts({"test_header_int.csv": text}):
+-        df = dd.read_csv("test_header_int.csv", header=1, blocksize=64)
+-        expected = pd.read_csv("test_header_int.csv", header=1)
++        df = dd.read_csv("test_header_int.csv", header=header, blocksize=64)
++        expected = pd.read_csv("test_header_int.csv", header=header)
+         assert_eq(df, expected, check_index=False)
+ 
+ 
+diff --git a/dask/dataframe/tests/test_dataframe.py b/dask/dataframe/tests/test_dataframe.py
+index d93a0b09c..0068b4e91 100644
+--- a/dask/dataframe/tests/test_dataframe.py
++++ b/dask/dataframe/tests/test_dataframe.py
+@@ -2476,37 +2476,46 @@ def test_fillna():
+     assert_eq(ddf.fillna(100), df.fillna(100))
+     assert_eq(ddf.A.fillna(100), df.A.fillna(100))
+     assert_eq(ddf.A.fillna(ddf["A"].mean()), df.A.fillna(df["A"].mean()))
++    assert_eq(ddf.fillna(100, axis=1), df.fillna(100, axis=1))
+ 
+-    assert_eq(ddf.fillna(method="pad"), df.fillna(method="pad"))
+-    assert_eq(ddf.A.fillna(method="pad"), df.A.fillna(method="pad"))
++    pytest.raises(ValueError, lambda: ddf.A.fillna(0, axis=1))
++    pytest.raises(NotImplementedError, lambda: ddf.fillna(0, limit=10))
++    pytest.raises(NotImplementedError, lambda: ddf.fillna(0, limit=10, axis=1))
+ 
+-    assert_eq(ddf.fillna(method="bfill"), df.fillna(method="bfill"))
+-    assert_eq(ddf.A.fillna(method="bfill"), df.A.fillna(method="bfill"))
+ 
+-    assert_eq(ddf.fillna(method="pad", limit=2), df.fillna(method="pad", limit=2))
+-    assert_eq(ddf.A.fillna(method="pad", limit=2), df.A.fillna(method="pad", limit=2))
++def test_ffill():
++    df = _compat.makeMissingDataframe()
++    ddf = dd.from_pandas(df, npartitions=5, sort=False)
+ 
+-    assert_eq(ddf.fillna(method="bfill", limit=2), df.fillna(method="bfill", limit=2))
+-    assert_eq(
+-        ddf.A.fillna(method="bfill", limit=2), df.A.fillna(method="bfill", limit=2)
+-    )
++    assert_eq(ddf.ffill(), df.ffill())
++    assert_eq(ddf.A.ffill(), df.A.ffill())
++    assert_eq(ddf.ffill(limit=2), df.ffill(limit=2))
++    assert_eq(ddf.A.ffill(limit=2), df.A.ffill(limit=2))
++    assert_eq(ddf.ffill(axis=1), df.ffill(axis=1))
++    assert_eq(ddf.ffill(limit=2, axis=1), df.ffill(limit=2, axis=1))
+ 
+-    assert_eq(ddf.fillna(100, axis=1), df.fillna(100, axis=1))
+-    assert_eq(ddf.fillna(method="pad", axis=1), df.fillna(method="pad", axis=1))
+-    assert_eq(
+-        ddf.fillna(method="pad", limit=2, axis=1),
+-        df.fillna(method="pad", limit=2, axis=1),
+-    )
++    df = _compat.makeMissingDataframe()
++    df.iloc[:15, 0] = np.nan  # all NaN partition
++    ddf = dd.from_pandas(df, npartitions=5, sort=False)
++    pytest.raises(ValueError, lambda: ddf.ffill().compute())
++    assert_eq(df.ffill(limit=3), ddf.ffill(limit=3))
+ 
+-    pytest.raises(ValueError, lambda: ddf.A.fillna(0, axis=1))
+-    pytest.raises(NotImplementedError, lambda: ddf.fillna(0, limit=10))
+-    pytest.raises(NotImplementedError, lambda: ddf.fillna(0, limit=10, axis=1))
++
++def test_bfill():
++    df = _compat.makeMissingDataframe()
++    ddf = dd.from_pandas(df, npartitions=5, sort=False)
++
++    assert_eq(ddf.bfill(), df.bfill())
++    assert_eq(ddf.A.bfill(), df.A.bfill())
++
++    assert_eq(ddf.bfill(limit=2), df.bfill(limit=2))
++    assert_eq(ddf.A.bfill(limit=2), df.A.bfill(limit=2))
+ 
+     df = _compat.makeMissingDataframe()
+     df.iloc[:15, 0] = np.nan  # all NaN partition
+     ddf = dd.from_pandas(df, npartitions=5, sort=False)
+-    pytest.raises(ValueError, lambda: ddf.fillna(method="pad").compute())
+-    assert_eq(df.fillna(method="pad", limit=3), ddf.fillna(method="pad", limit=3))
++    pytest.raises(ValueError, lambda: ddf.bfill().compute())
++    assert_eq(df.bfill(limit=3), ddf.bfill(limit=3))
+ 
+ 
+ @pytest.mark.parametrize("optimize", [True, False])
+@@ -4532,6 +4541,8 @@ def test_first_and_last(method):
+     f = lambda x, offset: getattr(x, method)(offset)
+     freqs = ["12h", "D"]
+     offsets = ["0d", "100h", "20d", "20B", "3W", "3M", "400d", "13M"]
++    should_warn = PANDAS_GT_210 and method == "first"
++
+     for freq in freqs:
+         index = pd.date_range("1/1/2000", "1/1/2001", freq=freq)[::4]
+         df = pd.DataFrame(
+@@ -4539,8 +4550,17 @@ def test_first_and_last(method):
+         )
+         ddf = dd.from_pandas(df, npartitions=10)
+         for offset in offsets:
+-            assert_eq(f(ddf, offset), f(df, offset))
+-            assert_eq(f(ddf.A, offset), f(df.A, offset))
++            with _check_warning(should_warn, FutureWarning, "first"):
++                expected = f(df, offset)
++            with _check_warning(should_warn, FutureWarning, "first"):
++                actual = f(ddf, offset)
++            assert_eq(actual, expected)
++
++            with _check_warning(should_warn, FutureWarning, "first"):
++                expected = f(df.A, offset)
++            with _check_warning(should_warn, FutureWarning, "first"):
++                actual = f(ddf.A, offset)
++            assert_eq(actual, expected)
+ 
+ 
+ @pytest.mark.parametrize("npartitions", [1, 4, 20])
+@@ -6024,3 +6044,50 @@ def test_mask_where_callable():
+ 
+     #  series
+     assert_eq(pdf.x.where(lambda d: d == 1, 2), ddf.x.where(lambda d: d == 1, 2))
++
++
++@pytest.mark.parametrize("self_destruct", [True, False])
++def test_pyarrow_conversion_dispatch(self_destruct):
++    from dask.dataframe.dispatch import (
++        from_pyarrow_table_dispatch,
++        to_pyarrow_table_dispatch,
++    )
++
++    pytest.importorskip("pyarrow")
++
++    df1 = pd.DataFrame(np.random.randn(10, 3), columns=list("abc"))
++    df2 = from_pyarrow_table_dispatch(
++        df1,
++        to_pyarrow_table_dispatch(df1),
++        self_destruct=self_destruct,
++    )
++
++    assert type(df1) == type(df2)
++    assert_eq(df1, df2)
++
++
++@pytest.mark.gpu
++def test_pyarrow_conversion_dispatch_cudf():
++    # NOTE: This test can probably be removed (or simplified) once
++    # the to_pyarrow_table_dispatch and from_pyarrow_table_dispatch
++    # are registered to `cudf` in `dask_cudf`.
++    from dask.dataframe.dispatch import (
++        from_pyarrow_table_dispatch,
++        to_pyarrow_table_dispatch,
++    )
++
++    cudf = pytest.importorskip("cudf")
++
++    @to_pyarrow_table_dispatch.register(cudf.DataFrame)
++    def _cudf_to_table(obj, preserve_index=True):
++        return obj.to_arrow(preserve_index=preserve_index)
++
++    @from_pyarrow_table_dispatch.register(cudf.DataFrame)
++    def _table_to_cudf(obj, table, self_destruct=False):
++        return obj.from_arrow(table)
++
++    df1 = cudf.DataFrame(np.random.randn(10, 3), columns=list("abc"))
++    df2 = from_pyarrow_table_dispatch(df1, to_pyarrow_table_dispatch(df1))
++
++    assert type(df1) == type(df2)
++    assert_eq(df1, df2)
+diff --git a/dask/dataframe/tests/test_groupby.py b/dask/dataframe/tests/test_groupby.py
+index fc22b0e81..268dea988 100644
+--- a/dask/dataframe/tests/test_groupby.py
++++ b/dask/dataframe/tests/test_groupby.py
+@@ -1299,9 +1299,8 @@ def test_aggregate_median(spec, keys, shuffle_method):
+ 
+ @pytest.mark.parametrize("axis", [0, 1])
+ @pytest.mark.parametrize("group_keys", [True, False, None])
+-@pytest.mark.parametrize("method", ["ffill", "bfill"])
+ @pytest.mark.parametrize("limit", [None, 1, 4])
+-def test_fillna(axis, group_keys, method, limit):
++def test_fillna(axis, group_keys, limit):
+     df = pd.DataFrame(
+         {
+             "A": [1, 1, 2, 2],
+@@ -1326,24 +1325,6 @@ def test_fillna(axis, group_keys, method, limit):
+         df.groupby(["A", "B"], group_keys=group_keys).fillna(0),
+         ddf.groupby(["A", "B"], group_keys=group_keys).fillna(0),
+     )
+-    with groupby_axis_deprecated():
+-        expected = df.groupby("A", group_keys=group_keys).fillna(
+-            method=method, limit=limit, axis=axis
+-        )
+-    with groupby_axis_deprecated():
+-        result = ddf.groupby("A", group_keys=group_keys).fillna(
+-            method=method, limit=limit, axis=axis
+-        )
+-    assert_eq(expected, result)
+-    with groupby_axis_deprecated():
+-        expected = df.groupby(["A", "B"], group_keys=group_keys).fillna(
+-            method=method, limit=limit, axis=axis
+-        )
+-    with groupby_axis_deprecated():
+-        result = ddf.groupby(["A", "B"], group_keys=group_keys).fillna(
+-            method=method, limit=limit, axis=axis
+-        )
+-    assert_eq(expected, result)
+ 
+     with pytest.raises(NotImplementedError):
+         ddf.groupby("A").fillna({"A": 0})
+@@ -1355,7 +1336,9 @@ def test_fillna(axis, group_keys, method, limit):
+         ddf.groupby("A").fillna(pd.DataFrame)
+ 
+ 
+-def test_ffill():
++@pytest.mark.parametrize("group_keys", [True, False, None])
++@pytest.mark.parametrize("limit", [None, 1, 4])
++def test_ffill(group_keys, limit):
+     df = pd.DataFrame(
+         {
+             "A": [1, 1, 2, 2],
+@@ -1367,20 +1350,22 @@ def test_ffill():
+     )
+     ddf = dd.from_pandas(df, npartitions=2)
+     assert_eq(
+-        df.groupby("A").ffill(),
+-        ddf.groupby("A").ffill(),
++        df.groupby("A", group_keys=group_keys).ffill(limit=limit),
++        ddf.groupby("A", group_keys=group_keys).ffill(limit=limit),
+     )
+     assert_eq(
+-        df.groupby("A").B.ffill(),
+-        ddf.groupby("A").B.ffill(),
++        df.groupby("A", group_keys=group_keys).B.ffill(limit=limit),
++        ddf.groupby("A", group_keys=group_keys).B.ffill(limit=limit),
+     )
+     assert_eq(
+-        df.groupby(["A", "B"]).ffill(),
+-        ddf.groupby(["A", "B"]).ffill(),
++        df.groupby(["A", "B"], group_keys=group_keys).ffill(limit=limit),
++        ddf.groupby(["A", "B"], group_keys=group_keys).ffill(limit=limit),
+     )
+ 
+ 
+-def test_bfill():
++@pytest.mark.parametrize("group_keys", [True, False, None])
++@pytest.mark.parametrize("limit", [None, 1, 4])
++def test_bfill(group_keys, limit):
+     df = pd.DataFrame(
+         {
+             "A": [1, 1, 2, 2],
+@@ -1392,16 +1377,16 @@ def test_bfill():
+     )
+     ddf = dd.from_pandas(df, npartitions=2)
+     assert_eq(
+-        df.groupby("A").bfill(),
+-        ddf.groupby("A").bfill(),
++        df.groupby("A", group_keys=group_keys).bfill(limit=limit),
++        ddf.groupby("A", group_keys=group_keys).bfill(limit=limit),
+     )
+     assert_eq(
+-        df.groupby("A").B.bfill(),
+-        ddf.groupby("A").B.bfill(),
++        df.groupby("A", group_keys=group_keys).B.bfill(limit=limit),
++        ddf.groupby("A", group_keys=group_keys).B.bfill(limit=limit),
+     )
+     assert_eq(
+-        df.groupby(["A", "B"]).bfill(),
+-        ddf.groupby(["A", "B"]).bfill(),
++        df.groupby(["A", "B"], group_keys=group_keys).bfill(limit=limit),
++        ddf.groupby(["A", "B"], group_keys=group_keys).bfill(limit=limit),
+     )
+ 
+ 
+@@ -3717,3 +3702,19 @@ def test_groupby_numeric_only_false(func):
+         with ctx:
+             pd_result = getattr(df.groupby("A"), func)()
+         assert_eq(dd_result, pd_result)
++
++
++@pytest.mark.parametrize("func", ["var", "std"])
++@pytest.mark.parametrize("observed", [True, False])
++@pytest.mark.parametrize("dropna", [True, False])
++def test_groupby_var_dropna_observed(dropna, observed, func):
++    df = pd.DataFrame(
++        {
++            "a": [11, 12, 31, 1, 2, 3, 4, 5, 6, 10],
++            "b": pd.Categorical(values=[1] * 9 + [np.nan], categories=[1, 2]),
++        }
++    )
++    ddf = dd.from_pandas(df, npartitions=3)
++    dd_result = getattr(ddf.groupby("b", observed=observed, dropna=dropna), func)()
++    pdf_result = getattr(df.groupby("b", observed=observed, dropna=dropna), func)()
++    assert_eq(dd_result, pdf_result)
+diff --git a/dask/dataframe/tests/test_shuffle.py b/dask/dataframe/tests/test_shuffle.py
+index 99f9bcfba..69a109f00 100644
+--- a/dask/dataframe/tests/test_shuffle.py
++++ b/dask/dataframe/tests/test_shuffle.py
+@@ -304,6 +304,34 @@ def test_set_index_3(shuffle_method):
+     assert ddf2.npartitions == ddf.npartitions
+ 
+ 
++@pytest.mark.parametrize("drop", (True, False))
++@pytest.mark.parametrize("append", (True, False))
++def test_set_index_no_sort(drop, append):
++    """
++    GH10333 - Allow setting index on existing partitions without
++    computing new divisions and repartitioning.
++    """
++    df = pd.DataFrame({"col1": [2, 4, 1, 3, 5], "col2": [1, 2, 3, 4, 5]})
++    ddf = dd.from_pandas(df, npartitions=2)
++
++    assert ddf.npartitions > 1
++
++    # Default is sort=True
++    # Index in ddf will be same values, but sorted
++    df_result = df.set_index("col1")
++    ddf_result = ddf.set_index("col1")
++    assert ddf_result.known_divisions
++    assert_eq(ddf_result, df_result.sort_index(), sort_results=False)
++
++    # Unknown divisions and index remains unsorted when sort is False
++    # and thus equal to pandas set_index, adding extra kwargs also supported by
++    # pandas set_index to ensure they're forwarded.
++    df_result = df.set_index("col1", drop=drop, append=append)
++    ddf_result = ddf.set_index("col1", sort=False, drop=drop, append=append)
++    assert not ddf_result.known_divisions
++    assert_eq(ddf_result, df_result, sort_results=False)
++
++
+ def test_shuffle_sort(shuffle_method):
+     df = pd.DataFrame({"x": [1, 2, 3, 2, 1], "y": [9, 8, 7, 1, 5]})
+     ddf = dd.from_pandas(df, npartitions=3)
+diff --git a/dask/tests/test_cli.py b/dask/tests/test_cli.py
+index a6c2840f7..d22a46e11 100644
+--- a/dask/tests/test_cli.py
++++ b/dask/tests/test_cli.py
+@@ -38,7 +38,7 @@ def test_config_list():
+     runner = CliRunner()
+     result = runner.invoke(dask.cli.config_list)
+     assert result.exit_code == 0
+-    assert result.output.startswith("array:")
++    assert "array:" in result.output
+ 
+ 
+ def test_version():
+diff --git a/dask/tests/test_distributed.py b/dask/tests/test_distributed.py
+index a7a139607..6ff112fd8 100644
+--- a/dask/tests/test_distributed.py
++++ b/dask/tests/test_distributed.py
+@@ -6,6 +6,7 @@ distributed = pytest.importorskip("distributed")
+ 
+ import asyncio
+ import os
++import subprocess
+ import sys
+ from functools import partial
+ from operator import add
+@@ -19,6 +20,7 @@ from distributed.utils_test import (  # noqa F401
+     gen_cluster,
+     loop,
+     loop_in_thread,
++    popen,
+     varying,
+ )
+ 
+@@ -31,7 +33,7 @@ from dask.delayed import Delayed
+ from dask.distributed import futures_of, wait
+ from dask.highlevelgraph import HighLevelGraph
+ from dask.layers import ShuffleLayer, SimpleShuffleLayer
+-from dask.utils import get_named_args, tmpdir, tmpfile
++from dask.utils import get_named_args, get_scheduler_lock, tmpdir, tmpfile
+ from dask.utils_test import inc
+ 
+ if "should_check_state" in get_named_args(gen_cluster):
+@@ -908,6 +910,65 @@ def test_get_scheduler_with_distributed_active_reset_config(c):
+             assert get_scheduler() == c.get
+ 
+ 
++@pytest.mark.parametrize(
++    "scheduler, expected_classes",
++    [
++        (None, ("SerializableLock", "SerializableLock", "AcquirerProxy")),
++        ("threads", ("SerializableLock", "SerializableLock", "SerializableLock")),
++        ("processes", ("AcquirerProxy", "AcquirerProxy", "AcquirerProxy")),
++    ],
++)
++def test_get_scheduler_lock(scheduler, expected_classes):
++    da = pytest.importorskip("dask.array", reason="Requires dask.array")
++    db = pytest.importorskip("dask.bag", reason="Requires dask.bag")
++    dd = pytest.importorskip("dask.dataframe", reason="Requires dask.dataframe")
++
++    darr = da.ones((100,))
++    ddf = dd.from_dask_array(darr, columns=["x"])
++    dbag = db.range(100, npartitions=2)
++
++    for collection, expected in zip((ddf, darr, dbag), expected_classes):
++        res = get_scheduler_lock(collection, scheduler=scheduler)
++        assert res.__class__.__name__ == expected
++
++
++@pytest.mark.parametrize(
++    "multiprocessing_method",
++    [
++        "spawn",
++        "fork",
++        "forkserver",
++    ],
++)
++def test_get_scheduler_lock_distributed(c, multiprocessing_method):
++    da = pytest.importorskip("dask.array", reason="Requires dask.array")
++    dd = pytest.importorskip("dask.dataframe", reason="Requires dask.dataframe")
++
++    darr = da.ones((100,))
++    ddf = dd.from_dask_array(darr, columns=["x"])
++    dbag = db.range(100, npartitions=2)
++
++    with dask.config.set(
++        {"distributed.worker.multiprocessing-method": multiprocessing_method}
++    ):
++        for collection in (ddf, darr, dbag):
++            res = get_scheduler_lock(collection, scheduler="distributed")
++            assert isinstance(res, distributed.lock.Lock)
++
++
++@pytest.mark.skip_with_pyarrow_strings  # AttributeError: 'StringDtype' object has no attribute 'itemsize'
++@pytest.mark.parametrize("lock_param", [True, distributed.lock.Lock()])
++def test_write_single_hdf(c, lock_param):
++    """https://github.com/dask/dask/issues/9972 and
++    https://github.com/dask/dask/issues/10315
++    """
++    pytest.importorskip("dask.dataframe")
++    pytest.importorskip("tables")
++    with tmpfile(extension="hd5") as f:
++        ddf = dask.datasets.timeseries(start="2000-01-01", end="2000-07-01", freq="12h")
++        ddf.to_hdf(str(f), key="/ds_*", lock=lock_param)
++
++
+ @gen_cluster(config={"scheduler": "sync"}, nthreads=[])
+ async def test_get_scheduler_default_client_config_interleaving(s):
+     # This test is using context managers intentionally. We should not refactor
+@@ -975,3 +1036,71 @@ async def test_bag_groupby_default(c, s, a, b):
+     b = db.range(100, npartitions=10)
+     b2 = b.groupby(lambda x: x % 13)
+     assert not any("partd" in k[0] for k in b2.dask)
++
++
++def test_shorten_traceback_excepthook(tmp_path):
++    """
++    See Also
++    --------
++    test_distributed.py::test_shorten_traceback_ipython
++    test_utils.py::test_shorten_traceback
++    """
++    client_script = """
++from dask.distributed import Client
++if __name__ == "__main__":
++    f1 = lambda: 2 / 0
++    f2 = lambda: f1() + 5
++    f3 = lambda: f2() + 1
++    with Client() as client:
++        client.submit(f3).result()
++    """
++    with open(tmp_path / "script.py", mode="w") as f:
++        f.write(client_script)
++
++    proc_args = [sys.executable, os.path.join(tmp_path, "script.py")]
++    with popen(proc_args, capture_output=True) as proc:
++        out, err = proc.communicate(timeout=60)
++
++    lines = out.decode("utf-8").split("\n")
++    lines = [line for line in lines if line.startswith("  File ")]
++
++    assert len(lines) == 4
++    assert 'script.py", line 8, in <module>' in lines[0]
++    assert 'script.py", line 6, in <lambda>' in lines[1]
++    assert 'script.py", line 5, in <lambda>' in lines[2]
++    assert 'script.py", line 4, in <lambda>' in lines[3]
++
++
++def test_shorten_traceback_ipython(tmp_path):
++    """
++    See Also
++    --------
++    test_distributed.py::test_shorten_traceback_excepthook
++    test_utils.py::test_shorten_traceback
++    """
++    pytest.importorskip("IPython", reason="Requires IPython")
++
++    client_script = """
++from dask.distributed import Client
++f1 = lambda: 2 / 0
++f2 = lambda: f1() + 5
++f3 = lambda: f2() + 1
++with Client() as client: client.submit(f3).result()
++"""
++    with popen(["ipython"], capture_output=True, stdin=subprocess.PIPE) as proc:
++        out, err = proc.communicate(input=client_script.encode(), timeout=60)
++
++    lines = out.decode("utf-8").split("\n")
++    lines = [
++        line
++        for line in lines
++        if line.startswith("File ")
++        or line.startswith("Cell ")
++        or "<ipython-input" in line
++    ]
++
++    assert len(lines) == 4
++    assert "In[5]" in lines[0] or "<ipython-input-5-" in lines[0]
++    assert "In[4]" in lines[1] or "<ipython-input-4-" in lines[1]
++    assert "In[3]" in lines[2] or "<ipython-input-3-" in lines[2]
++    assert "In[2]" in lines[3] or "<ipython-input-2-" in lines[3]
+diff --git a/dask/tests/test_highgraph.py b/dask/tests/test_highgraph.py
+index 0c69089ef..87283c233 100644
+--- a/dask/tests/test_highgraph.py
++++ b/dask/tests/test_highgraph.py
+@@ -1,8 +1,10 @@
+ from __future__ import annotations
+ 
+ import os
++import threading
+ import xml.etree.ElementTree
+ from collections.abc import Set
++from concurrent.futures import ThreadPoolExecutor
+ 
+ import pytest
+ 
+@@ -159,7 +161,7 @@ def test_single_annotation(annotation):
+ 
+     alayer = A.__dask_graph__().layers[A.name]
+     assert alayer.annotations == annotation
+-    assert dask.config.get("annotations", None) is None
++    assert not dask.get_annotations()
+ 
+ 
+ def test_multiple_annotations():
+@@ -172,7 +174,7 @@ def test_multiple_annotations():
+ 
+     C = B + 1
+ 
+-    assert dask.config.get("annotations", None) is None
++    assert not dask.get_annotations()
+ 
+     alayer = A.__dask_graph__().layers[A.name]
+     blayer = B.__dask_graph__().layers[B.name]
+@@ -182,14 +184,14 @@ def test_multiple_annotations():
+     assert clayer.annotations is None
+ 
+ 
+-def test_annotation_and_config_collision():
+-    with dask.config.set({"foo": 1}):
+-        with dask.annotate(foo=2):
+-            assert dask.config.get("foo") == 1
+-            assert dask.config.get("annotations") == {"foo": 2}
+-            with dask.annotate(bar=3):
+-                assert dask.config.get("foo") == 1
+-                assert dask.config.get("annotations") == {"foo": 2, "bar": 3}
++def test_annotation_cleared_on_error():
++    with dask.annotate(x=1):
++        with pytest.raises(ZeroDivisionError):
++            with dask.annotate(x=2):
++                assert dask.get_annotations() == {"x": 2}
++                1 / 0
++        assert dask.get_annotations() == {"x": 1}
++    assert not dask.get_annotations()
+ 
+ 
+ def test_materializedlayer_cull_preserves_annotations():
+@@ -203,6 +205,26 @@ def test_materializedlayer_cull_preserves_annotations():
+     assert culled_layer.annotations == {"foo": "bar"}
+ 
+ 
++def test_annotations_leak():
++    """Annotations shouldn't leak between threads.
++    See https://github.com/dask/dask/issues/10340."""
++    b1 = threading.Barrier(2)
++    b2 = threading.Barrier(2)
++
++    def f(n):
++        with dask.annotate(foo=n):
++            b1.wait()
++            out = dask.get_annotations()
++            b2.wait()
++            return out
++
++    with ThreadPoolExecutor(2) as ex:
++        f1 = ex.submit(f, 1)
++        f2 = ex.submit(f, 2)
++        result = [f1.result(), f2.result()]
++    assert result == [{"foo": 1}, {"foo": 2}]
++
++
+ @pytest.mark.parametrize("flat", [True, False])
+ def test_blockwise_cull(flat):
+     da = pytest.importorskip("dask.array")
+diff --git a/dask/tests/test_utils.py b/dask/tests/test_utils.py
+index fef91904f..358bc9ba9 100644
+--- a/dask/tests/test_utils.py
++++ b/dask/tests/test_utils.py
+@@ -4,12 +4,13 @@ import datetime
+ import functools
+ import operator
+ import pickle
++import traceback
+ from array import array
+ 
+ import pytest
+ from tlz import curry
+ 
+-from dask import get
++from dask import config, get
+ from dask.highlevelgraph import HighLevelGraph
+ from dask.optimization import SubgraphCallable
+ from dask.utils import (
+@@ -41,6 +42,7 @@ from dask.utils import (
+     parse_timedelta,
+     partial_by_order,
+     random_state_data,
++    shorten_traceback,
+     skip_doctest,
+     stringify,
+     stringify_collection_keys,
+@@ -935,3 +937,49 @@ def test_get_meta_library_gpu():
+     assert get_meta_library(cp.ndarray([])) == get_meta_library(
+         da.from_array([]).to_backend("cupy")
+     )
++
++
++@pytest.mark.parametrize(
++    "when,what,expect",
++    [
++        ([], [], 4),
++        ([".*"], [], 4),
++        ([], [".*"], 4),
++        ([r"nomatch"], [".*"], 4),
++        ([r".*"], ["nomatch"], 4),
++        ([".*"], [".*"], 2),
++        ([r"dask[\\\/]tests"], [], 4),
++        ([r"dask[\\\/]tests"], [r"dask[\\\/]tests"], 2),
++        ([], [r"dask[\\\/]tests"], 4),
++    ],
++)
++def test_shorten_traceback(when, what, expect):
++    """
++    See also
++    --------
++    test_distributed.py::test_shorten_traceback_excepthook
++    test_distributed.py::test_shorten_traceback_ipython
++    """
++
++    def f1():
++        return 2 / 0
++
++    def f2():
++        return f1() + 5
++
++    def f3():
++        return f2() + 1
++
++    with pytest.raises(ZeroDivisionError) as ex:
++        f3()
++
++    tb = ex.value.__traceback__
++    with config.set(
++        {
++            "admin.traceback.shorten.when": when,
++            "admin.traceback.shorten.what": what,
++        }
++    ):
++        tb = shorten_traceback(tb)
++    frame_count = len(list(traceback.walk_tb(tb)))
++    assert frame_count == expect
+diff --git a/continuous_integration/scripts/install.sh b/continuous_integration/scripts/install.sh
+index e21dd7c7..42eb800a 100644
+--- a/continuous_integration/scripts/install.sh
++++ b/continuous_integration/scripts/install.sh
+@@ -36,7 +36,7 @@ if [[ ${UPSTREAM_DEV} ]]; then
+     # mamba uninstall --force ...
+     conda uninstall --force numpy pandas scipy
+     python -m pip install --no-deps --pre --retries 10 \
+-        -i https://pypi.anaconda.org/scipy-wheels-nightly/simple \
++        -i https://pypi.anaconda.org/scientific-python-nightly-wheels/simple \
+         numpy \
+         pandas \
+         scipy
+@@ -44,10 +44,6 @@ if [[ ${UPSTREAM_DEV} ]]; then
+     # Used when automatically opening an issue when the `upstream` CI build fails
+     mamba install pytest-reportlog
+ 
+-    # Numba doesn't currently support nightly `numpy`. Temporarily remove
+-    # `numba` from the upstream CI environment as a workaround.
+-    # https://github.com/numba/numba/issues/8615
+-
+     # Crick doesn't work with latest nightly `numpy`. Temporarily remove
+     # `crick` from the upstream CI environment as a workaround.
+     # Can restore `crick` once https://github.com/dask/crick/issues/25 is closed.
+@@ -57,7 +53,7 @@ if [[ ${UPSTREAM_DEV} ]]; then
+ 
+     # FIXME https://github.com/mamba-org/mamba/issues/412
+     # mamba uninstall --force ...
+-    conda uninstall --force numba crick tiledb tiledb-py
++    conda uninstall --force crick tiledb tiledb-py
+ 
+ 
+ fi
+diff --git a/dask/array/einsumfuncs.py b/dask/array/einsumfuncs.py
+index 87fce230..ee5844ed 100644
+--- a/dask/array/einsumfuncs.py
++++ b/dask/array/einsumfuncs.py
+@@ -1,7 +1,6 @@
+ from __future__ import annotations
+ 
+ import numpy as np
+-from numpy.compat import basestring
+ 
+ from dask.array.core import asarray, blockwise, einsum_lookup
+ from dask.utils import derived_from
+@@ -53,7 +52,7 @@ def parse_einsum_input(operands):
+     if len(operands) == 0:
+         raise ValueError("No input operands")
+ 
+-    if isinstance(operands[0], basestring):
++    if isinstance(operands[0], str):
+         subscripts = operands[0].replace(" ", "")
+         operands = [asarray(o) for o in operands[1:]]
+ 
+diff --git a/dask/array/rechunk.py b/dask/array/rechunk.py
+index 7b93ba45..77c660a2 100644
+--- a/dask/array/rechunk.py
++++ b/dask/array/rechunk.py
+@@ -154,6 +154,33 @@ def _intersect_1d(breaks):
+     return ret
+ 
+ 
++def _validate_rechunk(old_chunks, new_chunks):
++    """Validate that old and new chunking describe compatible dimensions."""
++    old_is_unknown = [any(math.isnan(chunk) for chunk in dim) for dim in old_chunks]
++    new_is_unknown = [any(math.isnan(chunk) for chunk in dim) for dim in new_chunks]
++
++    if old_is_unknown != new_is_unknown or any(
++        new != old for new, old in compress(zip(old_chunks, new_chunks), old_is_unknown)
++    ):
++        raise ValueError(
++            "Chunks must be unchanging along dimensions with missing values.\n\n"
++            "A possible solution:\n  x.compute_chunk_sizes()"
++        )
++
++    old_known_indices = [i for i, unknown in enumerate(old_is_unknown) if not unknown]
++    old_known = [dim for dim, unknown in zip(old_chunks, old_is_unknown) if not unknown]
++    new_known = [dim for dim, unknown in zip(new_chunks, new_is_unknown) if not unknown]
++
++    old_sizes = [sum(o) for o in old_known]
++    new_sizes = [sum(n) for n in new_known]
++    if old_sizes != new_sizes:
++        raise ValueError(
++            f"Cannot change dimensions from {old_sizes!r} to {new_sizes!r}"
++        )
++
++    return old_is_unknown, old_known_indices, old_known, new_known
++
++
+ def old_to_new(old_chunks, new_chunks):
+     """Helper to build old_chunks to new_chunks.
+ 
+@@ -175,31 +202,9 @@ def old_to_new(old_chunks, new_chunks):
+       [(3, slice(0, 10, None)), (4, slice(0, 10, None))]]]
+     """
+ 
+-    def is_unknown(dim):
+-        return any(math.isnan(chunk) for chunk in dim)
+-
+-    old_is_unknown = [is_unknown(dim) for dim in old_chunks]
+-    new_is_unknown = [is_unknown(dim) for dim in new_chunks]
+-
+-    if old_is_unknown != new_is_unknown or any(
+-        new != old for new, old in compress(zip(old_chunks, new_chunks), old_is_unknown)
+-    ):
+-        raise ValueError(
+-            "Chunks must be unchanging along dimensions with missing values.\n\n"
+-            "A possible solution:\n  x.compute_chunk_sizes()"
+-        )
+-
+-    old_known_indices = [i for i, unknown in enumerate(old_is_unknown) if not unknown]
+-    old_known = [dim for dim, unknown in zip(old_chunks, old_is_unknown) if not unknown]
+-    new_known = [dim for dim, unknown in zip(new_chunks, new_is_unknown) if not unknown]
+-
+-    old_sizes = [sum(o) for o in old_known]
+-    new_sizes = [sum(n) for n in new_known]
+-
+-    if old_sizes != new_sizes:
+-        raise ValueError(
+-            f"Cannot change dimensions from {old_sizes!r} to {new_sizes!r}"
+-        )
++    old_is_unknown, old_known_indices, old_known, new_known = _validate_rechunk(
++        old_chunks, new_chunks
++    )
+ 
+     cmos = cumdims_label(old_known, "o")
+     cmns = cumdims_label(new_known, "n")
+@@ -312,10 +317,6 @@ def rechunk(
+     >>> x.rechunk(chunks=(400, -1), balance=True).chunks
+     ((500, 500), (1000,))
+     """
+-    # don't rechunk if array is empty
+-    if x.ndim > 0 and all(s == 0 for s in x.shape):
+-        return x
+-
+     if isinstance(chunks, dict):
+         chunks = {validate_axis(c, x.ndim): v for c, v in chunks.items()}
+         for i in range(x.ndim):
+@@ -346,6 +347,13 @@ def rechunk(
+         if new != old and not math.isnan(old) and not math.isnan(new):
+             raise ValueError("Provided chunks are not consistent with shape")
+ 
++    _validate_rechunk(x.chunks, chunks)
++
++    # Empty arrays do not need to be rechunked, but validate their requested
++    # chunking first so impossible rechunks fail during graph construction.
++    if x.ndim > 0 and all(s == 0 for s in x.shape):
++        return x
++
+     method = method or config.get("array.rechunk.method")
+ 
+     if method == "tasks":
+diff --git a/dask/bag/core.py b/dask/bag/core.py
+index 90836281..bb49b141 100644
+--- a/dask/bag/core.py
++++ b/dask/bag/core.py
+@@ -2607,11 +2607,10 @@ def repartition_npartitions(bag, npartitions):
+ 
+ def total_mem_usage(partition):
+     from copy import deepcopy
+-    from itertools import chain
+ 
+-    # if repartition is called multiple times prior to calling compute(), the partitions
+-    # will be itertools.chain objects. Copy the object to avoid consuming the iterable.
+-    if isinstance(partition, chain):
++    # If repartition is called multiple times prior to calling compute(), partitions
++    # may be lazy iterators. Copy the object to avoid consuming the iterable.
++    if isinstance(partition, Iterator):
+         partition = reify(deepcopy(partition))
+     return sizeof(partition)
+ 
+diff --git a/dask/base.py b/dask/base.py
+index c9e0491b..4ef77165 100644
+--- a/dask/base.py
++++ b/dask/base.py
+@@ -153,8 +153,13 @@ def annotate(**annotations):
+             % annotations["allow_other_workers"]
+         )
+ 
+-    with config.set({f"annotations.{k}": v for k, v in annotations.items()}):
++    current_annotations = config.get("annotations", None) or {}
++    context_annotations = {**current_annotations, **annotations}
++    token = config._annotations.set(context_annotations)
++    try:
+         yield
++    finally:
++        config._annotations.reset(token)
+ 
+ 
+ def is_dask_collection(x) -> bool:
+diff --git a/dask/config.py b/dask/config.py
+index 6aee66f1..2cce6ae0 100644
+--- a/dask/config.py
++++ b/dask/config.py
+@@ -3,6 +3,7 @@ from __future__ import annotations
+ import ast
+ import base64
+ import builtins  # Explicitly use builtins.set as 'set' will be shadowed by a function
++import contextvars
+ import json
+ import os
+ import site
+@@ -16,6 +17,10 @@ import yaml
+ 
+ no_default = "__no_default__"
+ 
++# ``dask.annotate`` is scoped to the current thread/task context, unlike the
++# process-wide configuration mapping.
++_annotations = contextvars.ContextVar("dask_annotations", default=None)
++
+ 
+ def _get_paths():
+     """Get locations to search for YAML configuration files.
+@@ -556,6 +561,22 @@ def get(
+     if override_with is not None:
+         return override_with
+     keys = key.split(".")
++    annotations = _annotations.get()
++    if (
++        config is globals()["config"]
++        and annotations is not None
++        and keys[0] == "annotations"
++    ):
++        result = annotations
++        for k in keys[1:]:
++            k = canonical_name(k, result)
++            try:
++                result = result[k]
++            except (TypeError, IndexError, KeyError):
++                if default is not no_default:
++                    return default
++                raise
++        return result
+     result = config
+     for k in keys:
+         k = canonical_name(k, result)
+diff --git a/dask/dask-schema.yaml b/dask/dask-schema.yaml
+index 9b1abe3e..8cd1fb2e 100644
+--- a/dask/dask-schema.yaml
++++ b/dask/dask-schema.yaml
+@@ -102,6 +102,18 @@ properties:
+           Backend to use for supported array-creation functions.
+           Default is "numpy".
+ 
++      chunk-size:
++        type: [integer, string]
++        description: |
++          Maximum chunk size used when automatically choosing array chunks.
++          Defaults to ``128MiB``.
++
++      rechunk-threshold:
++        type: number
++        description: |
++          Graph growth factor below which rechunking uses a single step.
++          Defaults to 4.
++
+       rechunk:
+         type: object
+         properties:
+diff --git a/dask/dask.yaml b/dask/dask.yaml
+index 824fca4c..7a264f72 100644
+--- a/dask/dask.yaml
++++ b/dask/dask.yaml
+@@ -18,6 +18,8 @@ dataframe:
+ 
+ array:
+   backend: "numpy"  # Backend array library for input IO and data creation
++  chunk-size: 128MiB  # Maximum chunk size for automatically-created chunks
++  rechunk-threshold: 4  # Graph growth factor triggering intermediate rechunking
+   rechunk:
+     method: "tasks"  # Rechunking method to use
+   svg:
+diff --git a/dask/dataframe/backends.py b/dask/dataframe/backends.py
+index 69b3647d..8569936e 100644
+--- a/dask/dataframe/backends.py
++++ b/dask/dataframe/backends.py
+@@ -27,6 +27,7 @@ from dask.dataframe.dispatch import (
+     meta_lib_from_array,
+     meta_nonempty,
+     pyarrow_schema_dispatch,
++    pyarrow_table_dispatch,
+     to_pandas_dispatch,
+     tolist_dispatch,
+     union_categoricals_dispatch,
+@@ -213,6 +214,13 @@ def get_pyarrow_schema_pandas(obj):
+     return pa.Schema.from_pandas(obj)
+ 
+ 
++@pyarrow_table_dispatch.register((pd.DataFrame,))
++def get_pyarrow_table_pandas(obj, **kwargs):
++    import pyarrow as pa
++
++    return pa.Table.from_pandas(obj, **kwargs)
++
++
+ @meta_nonempty.register(pd.DatetimeTZDtype)
+ @make_meta_dispatch.register(pd.DatetimeTZDtype)
+ def make_meta_pandas_datetime_tz(x, index=None):
+diff --git a/dask/dataframe/core.py b/dask/dataframe/core.py
+index 82bec5a2..f5dce105 100644
+--- a/dask/dataframe/core.py
++++ b/dask/dataframe/core.py
+@@ -1656,6 +1656,13 @@ Dask Name: {name}, {layers}"""
+ 
+     @derived_from(pd.DataFrame)
+     def fillna(self, value=None, method=None, limit=None, axis=None):
++        if method is not None:
++            warnings.warn(
++                "The 'method' keyword in fillna is deprecated and will be removed "
++                "in a future version. Use ffill or bfill instead.",
++                FutureWarning,
++                stacklevel=2,
++            )
+         axis = self._validate_axis(axis)
+         if method is None and limit is not None:
+             raise NotImplementedError("fillna with set limit and method=None")
+@@ -3408,14 +3415,7 @@ Dask Name: {name}, {layers}"""
+ 
+     @derived_from(pd.DataFrame)
+     def isna(self):
+-        if hasattr(pd, "isna"):
+-            return self.map_partitions(M.isna, enforce_metadata=False)
+-        else:
+-            raise NotImplementedError(
+-                "Need more recent version of Pandas "
+-                "to support isna. "
+-                "Please use isnull instead."
+-            )
++        return self.map_partitions(M.isna, enforce_metadata=False)
+ 
+     @derived_from(pd.DataFrame)
+     def isin(self, values):
+@@ -3579,6 +3579,12 @@ Dask Name: {name}, {layers}"""
+ 
+     @derived_from(pd.DataFrame)
+     def first(self, offset):
++        warnings.warn(
++            f"{type(self).__name__}.first is deprecated and will be removed in a "
++            "future version. Use obj.loc[start_date:end_date] instead.",
++            FutureWarning,
++            stacklevel=2,
++        )
+         # Let pandas error on bad args
+         self._meta_nonempty.first(offset)
+ 
+@@ -4243,18 +4249,6 @@ Dask Name: {name}, {layers}""".format(
+             M.clip, lower=lower, upper=upper, enforce_metadata=False
+         )
+ 
+-    @derived_from(pd.Series)
+-    def clip_lower(self, threshold):
+-        return self.map_partitions(
+-            M.clip_lower, threshold=threshold, enforce_metadata=False
+-        )
+-
+-    @derived_from(pd.Series)
+-    def clip_upper(self, threshold):
+-        return self.map_partitions(
+-            M.clip_upper, threshold=threshold, enforce_metadata=False
+-        )
+-
+     @derived_from(pd.Series)
+     def align(self, other, join="outer", axis=None, fill_value=None):
+         return super().align(other, join=join, axis=axis, fill_value=fill_value)
+@@ -5073,6 +5067,7 @@ class DataFrame(_Frame):
+         npartitions: int | Literal["auto"] | None = None,
+         divisions: Sequence | None = None,
+         inplace: bool = False,
++        sort: bool = True,
+         **kwargs,
+     ):
+         """Set the DataFrame index (row labels) using an existing column.
+@@ -5108,6 +5103,8 @@ class DataFrame(_Frame):
+         sorted: bool, optional
+             If the index column is already sorted in increasing order.
+             Defaults to False
++        sort: bool, optional
++            Sort the index within each output partition. Defaults to True.
+         npartitions: int, None, or 'auto'
+             The ideal number of output partitions. If None, use the same as
+             the input. If 'auto' then decide by memory use.
+@@ -5261,6 +5258,7 @@ class DataFrame(_Frame):
+                 drop=drop,
+                 npartitions=npartitions,
+                 divisions=divisions,
++                sort=sort,
+                 **kwargs,
+             )
+ 
+@@ -5491,18 +5489,6 @@ class DataFrame(_Frame):
+             M.clip, lower=lower, upper=upper, enforce_metadata=False
+         )
+ 
+-    @derived_from(pd.DataFrame)
+-    def clip_lower(self, threshold):
+-        return self.map_partitions(
+-            M.clip_lower, threshold=threshold, enforce_metadata=False
+-        )
+-
+-    @derived_from(pd.DataFrame)
+-    def clip_upper(self, threshold):
+-        return self.map_partitions(
+-            M.clip_upper, threshold=threshold, enforce_metadata=False
+-        )
+-
+     @derived_from(pd.DataFrame)
+     def squeeze(self, axis=None):
+         if axis in [None, 1]:
+@@ -8164,11 +8150,9 @@ def to_timedelta(arg, unit=None, errors="raise"):
+     return map_partitions(pd.to_timedelta, arg, unit=unit, errors=errors, meta=meta)
+ 
+ 
+-if hasattr(pd, "isna"):
+-
+-    @wraps(pd.isna)
+-    def isna(arg):
+-        return map_partitions(pd.isna, arg)
++@wraps(pd.isna)
++def isna(arg):
++    return map_partitions(pd.isna, arg)
+ 
+ 
+ def _repr_data_series(s, index):
+diff --git a/dask/dataframe/dispatch.py b/dask/dataframe/dispatch.py
+index ed4af02e..ba87f956 100644
+--- a/dask/dataframe/dispatch.py
++++ b/dask/dataframe/dispatch.py
+@@ -26,6 +26,7 @@ is_categorical_dtype_dispatch = Dispatch("is_categorical_dtype")
+ union_categoricals_dispatch = Dispatch("union_categoricals")
+ grouper_dispatch = Dispatch("grouper")
+ pyarrow_schema_dispatch = Dispatch("pyarrow_schema_dispatch")
++pyarrow_table_dispatch = Dispatch("pyarrow_table_dispatch")
+ to_pandas_dispatch = Dispatch("to_pandas_dispatch")
+ 
+ 
+diff --git a/dask/dataframe/groupby.py b/dask/dataframe/groupby.py
+index 3a48661b..e79c1e90 100644
+--- a/dask/dataframe/groupby.py
++++ b/dask/dataframe/groupby.py
+@@ -538,14 +538,14 @@ def _apply_chunk(df, *by, dropna=None, observed=None, **kwargs):
+         return func(g[columns], **kwargs)
+ 
+ 
+-def _var_chunk(df, *by, numeric_only=no_default):
++def _var_chunk(df, *by, numeric_only=no_default, observed=None, dropna=None):
+     numeric_only_kwargs = get_numeric_only_kwargs(numeric_only)
+     if is_series_like(df):
+         df = df.to_frame()
+ 
+     df = df.copy()
+ 
+-    g = _groupby_raise_unaligned(df, by=by)
++    g = _groupby_raise_unaligned(df, by=by, observed=observed, dropna=dropna)
+     with check_numeric_only_deprecation():
+         x = g.sum(**numeric_only_kwargs)
+ 
+@@ -554,20 +554,34 @@ def _var_chunk(df, *by, numeric_only=no_default):
+     cols = x.columns
+     df[cols] = df[cols] ** 2
+ 
+-    g2 = _groupby_raise_unaligned(df, by=by)
++    g2 = _groupby_raise_unaligned(df, by=by, observed=observed, dropna=dropna)
+     with check_numeric_only_deprecation():
+         x2 = g2.sum(**numeric_only_kwargs).rename(columns=lambda c: (c, "-x2"))
+ 
+     return concat([x, x2, n], axis=1)
+ 
+ 
+-def _var_combine(g, levels, sort=False):
+-    return g.groupby(level=levels, sort=sort).sum()
++def _var_combine(g, levels, sort=False, observed=None, dropna=None):
++    groupby_kwargs = {}
++    if observed is not None:
++        groupby_kwargs["observed"] = observed
++    if dropna is not None:
++        groupby_kwargs["dropna"] = dropna
++    return g.groupby(level=levels, sort=sort, **groupby_kwargs).sum()
+ 
+ 
+-def _var_agg(g, levels, ddof, sort=False, numeric_only=no_default):
++def _var_agg(
++    g, levels, ddof, sort=False, numeric_only=no_default, observed=None, dropna=None
++):
+     numeric_only_kwargs = get_numeric_only_kwargs(numeric_only)
+-    g = g.groupby(level=levels, sort=sort).sum(**numeric_only_kwargs)
++    groupby_kwargs = {}
++    if observed is not None:
++        groupby_kwargs["observed"] = observed
++    if dropna is not None:
++        groupby_kwargs["dropna"] = dropna
++    g = g.groupby(level=levels, sort=sort, **groupby_kwargs).sum(
++        **numeric_only_kwargs
++    )
+     nc = len(g.columns)
+     x = g[g.columns[: nc // 3]]
+     # chunks columns are tuples (value, name), so we just keep the value part
+@@ -2069,9 +2083,19 @@ class _GroupBy:
+                 "ddof": ddof,
+                 "levels": levels,
+                 "numeric_only": numeric_only,
++                **self.observed,
++                **self.dropna,
++            },
++            chunk_kwargs={
++                "numeric_only": numeric_only,
++                **self.observed,
++                **self.dropna,
++            },
++            combine_kwargs={
++                "levels": levels,
++                **self.observed,
++                **self.dropna,
+             },
+-            chunk_kwargs={"numeric_only": numeric_only},
+-            combine_kwargs={"levels": levels},
+             split_every=split_every,
+             split_out=split_out,
+             split_out_setup=split_out_on_index,
+diff --git a/dask/dataframe/io/csv.py b/dask/dataframe/io/csv.py
+index 9ba9b5bc..537acfed 100644
+--- a/dask/dataframe/io/csv.py
++++ b/dask/dataframe/io/csv.py
+@@ -539,6 +539,10 @@ def read_pandas(
+         blocksize = AUTO_BLOCKSIZE
+     if isinstance(blocksize, str):
+         blocksize = parse_bytes(blocksize)
++    # Ensure the first block contains the header rows used to infer metadata.
++    # Otherwise pandas may see an incomplete header when parsing that block.
++    if blocksize and isinstance(kwargs.get("header"), int) and kwargs["header"] > 0:
++        blocksize = max(blocksize, sample) if sample else None
+     if blocksize and compression:
+         # NONE of the compressions should use chunking
+         warn(
+@@ -588,6 +592,8 @@ def read_pandas(
+     names = kwargs.get("names", None)
+     header = kwargs.get("header", "infer" if names is None else None)
+     need = 1 if header is None else 2
++    if isinstance(header, int):
++        need += header
+ 
+     if kwargs.get("comment"):
+         # if comment is provided, step through lines of b_sample and strip out comments
+diff --git a/dask/dataframe/io/hdf.py b/dask/dataframe/io/hdf.py
+index 07819b4e..aea4a4d1 100644
+--- a/dask/dataframe/io/hdf.py
++++ b/dask/dataframe/io/hdf.py
+@@ -215,14 +215,21 @@ def to_hdf(
+     if lock is None:
+         if not single_node:
+             lock = True
+-        elif not single_file and _actual_get is not MP_GET:
+-            # if we're writing to multiple files with the multiprocessing
+-            # scheduler we don't need to lock
++        elif client_available or (not single_file and _actual_get is not MP_GET):
++            # A distributed client may write to the same HDF file concurrently,
++            # so it requires a distributed lock even for a single file/node.
++            # If we're writing to multiple files with the multiprocessing
++            # scheduler we don't need to lock.
+             lock = True
+         else:
+             lock = False
+     if lock:
+-        lock = get_scheduler_lock(df, scheduler=scheduler)
++        if client_available:
++            from distributed import Lock
++
++            lock = Lock()
++        else:
++            lock = get_scheduler_lock(df, scheduler=scheduler)
+ 
+     kwargs.update({"format": "table", "mode": mode, "append": append})
+ 
+diff --git a/dask/dataframe/io/parquet/arrow.py b/dask/dataframe/io/parquet/arrow.py
+index 36ffc6ae..ef3e9fa4 100644
+--- a/dask/dataframe/io/parquet/arrow.py
++++ b/dask/dataframe/io/parquet/arrow.py
+@@ -24,6 +24,7 @@ from dask.base import tokenize
+ from dask.core import flatten
+ from dask.dataframe._compat import check_observed_deprecation
+ from dask.dataframe.backends import pyarrow_schema_dispatch
++from dask.dataframe.dispatch import pyarrow_table_dispatch
+ from dask.dataframe.io.parquet.utils import (
+     Engine,
+     _get_aggregation_depth,
+@@ -827,7 +828,7 @@ class ArrowDatasetEngine(Engine):
+         cls, df: pd.DataFrame, preserve_index=False, schema=None
+     ) -> pa.Table:
+         try:
+-            return pa.Table.from_pandas(
++            return pyarrow_table_dispatch(
+                 df, nthreads=1, preserve_index=preserve_index, schema=schema
+             )
+         except pa.ArrowException as exc:
+diff --git a/dask/dataframe/shuffle.py b/dask/dataframe/shuffle.py
+index 5d701b77..e1af6c60 100644
+--- a/dask/dataframe/shuffle.py
++++ b/dask/dataframe/shuffle.py
+@@ -211,6 +211,7 @@ def set_index(
+     upsample: float = 1.0,
+     divisions: Sequence | None = None,
+     partition_size: float = 128e6,
++    sort: bool = True,
+     **kwargs,
+ ) -> DataFrame:
+     """See _Frame.set_index for docstring"""
+@@ -235,10 +236,17 @@ def set_index(
+         if presorted and npartitions == df.npartitions:
+             divisions = mins + [maxes[-1]]
+             result = set_sorted_index(df, index, drop=drop, divisions=divisions)
+-            return result.map_partitions(M.sort_index)
++            return result.map_partitions(M.sort_index) if sort else result
+ 
+     return set_partition(
+-        df, index, divisions, shuffle=shuffle, drop=drop, compute=compute, **kwargs
++        df,
++        index,
++        divisions,
++        shuffle=shuffle,
++        drop=drop,
++        compute=compute,
++        sort=sort,
++        **kwargs,
+     )
+ 
+ 
+@@ -250,6 +258,7 @@ def set_partition(
+     drop: bool = True,
+     shuffle: str | None = None,
+     compute: bool | None = None,
++    sort: bool = True,
+ ) -> DataFrame:
+     """Group DataFrame by index
+ 
+@@ -344,7 +353,7 @@ def set_partition(
+     # None and pd.NA values are not sortable
+     df4.divisions = tuple(i if not pd.isna(i) else np.nan for i in divisions)
+ 
+-    return df4.map_partitions(M.sort_index)
++    return df4.map_partitions(M.sort_index) if sort else df4
+ 
+ 
+ def shuffle(
+diff --git a/dask/local.py b/dask/local.py
+index a0ac53dd..5cdc4ca4 100644
+--- a/dask/local.py
++++ b/dask/local.py
+@@ -314,9 +314,13 @@ def default_pack_exception(e, dumps):
+ 
+ 
+ def reraise(exc, tb=None):
+-    if exc.__traceback__ is not tb:
+-        raise exc.with_traceback(tb)
+-    raise exc
++    try:
++        if exc.__traceback__ is not tb:
++            raise exc.with_traceback(tb)
++        raise exc
++    finally:
++        # Avoid a reference cycle between the exception traceback and this frame.
++        del exc, tb
+ 
+ 
+ def identity(x):
+@@ -508,7 +512,12 @@ def get_async(
+                             task = dsk[key]
+                             _execute_task(task, data)  # Re-execute locally
+                         else:
+-                            raise_exception(exc, tb)
++                            try:
++                                raise_exception(exc, tb)
++                            finally:
++                                # The traceback retains this frame; clear its references
++                                # to the exception and traceback to avoid a cycle.
++                                del exc, tb
+                     res, worker_id = loads(res_info)
+                     state["cache"][key] = res
+                     finish_task(dsk, key, state, results, keyorder.get)
+diff --git a/dask/multiprocessing.py b/dask/multiprocessing.py
+index 137ae5c3..8b63fed4 100644
+--- a/dask/multiprocessing.py
++++ b/dask/multiprocessing.py
+@@ -107,8 +107,12 @@ except ImportError:
+         return "".join(traceback.format_tb(tb))
+ 
+     def reraise(exc, tb=None):
+-        exc = remote_exception(exc, tb)
+-        raise exc
++        try:
++            exc = remote_exception(exc, tb)
++            raise exc
++        finally:
++            # Avoid retaining the remote exception through this traceback frame.
++            del exc, tb
+ 
+ 
+ def pack_exception(e, dumps):
+diff --git a/dask/utils.py b/dask/utils.py
+index 8a1dafb4..d559b95b 100644
+--- a/dask/utils.py
++++ b/dask/utils.py
+@@ -2092,15 +2092,13 @@ def get_default_shuffle_algorithm() -> str:
+         from distributed import default_client
+ 
+         default_client()
+-        # We might lose annotations if low level fusion is active
+-        if not dask.config.get("optimization.fuse.active"):
+-            try:
+-                from distributed.shuffle import check_minimal_arrow_version
++        try:
++            from distributed.shuffle import check_minimal_arrow_version
+ 
+-                check_minimal_arrow_version()
+-                return "p2p"
+-            except RuntimeError:
+-                pass
++            check_minimal_arrow_version()
++            return "p2p"
++        except RuntimeError:
++            pass
+         return "tasks"
+     except (ImportError, ValueError):
+         return "disk"

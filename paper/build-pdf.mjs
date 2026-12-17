@@ -37,6 +37,8 @@ tr { break-inside: avoid; }
 th, td { border-top: 0.5pt solid #bbb; border-bottom: 0.5pt solid #bbb; padding: 2.5pt 6pt; text-align: left; vertical-align: top; }
 table:has(th:nth-child(8)) { font-size: 7.8pt; }
 table:has(th:nth-child(8)) th, table:has(th:nth-child(8)) td { padding: 2pt 4pt; }
+table:has(th:nth-child(11)) { font-size: 7.2pt; }
+table:has(th:nth-child(11)) th, table:has(th:nth-child(11)) td { padding: 2pt 3pt; }
 th { border-top: 1pt solid #333; border-bottom: 1pt solid #333; }
 code { font-family: "Consolas", "Menlo", monospace; font-size: 8.8pt; }
 pre { background: #f6f7f9; border: 0.5pt solid #ddd; padding: 6pt 8pt; white-space: pre-wrap; word-break: break-word; font-size: 8.2pt; line-height: 1.35; margin: 4pt 0 9pt; }
@@ -48,7 +50,7 @@ hr { border: 0; border-top: 0.5pt solid #ccc; margin: 12pt 0; }
 `;
 
 const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<title>Context as a view over a lossless log</title><style>${css}</style></head>
+<title>A searchable event log enables a small, capped context</title><style>${css}</style></head>
 <body>${body}</body></html>`;
 fs.writeFileSync(outHtml, html);
 console.log("wrote", outHtml, pathToFileURL(outHtml).href);
