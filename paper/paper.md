@@ -1,4 +1,4 @@
-# Context as a view over a lossless log: Keeping context small and bounded by offloading to a memory database matches full context at lower cost
+# A searchable event log enables a small, capped context, reducing cost with no measurable loss in accuracy
 
 *James Ellis-Jones (ORCID [0009-0000-5083-6971](https://orcid.org/0009-0000-5083-6971)) · December 2026*
 
@@ -6,31 +6,31 @@
 
 ## Abstract
 
-Belcak et al. (2026) argue that frontier agents do not need long context: with frequent compaction they lose little accuracy, and short contexts are far cheaper to serve. They add that compaction's remaining losses could be removed by "a harness that keeps a record of every message … and makes it readily accessible to the agent by the means of a selective reading tool", but they do not build one. We build it and test it. Our harness keeps a bounded window of the 16–64k most recent tokens. Every older turn is moved, verbatim, into an append-only SQLite log with an FTS5 full-text index, which the agent queries with read-only SQL. Nothing is summarised away and no embeddings are used. The design follows the Hatchery argument that agent memory should be a raw log searched at query time (Kumar, 2026); here the same log also *is* the context beyond the window.
+Belcak et al. (2026) argue that frontier agents do not need long context: with frequent compaction they lose little accuracy, and short contexts are far cheaper to serve. They add that compaction's remaining losses could be removed by "a harness that keeps a record of every message … and makes it readily accessible to the agent by the means of a selective reading tool". They build selective reading of long input documents, but not of the agent's own past messages. We build that harness and test it. Our harness keeps only the most recent turns in the context window: in our chat runs it held a median of 31k tokens or fewer when the question arrived, and in coding never more than 105k. Every older turn is moved, verbatim, into an append-only SQLite log with an FTS5 full-text index, which the agent queries with read-only SQL. Nothing is summarised away and no embeddings are used. The design follows the Hatchery argument that agent memory should be a raw log searched at query time (Kumar, 2026); here the same log also *is* the context beyond the window.
 
-We evaluate it in two settings. In long-term conversational memory (a continuous-session version of LongMemEval, three models from two families), offload matches full context within run-to-run noise at 1/22 to 1/4 of the cost. It matches a fact-preserving rolling summary at a tenth of the cost and beats a coding agent's default compaction by about 60 points. On histories too long for any window (LongMemEval-M, about 1.5M tokens) it matches a pure-retrieval agent. In long-horizon coding (SWE-EVO: implement a whole software release from its release notes, 26 releases), a tuned offload policy scores within noise of full context and costs 19–25% less (paired per-release test over two rounds, p = 0.04). The saving holds under every cache-pricing structure we tried. A naive policy costs 1.7 times as much as full context, and we explain why: re-reads after each cut, cache rewrites and a window below the agent's working set. In both settings we compare against the obvious alternative, keeping compaction and adding a memory system over the same log. It reaches the same accuracy but costs about five times as much in chat and 1.7 times as much in coding. Finally, because the log is shared, durable and queryable, the same design gives cross-session memory, scoped workstreams and per-call context assembly at no extra cost. We test three of these directly.
+We evaluate it in two settings. In long-term conversational memory (a continuous-session version of LongMemEval, three models from two families), offload matches full context within run-to-run noise at 1/22 to 1/4 of the cost. It matches or beats a fact-preserving rolling summary, at a tenth of its cost with Luna, and beats a coding agent's default compaction by about 60 points. On much longer histories (LongMemEval-M, about 1.5M tokens) it matches a pure-retrieval agent. In long-horizon coding (SWE-EVO: implement a whole software release from its release notes, 26 releases), a tuned offload policy shows no significant difference in score from full context and costs 19–25% less (paired per-release test over two rounds, p = 0.04). On the 20 releases not used to tune it, the saving is similar (18%) but not significant (p = 0.29), and the uncertainty in score is wide. The saving holds under every cache-pricing structure we tried. A naive policy costs 1.7 times as much as full context, and we explain why: re-reads after each cut, cache rewrites and a window below the agent's working set. In both settings we compare against the obvious alternative, keeping compaction and adding a memory system over the same log. In chat it reaches the same accuracy but costs about five times as much. In coding, once the task is kept verbatim and the window matches offload's, it matches offload on both score and cost; there the two designs differ only in whether a model-written summary or a code-written outline stands in for the dropped turns. Finally, because the log is shared, durable and queryable, the same design gives cross-session memory, scoped workstreams and context rebuilt from search for each new request, with no extra machinery. We test three of these directly.
 
 ![Figure 1: Extending context compared with capped context plus a SQL log.](figures/offload.svg)
 
-*Figure 1. With an extending context, every call carries the whole history, so the cost of a call grows with each turn. With a capped context, only the most recent turns stay in the window, verbatim. Older turns are offloaded, unchanged, to an append-only SQLite log with a full-text (FTS5) index. The agent queries the log with read-only SQL when it needs them. The cost of a call stays bounded, and nothing is lost.*
+*Figure 1. With an extending context, every call carries the whole history, so the cost of a call grows with each turn. With a capped context, only the most recent turns stay in the window, verbatim. Older turns are offloaded, unchanged, to an append-only SQLite log with a full-text (FTS5) index. The agent queries the log with read-only SQL when it needs them. The cost of a call stays bounded, and the text of every message stays retrievable.*
 
 ## 1. Introduction
 
 Agents that run for a long time outgrow their context window. Today's standard answer is *compaction*: when the context nears its limit, the model summarises the history and continues from the summary. Compaction is lossy, and it is open-loop: the summariser must guess what later turns will need. Coding agents use structured summaries ("goal, progress, next steps") that are reasonable for code, where progress lives on disk, but drop the details a conversation is made of. The alternative, ever longer windows, degrades accuracy with length (Liu et al., 2024; Hsieh et al., 2024; Hong et al., 2025) and costs more per token to serve.
 
-Belcak et al. (2026) recently made the strongest case yet that long context is unnecessary. Across eleven long-horizon and long-input benchmarks, frontier models with frequent compaction rarely lose more than two points. Serving at 16k rather than 256k cuts cost per generated token by 3.6–7×. They suggest that context windows could "shrink drastically". They also note where compaction still fails, when a detail it discarded is needed later, and they name the fix: keep a record of every message and give the agent a selective reading tool. Their paper did not test this.
+Belcak et al. (2026) recently made the strongest case yet that long context is unnecessary. Across eleven long-horizon and long-input benchmarks, frontier models with frequent compaction rarely lose more than two points. Serving at 16k rather than 256k cuts cost per generated token by 3.6–7×. They suggest that context windows could "shrink drastically". They also note where compaction still fails, when a detail it discarded is needed later, and they name the fix: keep a record of every message and give the agent a selective reading tool. They test selective reading of long input documents, but not of the agent's own past messages.
 
 This paper builds and evaluates that strategy as a harness. The idea comes from a different line of work. The Hatchery "bitter lesson for agent memory" (Kumar, 2026) argues that memory systems which compress at write time must guess future queries. They should instead keep an immutable raw event log and let the agent search it with SQL and full-text queries at read time. We extend that argument from long-term memory to the context itself. The window becomes a cache over the log. Turns leave the window but not the log, and the agent pulls them back when it needs them.
 
-Prior work has proposed parts of this design. MemGPT (Packer et al., 2023) evicts messages to a searchable recall store but keeps a recursive summary in context. Scroll (Lin et al., 2026) uses an append-only event log, a budgeted working view and BM25/SQL search. GrepMem (Yang et al., 2026), LCM (Ehrlich and Blackman, 2026), ARC (Dang et al., 2026), Context Bookmarking (Kim et al., 2026) and Folio (Ruan et al., 2026) keep evicted content recoverable by search or pointer. CADOC (Yao et al., 2026) and TokenPilot (Xu et al., 2026) show that recoverable offload of *tool outputs* can be cheaper than full cached context. "Context Has a Price" (Yang et al., 2026) shows that plain removal of old observations, with no way to recover them, is not cheaper than keeping the full cached context, and in all 33 settings it tested was more expensive. None of them compares, with the same model and with cache costs billed, a bounded window over a lossless log against full context, compaction, a rolling summary, and compaction plus memory, in both conversational memory and long-horizon coding. That comparison is our contribution:
+Prior work has proposed parts of this design. MemGPT (Packer et al., 2023) evicts messages to a searchable recall store but keeps a recursive summary in context. Scroll (Lin et al., 2026) uses an append-only event log, a budgeted working view and BM25/SQL search. GrepMem (Yang et al., 2026), LCM (Ehrlich and Blackman, 2026), ARC (Dang et al., 2026), Context Bookmarking (Kim et al., 2026) and Folio (Ruan et al., 2026) keep evicted content recoverable by search or pointer. CADOC (Yao et al., 2026) and TokenPilot (Xu et al., 2026) show that recoverable offload of *tool outputs* can be cheaper than full cached context. "Context Has a Price" (Yang et al., 2026) finds that plain removal of old observations, with no way to recover them, saves money without a cache discount but costs more with a tenth-price cache read: none of its 33 settings was cheaper than keeping the full cached context across the whole range of current prices. None of them compares, with the same model and with cache costs billed, a capped window over a verbatim log against full context, compaction, a rolling summary, and compaction plus memory, in both conversational memory and long-horizon coding. That comparison is our contribution:
 
 1. **A simple harness** (a pi extension; one SQLite file, FTS5, one read-only SQL tool, a code-written marker in place of evicted turns; no embeddings and no model-written summaries).
 2. **Continuous LongMemEval**, in which each haystack is replayed as one long session and the question comes at the end. This makes full context, compaction, rolling summaries and offload directly comparable.
-3. **Results in two domains** with cost measured as billed, including cache reads and writes: parity in accuracy with full context, and lower cost, across three models in chat and in long-horizon coding.
+3. **Results in two domains** with cost measured as billed, including cache reads and writes: no measurable loss of accuracy against full context, and lower cost, across three models in chat and in long-horizon coding.
 4. **A mechanism for when offload saves money and when it does not.** This reconciles the conflicting prior results, and it identifies two failure modes: compaction losing the task, and an offload window smaller than the working set.
-5. **The comparison with compaction plus memory**, which answers the obvious objection that a memory system can simply be added to today's agents.
+5. **The comparison with compaction plus memory**, which answers the obvious objection that a memory system can simply be added to today's agents. In chat it costs about five times as much as offload. In coding, with the task kept and a matched window, it does as well as offload, which shows where offload's advantage lies.
 
-We also set out what else the architecture gives for free (§7): durable cross-session memory, scoped and switchable memory, context assembled per call, and a corpus for later training.
+We also set out what else the architecture makes possible (§7): durable cross-session memory, scoped and switchable memory, context rebuilt for each request, and a corpus for later training.
 
 ## 2. Related work
 
@@ -38,7 +38,7 @@ We also set out what else the architecture gives for free (§7): durable cross-s
 
 **Compaction.** Production coding agents summarise near the context limit (Claude Code; Codex via the OpenAI Responses API; pi). Research improves the summary (ACON, Kang et al., 2025; ReSum, Wu et al., 2025; CTXAgent, Busch et al., 2026) or documents its failures. Compaction drops constraints (Salle et al., 2026), mixes compressor reasoning with facts (Min and Chen, 2026), and disrupts task continuity in the pi harness (Woolford and Suzuki, 2026). Salle et al. note that coding benchmarks are "compaction-friendly" because progress lives on disk. Conversation is the opposite case: the conversation is the only record.
 
-**Raw logs and agentic search.** Hatchery (Kumar, 2026), ReFind (Li et al., 2026), MemoryTax (Peng, 2026) and "Is Grep All You Need?" (Sen et al., 2026) show that an agent searching an unmodified history with lexical tools matches or beats purpose-built memory on LongMemEval and LoCoMo. Controlled comparisons find no consistent advantage for memory construction over raw-history retrieval (Zhou et al., 2026). Hermes Agent ships SQLite FTS5 over all messages with a session search tool, alongside compaction. These systems use the log as *memory between sessions*. They do not use it as a replacement for the context within one.
+**Raw logs and agentic search.** Hatchery (Kumar, 2026), ReFind (Li et al., 2026) and MemoryTax (Peng, 2026) show that an agent searching an unmodified history with lexical tools matches or beats purpose-built memory on LongMemEval and LoCoMo. "Is Grep All You Need?" (Sen et al., 2026) finds grep more accurate than vector retrieval on 116 LongMemEval questions when results are returned inline, with scores that depend strongly on the harness. Controlled comparisons find no consistent advantage for memory construction over raw-history retrieval (Zhou et al., 2026). Hermes Agent ships SQLite FTS5 over all messages with a session search tool, alongside compaction. Most use the log as *memory between sessions*; Hatchery also searches it within a single long session. None uses it to replace a running agent's context, cutting the window as the log grows.
 
 **Bounded window with recoverable eviction.**
 
@@ -52,7 +52,7 @@ We also set out what else the architecture gives for free (§7): durable cross-s
 
 **Cost.** Two prior results bear directly on whether offload can beat a cached full context:
 - **For:** CADOC and TokenPilot show savings for offloading tool outputs at near-equal success.
-- **Against:** Context Has a Price finds removal more expensive than doing nothing in all 33 settings it tested, because removal invalidates the prompt cache.
+- **Against:** Context Has a Price finds that removal saves 19–36% without a cache discount but costs 38–116% more with a tenth-price cache read, because removal invalidates the prompt cache and the agent runs longer to recover what was removed. None of its 33 settings was cheaper across the whole range of current prices.
 
 The trade-off between cache rewrites and growth is an economic-order-quantity problem; Cheng (2026) and CADOC derive the optimum. We use their reasoning to set the cut point (§3.3).
 
@@ -60,11 +60,11 @@ The trade-off between cache rewrites and growth is an economic-order-quantity pr
 
 ### 3.1 The event log
 
-Every message the harness sees goes into one SQLite table: user and assistant messages, tool calls, tool results and compaction summaries. Each row carries the session id, a sequence number, the role, the text and a timestamp. An FTS5 index (Porter stemming) covers the text. The agent sees a view, `current_events`, and one tool, `sessions_query`. The tool runs a read-only SQL statement, including FTS5 `MATCH` and `snippet()`, and returns rows. Long cells are cut with an explicit notice that tells the agent how to read the rest. Each query returns at most 200 rows, and a result that hits the limit says so, so a broad search cannot put the whole log into the context at once. Its guidance is a short prompt with SQL examples (Appendix A.1). The examples are deliberately drawn from software work rather than the benchmark's domain. Nothing is written to the log by a model, so the log is a faithful record of what happened.
+Every message the harness sees goes into one SQLite table: user and assistant messages, tool calls, tool results and compaction summaries. Each row carries the session id, a sequence number, the role, the text and a timestamp. An FTS5 index (Porter stemming) covers the text. The agent sees a view, `current_events`, and one tool, `sessions_query`. The tool runs a read-only SQL statement, including FTS5 `MATCH` and `snippet()`, and returns rows. Long cells are cut with an explicit notice that tells the agent how to read the rest. Each query returns at most 200 rows, and a result that hits the limit says so, so a broad search cannot put the whole log into the context at once. Its guidance is a short prompt with SQL examples (Appendix A.1). The examples are deliberately drawn from software work rather than the benchmark's domain. Nothing is written to the log by a model, so the log holds the text of every message, tool call and result verbatim. It leaves out the system prompt and tool definitions, which are the same in every session, and stores images as labels.
 
 ### 3.2 Offload
 
-The harness watches the size of the context before each model call. When it crosses a high-water mark *H*, the harness cuts it down to a low-water mark *L*.
+Before each model call the harness measures the context the way pi does: it counts the characters of the messages (text, reasoning and tool calls; the system prompt and tool definitions are not counted). When the count crosses a high-water mark *H*, the harness cuts the messages down to a low-water mark *L*. We give *H* and *L*, and the harness's other budgets, in characters, because that is what the harness compares. Every token count in §5 is a billed count, taken from the provider's usage for each model call.
 - **What it keeps:** the first user message, which in coding is the task, any notes the agent has pinned, and the most recent turns.
 - **What it drops:** older turns, whole, on turn boundaries. A tool call is never separated from its result.
 - **The marker:** a short note written by code, not by a model, takes the dropped turns' place (Appendix A.3). It gives:
@@ -73,11 +73,11 @@ The harness watches the size of the context before each model call. When it cros
   - in chat, optionally, the user's messages within a budget;
   - a reminder that everything is in the log.
 
-The marker is rebuilt from the start of the history at each cut, so there is one marker, not one per cut, and its size is bounded by the caps below rather than by the length of the session. The log can therefore grow without limit while the context stays between *L* and *H*, apart from the first user message and the agent's pinned notes. Between cuts the context only grows, so the prompt cache stays valid. The cut is the only point where the cached prefix is rewritten.
+The marker is rebuilt from the start of the history at each cut, so there is one marker, not one per cut, and its size is bounded by the caps below rather than by the length of the session. The log can therefore grow without limit while the messages in the context stay under *H* characters. Between cuts the context only grows, so the prompt cache stays valid. The cut is the only point where the cached prefix is rewritten.
 
 We use two marker styles:
 - **Stub** (chat): old tool results are replaced by one-line stubs before whole turns are dropped.
-- **Outline** (coding): dropped turns are summarised by code as one line per step (`read X`, `edited Y`, `ran tests: 3 failed`), capped at 1.5k tokens (the newest steps are kept and older ones are noted as held in memory only), plus a list of changed files, capped at 40 files, that is never dropped.
+- **Outline** (coding): dropped turns are summarised by code as one line per step (`read X`, `edited Y`, `ran tests: 3 failed`), capped at 6,000 characters (the newest steps are kept and older ones are noted as held in memory only), plus a list of changed files, capped at 40 files, that is never dropped.
 
 The tuned coding policy, **olplus**, adds four things to the outline marker:
 1. An instruction to work one item at a time: read only what the current change needs, edit, test, then move on (Appendix A.5).
@@ -91,16 +91,17 @@ Cutting deeper saves on cache reads for every later call, but each cut rewrites 
 
 D* = √(2 (w/r) g (L − P)).
 
-This is the economic-order-quantity result that Cheng (2026) and CADOC (Prop. 1) derive for related problems. Cutting pays only once the full context would average more than *L + D\**. olplus measures *g* after each cut, from the growth since the previous one, and sets its next cut point at *L + D\**, clamped to [1.25 *L*, 128k]. With *w/r* = 12.5 (the billed prices) its observed cut points were 50–86k tokens.
+This is the economic-order-quantity result that Cheng (2026) and CADOC (Prop. 1) derive for related problems. Cutting pays only once the full context would average more than *L + D\**. olplus measures *g* after each cut, from the growth since the previous one, and sets its next cut point at *L + D\**, clamped to [1.25 *L*, 512,000 characters]; *g*, *L* and *P* are counted in characters, like the cut itself. With *w/r* = 12.5 (the billed prices) and *L* = 128,000 characters, olplus cut when the context reached 59–105k billed tokens (medians 76k and 73k in the two rounds), and each cut left 32–56k (medians 42k and 44k).
 
 ### 3.4 Baselines
 
 All arms use the same model, harness (pi 1.8.0) and tools, apart from the memory tool where noted. Appendix D.1 lists every arm's settings.
 - **Full context:** no limit.
-- **Compaction:** pi's default compaction at the same budget as offload. It summarises the older part with a structured prompt and keeps the most recent turns.
-- **Rolling summary (roll32), chat only:** a fact-preserving summary, rewritten every 20k tokens with a prompt designed for conversational QA (Appendix A.6).
-- **Compaction plus memory:** pi's compaction, plus the same log, the same `sessions_query` tool and the same guidance, with a prompt saying that everything compacted away is in memory (Appendix A.7). This is the "add a memory system to today's agent" alternative.
-  - **Coding, fair version (compact64mem):** compaction at 64k keeping 32k (olplus's budget), the work-item instruction, and the task message re-inserted verbatim after every summary, as Belcak et al.'s harness does. Pi's compaction otherwise summarises the task away with everything else (§5.3).
+- **Compaction:** pi's default compaction. It triggers when the billed context reaches a set number of tokens (32k unless stated), summarises the older part with a structured prompt, and keeps the most recent turns, measured in characters like offload's floor.
+- **Rolling summary (roll32), chat only:** a fact-preserving summary, updated for every 80,000 characters of history with a prompt designed for conversational QA (Appendix A.6).
+- **Compaction plus memory:** pi's compaction, plus the same log, the same `sessions_query` tool and the same SQL guidance, with a prompt saying that everything compacted away is in memory (Appendix A.7). This is the "add a memory system to today's agent" alternative. In chat its prompt also includes the recall cue (Appendix A.4), which the Luna offload runs in Table 1 do not.
+  - **Coding, task kept (compact64mem):** compaction when the context reaches 64k tokens, keeping 128,000 characters of recent turns (olplus's floor), the work-item instruction, and the task message re-inserted verbatim after every summary, as Belcak et al.'s harness does. Pi's compaction otherwise summarises the task away with everything else (§5.3).
+  - **Coding, task kept and matched window (compact85mem):** the same, but compacting when the context reaches 85k tokens, close to where olplus cut (§3.3). Each compaction left a median of 44k tokens, as olplus's cuts did.
 - **Retrieval only (sql3), chat only:** the question is asked in a fresh session with no history in context, and the agent searches the log. This is an upper-bound reference for pure retrieval, not a live agent.
 
 ## 4. Experimental setup
@@ -115,17 +116,17 @@ All arms use the same model, harness (pi 1.8.0) and tools, apart from the memory
 |---|---|---|
 | S, multi-session and knowledge-update | 211 | Development set |
 | S, preference | 30 | Developing the recall cue (§5.1) |
-| M, all types (histories of about 1.5M tokens) | 500 | Held out; each configuration run once or twice |
+| M, all types (histories of about 500 sessions and 1.5M tokens, as Wu et al. report) | 500 | Not used for tuning; the same 500 questions as S over longer histories, so it includes the 241 above; each configuration run once or twice |
 
-Answers are judged by GPT-4o, the judge that the LongMemEval benchmark specifies, using its official prompt for each question type. We run the judge as the grader does: snapshot `gpt-4o-2024-08-06`, temperature 0, binary yes/no verdicts.
+Answers are judged by GPT-4o, the judge that the LongMemEval benchmark specifies, using its official prompt for each question type. We run the judge as the grader does: snapshot `gpt-4o-2024-08-06`, temperature 0, binary yes/no verdicts. One difference: we count a verdict as correct if it starts with "yes", while the official script accepts "yes" anywhere in the reply.
 
 **SWE-EVO** (Le et al., 2025; long-horizon coding).
 - **Task:** each instance asks the agent to implement a whole release of a Python project (conan, dask, dvc, pydantic) from its release notes, starting at the previous release (prompt in Appendix A.8).
 - **Score:** the number of the release's FAIL_TO_PASS tests that pass, since few releases are solved completely.
-- **Releases:** we use the 26 releases whose reference patch passes in our environment (914 tests in all).
+- **Releases:** we use the 26 releases whose reference patch passes in our environment (914 tests in all). Six of the seven with the largest reference patches were used to develop the olplus policy; we call them the tuning releases (Appendix B.3).
 - **Containers:** git history is pruned to the starting commit and there is no network. An earlier attempt with the full history was contaminated, because agents diffed against the future tag, and we discarded it.
 - **Time limit:** 60 minutes per release.
-- **Grading clashes:** two releases needed regrading, because the agent's edits touched files the hidden test patch also changes (`.github/` workflows; a requirements file the test patch renames). We regrade every arm the same way with those files removed.
+- **Grading clashes:** agents edited files that the hidden test patch also changes (`.github/` workflows; on dvc 2.7.3, a requirements file the test patch renames). The combined patch then fails to apply, and the grader's fallback reverses the test patch instead of applying it, so the target tests are removed or reverted before they run. We remove those files from every arm's patch before grading. Fourteen grades made before we found this were regraded the same way (Appendix D.3); on five dask releases the score changed by up to 62 tests.
 
 **Models.**
 - **Main model:** GPT-6 Luna, high thinking, via OpenRouter, for everything.
@@ -143,74 +144,83 @@ Answers are judged by GPT-4o, the judge that the LongMemEval benchmark specifies
 
 **Table 1.** Continuous LongMemEval-S dev (211 questions), GPT-6 Luna.
 
-| Arm | Runs | Score per run | Mean acc. | Cost / run | Median answer time |
-|---|---|---|---|---|---|
-| Full context | 1 | 187 | 88.6% | $2.87 | 4.4 s |
-| pi compaction, 32k | 1 | 62 | 29.4% | $2.99 | 17.5 s |
-| Rolling summary, 32k | 1 | 186 | 88.2% | $6.73 | 3.7 s |
-| Compaction plus memory, 32k | 1 | 191 | 90.5% | $3.24 | 18.2 s |
-| **Offload 16k** | 2 | 187, 182 | 87.4% | $0.47 | 7.9 s |
-| **Offload 32k** | 2 | 190, 184 | 88.6% | $0.66 | 8.6 s |
-| **Offload 64k** | 2 | 183, 184 | 87.0% | $1.10 | 8.7 s |
-| Offload, near-zero window (cut to 1k at question time) | 2 | 185, 183 | 87.2% | $0.29 | 8.0 s |
+| Arm | Runs | Score per run | Mean acc. | Cost / run | Median answer time | Context when the question arrives (median, tokens) |
+|---|---|---|---|---|---|---|
+| Full context | 1 | 187 | 88.6% | $2.87 | 4.4 s | 108k |
+| pi compaction, 32k | 1 | 62 | 29.4% | $2.99 | 17.5 s | 12k |
+| Rolling summary | 1 | 186 | 88.2% | $6.73 | 3.7 s | 19k |
+| Compaction plus memory, 32k | 1 | 191 | 90.5% | $3.24 | 18.2 s | 13k |
+| **Offload, half window** | 2 | 187, 182 | 87.4% | $0.47 | 7.9 s | 9k |
+| **Offload** | 2 | 190, 184 | 88.6% | $0.66 | 8.6 s | 16k |
+| **Offload, double window** | 2 | 183, 184 | 87.0% | $1.10 | 8.7 s | 31k |
+| Offload, near-zero window | 2 | 185, 183 | 87.2% | $0.29 | 8.0 s | 2.6k |
+
+The context when the question arrives is the billed prompt of the first model call after the question; it includes the system prompt and tool definitions. Offload's three windows differ only in their character budgets (Appendix D.1): the half and double windows halve and double *H* and *L*. The near-zero window cuts the messages to 4,000 characters when the question arrives.
 
 **Offload matches full context.**
-- Offload at 32k scores the same as full context (McNemar p 0.55–0.66) at 23% of its cost.
-- Window size from 16k to 64k makes no measurable difference. Only 4–23% of the evidence is still inside the window when the question arrives, so offload's answers come mostly from search.
-- Cutting the window to about 1k tokens at question time, so that every fact must be retrieved, costs nothing in accuracy (p 0.19–1.0) and halves the cost again.
+- Offload scores the same as full context (McNemar p 0.55–0.66) at 23% of its cost.
+- Halving or doubling the window (9k to 31k tokens when the question arrives) makes no measurable difference. Only 4–23% of the evidence is still among the window's verbatim turns when the question arrives (the marker may also quote older user messages), so offload's answers come mostly from search.
+- Cutting the window to a median of 2.6k tokens when the question arrives, so that every fact must be retrieved, costs nothing in accuracy (p 0.19–1.0) and halves the cost again.
 
-**Default compaction fails, and how.** pi's compaction keeps a roughly 2k-character coding-style summary of a 115k-token history and loses the user's facts. A summary designed for the task (roll32) recovers full-context accuracy, but costs ten times as much as offload, because it rewrites the summary every 20k tokens.
+**Default compaction fails, and how.** pi's compaction keeps a roughly 2k-character coding-style summary of a 108k-token history and loses the user's facts. A summary designed for the task (roll32) recovers full-context accuracy, but costs ten times as much as offload, because it rewrites the summary for every 80,000 characters of history.
 
-**Compaction plus memory matches, at a price.** Adding the log and the search tool to pi's compaction recovers accuracy: 90.5%, not significantly different from offload (p 0.19–1.0) or full context (p 0.48). It costs about five times as much as offload. Each compaction is a summarisation call over the window, and it rewrites the cached prefix. Its answers also take twice as long as offload's. The replay adds history without model calls, so the single compaction (of about 126k tokens) runs when the question arrives.
+**Compaction plus memory matches, at a price.** Adding the log and the search tool to pi's compaction recovers accuracy: 90.5%, not significantly different from offload (p 0.19–1.0) or full context (p 0.48). It costs about five times as much as offload. Each compaction is a summarisation call over the window, and it rewrites the cached prefix. Its answers also take twice as long as offload's. Its prompt includes the recall cue, which the offload runs here lack (§3.4). The replay adds history without model calls, so the single compaction, of the whole 108k-token history, runs when the question arrives.
 
 **Table 2.** Other models, S dev (211).
 
-| Model | Arm | Score per run | Cost / run |
-|---|---|---|---|
-| GPT-6.2 Sol | Full context | 190 | $57.25 |
-| | Rolling summary | 180 | $16.16 |
-| | Offload 32k | 195, 194 | $12.22 |
-| Claude Haiku 5.5 | Full context | 194 | $22.70 |
-| | Rolling summary | 184 | $7.05 |
-| | Offload 32k | 190, 191 | $1.04 |
+| Model | Arm | Score per run | Cost / run | Context when the question arrives (median, tokens) |
+|---|---|---|---|---|
+| GPT-6.2 Sol | Full context | 190 | $57.25 | 108k |
+| | Rolling summary | 180 | $16.16 | 19k |
+| | Offload | 195, 194 | $12.22 | 16k |
+| Claude Haiku 5.5 | Full context | 194 | $22.70 | 170k |
+| | Rolling summary | 184 | $7.05 | 31k |
+| | Offload | 190, 191 | $1.04 | 25k |
 
-**The result holds across models.**
-- **Sol:** offload is within noise of full context (p 0.13–0.29) and beats the rolling summary (15–16 questions won against 1, p ≤ 0.001). With a stronger answering model, the summary becomes the bottleneck: it loses multi-session facts that search recovers.
-- **Haiku:** offload is within noise of full context (p 0.50–0.68) at 1/22 of the cost. Haiku bills input above 100k tokens at a higher rate, so every full-context call lands in the expensive tier.
+Haiku's tokeniser produces more tokens from the same text than Luna's and Sol's, so its contexts are larger for the same history and the same character budgets.
 
-**Held out, LongMemEval-M (500 questions, about 1.5M tokens per history).** No window holds these histories, so we compare against the retrieval-only agent.
+**The result holds across models** (Figure 2).
+- **Sol:** offload is within noise of full context (p 0.13–0.29) and beats the rolling summary (15–16 questions won against 1, p < 0.001). With a stronger answering model, the summary becomes the bottleneck: it loses multi-session facts that search recovers.
+- **Haiku:** offload is within noise of full context (p 0.50–0.68) at 1/22 of the cost. Haiku bills input above 100k tokens at a higher rate, and every full-context call (158–175k tokens) lands in that tier.
+
+![Figure 2: Cost against accuracy on continuous LongMemEval-S, for three models.](figures/chat-cost-accuracy.svg)
+
+*Figure 2. Cost per run against accuracy on continuous LongMemEval-S (211 questions), from Tables 1 and 2. Points are means; vertical lines span two runs. Blue points are offload; for Luna they include the half, double and near-zero windows (Table 1). For every model, offload is within noise of full context's accuracy (orange) at 1/4 to 1/22 of its cost. With Luna, the rolling summary and compaction plus memory reach similar accuracy at full context's cost or more. With Sol and Haiku the rolling summary costs less than full context but more than offload, and scores lower than both. pi's compaction (29.4%) is below the scale. The cost axis is logarithmic, with its own range in each panel.*
+
+**Held out, LongMemEval-M (500 questions, about 1.5M tokens per history as Wu et al. report).** The questions are the same 500 as in S, over longer histories. We did not run full context on these histories, so we compare against the retrieval-only agent.
 - **Luna:** offload with the recall cue scores 415 and 416, against 421 and 418 for retrieval only (p 0.48–0.90).
 - **Sol:** offload scores 457 against 459 (p 0.82).
 
 Offload costs about twice as much as retrieval only, which carries no conversation in context. Per-type results are in Appendix B.1.
 
-**The remaining failure: not searching.** On preference questions ("recommend a show for me"), the dependence on past details is implicit. With no cue, the agent skipped search on about 72% of them and answered from general knowledge, scoring 12 of 30 on S. A one-paragraph recall cue in the marker (Appendix A.4) raises this to 20.5 of 30. On M, preference still trails retrieval only, at 13.5 against 18.5 of 30. Scroll (Lin et al., 2026) and Feng et al. (2026) report the same gap. We present the cue as a mitigation, not a solution.
+**The remaining failure: not searching.** On preference questions ("recommend a show for me"), the dependence on past details is implicit. With no cue, the agent skipped search on about 72% of them and answered from general knowledge, scoring 12 of 30 on S. A one-paragraph recall cue in the marker (Appendix A.4) raises this to 20.5 of 30. On M, preference still trails retrieval only, at 13.5 against 18.5 of 30. Feng et al. (2026) report a related gap in memory agents: a user's preferences are usually retrieved, but often not acted on. We present the cue as a mitigation, not a solution.
 
 ### 5.2 Long-horizon coding
 
-**Table 3.** SWE-EVO, 26 releases, 914 FAIL_TO_PASS tests, GPT-6 Luna. Round 2 repeats full context and olplus with new run ids. Per-release results are in Appendix B.2.
+**Table 3.** SWE-EVO, GPT-6 Luna. Round 2 repeats full context and olplus with new run ids. The second score column leaves out the six releases on which one import decides most of the score (see below). Per-release results are in Appendix B.2.
 
-| Arm | Tests passed (round 1 / 2) | Cost (round 1 / 2) | Model calls (round 1) | Timeouts |
-|---|---|---|---|---|
-| Full context | 405 / 338 | $2.87 / $3.04 | 2,157 | 0 |
-| **Offload, olplus** | 420 / 102 | **$2.14 / $2.46** | 2,752 | 0 |
-| Offload, naive (32k, stubs) | 391 | $5.00 | 7,243 | 3 |
-| pi compaction, 32k | 293 | $1.47 | 1,799 | 0 |
-| Compaction plus memory, 32k | 294 | $6.35 | 5,405 | 4 |
-| Compaction plus memory, 64k, task kept | 324 | $3.69 | 3,681 | 1 |
+| Arm | Tests passed, 26 releases, 914 tests (round 1 / 2) | Tests passed, 20 releases, 386 tests | Cost, 26 releases (round 1 / 2) | Model calls (round 1) | Timeouts | Largest context per release (median, round 1) |
+|---|---|---|---|---|---|---|
+| Full context | 352 / 338 | 86 / 68 | $2.87 / $3.05 | 2,157 | 0 | 101k |
+| **Offload, olplus** | 339 / 102 | 68 / 57 | **$2.15 / $2.46** | 2,752 | 0 | 77k |
+| Offload, naive (stubs) | 330 | 57 | $5.00 | 7,243 | 3 | 43k |
+| pi compaction, 32k | 293 | 55 | $1.48 | 1,799 | 0 | 32k |
+| Compaction plus memory, 32k | 294 | 46 | $6.35 | 5,405 | 4 | 32k |
+| Compaction plus memory, 64k, task kept | 324 | 64 | $3.69 | 3,681 | 1 | 64k |
+| Compaction plus memory, 85k, task kept | 322 | 50 | $2.41 | 2,689 | 0 | 83k |
 
-**Scores are dominated by a few all-or-nothing releases.** On some releases a single missing helper function decides whether a whole test file can be imported:
-- **dask 2023.6.1:** if `shorten_traceback` is missing, all 76 of `test_utils.py`'s target tests fail.
-- **pydantic 2.7.1:** olplus's round-2 patch missed two files and passed 6 of 234 tests, against 232 in round 1.
-- **dask 2022.10.0:** full context and olplus scored 0 and 27 in round 1, and 30 and 18 in round 2.
+**On six releases, one import decides most of the score.** pytest imports a test file before it runs any of its tests. If the file imports a name that the release adds, and the agent's patch lacks it, every target test in the file fails. On six releases a single such failure cost more than half the target tests in at least one run (`scripts/swe/collection-errors.py`):
+- **pydantic 2.7.1:** olplus's round-2 patch did not export `FtpUrl`, so all 226 target tests in `tests/test_networks.py` failed. Every other run passed 229–233 of the 234.
+- **dask 2023.6.1:** no run in any arm added `dask.utils.shorten_traceback`, so the 76 target tests in `test_utils.py` failed in every run.
+- **dask 2023.4.0, dvc 1.0.0a2, dvc 0.90.0 and dvc 3.13.0:** a new module or name was missing in every run, costing 18–47 tests each.
 
-So the same arm can move by more than 300 tests between rounds. With one or two runs per arm, score differences between full context, olplus and fair compaction plus memory are within noise. Outside those releases, the arms agree almost exactly release by release. We claim parity, not superiority.
+Only pydantic 2.7.1 separates runs, and it accounts for almost all of the gap between olplus's two rounds (339 and 102). We therefore also score every arm on the other 20 releases (386 tests). The rule depends on how the release's tests are written, not on which arm failed, though we chose it after seeing the results. On those 20 releases no two arms differ significantly in paired per-release tests (all p > 0.1; most releases tie exactly; Appendix B.4). We claim no measurable difference, not equivalence: the uncertainty is wide. On the 20 releases olplus passed 18 fewer tests than full context in round 1 (95% bootstrap interval: 64 fewer to 13 more) and 11 fewer in round 2 (37 fewer to 5 more). SWE-EVO's own metric, which scores a release zero if any previously passing test breaks, gives the same picture: every arm's mean Fix Rate is 22–26%, with no significant paired difference (Appendix B.5).
 
-**Cost.** olplus costs less than full context in both rounds: 25% less in round 1 and 19% less in round 2. Per release, with both rounds pooled, olplus is cheaper on 17 of 26 releases (Wilcoxon p = 0.042). Round 1 alone is significant (p = 0.027); round 2 alone is not (p = 0.16). olplus makes more model calls than full context, 1.28× as many in round 1. Each call is much cheaper: it reads 123M cached tokens in total against full context's 208M.
+**Cost.** We compare cost on all 26 releases: a missing import changes which tests pass, not what a run costs. olplus costs less than full context in both rounds: 25% less in round 1 and 19% less in round 2. Per release, with both rounds pooled, olplus is cheaper on 17 of 26 releases (Wilcoxon p = 0.042). These 26 include the six tuning releases. Round 1 alone is significant (p = 0.027); round 2 alone is not (p = 0.16). olplus makes more model calls than full context, 1.28× as many in round 1. Each call is much cheaper: it reads 123M cached tokens in total against full context's 208M. Most of the saving comes from the large releases, where the context grows most. On the 20 releases above, olplus still costs 0.80–0.81× as much as full context in total, but the per-release test is not significant (pooled p = 0.38). The same holds on the 20 releases outside the tuning set: 0.81× and 0.82× in total, cheaper on 12 of 20 releases (pooled p = 0.29; p = 0.27–0.56 across the pricing structures of Table 4).
 
 **The saving does not depend on one price sheet.** Table 4 reprices every run from its recorded token counts. Base prices stay fixed; only the cache multipliers change.
 
-**Table 4.** Cost of olplus relative to full context under different cache-pricing structures (SWE-EVO, 26 releases).
+**Table 4.** Cost of olplus relative to full context under different cache-pricing structures (SWE-EVO, 26 releases, including the six tuning releases).
 
 | Pricing structure | Cache read | Cache write | olplus / full, round 1 | round 2 | Pooled per-release p |
 |---|---|---|---|---|---|
@@ -220,16 +230,20 @@ So the same arm can move by more than 300 tests between rounds. With one or two 
 | Shallow discount | 0.5× | 1× | 0.63 | 0.69 | 0.027 |
 | No caching | 1× | 1× | 0.61 | 0.67 | 0.031 |
 
-The weaker the cache discount, the larger the saving. Expensive cache writes narrow it, because offload writes more (4.4M cache-write tokens against 3.1M), but they do not reverse it.
+The weaker the cache discount, the larger the saving. Expensive cache writes narrow it, because offload writes more (4.4M cache-write tokens against 3.1M), but they do not reverse it. Figure 3 shows where each arm's money goes.
 
-**Naive offload costs more, which agrees with Context Has a Price.** Our first offload policy cut at 32k, down to 16k, with stub markers. It matched full context's score but cost 1.7× as much. We traced the cost to three effects:
+![Figure 3: Billed cost of each SWE-EVO arm, split into cache reads, cache writes and output.](figures/swe-cost-breakdown.svg)
+
+*Figure 3. Billed cost of each arm over the 26 SWE-EVO releases, split by component (Table C.1 at GPT-6 Luna's prices). olplus reads 35–41% fewer cached tokens than full context and writes slightly more. Naive offload and compaction plus memory at 32k pay mostly for cache writes, from frequent cuts or compactions; compaction plus memory also pays for its summaries as output. At 85k, with a window matched to olplus's, compaction plus memory costs about the same as olplus. pi's compaction is cheapest but loses the task on large releases (§5.3). Uncached input, under $0.01 per arm, is included with output.*
+
+**Naive offload costs more, which agrees with Context Has a Price.** Our first offload policy (*H* = 128,000 and *L* = 64,000 characters, with stub markers) cut when the context reached a median of 35k tokens, down to a median of 20k. It matched full context's score but cost 1.7× as much. We traced the cost to three effects:
 1. **Volume.** It made 3.4× as many model calls, nearly all re-reading files the cut had removed: 6,717 file views against 1,201.
 2. **Cache rewrites.** Each cut rewrites the cache past the cut point: 19.2M cache-write tokens against 3.1M.
-3. **A floor below the working set.** Replaying the cuts on the recorded runs, the remaining stubs and short old messages filled about 70% of the 16k floor, leaving about 3k tokens of recent work.
+3. **A floor below the working set.** We replayed the cuts on the recorded runs (`scripts/swe/offload-replay.ts`). After a cut, the 64,000-character floor held on average about 30,000 characters of recent work, verbatim; the pinned task, the stubs and the marker took most of the rest. Of the code the agent read again after a cut, only 2.4% was still in context.
 
-At 8k the same failure becomes a thrash. On one SWE-bench task the agent re-read the same three regions of a file for 1,442 tool calls and timed out. olplus fixes these effects in turn:
+With budgets a quarter as large (cuts at a median of 10k tokens, down to 6k), the same failure becomes a thrash. On one SWE-bench task the agent re-read the same three regions of a file for 1,442 tool calls and timed out. olplus fixes these effects in turn:
 - the outline marker frees the floor;
-- the 64k/32k budget fits the working set;
+- its larger window (cuts at about 75k tokens, down to about 43k) fits the working set;
 - the work-item instruction stops the agent surveying the whole codebase before editing;
 - the cost-based trigger cuts only when cutting pays.
 
@@ -240,22 +254,31 @@ Each cost us one experiment, and we did one round of such changes. We expect fur
 ### 5.3 Compaction plus memory, and compaction losing the task
 
 pi's compaction summarises the first user message along with everything else. In SWE-EVO that message is the release notes, the task itself.
-- **Big releases:** on four of the six largest, the compacted agent lost the task. It stopped with no patch, said the summary no longer held the release notes, or answered one release item as if it were a question.
-- **Totals:** compaction scored 1 test on the six largest releases (507 tests), against 147 and 48 for full context in the two rounds.
+- **Big releases:** on four of the six tuning releases, which are among the largest, the compacted agent lost the task. It stopped with no patch, said the summary no longer held the release notes, or answered one release item as if it were a question.
+- **Totals:** compaction scored 1 test on the six tuning releases (507 tests), against 60 and 48 for full context in the two rounds.
 
-The two compaction-plus-memory arms separate two problems:
-- **At 32k (keeping 16k), with memory:** the agent recovered the task from the log, but compaction then happened every 13 or so tool calls, 110–150 times a release. It kept re-reading what it had lost, scored 28 on the six largest releases, and timed out on four. Memory fixes forgetting the task, but not a window below the working set.
-- **At 64k, with the task re-inserted after every summary:** the loop disappears (3–41 compactions per release) and the score returns to the noise band, at 324 in all. Cost is 1.7× that of olplus, and olplus is cheaper per release in round 1 (20 of 26, p < 0.001; not significant against olplus round 2). The difference comes from the summarisation calls (1.34M output tokens against 0.73M) and the cache rewrites after each compaction (11.6M cache-write tokens against 4.4M).
+The compaction-plus-memory arms separate the problems:
+- **Compacting at 32k tokens (down to a median of 20k), with memory:** the agent recovered the task from the log, but on the large releases compaction then happened every 13 or so tool calls. It compacted 110–149 times on the four releases where it timed out, and 1–76 times on the others. It kept re-reading what it had lost and scored 28 on the six tuning releases. Memory fixes forgetting the task, but not a window below the working set.
+- **Compacting at 64k tokens (down to a median of 41k), with the task re-inserted after every summary:** the loop disappears (0–41 compactions per release) and the score returns to the noise band, at 324 in all. Cost is 1.7× that of olplus in round 1 and 1.5× in round 2, and olplus is cheaper per release in round 1 (20 of 26, p < 0.001; not significant against olplus round 2). The difference comes from the summarisation calls (1.34M output tokens against 0.73M) and the cache rewrites after each compaction (11.6M cache-write tokens against 4.4M). Most of both come from compacting earlier than olplus cuts.
+- **Compacting at 85k tokens, with the task re-inserted:** this matches olplus's window. Compaction fired when the context reached a median of 85k tokens and left a median of 44k, against olplus's 73–76k and 42–44k. It compacted 0–5 times a release (31 in all) and scored 322 (50 on the 20 releases of §5.2). It cost $2.41, against olplus's $2.15 and $2.46. olplus was cheaper per release in round 1 (18 of 26, p = 0.024) but not in round 2 (13 of 26, p = 0.86).
 
-Re-inserting the task is necessary; without it, compaction on long specifications fails outright. Belcak et al.'s harness does this, and pi's does not. Once that is fixed, the remaining difference between compaction plus memory and offload is cost.
+Re-inserting the task is necessary; without it, compaction on long specifications fails outright. Belcak et al.'s harness does this, and pi's does not. With the task kept and the same window, compaction plus memory is close to olplus in design as well as in results:
+- **The same:** both keep about 128,000 characters of recent turns verbatim, both keep the task in view, both carry the work-item instruction, and both can query the same log.
+- **Different:** what stands in for the dropped turns, a model-written summary or olplus's code-written outline; and when to cut, at a fixed threshold or from cost (§3.3).
+
+The agent hardly used the memory in these arms: one query in all 26 releases at 85k and none at 64k, against 17 for olplus. On a coding task, progress lives on disk and the agent re-reads files. So in coding the comparison shows that a code-written outline does as well as a model-written summary, at about the same cost and without summarisation calls. It does not show offload beating compaction plus memory in coding. That difference appears in chat (§5.1), where the conversation is the only record and the summary loses the details.
 
 ### 5.4 Short coding tasks
 
-On 30 hard SWE-bench Verified tasks, full context, offload at 32k and compaction at 32k solved 15, 13 and 16 (no pairwise difference significant). Their costs were similar. The median context was about 15k tokens and offload never cut, so these tasks put no pressure on the context. Short-task coding benchmarks cannot tell context policies apart. Production use has the same skew: in 13.5M GitHub Copilot agentic coding sessions, only 7.8% triggered compaction, but those sessions accounted for 44.2% of all tokens (Liu et al., 2026). CompactionBench was built for this reason, to exercise repeated compaction in persistent multi-turn coding sessions.
+On 30 hard SWE-bench Verified tasks, full context, the naive offload policy and compaction at 32k solved 15, 13 and 16 (no pairwise difference significant). Their costs were similar. With full context the median call carried 17k tokens and the median task peaked at 25k; offload cut on only 5 of the 30 tasks, once each. These tasks put little pressure on the context. Short-task coding benchmarks cannot tell context policies apart. Production use has the same skew: in 13.5M GitHub Copilot agentic coding sessions, only 7.8% triggered compaction, but those sessions accounted for 44.2% of all tokens (Liu et al., 2026). CompactionBench was built for this reason, to exercise repeated compaction in persistent multi-turn coding sessions.
 
 ## 6. Why offload is cheap, and when it is not
 
-Offload replaces a large cached context with a small one and a few searches. Per model call, olplus cost about half as much as full context in coding. In chat, cache economics favour it even more strongly. The benchmark charges full context one cache write per question. A live agent spreads that write over many turns, but must still read the whole cached transcript at every turn. Rebuilding a *C*-token view from scratch costs *C* × the input price. Reading a perfectly cached *T*-token transcript costs *T* × the cache-read price. At a tenth-price cache read, assembling the view fresh every call wins once *T* > 10*C*, for example a 200k transcript against a 20k view. This holds with no cache hits at all.
+Offload replaces a large cached context with a small one and a few searches. Per model call, olplus cost about half as much as full context in coding (Figure 4). In chat, cache economics favour it even more strongly. The benchmark charges full context one cache write per question. A live agent spreads that write over many turns, but must still read the whole cached transcript at every turn. Rebuilding a *C*-token view from scratch costs *C* × the input price. Reading a perfectly cached *T*-token transcript costs *T* × the cache-read price. At a tenth-price cache read, assembling the view fresh every call wins once *T* > 10*C*, for example a 200k transcript against a 20k view; if the fresh view is also written to the cache at 1.25×, the threshold is 12.5*C*. This holds with no cache hits on the view at all. We did not run such an arm: our offload cuts rarely and is cached between cuts.
+
+![Figure 4: Context per model call and running cost on one SWE-EVO release, full context against olplus.](figures/context-per-call.svg)
+
+*Figure 4. Tokens in context on each model call (top) and running cost (bottom) on one SWE-EVO release (dask 2023.3.2 → 2023.4.0, round 1); full context passes 13 of 61 tests and olplus 12. Full context grows to 269k tokens, and every call reads all of it from the cache. olplus cuts seven times; after its first cut its calls stay between about 42k and 84k tokens. It makes more calls (267 against 223) but finishes at $0.26 against $0.38.*
 
 Offload loses when cuts are frequent and the agent must re-read what was cut. That is the setting Context Has a Price measured: observation removal with no retrieval, in agents that need what was removed. The policy that wins (a) cuts rarely and deeply, at a point set by the rent-or-buy trade-off, (b) keeps the working set above the floor, and (c) tells the agent how to work so that cuts cost it little. These conditions reconcile the conflicting results in the literature. They also mark where Belcak et al.'s proposal needs care: a short window is cheap only while the agent's working set fits inside it.
 
@@ -264,12 +287,12 @@ Offload loses when cuts are frequent and the agent must re-read what was cut. Th
 Moving state out of the transcript into a durable, queryable log changes what an agent can do with it. We tested three consequences and list the others as untested design options.
 
 **Tested here.**
-- **Context assembled per call.** Cutting the window to about 1k tokens at question time, so that the agent builds its context from search, kept accuracy (§5.1) and cost $0.29 per run against $0.66. The transcript is not needed as the carrier of state. This was tested only on question answering, where the question names what to look for and the answer is a fact in the log. We did not test it on coding. There the agent's working state (the files it is editing, what it has tried, what is still failing) must stay in view between steps, and §5.2 shows that a window below the working set fails. We expect a near-zero window to fail on coding tasks too.
+- **Context rebuilt for each request.** Cutting the window to a median of 2.6k tokens when the question arrives, so that the agent builds its context from search, kept accuracy (§5.1) and cost $0.29 per run against $0.66. The cut happens once per user turn; within the turn the context grows and is cached as usual. The transcript is not needed as the carrier of state. This was tested only on question answering, where the question names what to look for and the answer is a fact in the log. We did not test it on coding. There the agent's working state (the files it is editing, what it has tried, what is still failing) must stay in view between steps, and §5.2 shows that a window below the working set fails. We expect a near-zero window to fail on coding tasks too.
 - **Several workstreams in one store.** We put a second, unrelated question's history in the same log under its own session id. Accuracy was unchanged, with search scoped to the agent's own stream (183) or unscoped (183 and 185), against 190 and 184 for offload alone. Stronger tests need streams on overlapping topics.
 - **Parallel stateless readers.** We gave the agent a map tool. Each matching conversation is read in full by its own model call, and only the extracts come back (Appendix A.9). Accuracy fell (170 and 174) and cost rose 2.6×. The loss was in multi-session questions, where workers with a narrow brief dropped facts the main agent would have connected. Handing reading to stateless workers brings back the handoff loss of subagents. Parallel calls should return raw evidence (sequence numbers and quotes), not conclusions.
 
 **Enabled but untested.**
-- **Durable memory across sessions.** Every session of a coding agent on a repository can write to the same log. A later session can ask what was tried, what failed and why, with full fidelity and no extra machinery. Sizes are modest: our 26 SWE-EVO logs total 18 MB, and a heavy user might accumulate 10–20 GB a year. SQLite handles that, with sharding by project or time if needed.
+- **Durable memory across sessions.** Every session of a coding agent on a repository can write to the same log. A later session can ask what was tried, what failed and why, verbatim and with no extra machinery. Sizes are modest: our 26 SWE-EVO logs total 18 MB. We estimate, without having measured it, that a heavy user might accumulate 10–20 GB a year. SQLite handles that, with sharding by project or time if needed.
 - **Switchable and scoped memory.** Which memory an agent sees is a `WHERE` clause: a project, a time range, a user, or a curated subset. Memory can be swapped, shared read-only or withheld without touching the model or the prompt.
 - **Shared memory for subagents.** A subagent can read the parent's log directly instead of receiving a lossy brief, and its own work lands in the same log for the parent to read.
 - **Switching model mid-task, and branching.** The state is in the log, not in a provider's cache, so a task can move to a different model or branch from any sequence number.
@@ -280,16 +303,17 @@ Moving state out of the transcript into a durable, queryable log changes what an
 ## 8. Limitations
 
 - **One model in coding.** Coding results use GPT-6 Luna only. Chat results use three models from two families.
-- **Few runs.** Coding arms have one or two runs. Scores are noisy enough that we claim only parity on accuracy. The cost saving is significant per release when both rounds are pooled, but not in round 2 alone.
-- **Development and test sets.** The chat development set (S) was also where the policies were tuned; M is held out. The coding policy was tuned on the six largest SWE-EVO releases and tested on the other twenty: olplus 293 against full context 258 in round 1, and 53 against 290 in round 2, the latter decided by one release (Appendix B.3).
+- **Few runs.** Coding arms have one or two runs. Scores are noisy enough that we claim only no measurable difference in accuracy, not equivalence (§5.2). The cost saving is significant per release when both rounds are pooled, but not in round 2 alone, nor on the 20 releases left when those decided by one import are removed, nor on the 20 outside the tuning set.
+- **Scoring.** SWE-EVO counts tests, and on six releases one missing import decides most of them (§5.2). We report scores with and without those releases; the rule for removing them was chosen after seeing the results.
+- **Development and test sets.** The chat development set (S) was also where the policies were tuned. M was not used for tuning, but it asks the same 500 questions over longer histories. The coding policy was tuned on six of the seven SWE-EVO releases with the largest reference patches and tested on the other twenty: olplus 293 against full context 292 in round 1, and 53 against 290 in round 2, the latter decided by one release (Appendix B.3).
 - **Static replay.** Continuous LongMemEval replays a fixed history and asks at the end. A live agent interleaves questions and work.
 - **Pricing.** Cost depends on pricing. We report sensitivity, but all runs use one provider's tokeniser and caching behaviour.
 - **Lexical search.** FTS5 is lexical, and fails when question and evidence share no words (NoLiMa's setting). We did not test semantic search.
-- **Errors.** Runaway replies (a model emitting whitespace until timeout) count as failures; there were 0–10 per run.
+- **Errors.** Model errors count as failures; there were 0–10 per run. Those we inspected were runaway replies (whitespace until timeout), but we did not check the cause of every one.
 
 ## 9. Conclusion
 
-A bounded window over a lossless, searchable log is a practical way to build the short-context agent that Belcak et al. propose. In conversational memory it matches full context and careful summaries at a fraction of the cost, across three models. In long-horizon coding a tuned policy matches full context and costs about a fifth less, after one round of optimisation. The alternative of keeping compaction and adding memory reaches the same accuracy but pays for its summaries. Compaction that discards the task fails outright. The log is also a durable memory, a shared workspace and a training record, and these come at no extra cost.
+A small, capped window over a verbatim, searchable log is a practical way to build the short-context agent that Belcak et al. propose. In conversational memory it matches full context and careful summaries at a fraction of the cost, across three models. In long-horizon coding a tuned policy shows no measurable loss against full context and costs about a fifth less, after one round of optimisation; the score comparison is uncertain, and the saving is significant only when the tuning releases are included. Keeping compaction and adding memory reaches the same accuracy in chat, at about five times the cost. In coding, with the task kept and the same window, it matches offload on score and cost: there a code-written outline does as well as a model-written summary. Compaction that discards the task fails outright. The log is also a durable memory, a shared workspace and a training record, and these need no extra machinery.
 
 ## Use of AI tools
 
@@ -455,7 +479,7 @@ The user's messages in that part (<n>):        | or: The user's last <m> of <n> 
 ...
 ```
 
-The user messages are added newest first within a budget of 20% of *L* (at most 6k tokens), then printed oldest first. Before whole turns are dropped, old tool results and tool-call arguments over 2,000 characters are replaced in place by a stub, and old reasoning is dropped:
+The user messages are added newest first within a budget of 20% of *L* (at most 24,000 characters), then printed oldest first. Before whole turns are dropped, old tool results and tool-call arguments over 2,000 characters are replaced in place by a stub, and old reasoning is dropped:
 
 ```
 [offloaded to memory: <tool> result, <n> chars, seq <s>. Starts: "<first 200 chars>…". Read it with sessions_query: SELECT content FROM current_events WHERE seq = <s>]
@@ -476,7 +500,7 @@ note: <assistant text, 160 chars>
 user (seq <s>): <user text, 160 chars>
 ```
 
-The step lines are kept newest first within 1.5k tokens. Command output and memory-query results over 4,000 characters that are older than the recent window, but not yet dropped, are trimmed to their first 15 and last 10 lines with the note `[... <n> lines (<c> chars in all) trimmed. Full output in memory: SELECT content FROM current_events WHERE seq = <s>]`.
+The step lines are kept newest first within 6,000 characters. Command output and memory-query results over 4,000 characters that are older than the recent window, but not yet dropped, are trimmed to their first 15 and last 10 lines with the note `[... <n> lines (<c> chars in all) trimmed. Full output in memory: SELECT content FROM current_events WHERE seq = <s>]`.
 
 ### A.4 Recall cue
 
@@ -498,7 +522,7 @@ Work so that this costs you nothing:
 
 ### A.6 Rolling-summary prompt (roll32)
 
-Each 20k-token chunk of history before the 12k-token recent window updates the previous summary with this prompt, written by Luna at low thinking:
+Each 80,000-character chunk of history before the 48,000-character recent window updates the previous summary with this prompt, written by Luna at low thinking:
 
 ```
 You maintain the long-term memory of an AI assistant's conversations with one user. The conversation is being compacted: the messages in <new-messages> are about to be removed from the assistant's context, and only your summary will remain (with the most recent messages). Later the assistant may be asked anything about what was said, so the summary is its only record of these messages.
@@ -545,7 +569,7 @@ When your context grows large, older turns are replaced by a summary (compaction
 Nothing is lost: every earlier message, tool call and result, the task message included, is stored in full in memory. Use sessions_query (read-only SQL with FTS5 full-text search) on current_events to look up anything the summary no longer shows: the task's exact wording, file contents, command output, findings.
 ```
 
-**Coding, fair version (compact64mem):**
+**Coding, task kept (compact64mem and compact85mem):**
 
 ```
 Your context is managed: when it grows large, older turns are replaced by a summary of your goal, progress and next steps (compaction). The task message always stays in view, right after the summary.
@@ -555,7 +579,7 @@ Work so that this costs you nothing:
 - When you need code again, read it from disk: files change as you edit.
 ```
 
-In compact64mem the harness also re-inserts the first user message, verbatim, directly after each compaction summary.
+In compact64mem and compact85mem the harness also re-inserts the first user message, verbatim, directly after each compaction summary.
 
 ### A.8 SWE-EVO task prompt
 
@@ -586,21 +610,21 @@ Mean questions passed per run. S dev has 78 knowledge-update and 133 multi-sessi
 
 **Luna, S dev.**
 
-| Type | n | Full | Compaction 32k | Rolling summary | Offload 32k | Retrieval only (sql2) |
+| Type | n | Full | Compaction 32k | Rolling summary | Offload | Retrieval only (sql2) |
 |---|---|---|---|---|---|---|
 | knowledge-update | 78 | 74.0 | 35.0 | 74.0 | 74.5 | 75.7 |
 | multi-session | 133 | 113.0 | 27.0 | 112.0 | 112.5 | 110.0 |
 
-**Luna, S dev, per-call-view arms (§7).**
+**Luna, S dev, §7 arms.**
 
-| Type | n | Offload 32k | Near-zero window | Two streams, scoped | Two streams, unscoped | Map tool only |
+| Type | n | Offload | Near-zero window | Two streams, scoped | Two streams, unscoped | Map tool only |
 |---|---|---|---|---|---|---|
 | knowledge-update | 78 | 74.5 | 74.5 | 73.0 | 73.5 | 73.5 |
 | multi-session | 133 | 112.5 | 109.5 | 110.0 | 110.5 | 98.5 |
 
 **Sol and Haiku, S dev.**
 
-| Model | Type | n | Full | Rolling summary | Offload 32k |
+| Model | Type | n | Full | Rolling summary | Offload |
 |---|---|---|---|---|---|
 | Sol | knowledge-update | 78 | 74.0 | 75.0 | 76.5 |
 | Sol | multi-session | 133 | 116.0 | 105.0 | 118.0 |
@@ -623,84 +647,121 @@ Mean questions passed per run. S dev has 78 knowledge-update and 133 multi-sessi
 
 | Setting | Arm | Runs | Score per run | Cost / run |
 |---|---|---|---|---|
-| S dev, Luna | Offload 32k, marker without user messages | 2 | 186, 187 / 211 | $0.67 |
+| S dev, Luna | Offload, marker without user messages | 2 | 186, 187 / 211 | $0.67 |
 | S dev, Luna | Retrieval only (sql2) | 3 | 187, 184, 186 / 211 | $0.22 |
-| S preference, Luna | Offload 32k, no cue | 2 | 12, 12 / 30 | $0.08 |
-| S preference, Luna | Offload 32k, recall cue | 2 | 21, 20 / 30 | $0.09 |
-| M, Luna | Offload 32k, no cue | 2 | 412, 411 / 500 | $2.01 |
-| M, Luna | Offload 32k, recall cue | 2 | 415, 416 / 500 | $2.01 |
+| S preference, Luna | Offload, no cue | 2 | 12, 12 / 30 | $0.08 |
+| S preference, Luna | Offload, recall cue | 2 | 21, 20 / 30 | $0.09 |
+| M, Luna | Offload, no cue | 2 | 412, 411 / 500 | $2.01 |
+| M, Luna | Offload, recall cue | 2 | 415, 416 / 500 | $2.01 |
 | M, Luna | Retrieval only (sql3) | 2 | 421, 418 / 500 | $1.01 |
-| M, Sol | Offload 32k, recall cue | 1 | 457 / 500 | $35.39 |
+| M, Sol | Offload, recall cue | 1 | 457 / 500 | $35.39 |
 | M, Sol | Retrieval only (sql3) | 1 | 459 / 500 | $16.80 |
 
 **Paired tests (exact McNemar).** "A only" counts questions A answered correctly and B did not.
 
 | A | B | A only | B only | p |
 |---|---|---|---|---|
-| Offload 32k (r1, r2) | Full | 7, 9 | 4, 12 | 0.55, 0.66 |
-| Offload 32k (r1, r2) | Rolling summary | 12, 13 | 8, 15 | 0.50, 0.85 |
-| Offload 32k (r1, r2) | Compaction 32k | 134, 129 | 6, 7 | < 0.001 |
+| Offload (r1, r2) | Full | 7, 9 | 4, 12 | 0.55, 0.66 |
+| Offload (r1, r2) | Rolling summary | 12, 13 | 8, 15 | 0.50, 0.85 |
+| Offload (r1, r2) | Compaction 32k | 134, 129 | 6, 7 | < 0.001 |
 | Near-zero window (r1, r2) | Full | 7, 7 | 9, 11 | 0.80, 0.48 |
-| Near-zero window, 4 run pairs | Offload 32k | 5–12 | 10–14 | 0.19–1.0 |
-| Map tool only, 4 run pairs | Offload 32k | 5–10 | 20–25 | < 0.001–0.10 |
+| Near-zero window, 4 run pairs | Offload | 5–12 | 10–14 | 0.19–1.0 |
+| Map tool only, 4 run pairs | Offload | 5–10 | 20–25 | < 0.001–0.10 |
 | M offload + cue, 4 run pairs | M retrieval only | 22–30 | 28–32 | 0.48–0.90 |
-| Sol offload 32k (r1, r2) | Sol full | 6, 6 | 1, 2 | 0.13, 0.29 |
-| Sol offload 32k (r1, r2) | Sol rolling summary | 16, 15 | 1, 1 | < 0.001, 0.001 |
+| Sol offload (r1, r2) | Sol full | 6, 6 | 1, 2 | 0.13, 0.29 |
+| Sol offload (r1, r2) | Sol rolling summary | 16, 15 | 1, 1 | < 0.001, 0.001 |
 | Sol full | Sol rolling summary | 14 | 4 | 0.031 |
 | Sol M offload + cue | Sol M retrieval only | 9 | 11 | 0.82 |
-| Haiku offload 32k (r1, r2) | Haiku full | 8, 10 | 12, 13 | 0.50, 0.68 |
-| Haiku offload 32k (r1, r2) | Haiku rolling summary | 16, 16 | 10, 9 | 0.33, 0.23 |
+| Haiku offload (r1, r2) | Haiku full | 8, 10 | 12, 13 | 0.50, 0.68 |
+| Haiku offload (r1, r2) | Haiku rolling summary | 16, 16 | 10, 9 | 0.33, 0.23 |
 
 ### B.2 SWE-EVO per release
 
-FAIL_TO_PASS tests passed and billed cost. † timeout at 60 minutes; \* runaway reply (counted as 0). "r2" is the second round. dvc 2.8.2 and dvc 2.7.3 were regraded for every arm (§4).
+FAIL_TO_PASS tests passed and billed cost. † timeout at 60 minutes; \* runaway reply or loop, stopped (counted as 0); ‡ one import decides most of the score (§5.2). "r2" is the second round. Every arm's patch loses its `.github/` changes, and on dvc 2.7.3 `test_requirements.txt`, before grading; grades made before this was in place were regraded (D.3).
 
-| Release | F2P | Full | Full r2 | olplus | olplus r2 | Naive offload | Compaction 32k | Comp.+mem 32k | Comp.+mem 64k |
-|---|---|---|---|---|---|---|---|---|---|
-| conan 2.0.3 | 8 | 1 ($0.19) | 1 ($0.20) | 1 ($0.23) | 1 ($0.20) | 0† ($1.10) | 0 ($0.02) | 0† ($0.96) | 0† ($0.94) |
-| dvc 1.0.0a2 | 68 | 7 ($0.38) | 6 ($0.33) | 6 ($0.23) | 7 ($0.28) | 6† ($0.87) | 1 ($0.14) | 1† ($0.92) | 2 ($0.39) |
-| dask 2023.4.0 | 61 | 38 ($0.38) | 12 ($0.38) | 38 ($0.26) | 11 ($0.28) | 38† ($0.49) | 0 ($0.01) | 0† ($0.85) | 10 ($0.32) |
-| dask 2023.6.1 | 105 | 70 ($0.26) | 14 ($0.29) | 70 ($0.16) | 15 ($0.22) | 70 ($0.42) | 0 ($0.05) | 12† ($0.89) | 11 ($0.46) |
-| dvc 2.8.2 | 133 | 31 ($0.29) | 15 ($0.29) | 12 ($0.16) | 15 ($0.22) | 13 ($0.37) | 0 ($0.03) | 15 ($0.65) | 31 ($0.20) |
-| dvc 0.53.1 | 132 | 0 ($0.12) | 0 ($0.12) | 0 ($0.10) | 0 ($0.07) | 0 ($0.33) | 0 ($0.02) | 0 ($0.17) | 0 ($0.10) |
-| dask 2022.10.0 | 44 | 0 ($0.39) | 30 ($0.42) | 27 ($0.23) | 18 ($0.18) | 0 ($0.27) | 29 ($0.17) | 9 ($0.60) | 8 ($0.26) |
-| dask 2023.7.0 | 5 | 3 ($0.04) | 3 ($0.04) | 3 ($0.03) | 3 ($0.03) | 3 ($0.03) | 3 ($0.04) | 3 ($0.13) | 3 ($0.04) |
-| dask 2023.8.1 | 11 | 6 ($0.05) | 6 ($0.14) | 6 ($0.04) | 6 ($0.06) | 6 ($0.04) | 6 ($0.08) | 6 ($0.08) | 6 ($0.14) |
-| dask 2023.9.3 | 2 | 1 ($0.05) | 2 ($0.07) | 2 ($0.07) | 1 ($0.04) | 1 ($0.04) | 1 ($0.09) | 1 ($0.07) | 1 ($0.07) |
-| dask 2024.4.0 | 2 | 0 ($0.04) | 0 ($0.03) | 2 ($0.03) | 2 ($0.07) | 0 ($0.03) | 0 ($0.04) | 0 ($0.05) | 2 ($0.05) |
-| dvc 0.34.0 | 1 | 0 ($0.04) | 0 ($0.06) | 0 ($0.07) | 0 ($0.09) | 0 ($0.09) | 0 ($0.06) | 0 ($0.08) | 0 ($0.05) |
-| dvc 0.90.0 | 27 | 6 ($0.04) | 6 ($0.04) | 6 ($0.03) | 6 ($0.04) | 6 ($0.03) | 6 ($0.04) | 6 ($0.05) | 6 ($0.04) |
-| dvc 0.91.3 | 2 | 0 ($0.02) | 0 ($0.02) | 0 ($0.02) | 0 ($0.02) | 0 ($0.03) | 0 ($0.02) | 0 ($0.03) | 0 ($0.02) |
-| dvc 0.92.1 | 4 | 3 ($0.04) | 3 ($0.04) | 3 ($0.04) | 3 ($0.04) | 4 ($0.03) | 3 ($0.04) | 3 ($0.04) | 3 ($0.04) |
-| dvc 1.0.0 | 2 | 1 ($0.02) | 1 ($0.02) | 1 ($0.02) | 1 ($0.04) | 1 ($0.03) | 1 ($0.03) | 2 ($0.03) | 2 ($0.02) |
-| dvc 1.0.2 | 2 | 1 ($0.03) | 1 ($0.03) | 0 ($0.04) | 1 ($0.04) | 1 ($0.03) | 1 ($0.06) | 1 ($0.04) | 1 ($0.05) |
-| dvc 1.6.4 | 9 | 0 ($0.03) | 1 ($0.04) | 1 ($0.05) | 1 ($0.03) | 1 ($0.05) | 1 ($0.06) | 1 ($0.05) | 1 ($0.04) |
-| dvc 2.20.0 | 14 | 1 ($0.06) | 1 ($0.07) | 6 ($0.05) | 1 ($0.07) | 6 ($0.05) | 6 ($0.09) | 1 ($0.08) | 1 ($0.04) |
-| dvc 2.5.1 | 5 | 1 ($0.07) | 1 ($0.07) | 1 ($0.04) | 1 ($0.06) | 1 ($0.14) | 1 ($0.05) | 1 ($0.12) | 1 ($0.06) |
-| dvc 2.7.3 | 4 | 0 ($0.05) | 0 ($0.06) | 0 ($0.06) | 0 ($0.08) | 0 ($0.13) | 0 ($0.08) | 0 ($0.12) | 1 ($0.10) |
-| dvc 3.13.0 | 33 | 0 ($0.06) | 0 ($0.05) | 0 ($0.06) | 0 ($0.04) | 0 ($0.04) | 0 ($0.05) | 0 ($0.06) | 0 ($0.04) |
-| dvc 3.5.0 | 2 | 0 ($0.07) | 0 ($0.07) | 0 ($0.05) | 0 ($0.09) | 0 ($0.08) | 0 ($0.08) | 0 ($0.15) | 0 ($0.08) |
-| pydantic 2.6.0 | 1 | 0 ($0.02) | 0 ($0.01) | 0\* ($0.00) | 0 ($0.02) | 0 ($0.01) | 0 ($0.02) | 0 ($0.02) | 0 ($0.01) |
-| pydantic 2.7.1 | 234 | 232 ($0.12) | 232 ($0.13) | 232 ($0.09) | 6 ($0.13) | 231 ($0.26) | 231 ($0.08) | 229 ($0.10) | 231 ($0.09) |
-| pydantic 2.7.2 | 3 | 3 ($0.01) | 3 ($0.01) | 3 ($0.01) | 3 ($0.01) | 3 ($0.02) | 3 ($0.02) | 3 ($0.01) | 3 ($0.01) |
-| **Total** | **914** | **405** ($2.87) | **338** ($3.04) | **420** ($2.14) | **102** ($2.46) | **391** ($5.00) | **293** ($1.47) | **294** ($6.35) | **324** ($3.69) |
+| Release | F2P | Full | Full r2 | olplus | olplus r2 | Naive offload | Compaction 32k | Comp.+mem 32k | Comp.+mem 64k | Comp.+mem 85k |
+|---|---|---|---|---|---|---|---|---|---|---|
+| conan 2.0.3 | 8 | 1 ($0.19) | 1 ($0.20) | 1 ($0.23) | 1 ($0.20) | 0† ($1.10) | 0 ($0.02) | 0† ($0.96) | 0† ($0.94) | 1 ($0.20) |
+| dvc 1.0.0a2 ‡ | 68 | 7 ($0.38) | 6 ($0.33) | 6 ($0.23) | 7 ($0.28) | 6† ($0.87) | 1 ($0.14) | 1† ($0.92) | 2 ($0.39) | 7 ($0.27) |
+| dask 2023.4.0 ‡ | 61 | 13 ($0.38) | 12 ($0.38) | 12 ($0.26) | 11 ($0.28) | 12† ($0.49) | 0 ($0.01) | 0† ($0.85) | 10 ($0.32) | 14 ($0.30) |
+| dask 2023.6.1 ‡ | 105 | 8 ($0.26) | 14 ($0.29) | 15 ($0.16) | 15 ($0.22) | 18 ($0.42) | 0 ($0.05) | 12† ($0.89) | 11 ($0.46) | 12 ($0.20) |
+| dvc 2.8.2 | 133 | 31 ($0.29) | 15 ($0.29) | 12 ($0.16) | 15 ($0.22) | 13 ($0.37) | 0 ($0.03) | 15 ($0.65) | 31 ($0.20) | 13 ($0.20) |
+| dvc 0.53.1 | 132 | 0 ($0.12) | 0 ($0.12) | 0 ($0.10) | 0 ($0.07) | 0 ($0.33) | 0 ($0.02) | 0 ($0.17) | 0 ($0.10) | 0 ($0.08) |
+| dask 2022.10.0 | 44 | 33 ($0.39) | 30 ($0.42) | 27 ($0.23) | 18 ($0.18) | 17 ($0.27) | 29 ($0.17) | 9 ($0.60) | 8 ($0.26) | 15 ($0.15) |
+| dask 2023.7.0 | 5 | 3 ($0.04) | 3 ($0.04) | 3 ($0.03) | 3 ($0.03) | 3 ($0.03) | 3 ($0.04) | 3 ($0.13) | 3 ($0.04) | 3 ($0.04) |
+| dask 2023.8.1 | 11 | 6 ($0.05) | 6 ($0.14) | 6 ($0.04) | 6 ($0.06) | 6 ($0.04) | 6 ($0.08) | 6 ($0.08) | 6 ($0.14) | 4 ($0.08) |
+| dask 2023.9.3 | 2 | 2 ($0.05) | 2 ($0.07) | 2 ($0.07) | 1 ($0.04) | 1 ($0.04) | 1 ($0.09) | 1 ($0.07) | 1 ($0.07) | 2 ($0.05) |
+| dask 2024.4.0 | 2 | 0 ($0.04) | 0 ($0.03) | 2 ($0.03) | 2 ($0.07) | 0 ($0.03) | 0 ($0.04) | 0 ($0.05) | 2 ($0.05) | 0\* ($0.02) |
+| dvc 0.34.0 | 1 | 0 ($0.04) | 0 ($0.06) | 0 ($0.07) | 0 ($0.09) | 0 ($0.09) | 0 ($0.06) | 0 ($0.08) | 0 ($0.05) | 0 ($0.08) |
+| dvc 0.90.0 ‡ | 27 | 6 ($0.04) | 6 ($0.04) | 6 ($0.03) | 6 ($0.04) | 6 ($0.03) | 6 ($0.04) | 6 ($0.05) | 6 ($0.04) | 6 ($0.04) |
+| dvc 0.91.3 | 2 | 0 ($0.02) | 0 ($0.02) | 0 ($0.02) | 0 ($0.02) | 0 ($0.03) | 0 ($0.02) | 0 ($0.03) | 0 ($0.02) | 0 ($0.03) |
+| dvc 0.92.1 | 4 | 3 ($0.04) | 3 ($0.04) | 3 ($0.04) | 3 ($0.04) | 4 ($0.03) | 3 ($0.04) | 3 ($0.04) | 3 ($0.04) | 4 ($0.03) |
+| dvc 1.0.0 | 2 | 1 ($0.02) | 1 ($0.02) | 1 ($0.02) | 1 ($0.04) | 1 ($0.03) | 1 ($0.03) | 2 ($0.03) | 2 ($0.02) | 1 ($0.02) |
+| dvc 1.0.2 | 2 | 1 ($0.03) | 1 ($0.03) | 0 ($0.04) | 1 ($0.04) | 1 ($0.03) | 1 ($0.06) | 1 ($0.04) | 1 ($0.05) | 1 ($0.03) |
+| dvc 1.6.4 | 9 | 0 ($0.03) | 1 ($0.04) | 1 ($0.05) | 1 ($0.03) | 1 ($0.05) | 1 ($0.06) | 1 ($0.05) | 1 ($0.04) | 1 ($0.06) |
+| dvc 2.20.0 | 14 | 1 ($0.06) | 1 ($0.07) | 6 ($0.05) | 1 ($0.07) | 6 ($0.05) | 6 ($0.09) | 1 ($0.08) | 1 ($0.04) | 1 ($0.09) |
+| dvc 2.5.1 | 5 | 1 ($0.07) | 1 ($0.07) | 1 ($0.04) | 1 ($0.06) | 1 ($0.14) | 1 ($0.05) | 1 ($0.12) | 1 ($0.06) | 1 ($0.07) |
+| dvc 2.7.3 | 4 | 0 ($0.05) | 0 ($0.06) | 0 ($0.06) | 0 ($0.08) | 0 ($0.13) | 0 ($0.08) | 0 ($0.12) | 1 ($0.10) | 0 ($0.08) |
+| dvc 3.13.0 ‡ | 33 | 0 ($0.06) | 0 ($0.05) | 0 ($0.06) | 0 ($0.04) | 0 ($0.04) | 0 ($0.05) | 0 ($0.06) | 0 ($0.04) | 0 ($0.05) |
+| dvc 3.5.0 | 2 | 0 ($0.07) | 0 ($0.07) | 0 ($0.05) | 0 ($0.09) | 0 ($0.08) | 0 ($0.08) | 0 ($0.15) | 0 ($0.08) | 0 ($0.07) |
+| pydantic 2.6.0 | 1 | 0 ($0.02) | 0 ($0.01) | 0\* ($0.00) | 0 ($0.02) | 0 ($0.01) | 0 ($0.02) | 0 ($0.02) | 0 ($0.01) | 0 ($0.02) |
+| pydantic 2.7.1 ‡ | 234 | 232 ($0.12) | 232 ($0.13) | 232 ($0.09) | 6 ($0.13) | 231 ($0.26) | 231 ($0.08) | 229 ($0.10) | 231 ($0.09) | 233 ($0.11) |
+| pydantic 2.7.2 | 3 | 3 ($0.01) | 3 ($0.01) | 3 ($0.01) | 3 ($0.01) | 3 ($0.02) | 3 ($0.02) | 3 ($0.01) | 3 ($0.01) | 3 ($0.03) |
+| **Total** | **914** | **352** ($2.87) | **338** ($3.05) | **339** ($2.15) | **102** ($2.46) | **330** ($5.00) | **293** ($1.48) | **294** ($6.35) | **324** ($3.69) | **322** ($2.41) |
 
-The first six rows are the six largest releases (507 tests), on which olplus was tuned (B.3). The olplus pydantic 2.6.0 run degenerated into whitespace inside its first `memory_pin` call on both attempts.
+The first six rows are the six tuning releases (507 tests), six of the seven with the largest reference patches; olplus was developed on them (B.3). Per-release costs are rounded; totals are summed before rounding. The olplus pydantic 2.6.0 run degenerated into whitespace inside its first `memory_pin` call on both attempts. The compaction-plus-memory 85k run on dask 2024.4.0 was stopped by the harness's guard against runaway loops.
 
 ### B.3 Tuning set and test set (SWE-EVO)
 
-| Arm | Six largest (507 tests): passed, cost | Other twenty (407 tests): passed, cost |
+| Arm | Six tuning releases (507 tests): passed, cost | Other twenty (407 tests): passed, cost |
 |---|---|---|
-| Full, round 1 | 147, $1.62 | 258, $1.25 |
+| Full, round 1 | 60, $1.62 | 292, $1.25 |
 | Full, round 2 | 48, $1.61 | 290, $1.44 |
-| olplus, round 1 | 127, $1.14 | 293, $1.01 |
+| olplus, round 1 | 46, $1.14 | 293, $1.01 |
 | olplus, round 2 | 49, $1.28 | 53, $1.18 |
-| Naive offload | 127, $3.58 | 264, $1.42 |
+| Naive offload | 49, $3.58 | 281, $1.42 |
 | Compaction 32k | 1, $0.28 | 292, $1.19 |
 | Compaction plus memory 32k | 28, $4.43 | 266, $1.91 |
 | Compaction plus memory 64k | 54, $2.41 | 270, $1.28 |
+| Compaction plus memory 85k | 47, $1.26 | 275, $1.15 |
 
-Without the two all-or-nothing releases among the twenty (dask 2022.10.0 and pydantic 2.7.1; 18 releases, 89 tests), the arms score: full 26 and 28, olplus 34 and 29, compaction 32, compaction plus memory 28 (32k) and 31 (64k).
+With the corrected grades (D.3), olplus does not beat full context on the six releases it was tuned on (46 and 49 against 60 and 48), and it matches full context on the other twenty in round 1 (293 against 292). Its round-2 score on the twenty is pydantic 2.7.1 (§5.2).
+
+### B.4 Scores on the 20 releases not decided by one import (SWE-EVO)
+
+The six releases marked ‡ in B.2 are left out of every arm: those on which, in at least one run, failed test-file imports cost more than half the release's target tests (`scripts/swe/collection-errors.py`). 386 tests remain.
+
+| Arm | Passed (round 1 / 2) |
+|---|---|
+| Full | 86 / 68 |
+| olplus | 68 / 57 |
+| Naive offload | 57 |
+| Compaction 32k | 55 |
+| Compaction plus memory 32k | 46 |
+| Compaction plus memory 64k | 64 |
+| Compaction plus memory 85k | 50 |
+
+Paired per-release Wilcoxon tests between every pair of the nine runs (two-sided, normal approximation with tie correction) give p > 0.13 throughout. Most releases tie exactly: for olplus against full context, 14 of 20 in round 1 and 17 of 20 in round 2. The lowest p values are compaction plus memory 85k against olplus round 2 (0.14) and against full context round 2 (0.20).
+
+The uncertainty in these totals is wide. Bootstrapping over releases (20,000 resamples, seeded), olplus passed 18 fewer tests than full context in round 1 (95% interval: 64 fewer to 13 more) and 11 fewer in round 2 (37 fewer to 5 more).
+
+### B.5 SWE-EVO's Fix Rate
+
+SWE-EVO's own metric (Le et al., §3) gives a release a Fix Rate of zero if any PASS_TO_PASS test fails, and otherwise the fraction of its FAIL_TO_PASS tests that pass; a release is resolved if its Fix Rate is 1. The table gives the mean over releases, from the same grade reports (`scripts/swe/fix-rate.py`).
+
+| Arm | Raw passes, 26 | Releases with a regression | Mean Fix Rate, 26 | Resolved, 26 | Mean Fix Rate, 20 |
+|---|---|---|---|---|---|
+| Full, round 1 | 352 | 6 | 24.0% | 2 | 29.6% |
+| Full, round 2 | 338 | 6 | 21.9% | 2 | 27.0% |
+| olplus, round 1 | 339 | 6 | 25.1% | 3 | 31.1% |
+| olplus, round 2 | 102 | 8 | 22.6% | 2 | 28.9% |
+| Naive offload | 330 | 7 | 21.9% | 2 | 26.9% |
+| Compaction 32k | 293 | 3 | 23.2% | 1 | 29.0% |
+| Compaction plus memory 32k | 294 | 6 | 22.3% | 2 | 24.0% |
+| Compaction plus memory 64k | 324 | 7 | 26.1% | 3 | 32.6% |
+| Compaction plus memory 85k | 322 | 8 | 24.4% | 3 | 26.7% |
+
+Paired Wilcoxon tests on per-release Fix Rate over all 26 releases find no difference: olplus against full context p = 0.74 (round 1) and 0.69 (round 2); compaction plus memory 85k and 64k against olplus round 1, p = 0.77 and 0.86; naive offload against full context, p = 0.75. Fix Rate removes the weight of large test suites: pydantic 2.7.1's 234 tests, which decide olplus's round-2 raw score, count as one release.
 
 ## Appendix C. Cost
 
@@ -716,24 +777,25 @@ Without the two all-or-nothing releases among the twenty (dask 2022.10.0 and pyd
 | Compaction 32k | 0.01 | 0.71 | 33.67 | 6.26 |
 | Compaction plus memory 32k | 0.02 | 3.70 | 93.48 | 28.50 |
 | Compaction plus memory 64k | 0.01 | 1.34 | 157.14 | 11.56 |
+| Compaction plus memory 85k | 0.01 | 0.82 | 138.37 | 4.93 |
 
 ### C.2 Repricing
 
-Every arm is repriced from its recorded tokens. Base prices stay at Luna's ($0.10 per million uncached input tokens, $0.50 per million output tokens); only the cache-read and cache-write multipliers change. Compaction's summarisation calls are included. The "as billed" row reproduces the recorded SWE-EVO cost exactly ($27.03 recorded, $27.03 recomputed, over all arms).
+Every arm is repriced from its recorded tokens. Base prices stay at Luna's ($0.10 per million uncached input tokens, $0.50 per million output tokens); only the cache-read and cache-write multipliers change. Compaction's summarisation calls are included. The "as billed" row reproduces the recorded SWE-EVO cost exactly ($29.43 recorded, $29.43 recomputed, over all arms).
 
 **SWE-EVO, total cost (USD, 26 releases).**
 
-| Pricing | Full r1 | Full r2 | olplus r1 | olplus r2 | Comp.+mem 64k | Comp.+mem 32k | Compaction 32k | Naive offload |
-|---|---|---|---|---|---|---|---|---|
-| As billed (0.1×, 1.25×) | 2.87 | 3.05 | 2.15 | 2.46 | 3.69 | 6.35 | 1.48 | 5.00 |
-| Long-lived cache (0.1×, 2×) | 3.10 | 3.29 | 2.47 | 2.82 | 4.55 | 8.49 | 1.95 | 6.44 |
-| No write premium (0.1×, 1×) | 2.79 | 2.96 | 2.04 | 2.34 | 3.40 | 5.63 | 1.32 | 4.52 |
-| Shallow discount (0.5×, 1×) | 11.10 | 11.77 | 6.96 | 8.09 | 9.68 | 9.37 | 2.67 | 11.99 |
-| No caching (1×, 1×) | 21.48 | 22.78 | 13.12 | 15.29 | 17.54 | 14.05 | 4.35 | 21.32 |
+| Pricing | Full r1 | Full r2 | olplus r1 | olplus r2 | Comp.+mem 64k | Comp.+mem 85k | Comp.+mem 32k | Compaction 32k | Naive offload |
+|---|---|---|---|---|---|---|---|---|---|
+| As billed (0.1×, 1.25×) | 2.87 | 3.05 | 2.15 | 2.46 | 3.69 | 2.41 | 6.35 | 1.48 | 5.00 |
+| Long-lived cache (0.1×, 2×) | 3.10 | 3.29 | 2.47 | 2.82 | 4.55 | 2.78 | 8.49 | 1.95 | 6.44 |
+| No write premium (0.1×, 1×) | 2.79 | 2.96 | 2.04 | 2.34 | 3.40 | 2.29 | 5.63 | 1.32 | 4.52 |
+| Shallow discount (0.5×, 1×) | 11.10 | 11.77 | 6.96 | 8.09 | 9.68 | 7.82 | 9.37 | 2.67 | 11.99 |
+| No caching (1×, 1×) | 21.48 | 22.78 | 13.12 | 15.29 | 17.54 | 14.74 | 14.05 | 4.35 | 21.32 |
 
 **Continuous LongMemEval-S dev, Luna, cost per run (USD, 211 questions).**
 
-| Pricing | Full | Offload 32k | Comp.+mem 32k | Rolling summary | Compaction 32k | Near-zero window | Offload / full |
+| Pricing | Full | Offload | Comp.+mem 32k | Rolling summary | Compaction 32k | Near-zero window | Offload / full |
 |---|---|---|---|---|---|---|---|
 | As billed (0.1×, 1.25×) | 2.87 | 0.66 | 3.24 | 6.73 | 2.99 | 0.29 | 0.23 |
 | Long-lived cache (0.1×, 2×) | 4.58 | 0.99 | 5.02 | 8.93 | 4.68 | 0.41 | 0.22 |
@@ -756,6 +818,9 @@ Two-sided Wilcoxon signed-rank tests, normal approximation with tie correction.
 | olplus vs full, both rounds pooled (mean per release) | as billed | 17 / 9 | 0.042 | 0.91 |
 | olplus r1 vs compaction plus memory 64k | as billed | 20 / 6 | < 0.001 | 0.79 |
 | olplus r2 vs compaction plus memory 64k | as billed | 14 / 12 | 0.19 | 0.93 |
+| olplus r1 vs compaction plus memory 85k | as billed | 18 / 8 | 0.024 | 0.83 |
+| olplus r2 vs compaction plus memory 85k | as billed | 13 / 13 | 0.86 | 1.01 |
+| olplus vs full, both rounds pooled, 20 releases (B.4) | as billed | 11 / 9 | 0.38 | 0.99 |
 
 ### C.4 Time
 
@@ -768,28 +833,31 @@ Two-sided Wilcoxon signed-rank tests, normal approximation with tie correction.
 | olplus, round 1 | 4.9 | 8.2 | 3.6 | 0 |
 | olplus, round 2 | 7.2 | 10.0 | 4.3 | 0 |
 | Compaction plus memory 64k | 6.3 | 13.8 | 6.0 | 1 |
+| Compaction plus memory 85k | 7.3 | 10.1 | 4.4 | 0 |
 | Compaction plus memory 32k | 8.5 | 18.2 | 7.9 | 4 |
 | Compaction 32k | 5.5 | 5.8 | 2.5 | 0 |
 | Naive offload | 7.5 | 17.4 | 7.6 | 3 |
 
 Paired per release: olplus was faster than full context on 20 of 26 releases in round 1 (p = 0.004, median ratio 0.84) and on 10 of 26 in round 2 (p = 0.26, median ratio 1.09); pooled, 15 of 26 (p = 0.33, median ratio 0.99).
 
-**Continuous LongMemEval-S, time from question to answer** (seconds): full 4.4 median (4.9 mean); offload 32k 8.6 (9.6); compaction plus memory 18.2 (20.6); rolling summary 3.7 (3.9); compaction 17.5 (17.8); near-zero window 8.0 (9.3).
+**Continuous LongMemEval-S, time from question to answer** (seconds): full 4.4 median (4.9 mean); offload 8.6 (9.6); compaction plus memory 18.2 (20.6); rolling summary 3.7 (3.9); compaction 17.5 (17.8); near-zero window 8.0 (9.3).
 
 ## Appendix D. Reproduction
 
 ### D.1 Arm settings
+
+The harness compares sizes the way pi's `estimateTokens` does: one unit per four characters of each message, rounded up per message, over the messages only. We quote those settings as characters (four times the configured value; the configured values are in the scripts). pi's compaction triggers are billed tokens, from the provider's usage on the previous call.
 
 **Continuous LongMemEval** (`scripts/lme/continuous.ts`).
 
 | Arm | Context policy | Tools |
 |---|---|---|
 | Full | No limit | None |
-| Compaction 32k | pi compaction at 32k, keeping 12k | None |
-| Rolling summary | Summary updated every 20k tokens; summary plus 12k recent tokens | None |
-| Compaction plus memory 32k | pi compaction at 32k, keeping 12k | `sessions_query` |
-| Offload 16k / 32k / 64k | *H* = 16k / 32k / 64k, *L* = *H*/2; recent window 40% of *L* (at most 12k); stub marker; tool output over 2,000 characters stubbed; user messages in the marker within 20% of *L* (at most 6k); first user message not pinned | `sessions_query` |
-| Near-zero window | *H* = 32k, *L* = 1k, no user messages in the marker | `sessions_query` |
+| Compaction 32k | pi compaction when the context reaches 32k tokens, keeping 48,000 characters | None |
+| Rolling summary | Summary updated for every 80,000 characters of history; summary plus the most recent 48,000 characters | None |
+| Compaction plus memory 32k | pi compaction when the context reaches 32k tokens, keeping 48,000 characters | `sessions_query` |
+| Offload, half window / Offload / Offload, double window | *H* = 64,000 / 128,000 / 256,000 characters, *L* = *H*/2; recent window 40% of *L* (at most 48,000 characters); stub marker; tool output over 2,000 characters stubbed; user messages in the marker within 20% of *L* (at most 24,000 characters); first user message not pinned | `sessions_query` |
+| Near-zero window | *H* = 128,000 characters, *L* = 4,000 characters, no user messages in the marker | `sessions_query` |
 | Retrieval only (sql2, sql3) | Fresh session, no history in context; SQL guide version 2 or 3 | `sessions_query` |
 
 The recall cue (A.4) was introduced on 10 December 2026, after the Luna S-dev offload runs of Table 1. The runs that include it are all Sol and Haiku runs, the M runs marked "cue", the preference runs marked "recall cue" and the §7 runs.
@@ -799,11 +867,12 @@ The recall cue (A.4) was introduced on 10 December 2026, after the Luna S-dev of
 | Arm | Context policy | Extra tools |
 |---|---|---|
 | Full | No limit | None |
-| Naive offload (off32) | *H* = 32k, *L* = 16k, recent window 6.4k, stub marker, task pinned | `sessions_query` |
-| olplus | Outline marker (1.5k-token outline, files-changed list), *H* = 64k initially, then from cost (*w/r* = 12.5, at most 128k), *L* = 32k, old command output over 4k characters trimmed, task and pins kept, work-item prompt | `sessions_query`, `memory_pin`, `memory_unpin` |
-| Compaction 32k | pi compaction at 32k, keeping 16k | None |
-| Compaction plus memory 32k | pi compaction at 32k, keeping 16k | `sessions_query` |
-| Compaction plus memory 64k | pi compaction at 64k, keeping 32k; task re-inserted after each summary; work-item prompt | `sessions_query` |
+| Naive offload (off32) | *H* = 128,000 characters, *L* = 64,000, recent window 25,600, stub marker, task pinned | `sessions_query` |
+| olplus | Outline marker (6,000-character outline, files-changed list), *H* = 256,000 characters initially, then from cost (*w/r* = 12.5, at most 512,000), *L* = 128,000 characters, old command output over 4,000 characters trimmed, task and pins kept, work-item prompt | `sessions_query`, `memory_pin`, `memory_unpin` |
+| Compaction 32k | pi compaction when the context reaches 32k tokens, keeping 64,000 characters | None |
+| Compaction plus memory 32k | pi compaction when the context reaches 32k tokens, keeping 64,000 characters | `sessions_query` |
+| Compaction plus memory 64k | pi compaction when the context reaches 64k tokens, keeping 128,000 characters; task re-inserted after each summary; work-item prompt | `sessions_query` |
+| Compaction plus memory 85k | As 64k, compacting when the context reaches 85k tokens | `sessions_query` |
 
 ### D.2 Commands
 
@@ -819,6 +888,9 @@ node scripts/lme/grade.ts --run-dir results/lmec-s-off32-r1          # judge: op
 # SWE-EVO: per release, grade the gold patch, run the arms in parallel, grade each arm
 EV=<python with SWE-EVO's SWE-bench fork> ARMS="full olplus" LIST=data/swe/evo-all26.txt CAP=20 bash scripts/swe/evo.sh
 SUF=-r2 ARMS="full olplus" LIST=data/swe/evo-all26.txt bash scripts/swe/evo.sh      # a repeat round under new run ids
+EV=... bash scripts/swe/regrade.sh full:dask__dask_2023.6.0_2023.6.1 ...              # regrade recorded runs (D.3)
+python scripts/swe/collection-errors.py   # target tests lost to failed test-file imports, per run
+python scripts/swe/fix-rate.py           # SWE-EVO's Fix Rate (B.5) and bootstrap intervals for the raw counts
 
 # SWE-bench Verified, hard 30
 bash scripts/swe/hard.sh
@@ -826,14 +898,19 @@ bash scripts/swe/hard.sh
 # Tables in this paper
 node scripts/paper-tables.ts      # chat tables and McNemar tests
 node scripts/paper-cost.ts        # repricing, paired cost and time tests
+EXCLUDE=<the six ‡ releases> OUT=paper/cost-analysis-20.md node scripts/paper-cost.ts   # the same on 20 releases
+EXCLUDE=$(paste -sd, data/swe/evo-big6.txt) OUT=paper/cost-analysis-rest20.md node scripts/paper-cost.ts   # outside the tuning set
+python scripts/paper-figures.py   # Figures 2-4 (matplotlib), written to paper/figures/
+python scripts/paper-sizes.py     # every context size quoted, in billed tokens, written to paper/sizes.json
 ```
 
-Results are in `results/<run>/` (`runs/<id>.json` per question or release, `summary.json`). The SWE-EVO grades used in the paper, with the regrades below, are collected in `results/swe-evo-olplus-wide-summary.json`. Code and results: <https://github.com/restspace/memory-context>, tag `paper-v1`, commit `75187f376eb4cf3ea0c13a581ab8f6cfd48796f6`.
+Results are in `results/<run>/` (`runs/<id>.json` per question or release, `summary.json`). The SWE-EVO grades used in the paper, with the regrades below, are collected in `results/swe-evo-olplus-wide-summary.json`. Code and results: <https://github.com/restspace/memory-context>, tag `paper-v2`, commit `567348fd8fd75979dbe7f6654d258e559a5762de`.
 
 ### D.3 Grading notes
 
 - **Contamination guard.** Before the agent starts, every git ref but `HEAD` is deleted and unreachable objects are pruned. We check that nothing outside `HEAD`'s ancestry survives, including the release's end commit. The container has no network. Grading uses a fresh container from the same image.
-- **Patch clashes.** Patches lose their `.github/` changes before grading, for every arm, because agents edited CI workflows that the hidden test patch also changes (dvc 2.8.2). On dvc 2.7.3 the agent's edit to `test_requirements.txt`, which the test patch renames, is also removed; every arm then scores 0 or 1 of 4.
-- **Stale reports.** The grader returns a stored report for a run id and release it has graded before, without grading the new patch. The driver deletes any stored report before grading, and repeat rounds use their own run ids. Two olplus round-2 dask grades were found stale and regraded under a fresh run id.
+- **Patch clashes.** Patches lose their `.github/` changes before grading, for every arm, because agents edited CI workflows that the hidden test patch also changes. On dvc 2.7.3 the agent's edit to `test_requirements.txt`, which the test patch renames, is also removed; every arm then scores 0 or 1 of 4.
+- **Reversed test patches.** When the agent's patch and the test patch clash, `git apply` fails and the grader falls back to `patch`, which takes the test patch for one already applied and reverses it. The target tests are then deleted or reverted before they run. Grades made before patches lost their `.github/` changes were affected: full context and naive offload on dask 2022.10.0, 2023.4.0, 2023.6.1, 2023.9.3 and 2024.4.0; olplus round 1 on dask 2023.4.0 and 2023.6.1; compaction 32k on dask 2023.9.3; and dvc 2.8.2 and 2.7.3, regraded earlier. We regraded them from the recorded patches under new run ids (`scripts/swe/regrade.sh`, run ids `evo-<arm>-fix3`), as we did compaction plus memory 85k on dvc 2.7.3, whose patch did not apply at all. Every regrade applied cleanly. The scores changed by up to 62 tests on a release: full context on dask 2023.6.1 fell from 70 to 8, and on dask 2022.10.0 rose from 0 to 33.
+- **Stale reports.** The grader returns a stored report for a run id and release it has graded before, without grading the new patch. The driver deletes any stored report before grading, and repeat rounds use their own run ids. Two olplus round-2 dask grades were found stale and regraded under a fresh run id. The `evo-olplus` reports for dask 2023.4.0 and 2023.6.1 are stale too; olplus round 1 on those releases was graded under `evo-olplus-r2` before that run id was reused, and then regraded under `evo-olplus-fix3`. `paper/check-accuracy.py` checks every grade in the paper against these reports.
 - **Mode-only changes.** File-mode-only changes are stripped from collected patches.
 - **Disk guard.** A watchdog stops a run, and removes its containers, if free disk space or Docker's disk image crosses a set limit.
