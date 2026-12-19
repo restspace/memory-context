@@ -1,0 +1,20 @@
+{
+  "instance_id": "psf__requests_v2.12.2_v2.12.3",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/requests/models.py b/requests/models.py\nindex cb44eddd..d289acb1 100644\n--- a/requests/models.py\n+++ b/requests/models.py\n@@ -347,9 +347,9 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):\n         url = url.lstrip()\n \n         # Don't do any URL preparation for non-HTTP schemes like `mailto`,\n-        # `data`, `http+unix` etc to work around exceptions from `url_parse`,\n-        # which handles RFC 3986 only.\n-        if ':' in url and not url.lower().startswith(('http://', 'https://')):\n+        # `data` etc to work around exceptions from `url_parse`, which handles\n+        # RFC 3986 only. Schemes beginning with `http` are treated as HTTP.\n+        if ':' in url and not url.lower().startswith('http'):\n             self.url = url\n             return\n \n",
+  "patch_lines": 18,
+  "summary": "Updated `requests/models.py` to restore Requests’ historical handling of URLs whose schemes begin with `http`: they now go through normal URL preparation, including adding query parameters, while non-HTTP schemes remain unchanged. Manual checks passed for `httpfoo`, `http+unix`, and `mailto` URLs. The test suite could not run cleanly in this environment: full collection hit a pytest compatibility error, and the request tests encountered unavailable network/server fixtures.",
+  "totals": {
+    "input": 36,
+    "output": 3354,
+    "cacheRead": 155599,
+    "cacheWrite": 36622,
+    "cost": 0.007814340000000001,
+    "modelCalls": 12
+  },
+  "tool_calls": 26,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 60254
+}

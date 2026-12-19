@@ -1,0 +1,120 @@
+2026-12-18 04:17:07,494 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_2.21.1_2.21.2
+Building instance image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest for iterative__dvc_2.21.1_2.21.2
+2026-12-18 04:17:07,503 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest already exists, skipping build.
+2026-12-18 04:17:07,503 - INFO - Creating container for iterative__dvc_2.21.1_2.21.2...
+2026-12-18 04:17:07,593 - INFO - Container for iterative__dvc_2.21.1_2.21.2 created: ffd42b4ca15b54949c0a04bee4984185c8a7506bb4a1c3da30039a6c80295d6c
+2026-12-18 04:17:08,009 - INFO - Container for iterative__dvc_2.21.1_2.21.2 started: ffd42b4ca15b54949c0a04bee4984185c8a7506bb4a1c3da30039a6c80295d6c
+2026-12-18 04:17:08,011 - INFO - Intermediate patch for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-full-r2\pi-full\iterative__dvc_2.21.1_2.21.2\patch.diff, now applying to container...
+2026-12-18 04:17:08,611 - INFO - >>>>> Applied Patch:
+Checking patch tests/func/api/test_params.py...
+Checking patch dvc/repo/params/show.py...
+Applied patch tests/func/api/test_params.py cleanly.
+Applied patch dvc/repo/params/show.py cleanly.
+
+2026-12-18 04:17:08,751 - INFO - Git diff before:
+diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py
+index 5a79f54a4..6785e83dc 100644
+--- a/dvc/repo/params/show.py
++++ b/dvc/repo/params/show.py
+@@ -92,9 +92,11 @@ def _read_params(
+         fs_paths += [param.fs_path for param in params]
+ 
+     for fs_path in fs_paths:
++        name = os.sep.join(repo.fs.path.relparts(fs_path))
++        if not repo.fs.path.isabs(fs_path):
++            fs_path = repo.fs.path.join(repo.root_dir, fs_path)
+         from_path = _read_fs_path(repo.fs, fs_path, onerror=onerror)
+         if from_path:
+-            name = os.sep.join(repo.fs.path.relparts(fs_path))
+             res[name] = from_path
+ 
+     return res
+diff --git a/tests/func/api/test_params.py b/tests/func/api/test_params.py
+index b2e954539..85e82ae88 100644
+--- a/tests/func/api/test_params.py
++++ b/tests/func/api/test_params.py
+@@ -67,6 +67,9 @@ def test_params_show_targets(params_repo):
+         "bar": 2,
+         "foobar": 3,
+     }
++    assert api.params_show("params.yaml", stages="stage-1") == {
++        "foo": 5,
++    }
+ 
+ 
+ def test_params_show_deps(params_repo):
+@@ -168,3 +171,15 @@ def test_params_show_stage_without_params(tmp_dir, dvc):
+ 
+     with pytest.raises(DvcException, match="No params found"):
+         api.params_show(deps=True)
++
++
++def test_params_show_untracked_target(params_repo, tmp_dir):
++    tmp_dir.gen("params_foo.yaml", "foo: 1")
++
++    assert api.params_show("params_foo.yaml") == {"foo": 1}
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", stages="stage-0")
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", deps=True)
+2026-12-18 04:17:08,753 - INFO - Eval script for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-full-r2\pi-full\iterative__dvc_2.21.1_2.21.2\eval.sh; copying to container...
+2026-12-18 04:17:43,644 - INFO - Test runtime: 34.76 seconds
+2026-12-18 04:17:43,648 - INFO - Test output for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-full-r2\pi-full\iterative__dvc_2.21.1_2.21.2\test_output.txt
+2026-12-18 04:17:43,744 - INFO - Git diff after:
+diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py
+index 5a79f54a4..6785e83dc 100644
+--- a/dvc/repo/params/show.py
++++ b/dvc/repo/params/show.py
+@@ -92,9 +92,11 @@ def _read_params(
+         fs_paths += [param.fs_path for param in params]
+ 
+     for fs_path in fs_paths:
++        name = os.sep.join(repo.fs.path.relparts(fs_path))
++        if not repo.fs.path.isabs(fs_path):
++            fs_path = repo.fs.path.join(repo.root_dir, fs_path)
+         from_path = _read_fs_path(repo.fs, fs_path, onerror=onerror)
+         if from_path:
+-            name = os.sep.join(repo.fs.path.relparts(fs_path))
+             res[name] = from_path
+ 
+     return res
+diff --git a/tests/func/api/test_params.py b/tests/func/api/test_params.py
+index b2e954539..85e82ae88 100644
+--- a/tests/func/api/test_params.py
++++ b/tests/func/api/test_params.py
+@@ -67,6 +67,9 @@ def test_params_show_targets(params_repo):
+         "bar": 2,
+         "foobar": 3,
+     }
++    assert api.params_show("params.yaml", stages="stage-1") == {
++        "foo": 5,
++    }
+ 
+ 
+ def test_params_show_deps(params_repo):
+@@ -168,3 +171,15 @@ def test_params_show_stage_without_params(tmp_dir, dvc):
+ 
+     with pytest.raises(DvcException, match="No params found"):
+         api.params_show(deps=True)
++
++
++def test_params_show_untracked_target(params_repo, tmp_dir):
++    tmp_dir.gen("params_foo.yaml", "foo: 1")
++
++    assert api.params_show("params_foo.yaml") == {"foo": 1}
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", stages="stage-0")
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", deps=True)
+2026-12-18 04:17:43,744 - INFO - Grading answer for iterative__dvc_2.21.1_2.21.2...
+2026-12-18 04:17:43,749 - INFO - report: {'iterative__dvc_2.21.1_2.21.2': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/func/api/test_params.py::test_params_show_untracked_target']}, 'PASS_TO_PASS': {'success': ['tests/func/api/test_params.py::test_params_show_deps', 'tests/func/api/test_params.py::test_params_show_no_args', 'tests/func/api/test_params.py::test_params_show_no_params_found', 'tests/func/api/test_params.py::test_params_show_repo', 'tests/func/api/test_params.py::test_params_show_stage_without_params', 'tests/func/api/test_params.py::test_params_show_stages', 'tests/func/api/test_params.py::test_params_show_targets', 'tests/func/api/test_params.py::test_params_show_while_running_stage'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_2.21.1_2.21.2: resolved: False
+2026-12-18 04:17:43,750 - INFO - Attempting to stop container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-full-r2...
+2026-12-18 04:17:59,325 - INFO - Attempting to remove container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-full-r2...
+2026-12-18 04:17:59,456 - INFO - Container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-full-r2 removed.
+2026-12-18 04:17:59,457 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest...
+2026-12-18 04:17:59,495 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest removed.

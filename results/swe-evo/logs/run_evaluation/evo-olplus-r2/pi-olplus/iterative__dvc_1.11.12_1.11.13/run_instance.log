@@ -1,0 +1,236 @@
+2026-12-18 04:06:17,329 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_1.11.12_1.11.13
+Building instance image sweb.eval.x86_64.iterative__dvc_1.11.12_1.11.13:latest for iterative__dvc_1.11.12_1.11.13
+2026-12-18 04:06:17,335 - INFO - Image sweb.eval.x86_64.iterative__dvc_1.11.12_1.11.13:latest already exists, skipping build.
+2026-12-18 04:06:17,335 - INFO - Creating container for iterative__dvc_1.11.12_1.11.13...
+2026-12-18 04:06:17,389 - INFO - Container for iterative__dvc_1.11.12_1.11.13 created: 98f44ac033b3ce0330bd1af16e39fe8100c0a5dc96ac7d78cbe12744d02d9618
+2026-12-18 04:06:17,653 - INFO - Container for iterative__dvc_1.11.12_1.11.13 started: 98f44ac033b3ce0330bd1af16e39fe8100c0a5dc96ac7d78cbe12744d02d9618
+2026-12-18 04:06:17,654 - INFO - Intermediate patch for iterative__dvc_1.11.12_1.11.13 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_1.11.12_1.11.13\patch.diff, now applying to container...
+2026-12-18 04:06:18,065 - INFO - >>>>> Applied Patch:
+Checking patch tests/docker-compose.yml...
+Checking patch tests/unit/remote/test_local.py...
+Checking patch dvc/scm/git/__init__.py...
+Checking patch dvc/tree/local.py...
+Checking patch setup.py...
+Applied patch tests/docker-compose.yml cleanly.
+Applied patch tests/unit/remote/test_local.py cleanly.
+Applied patch dvc/scm/git/__init__.py cleanly.
+Applied patch dvc/tree/local.py cleanly.
+Applied patch setup.py cleanly.
+
+2026-12-18 04:06:18,148 - INFO - Git diff before:
+diff --git a/dvc/scm/git/__init__.py b/dvc/scm/git/__init__.py
+index 3c40856a1..7cf2aa660 100644
+--- a/dvc/scm/git/__init__.py
++++ b/dvc/scm/git/__init__.py
+@@ -314,7 +314,14 @@ class Git(Base):
+         with open(hook, "w+") as fobj:
+             fobj.write(f"#!/bin/sh\nexec dvc git-hook {name} $@\n")
+ 
+-        os.chmod(hook, 0o777)
++        try:
++            os.chmod(hook, 0o777)
++        except OSError:
++            # Some filesystems do not support changing permissions. Git hooks
++            # should still be installed where possible.
++            logger.debug(
++                "Failed to make hook '%s' executable", hook, exc_info=True
++            )
+ 
+     def _install_merge_driver(self):
+         self.repo.git.config("merge.dvc.name", "DVC merge driver")
+diff --git a/dvc/tree/local.py b/dvc/tree/local.py
+index 0be9a1dbe..e63ae7d39 100644
+--- a/dvc/tree/local.py
++++ b/dvc/tree/local.py
+@@ -298,7 +298,13 @@ class LocalTree(BaseTree):
+             self._unprotect_file(path)
+ 
+     def protect(self, path_info):
+-        self.chmod(path_info, self.CACHE_MODE)
++        try:
++            self.chmod(path_info, self.CACHE_MODE)
++        except OSError:
++            # Protecting cache files is best-effort. If the filesystem does
++            # not support changing permissions, DVC can still use the cache;
++            # it will just need to verify the file contents on subsequent use.
++            logger.debug("Failed to protect '%s'", path_info, exc_info=True)
+ 
+     def is_protected(self, path_info):
+         try:
+diff --git a/setup.py b/setup.py
+index eca0f80bb..7ac295504 100644
+--- a/setup.py
++++ b/setup.py
+@@ -133,7 +133,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.8.2",
+-    "moto==1.3.16.dev122",
++    "moto==1.3.16",
+     # moto's indirect dependency that is causing problems with flufl.lock's
+     # dependency (atpublic). See https://github.com/iterative/dvc/pull/4853
+     "aws-sam-translator<1.29.0",
+diff --git a/tests/docker-compose.yml b/tests/docker-compose.yml
+index 7dfab75de..6cd84986b 100644
+--- a/tests/docker-compose.yml
++++ b/tests/docker-compose.yml
+@@ -2,7 +2,8 @@
+ version: '3.2'
+ services:
+   azurite:
+-    image: mcr.microsoft.com/azure-storage/azurite:3.9.0
++    image: mcr.microsoft.com/azure-storage/azurite:3.10.0
++    command: azurite -L -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0
+     ports:
+       - "10000"
+   oss:
+diff --git a/tests/unit/remote/test_local.py b/tests/unit/remote/test_local.py
+index 5846c1ddf..ccd8049fb 100644
+--- a/tests/unit/remote/test_local.py
++++ b/tests/unit/remote/test_local.py
+@@ -65,28 +65,12 @@ def test_is_protected(tmp_dir, dvc, link_name):
+         assert tree.is_protected(foo)
+ 
+ 
+-@pytest.mark.parametrize("err", [errno.EPERM, errno.EACCES])
+-def test_protect_ignore_errors(tmp_dir, mocker, err):
++@pytest.mark.parametrize("err", [errno.EPERM, errno.EACCES, errno.EROFS])
++def test_protect_ignore_errors(tmp_dir, dvc, mocker, err):
+     tmp_dir.gen("foo", "foo")
+-    foo = PathInfo("foo")
+-    tree = LocalTree(None, {})
+-
+-    tree.protect(foo)
+ 
+     mock_chmod = mocker.patch(
+         "os.chmod", side_effect=OSError(err, "something")
+     )
+-    tree.protect(foo)
+-    assert mock_chmod.called
+-
+-
+-def test_protect_ignore_erofs(tmp_dir, mocker):
+-    tmp_dir.gen("foo", "foo")
+-    foo = PathInfo("foo")
+-    tree = LocalTree(None, {})
+-
+-    mock_chmod = mocker.patch(
+-        "os.chmod", side_effect=OSError(errno.EROFS, "read-only fs")
+-    )
+-    tree.protect(foo)
++    LocalTree(None, {}).protect(PathInfo("foo"))
+     assert mock_chmod.called
+2026-12-18 04:06:18,150 - INFO - Eval script for iterative__dvc_1.11.12_1.11.13 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_1.11.12_1.11.13\eval.sh; copying to container...
+2026-12-18 04:06:36,516 - INFO - Test runtime: 18.27 seconds
+2026-12-18 04:06:36,517 - INFO - Test output for iterative__dvc_1.11.12_1.11.13 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_1.11.12_1.11.13\test_output.txt
+2026-12-18 04:06:36,599 - INFO - Git diff after:
+diff --git a/dvc/scm/git/__init__.py b/dvc/scm/git/__init__.py
+index 3c40856a1..7cf2aa660 100644
+--- a/dvc/scm/git/__init__.py
++++ b/dvc/scm/git/__init__.py
+@@ -314,7 +314,14 @@ class Git(Base):
+         with open(hook, "w+") as fobj:
+             fobj.write(f"#!/bin/sh\nexec dvc git-hook {name} $@\n")
+ 
+-        os.chmod(hook, 0o777)
++        try:
++            os.chmod(hook, 0o777)
++        except OSError:
++            # Some filesystems do not support changing permissions. Git hooks
++            # should still be installed where possible.
++            logger.debug(
++                "Failed to make hook '%s' executable", hook, exc_info=True
++            )
+ 
+     def _install_merge_driver(self):
+         self.repo.git.config("merge.dvc.name", "DVC merge driver")
+diff --git a/dvc/tree/local.py b/dvc/tree/local.py
+index 0be9a1dbe..e63ae7d39 100644
+--- a/dvc/tree/local.py
++++ b/dvc/tree/local.py
+@@ -298,7 +298,13 @@ class LocalTree(BaseTree):
+             self._unprotect_file(path)
+ 
+     def protect(self, path_info):
+-        self.chmod(path_info, self.CACHE_MODE)
++        try:
++            self.chmod(path_info, self.CACHE_MODE)
++        except OSError:
++            # Protecting cache files is best-effort. If the filesystem does
++            # not support changing permissions, DVC can still use the cache;
++            # it will just need to verify the file contents on subsequent use.
++            logger.debug("Failed to protect '%s'", path_info, exc_info=True)
+ 
+     def is_protected(self, path_info):
+         try:
+diff --git a/setup.py b/setup.py
+index eca0f80bb..7ac295504 100644
+--- a/setup.py
++++ b/setup.py
+@@ -133,7 +133,7 @@ tests_requirements = [
+     "pydocstyle<4.0",
+     "jaraco.windows==3.9.2",
+     "mock-ssh-server>=0.8.2",
+-    "moto==1.3.16.dev122",
++    "moto==1.3.16",
+     # moto's indirect dependency that is causing problems with flufl.lock's
+     # dependency (atpublic). See https://github.com/iterative/dvc/pull/4853
+     "aws-sam-translator<1.29.0",
+diff --git a/tests/docker-compose.yml b/tests/docker-compose.yml
+index 7dfab75de..6cd84986b 100644
+--- a/tests/docker-compose.yml
++++ b/tests/docker-compose.yml
+@@ -2,7 +2,8 @@
+ version: '3.2'
+ services:
+   azurite:
+-    image: mcr.microsoft.com/azure-storage/azurite:3.9.0
++    image: mcr.microsoft.com/azure-storage/azurite:3.10.0
++    command: azurite -L -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0
+     ports:
+       - "10000"
+   oss:
+diff --git a/tests/unit/remote/test_local.py b/tests/unit/remote/test_local.py
+index 5846c1ddf..ccd8049fb 100644
+--- a/tests/unit/remote/test_local.py
++++ b/tests/unit/remote/test_local.py
+@@ -65,28 +65,12 @@ def test_is_protected(tmp_dir, dvc, link_name):
+         assert tree.is_protected(foo)
+ 
+ 
+-@pytest.mark.parametrize("err", [errno.EPERM, errno.EACCES])
+-def test_protect_ignore_errors(tmp_dir, mocker, err):
++@pytest.mark.parametrize("err", [errno.EPERM, errno.EACCES, errno.EROFS])
++def test_protect_ignore_errors(tmp_dir, dvc, mocker, err):
+     tmp_dir.gen("foo", "foo")
+-    foo = PathInfo("foo")
+-    tree = LocalTree(None, {})
+-
+-    tree.protect(foo)
+ 
+     mock_chmod = mocker.patch(
+         "os.chmod", side_effect=OSError(err, "something")
+     )
+-    tree.protect(foo)
+-    assert mock_chmod.called
+-
+-
+-def test_protect_ignore_erofs(tmp_dir, mocker):
+-    tmp_dir.gen("foo", "foo")
+-    foo = PathInfo("foo")
+-    tree = LocalTree(None, {})
+-
+-    mock_chmod = mocker.patch(
+-        "os.chmod", side_effect=OSError(errno.EROFS, "read-only fs")
+-    )
+-    tree.protect(foo)
++    LocalTree(None, {}).protect(PathInfo("foo"))
+     assert mock_chmod.called
+2026-12-18 04:06:36,600 - INFO - Grading answer for iterative__dvc_1.11.12_1.11.13...
+2026-12-18 04:06:36,601 - INFO - report: {'iterative__dvc_1.11.12_1.11.13': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/unit/remote/test_local.py::test_protect_ignore_errors[13]', 'tests/unit/remote/test_local.py::test_protect_ignore_errors[1]'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/unit/remote/test_local.py::test_is_protected[hardlink]', 'tests/unit/remote/test_local.py::test_is_protected[symlink]', 'tests/unit/remote/test_local.py::test_protect_ignore_errors[30]', 'tests/unit/remote/test_local.py::test_status_download_optimization'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_1.11.12_1.11.13: resolved: True
+2026-12-18 04:06:36,602 - INFO - Attempting to stop container sweb.eval.iterative__dvc_1.11.12_1.11.13.evo-olplus-r2...
+2026-12-18 04:06:52,058 - INFO - Attempting to remove container sweb.eval.iterative__dvc_1.11.12_1.11.13.evo-olplus-r2...
+2026-12-18 04:06:52,120 - INFO - Container sweb.eval.iterative__dvc_1.11.12_1.11.13.evo-olplus-r2 removed.
+2026-12-18 04:06:52,121 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_1.11.12_1.11.13:latest...
+2026-12-18 04:06:52,136 - INFO - Image sweb.eval.x86_64.iterative__dvc_1.11.12_1.11.13:latest removed.

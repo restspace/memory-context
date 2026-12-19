@@ -1,0 +1,68 @@
+diff --git a/test_requests.py b/test_requests.py
+index 137edc08..07952418 100755
+--- a/test_requests.py
++++ b/test_requests.py
+@@ -157,6 +157,11 @@ class TestRequests(object):
+                                    params=b'test=foo').prepare()
+         assert request.url == 'http://example.com/?test=foo'
+ 
++    def test_binary_put(self):
++        request = requests.Request('PUT', 'http://example.com',
++                                   data=u"ööö".encode("utf-8")).prepare()
++        assert isinstance(request.body, bytes)
++
+     def test_mixed_case_scheme_acceptable(self, httpbin):
+         s = requests.Session()
+         s.proxies = getproxies()
+diff --git a/requests/cookies.py b/requests/cookies.py
+index d61ec2d..25aba8f 100644
+--- a/requests/cookies.py
++++ b/requests/cookies.py
+@@ -9,7 +9,8 @@ requests.utils imports from here, so be careful with imports.
+ import copy
+ import time
+ import collections
+-from .compat import cookielib, urlparse, urlunparse, Morsel
++from email.utils import mktime_tz, parsedate_tz
++from .compat import cookielib, urlparse, urlunparse, Morsel, basestring
+ 
+ try:
+     import threading
+@@ -423,9 +424,15 @@ def morsel_to_cookie(morsel):
+         except ValueError:
+             raise TypeError('max-age: %s must be integer' % morsel['max-age'])
+     elif morsel['expires']:
+-        time_template = '%a, %d-%b-%Y %H:%M:%S GMT'
+-        expires = int(time.mktime(
+-            time.strptime(morsel['expires'], time_template)) - time.timezone)
++        # HTTP cookie dates are English regardless of the process locale.
++        # parsedate_tz avoids locale-sensitive month/day parsing by strptime.
++        date = morsel['expires']
++        if not isinstance(date, basestring):
++            raise TypeError('expires must be a string')
++        date = parsedate_tz(date)
++        if date is None:
++            raise ValueError('Invalid expires value: %s' % morsel['expires'])
++        expires = int(mktime_tz(date))
+     return create_cookie(
+         comment=morsel['comment'],
+         comment_url=bool(morsel['comment']),
+diff --git a/requests/models.py b/requests/models.py
+index 9c624d3..0c9688e 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -444,7 +444,13 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+                 (body, content_type) = self._encode_files(files, data)
+             else:
+                 if data:
+-                    body = self._encode_params(data)
++                    # Binary request bodies must be passed through unchanged.
++                    # _encode_params converts bytes to native strings, which
++                    # decodes them as ASCII on Python 3.
++                    if isinstance(data, bytes):
++                        body = data
++                    else:
++                        body = self._encode_params(data)
+                     if isinstance(data, basestring) or hasattr(data, 'read'):
+                         content_type = None
+                     else:

@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_2.21.1_2.21.2",
+  "arm": "olplus",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py\nindex 5a79f54a..dc93575a 100644\n--- a/dvc/repo/params/show.py\n+++ b/dvc/repo/params/show.py\n@@ -92,6 +92,8 @@ def _read_params(\n         fs_paths += [param.fs_path for param in params]\n \n     for fs_path in fs_paths:\n+        if not repo.fs.path.isabs(fs_path):\n+            fs_path = repo.fs.path.join(repo.root_dir, fs_path)\n         from_path = _read_fs_path(repo.fs, fs_path, onerror=onerror)\n         if from_path:\n             name = os.sep.join(repo.fs.path.relparts(fs_path))\n",
+  "patch_lines": 14,
+  "summary": "Updated `dvc/repo/params/show.py` to resolve repo-relative parameter paths against the repository root before reading them, fixing `params_show` for untracked targets when the repository differs from the current working directory. Verified relative and absolute untracked targets, and 8 API tests passed. The broader focused suite had 6 failures due to an environment `pygit2` import error; no test files were modified.",
+  "totals": {
+    "input": 123,
+    "output": 14814,
+    "cacheRead": 790042,
+    "cacheWrite": 46066,
+    "cost": 0.021077969999999998,
+    "modelCalls": 41
+  },
+  "tool_calls": 42,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 289850
+}

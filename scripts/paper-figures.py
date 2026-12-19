@@ -1,10 +1,11 @@
-"""Figures 2-4 of the paper, written as SVG to paper/figures/.
+"""Figures 2-6 of the paper, written as SVG to paper/figures/.
 
     python scripts/paper-figures.py
 
-Figure 2 (chat cost against accuracy) and Figure 3 (SWE-EVO cost by component)
-use the numbers in the paper's Tables 1, 2 and C.1, copied below with their source.
-Figure 4 (context per call) uses the per-call token usage of one release, read from
+Figure 2 (chat cost against accuracy), Figure 3 (SWE-EVO summary), Figure 4 (SWE-EVO
+cost by component) and Figure 5 (compaction on SWE-EVO) use the numbers in the paper's
+tables, copied below with their source.
+Figure 6 (context per call) uses the per-call token usage of one release, read from
 the session logs under results/<arm>/work/ when present (they are not committed),
 otherwise from paper/figures/context-per-call.csv, which this script writes.
 """
@@ -247,7 +248,123 @@ def fig_context():
     save(fig, "context-per-call.svg")
 
 
+# --------------------------------------------------------------------------
+# Figure 3: SWE-EVO summary. (a) cost against mean Fix Rate, Group A (Table 3, B.5);
+# (b) olplus minus full context per release, rounds averaged (Table 5)
+# --------------------------------------------------------------------------
+SWE = [  # label, kind, [(cost, mean Fix Rate %) per round], label offset (dx, dy, ha)
+    ("Full context", "full", [(2.87, 24.01), (3.05, 21.93)], (9, 0, "left")),
+    ("olplus", "off", [(2.15, 25.14), (2.46, 22.62)], (-9, 0, "right")),
+    ("Naive offload", "base", [(5.00, 21.91)], (0, -11, "center")),
+    ("pi compaction\n32k", "base", [(1.48, 23.20)], (0, 15, "center")),
+    ("Comp. + memory 32k", "base", [(6.35, 22.25)], (4, 10, "right")),
+    ("Comp. + memory 64k", "base", [(3.69, 26.08)], (0, 10, "center")),
+    ("Comp. + memory 85k", "base", [(2.41, 24.39)], (6, 9, "left")),
+]
+DIFFS = [  # label, mean, 95% bootstrap interval, largest loss allowed (one-sided 95%, t)
+    ("Share of target tests passed,\nGroup B (20 releases)", 2.3, (-6.2, 14.6), 7.4),
+    ("Share of target tests passed,\nB + C (35 releases)", 6.2, (-2.0, 15.6), 1.5),
+    ("Fix Rate,\nGroup B (20 releases)", 1.7, (-7.7, 14.5), 8.4),
+    ("Fix Rate,\nB + C (35 releases)", 3.1, (-7.6, 13.9), 6.3),
+]
+
+
+def fig_swe_summary():
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.2, 3.1),
+                               gridspec_kw={"width_ratios": [1.15, 1], "wspace": 0.9})
+    for label, kind, pts, (dx, dy, ha) in SWE:
+        c = COLOR[kind]
+        xs, ys = zip(*pts)
+        if len(pts) > 1:
+            a.plot(xs, ys, color=c, lw=1.2, alpha=0.6, zorder=2)
+            for i, (x, y) in enumerate(pts, 1):
+                a.annotate(f"r{i}", (x, y), xytext=(0, 7 if i == 1 else -8), textcoords="offset points",
+                           fontsize=7, color=INK2, ha="center", va="center")
+        a.scatter(xs, ys, s=38, color=c, edgecolor="white", linewidth=1.2, zorder=3)
+        mx, my = pts[0]  # label the round-1 point
+        a.annotate(label, (mx, my), xytext=(dx, dy), textcoords="offset points",
+                   fontsize=8, color=INK, ha=ha, va="center", fontweight="bold" if kind != "base" else None)
+    a.set_xlim(0, 7)
+    a.set_ylim(20, 27.5)
+    a.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"${v:g}"))
+    a.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}%"))
+    a.set_xlabel("Cost, 26 releases (Group A)")
+    a.set_ylabel("Mean Fix Rate, 26 releases")
+    a.set_title("a. Cost and accuracy, every arm", fontsize=10, fontweight="bold", color=INK, loc="left", pad=6)
+
+    b.grid(axis="y", visible=False)
+    n = len(DIFFS)
+    for i, (label, m, (lo, hi), loss) in enumerate(DIFFS):
+        y = n - 1 - i
+        b.plot([lo, hi], [y, y], color=BLUE, lw=2, solid_capstyle="round", zorder=2)
+        b.scatter([m], [y], s=38, color=BLUE, edgecolor="white", linewidth=1.2, zorder=3)
+        b.annotate(f"loss > {loss:g}\nruled out", (hi, y), xytext=(5, 0), textcoords="offset points",
+                   fontsize=7.5, color=INK2, ha="left", va="center")
+    b.axvline(0, color=INK2, lw=0.9, zorder=1)
+    b.set_yticks(range(n))
+    b.set_yticklabels([d[0] for d in reversed(DIFFS)], fontsize=8)
+    b.tick_params(axis="y", length=0)
+    b.set_ylim(-0.6, n - 0.3)
+    b.set_xlim(-12, 27)
+    b.set_xticks([-10, 0, 10])
+    b.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:+g}" if v else "0"))
+    b.set_xlabel("olplus minus full context (points)")
+    b.set_title("b. olplus against full context", fontsize=10, fontweight="bold", color=INK, loc="left", pad=6)
+    handles = [plt.Line2D([], [], marker="o", ls="", color=COLOR[k], markeredgecolor="white", markersize=7, label=l)
+               for k, l in (("off", "Offload, olplus"), ("full", "Full context"), ("base", "Other arms"))]
+    handles.append(plt.Line2D([], [], color=INK2, lw=1.2, label="two rounds (r1, r2)"))
+    fig.legend(handles=handles, loc="upper left", ncol=4, fontsize=8, bbox_to_anchor=(0.0, 1.1),
+               handletextpad=0.3, columnspacing=1.4)
+    save(fig, "swe-summary.svg")
+
+
+# --------------------------------------------------------------------------
+# Figure 5: compaction on SWE-EVO. Tuning-set score (B.3) and Group A cost (Table 3)
+# --------------------------------------------------------------------------
+COMP = [  # label, kind, tests passed on the six tuning releases (507), cost on Group A, note
+    ("Full context, round 1", "full", 60, 2.87, ""),
+    ("Full context, round 2", "full", 48, 3.05, ""),
+    ("olplus, round 1", "off", 46, 2.15, ""),
+    ("olplus, round 2", "off", 49, 2.46, ""),
+    ("pi compaction 32k", "base", 1, 1.48, "(lost the task)"),
+    ("Comp. + memory 32k", "base", 28, 6.35, "(compaction loop)"),
+    ("Comp. + memory 64k, task kept", "base", 54, 3.69, ""),
+    ("Comp. + memory 85k, task kept", "base", 47, 2.41, ""),
+]
+
+
+def fig_compaction():
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.2, 2.9), sharey=True,
+                               gridspec_kw={"width_ratios": [1, 1], "wspace": 0.08})
+    n = len(COMP)
+    for i, (label, kind, passed, cost, note) in enumerate(COMP):
+        y = n - 1 - i
+        c = COLOR[kind]
+        a.barh(y, max(passed, 0.4), height=0.62, color=c)
+        a.text(passed + 1.2, y, f"{passed}" + (f"  {note}" if note else ""), va="center", fontsize=8, color=INK)
+        b.barh(y, cost, height=0.62, color=c)
+        b.text(cost + 0.08, y, f"${cost:.2f}", va="center", fontsize=8, color=INK)
+    for ax in (a, b):
+        ax.grid(axis="y", visible=False)
+        ax.tick_params(axis="y", length=0)
+    a.set_yticks(range(n))
+    a.set_yticklabels([r[0] for r in reversed(COMP)])
+    for lab in a.get_yticklabels():
+        if lab.get_text().startswith("olplus"):
+            lab.set_fontweight("bold")
+    a.set_xlim(0, 80)
+    a.set_xlabel("Target tests passed, six tuning releases (507 tests)")
+    b.set_xlim(0, 7.5)
+    b.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"${v:g}"))
+    b.set_xlabel("Cost, 26 releases (Group A)")
+    a.set_title("a. Accuracy where the task is longest", fontsize=10, fontweight="bold", color=INK, loc="left", pad=6)
+    b.set_title("b. Cost", fontsize=10, fontweight="bold", color=INK, loc="left", pad=6)
+    save(fig, "swe-compaction.svg")
+
+
 if __name__ == "__main__":
     fig_chat()
     fig_cost()
     fig_context()
+    fig_swe_summary()
+    fig_compaction()

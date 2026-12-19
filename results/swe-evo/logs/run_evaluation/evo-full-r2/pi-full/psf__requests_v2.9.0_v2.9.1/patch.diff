@@ -1,0 +1,62 @@
+diff --git a/test_requests.py b/test_requests.py
+index 137edc08..07952418 100755
+--- a/test_requests.py
++++ b/test_requests.py
+@@ -157,6 +157,11 @@ class TestRequests(object):
+                                    params=b'test=foo').prepare()
+         assert request.url == 'http://example.com/?test=foo'
+ 
++    def test_binary_put(self):
++        request = requests.Request('PUT', 'http://example.com',
++                                   data=u"ööö".encode("utf-8")).prepare()
++        assert isinstance(request.body, bytes)
++
+     def test_mixed_case_scheme_acceptable(self, httpbin):
+         s = requests.Session()
+         s.proxies = getproxies()
+diff --git a/requests/cookies.py b/requests/cookies.py
+index d61ec2d..e1b6ebc 100644
+--- a/requests/cookies.py
++++ b/requests/cookies.py
+@@ -9,7 +9,8 @@ requests.utils imports from here, so be careful with imports.
+ import copy
+ import time
+ import collections
+-from .compat import cookielib, urlparse, urlunparse, Morsel
++from email.utils import mktime_tz, parsedate_tz
++from .compat import cookielib, urlparse, urlunparse, Morsel, basestring
+ 
+ try:
+     import threading
+@@ -423,9 +424,13 @@ def morsel_to_cookie(morsel):
+         except ValueError:
+             raise TypeError('max-age: %s must be integer' % morsel['max-age'])
+     elif morsel['expires']:
+-        time_template = '%a, %d-%b-%Y %H:%M:%S GMT'
+-        expires = int(time.mktime(
+-            time.strptime(morsel['expires'], time_template)) - time.timezone)
++        expires_date = morsel['expires']
++        if not isinstance(expires_date, basestring):
++            raise TypeError('expires must be a string')
++        expires_date = parsedate_tz(expires_date)
++        if expires_date is None:
++            raise ValueError('Invalid date value')
++        expires = int(mktime_tz(expires_date))
+     return create_cookie(
+         comment=morsel['comment'],
+         comment_url=bool(morsel['comment']),
+diff --git a/requests/models.py b/requests/models.py
+index 9c624d3..fa86d13 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -444,7 +444,9 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+                 (body, content_type) = self._encode_files(files, data)
+             else:
+                 if data:
+-                    body = self._encode_params(data)
++                    # Keep bytes as bytes: _encode_params() converts them to
++                    # native text, which can fail for arbitrary binary data.
++                    body = data if isinstance(data, bytes) else self._encode_params(data)
+                     if isinstance(data, basestring) or hasattr(data, 'read'):
+                         content_type = None
+                     else:

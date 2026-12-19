@@ -1,0 +1,229 @@
+diff --git a/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py b/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
+index 39ed182f..b4e98e1e 100644
+--- a/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
++++ b/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
+@@ -958,6 +958,12 @@ class TestGroupby:
+ 
+         run_and_compare(dict_agg_all_cols, data=self.data)
+ 
++    def test_groupby_agg_list(self):
++        def agg(df, **kwargs):
++            return df.groupby("a")[["b", "c"]].agg(["sum", "size", "mean", "median"])
++
++        run_and_compare(agg, data=self.data)
++
+     # modin-issue#3461
+     def test_groupby_pure_by(self):
+         data = [1, 1, 2, 2]
+diff --git a/modin/test/storage_formats/pandas/test_internals.py b/modin/test/storage_formats/pandas/test_internals.py
+index 8d421301..ddecde80 100644
+--- a/modin/test/storage_formats/pandas/test_internals.py
++++ b/modin/test/storage_formats/pandas/test_internals.py
+@@ -113,20 +113,30 @@ def construct_modin_df_by_scheme(pandas_df, partitioning_scheme):
+     return md_df
+ 
+ 
+-def validate_partitions_cache(df):
+-    """Assert that the ``PandasDataframe`` shape caches correspond to the actual partition's shapes."""
+-    row_lengths = df._row_lengths_cache
+-    column_widths = df._column_widths_cache
++def validate_partitions_cache(df, axis=None):
++    """
++    Assert that the ``PandasDataframe`` shape caches correspond to the actual partition's shapes.
+ 
+-    assert row_lengths is not None
+-    assert column_widths is not None
+-    assert df._partitions.shape[0] == len(row_lengths)
+-    assert df._partitions.shape[1] == len(column_widths)
++    Parameters
++    ----------
++    df : PandasDataframe
++    axis : int, optional
++        An axis to verify the cache for. If not specified, verify cache for both of the axes.
++    """
++    axis = [0, 1] if axis is None else [axis]
++
++    axis_lengths = [df._row_lengths_cache, df._column_widths_cache]
++
++    for ax in axis:
++        assert axis_lengths[ax] is not None
++        assert df._partitions.shape[ax] == len(axis_lengths[ax])
+ 
+     for i in range(df._partitions.shape[0]):
+         for j in range(df._partitions.shape[1]):
+-            assert df._partitions[i, j].length() == row_lengths[i]
+-            assert df._partitions[i, j].width() == column_widths[j]
++            if 0 in axis:
++                assert df._partitions[i, j].length() == axis_lengths[0][i]
++            if 1 in axis:
++                assert df._partitions[i, j].width() == axis_lengths[1][j]
+ 
+ 
+ def assert_has_no_cache(df, axis=0):
+@@ -1340,3 +1350,43 @@ def test_query_dispatching():
+         qc.rowwise_query("a < (b + @local_var + (b - e.min())) * c > 10")
+     with pytest.raises(NotImplementedError):
+         qc.rowwise_query("a < b.size")
++
++
++def test_sort_values_cache():
++    """
++    Test that the column widths cache after ``.sort_values()`` is valid:
++    https://github.com/modin-project/modin/issues/6607
++    """
++    # 1 row partition and 2 column partitions, in this case '.sort_values()' will use
++    # row-wise implementation and so the column widths WILL NOT be changed
++    modin_df = construct_modin_df_by_scheme(
++        pandas.DataFrame({f"col{i}": range(100) for i in range(64)}),
++        partitioning_scheme={"row_lengths": [100], "column_widths": [32, 32]},
++    )
++    mf_initial = modin_df._query_compiler._modin_frame
++
++    mf_res = modin_df.sort_values("col0")._query_compiler._modin_frame
++    # check that row-wise implementation was indeed used (col widths were not changed)
++    assert mf_res._column_widths_cache == [32, 32]
++    # check that the cache and actual col widths match
++    validate_partitions_cache(mf_res, axis=1)
++    # check that the initial frame's cache wasn't changed
++    assert mf_initial._column_widths_cache == [32, 32]
++    validate_partitions_cache(mf_initial, axis=1)
++
++    # 2 row partition and 2 column partitions, in this case '.sort_values()' will use
++    # range-partitioning implementation and so the column widths WILL be changed
++    modin_df = construct_modin_df_by_scheme(
++        pandas.DataFrame({f"col{i}": range(100) for i in range(64)}),
++        partitioning_scheme={"row_lengths": [50, 50], "column_widths": [32, 32]},
++    )
++    mf_initial = modin_df._query_compiler._modin_frame
++
++    mf_res = modin_df.sort_values("col0")._query_compiler._modin_frame
++    # check that range-partitioning implementation was indeed used (col widths were changed)
++    assert mf_res._column_widths_cache == [64]
++    # check that the cache and actual col widths match
++    validate_partitions_cache(mf_res, axis=1)
++    # check that the initial frame's cache wasn't changed
++    assert mf_initial._column_widths_cache == [32, 32]
++    validate_partitions_cache(mf_initial, axis=1)
+diff --git a/README.md b/README.md
+index cdfa6233..0ee246e4 100644
+--- a/README.md
++++ b/README.md
+@@ -5,7 +5,7 @@
+ 
+ | <h3>Dev Community & Support</h3> | <h3>Forums</h3> | <h3>Socials</h3> | <h3>Docs</h3> |
+ |:---: | :---: | :---: | :---: |
+-| [![Slack](https://img.shields.io/badge/Slack-4A154B?style=for-the-badge&logo=slack&logoColor=white)](https://join.slack.com/t/modin-project/shared_invite/zt-yvk5hr3b-f08p_ulbuRWsAfg9rMY3uA) | [![Stack Overflow](https://img.shields.io/badge/-Stackoverflow-FE7A16?style=for-the-badge&logo=stack-overflow&logoColor=white)](https://stackoverflow.com/questions/tagged/modin) | <a href="https://twitter.com/modin_project"><img alt="Twitter Follow" src="https://img.shields.io/twitter/follow/modin_project?style=social" height=28 align="center"></a> | <a href="https://modin.readthedocs.io/en/latest/?badge=latest"><img alt="" src="https://readthedocs.org/projects/modin/badge/?version=latest" height=28 align="center"></a> |
++| [![Slack](https://img.shields.io/badge/Slack-4A154B?style=for-the-badge&logo=slack&logoColor=white)](https://join.slack.com/t/modin-project/shared_invite/zt-yvk5hr3b-f08p_ulbuRWsAfg9rMY3uA) | [![Stack Overflow](https://img.shields.io/badge/-Stackoverflow-FE7A16?style=for-the-badge&logo=stack-overflow&logoColor=white)](https://stackoverflow.com/questions/tagged/modin) | <a href="https://twitter.com/modin_project"><img alt="Twitter Follow" src="https://img.shields.io/twitter/follow/modin_project?style=social" height=28 align="center"></a> | <a href="https://modin.readthedocs.io/en/0.24.1/?badge=0.24.1"><img alt="" src="https://readthedocs.org/projects/modin/badge/?version=0.24.1" height=28 align="center"></a> |
+ 
+ </div>
+ 
+@@ -14,7 +14,7 @@
+ <a href="https://codecov.io/gh/modin-project/modin"><img src="https://codecov.io/gh/modin-project/modin/branch/master/graph/badge.svg" align="center"/></a>
+ <a href="https://github.com/modin-project/modin/actions"><img src="https://github.com/modin-project/modin/workflows/master/badge.svg" align="center"></a>
+ <a href="https://github.com/modin-project/modin/actions/workflows/ci.yml?query=event%3Apush"><img src="https://github.com/modin-project/modin/actions/workflows/ci.yml/badge.svg?branch=master" align="center"></a>
+-<a href="https://pypi.org/project/modin/"><img src="https://badge.fury.io/py/modin.svg" alt="PyPI version" align="center"></a>
++<a href="https://pypi.org/project/modin/0.24.1"><img src="https://img.shields.io/badge/pypi-0.23.1-blue.svg" alt="PyPI version" align="center"></a>
+ <a href="https://modin.org/modin-bench/#/"><img src="https://img.shields.io/badge/benchmarked%20by-asv-blue.svg" align="center"></a>
+ </p>
+ 
+diff --git a/modin/core/dataframe/pandas/dataframe/dataframe.py b/modin/core/dataframe/pandas/dataframe/dataframe.py
+index 949040c6..29eaaad3 100644
+--- a/modin/core/dataframe/pandas/dataframe/dataframe.py
++++ b/modin/core/dataframe/pandas/dataframe/dataframe.py
+@@ -2380,7 +2380,7 @@ class PandasDataframe(ClassLogger):
+         )
+ 
+     def _apply_func_to_range_partitioning(
+-        self, key_columns, func, ascending=True, **kwargs
++        self, key_columns, func, ascending=True, preserve_columns=False, **kwargs
+     ):
+         """
+         Reshuffle data so it would be range partitioned and then apply the passed function row-wise.
+@@ -2393,6 +2393,8 @@ class PandasDataframe(ClassLogger):
+             Function to apply against partitions.
+         ascending : bool, default: True
+             Whether the range should be built in ascending or descending order.
++        preserve_columns : bool, default: False
++            If the columns cache should be preserved (specify this flag if `func` doesn't change column labels).
+         **kwargs : dict
+             Additional arguments to forward to the range builder function.
+ 
+@@ -2403,7 +2405,14 @@ class PandasDataframe(ClassLogger):
+         """
+         # If there's only one row partition can simply apply the function row-wise without the need to reshuffle
+         if self._partitions.shape[0] == 1:
+-            return self.apply_full_axis(axis=1, func=func)
++            result = self.apply_full_axis(
++                axis=1,
++                func=func,
++                new_columns=self.copy_columns_cache() if preserve_columns else None,
++            )
++            if preserve_columns:
++                result._set_axis_lengths_cache(self._column_widths_cache, axis=1)
++            return result
+ 
+         # don't want to inherit over-partitioning so doing this 'min' check
+         ideal_num_new_partitions = min(len(self._partitions), NPartitions.get())
+@@ -2473,7 +2482,14 @@ class PandasDataframe(ClassLogger):
+             func,
+         )
+ 
+-        return self.__constructor__(new_partitions)
++        result = self.__constructor__(new_partitions)
++        if preserve_columns:
++            result.set_columns_cache(self.copy_columns_cache())
++            # We perform the final steps of the sort on full axis partitions, so we know that the
++            # length of each partition is the full length of the dataframe.
++            if self.has_materialized_columns:
++                result._set_axis_lengths_cache([len(self.columns)], axis=1)
++        return result
+ 
+     @lazy_metadata_decorator(apply_axis="both")
+     def sort_by(
+@@ -2530,15 +2546,13 @@ class PandasDataframe(ClassLogger):
+             )
+ 
+         result = self._apply_func_to_range_partitioning(
+-            key_columns=[columns[0]], func=sort_function, ascending=ascending, **kwargs
++            key_columns=[columns[0]],
++            func=sort_function,
++            ascending=ascending,
++            preserve_columns=True,
++            **kwargs,
+         )
+-
+-        result.set_axis_cache(self.copy_axis_cache(axis.value ^ 1), axis=axis.value ^ 1)
+         result.set_dtypes_cache(self.copy_dtypes_cache())
+-        # We perform the final steps of the sort on full axis partitions, so we know that the
+-        # length of each partition is the full length of the dataframe.
+-        if self.has_materialized_columns:
+-            result._set_axis_lengths_cache([len(self.columns)], axis=axis.value ^ 1)
+ 
+         if kwargs.get("ignore_index", False):
+             result.index = RangeIndex(len(self.get_axis(axis.value)))
+diff --git a/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py b/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
+index c0bf6beb..082b78d4 100644
+--- a/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
++++ b/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
+@@ -648,8 +648,9 @@ class HdkOnNativeDataframe(PandasDataframe):
+         if isinstance(agg, str):
+             col_to_ref = {col: base.ref(col) for col in agg_cols}
+             self._add_agg_exprs(agg, col_to_ref, kwargs, agg_exprs)
+-        else:
+-            assert isinstance(agg, dict), "unsupported aggregate type"
++        elif isinstance(agg, (dict, list)):
++            if isinstance(agg, list):
++                agg = {col: agg for col in agg_cols}
+             multiindex = any(isinstance(v, list) for v in agg.values())
+             for col, aggs in agg.items():
+                 if isinstance(aggs, list):
+@@ -659,6 +660,9 @@ class HdkOnNativeDataframe(PandasDataframe):
+                 else:
+                     col_to_ref = {((col, aggs) if multiindex else col): base.ref(col)}
+                     self._add_agg_exprs(aggs, col_to_ref, kwargs, agg_exprs)
++        else:
++            raise NotImplementedError(f"aggregate type {type(agg)}")
++
+         new_columns.extend(agg_exprs.keys())
+         new_dtypes.extend((x._dtype for x in agg_exprs.values()))
+         new_columns = Index.__new__(Index, data=new_columns, dtype=self.columns.dtype)

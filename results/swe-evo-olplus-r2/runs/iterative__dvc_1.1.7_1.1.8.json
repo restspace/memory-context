@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_1.1.7_1.1.8",
+  "arm": "olplus",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/cli.py b/dvc/cli.py\nindex 70f8e0fd..35fb26b6 100644\n--- a/dvc/cli.py\n+++ b/dvc/cli.py\n@@ -93,6 +93,9 @@ class DvcParser(argparse.ArgumentParser):\n \n         \"\"\"\n         logger.error(message)\n+        if isinstance(command, argparse.ArgumentParser):\n+            command.print_help()\n+            raise DvcParserError()\n         if command is not None:\n             for action in self._actions:\n                 if action.dest == \"cmd\" and command in action.choices:\n@@ -102,12 +105,21 @@ class DvcParser(argparse.ArgumentParser):\n         self.print_help()\n         raise DvcParserError()\n \n-    # override this to send subcommand name to error method\n+    # Track the most specific parser selected so errors in nested commands\n+    # can display that command's help instead of the top-level help.\n+    def parse_known_args(self, args=None, namespace=None):\n+        if namespace is None:\n+            namespace = argparse.Namespace()\n+        namespace._dvc_parser = self\n+        return super().parse_known_args(args, namespace)\n+\n     def parse_args(self, args=None, namespace=None):\n         args, argv = self.parse_known_args(args, namespace)\n+        parser = getattr(args, \"_dvc_parser\", self)\n+        del args._dvc_parser\n         if argv:\n             msg = \"unrecognized arguments: %s\"\n-            self.error(msg % \" \".join(argv), args.cmd)\n+            self.error(msg % \" \".join(argv), parser)\n         return args\n \n \ndiff --git a/dvc/dependency/__init__.py b/dvc/dependency/__init__.py\nindex 09928b7d..ed663a1e 100644\n--- a/dvc/dependency/__init__.py\n+++ b/dvc/dependency/__init__.py\n@@ -61,7 +61,7 @@ def _get(stage, p, info):\n         repo = info.pop(RepoDependency.PARAM_REPO)\n         return RepoDependency(repo, stage, p, info)\n \n-    if info and info.get(ParamsDependency.PARAM_PARAMS):\n+    if info and ParamsDependency.PARAM_PARAMS in info:\n         params = info.pop(ParamsDependency.PARAM_PARAMS)\n         return ParamsDependency(stage, p, params)\n \ndiff --git a/setup.py b/setup.py\nindex 6d4831ef..b685341c 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -121,7 +121,7 @@ tests_requirements = [\n     \"pydocstyle<4.0\",\n     \"jaraco.windows==3.9.2\",\n     \"mock-ssh-server>=0.8.2\",\n-    \"moto==1.3.14.dev464\",\n+    \"moto==1.3.14\",\n     \"rangehttpserver==1.2.0\",\n     \"beautifulsoup4==4.4.0\",\n     \"flake8-bugbear\",\n",
+  "patch_lines": 65,
+  "summary": "Updated `dvc/dependency/__init__.py` to recognize params dependencies when their lockfile value is empty, and `dvc/cli.py` to display the deepest selected subcommand’s help for argument errors. I left test files unchanged, as requested; the container-fixture and gitignore release-note items describe test-only changes. The loader tests (16), CLI/params tests (28), and broader command/CLI checks (93, excluding one incompatible test) passed; `git diff --check` is clean. The working tree also shows an unrelated `setup.py` moto pin change that I did not make.",
+  "totals": {
+    "input": 96,
+    "output": 9211,
+    "cacheRead": 451697,
+    "cacheWrite": 27574,
+    "cost": 0.012578820000000001,
+    "modelCalls": 32
+  },
+  "tool_calls": 31,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 183222
+}

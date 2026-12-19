@@ -1,0 +1,392 @@
+2026-12-18 04:57:37,997 - INFO - Environment image sweb.env.py.x86_64.366e585e4d995776679eb1:latest found for modin-project__modin_0.24.0_0.24.1
+Building instance image sweb.eval.x86_64.modin-project__modin_0.24.0_0.24.1:latest for modin-project__modin_0.24.0_0.24.1
+2026-12-18 04:57:38,007 - INFO - Image sweb.eval.x86_64.modin-project__modin_0.24.0_0.24.1:latest already exists, skipping build.
+2026-12-18 04:57:38,008 - INFO - Creating container for modin-project__modin_0.24.0_0.24.1...
+2026-12-18 04:57:38,097 - INFO - Container for modin-project__modin_0.24.0_0.24.1 created: 2b78db1e77961a1030941b1e4ccbb849af12c5912adbfe3c9d7cdc927bb5eafc
+2026-12-18 04:57:38,490 - INFO - Container for modin-project__modin_0.24.0_0.24.1 started: 2b78db1e77961a1030941b1e4ccbb849af12c5912adbfe3c9d7cdc927bb5eafc
+2026-12-18 04:57:38,492 - INFO - Intermediate patch for modin-project__modin_0.24.0_0.24.1 written to logs\run_evaluation\evo-full-r2\pi-full\modin-project__modin_0.24.0_0.24.1\patch.diff, now applying to container...
+2026-12-18 04:57:40,002 - INFO - >>>>> Applied Patch:
+Checking patch modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py...
+Checking patch modin/test/storage_formats/pandas/test_internals.py...
+Checking patch modin/core/dataframe/pandas/dataframe/dataframe.py...
+Checking patch modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py...
+Checking patch modin/experimental/core/storage_formats/hdk/query_compiler.py...
+Applied patch modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py cleanly.
+Applied patch modin/test/storage_formats/pandas/test_internals.py cleanly.
+Applied patch modin/core/dataframe/pandas/dataframe/dataframe.py cleanly.
+Applied patch modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py cleanly.
+Applied patch modin/experimental/core/storage_formats/hdk/query_compiler.py cleanly.
+
+2026-12-18 04:57:40,555 - INFO - Git diff before:
+diff --git a/modin/core/dataframe/pandas/dataframe/dataframe.py b/modin/core/dataframe/pandas/dataframe/dataframe.py
+index 949040c6..d51f1b1d 100644
+--- a/modin/core/dataframe/pandas/dataframe/dataframe.py
++++ b/modin/core/dataframe/pandas/dataframe/dataframe.py
+@@ -2535,6 +2535,9 @@ class PandasDataframe(ClassLogger):
+ 
+         result.set_axis_cache(self.copy_axis_cache(axis.value ^ 1), axis=axis.value ^ 1)
+         result.set_dtypes_cache(self.copy_dtypes_cache())
++        # Sorting may reshuffle rows between partitions, so any cached row partition
++        # lengths from an earlier operation cannot be reused.
++        result._set_axis_lengths_cache(None, axis=axis.value)
+         # We perform the final steps of the sort on full axis partitions, so we know that the
+         # length of each partition is the full length of the dataframe.
+         if self.has_materialized_columns:
+diff --git a/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py b/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
+index c0bf6beb..f2284988 100644
+--- a/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
++++ b/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
+@@ -782,15 +782,25 @@ class HdkOnNativeDataframe(PandasDataframe):
+ 
+         Parameters
+         ----------
+-        agg : str
+-            Name of the aggregation function to perform.
++        agg : str or list of str
++            Name(s) of the aggregation function(s) to perform.
+ 
+         Returns
+         -------
+         HdkOnNativeDataframe
+             New frame containing the result of aggregation.
+         """
+-        assert isinstance(agg, str)
++        if isinstance(agg, list):
++            if not agg or not all(isinstance(func, str) for func in agg):
++                raise NotImplementedError(
++                    "HDK supports only non-empty lists of aggregation names."
++                )
++            frames = [self.agg(func) for func in agg]
++            result = frames[0].concat(Axis.ROW_WISE, frames[1:], ignore_index=True)
++            return result._set_index(Index(data=agg, dtype="O"))
++
++        if not isinstance(agg, str):
++            raise NotImplementedError("HDK supports only aggregation names.")
+ 
+         agg_exprs = OrderedDict()
+         for col in self.columns:
+diff --git a/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py b/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
+index 39ed182f..b4e98e1e 100644
+--- a/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
++++ b/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
+@@ -958,6 +958,12 @@ class TestGroupby:
+ 
+         run_and_compare(dict_agg_all_cols, data=self.data)
+ 
++    def test_groupby_agg_list(self):
++        def agg(df, **kwargs):
++            return df.groupby("a")[["b", "c"]].agg(["sum", "size", "mean", "median"])
++
++        run_and_compare(agg, data=self.data)
++
+     # modin-issue#3461
+     def test_groupby_pure_by(self):
+         data = [1, 1, 2, 2]
+diff --git a/modin/experimental/core/storage_formats/hdk/query_compiler.py b/modin/experimental/core/storage_formats/hdk/query_compiler.py
+index 8c9b0c56..96d7e735 100644
+--- a/modin/experimental/core/storage_formats/hdk/query_compiler.py
++++ b/modin/experimental/core/storage_formats/hdk/query_compiler.py
+@@ -389,6 +389,22 @@ class DFAlgQueryCompiler(BaseQueryCompiler):
+         )
+         return self.__constructor__(new_frame)
+ 
++    def apply(self, func, axis, raw=False, result_type=None, *args, **kwargs):
++        """Apply a list of aggregation names using the native HDK aggregation path."""
++        apply_args = kwargs.get("args", ())
++        if (
++            axis == 0
++            and isinstance(func, list)
++            and all(isinstance(agg, str) for agg in func)
++            and not raw
++            and result_type is None
++            and not args
++            and not apply_args
++            and set(kwargs).issubset({"args"})
++        ):
++            return self.__constructor__(self._modin_frame.agg(func))
++        return super().apply(func, axis, raw, result_type, *args, **kwargs)
++
+     def count(self, **kwargs):
+         return self._agg("count", **kwargs)
+ 
+diff --git a/modin/test/storage_formats/pandas/test_internals.py b/modin/test/storage_formats/pandas/test_internals.py
+index 8d421301..ddecde80 100644
+--- a/modin/test/storage_formats/pandas/test_internals.py
++++ b/modin/test/storage_formats/pandas/test_internals.py
+@@ -113,20 +113,30 @@ def construct_modin_df_by_scheme(pandas_df, partitioning_scheme):
+     return md_df
+ 
+ 
+-def validate_partitions_cache(df):
+-    """Assert that the ``PandasDataframe`` shape caches correspond to the actual partition's shapes."""
+-    row_lengths = df._row_lengths_cache
+-    column_widths = df._column_widths_cache
++def validate_partitions_cache(df, axis=None):
++    """
++    Assert that the ``PandasDataframe`` shape caches correspond to the actual partition's shapes.
+ 
+-    assert row_lengths is not None
+-    assert column_widths is not None
+-    assert df._partitions.shape[0] == len(row_lengths)
+-    assert df._partitions.shape[1] == len(column_widths)
++    Parameters
++    ----------
++    df : PandasDataframe
++    axis : int, optional
++        An axis to verify the cache for. If not specified, verify cache for both of the axes.
++    """
++    axis = [0, 1] if axis is None else [axis]
++
++    axis_lengths = [df._row_lengths_cache, df._column_widths_cache]
++
++    for ax in axis:
++        assert axis_lengths[ax] is not None
++        assert df._partitions.shape[ax] == len(axis_lengths[ax])
+ 
+     for i in range(df._partitions.shape[0]):
+         for j in range(df._partitions.shape[1]):
+-            assert df._partitions[i, j].length() == row_lengths[i]
+-            assert df._partitions[i, j].width() == column_widths[j]
++            if 0 in axis:
++                assert df._partitions[i, j].length() == axis_lengths[0][i]
++            if 1 in axis:
++                assert df._partitions[i, j].width() == axis_lengths[1][j]
+ 
+ 
+ def assert_has_no_cache(df, axis=0):
+@@ -1340,3 +1350,43 @@ def test_query_dispatching():
+         qc.rowwise_query("a < (b + @local_var + (b - e.min())) * c > 10")
+     with pytest.raises(NotImplementedError):
+         qc.rowwise_query("a < b.size")
++
++
++def test_sort_values_cache():
++    """
++    Test that the column widths cache after ``.sort_values()`` is valid:
++    https://github.com/modin-project/modin/issues/6607
++    """
++    # 1 row partition and 2 column partitions, in this case '.sort_values()' will use
++    # row-wise implementation and so the column widths WILL NOT be changed
++    modin_df = construct_modin_df_by_scheme(
++        pandas.DataFrame({f"col{i}": range(100) for i in range(64)}),
++        partitioning_scheme={"row_lengths": [100], "column_widths": [32, 32]},
++    )
++    mf_initial = modin_df._query_compiler._modin_frame
++
++    mf_res = modin_df.sort_values("col0")._query_compiler._modin_frame
++    # check that row-wise implementation was indeed used (col widths were not changed)
++    assert mf_res._column_widths_cache == [32, 32]
++    # check that the cache and actual col widths match
++    validate_partitions_cache(mf_res, axis=1)
++    # check that the initial frame's cache wasn't changed
++    assert mf_initial._column_widths_cache == [32, 32]
++    validate_partitions_cache(mf_initial, axis=1)
++
++    # 2 row partition and 2 column partitions, in this case '.sort_values()' will use
++    # range-partitioning implementation and so the column widths WILL be changed
++    modin_df = construct_modin_df_by_scheme(
++        pandas.DataFrame({f"col{i}": range(100) for i in range(64)}),
++        partitioning_scheme={"row_lengths": [50, 50], "column_widths": [32, 32]},
++    )
++    mf_initial = modin_df._query_compiler._modin_frame
++
++    mf_res = modin_df.sort_values("col0")._query_compiler._modin_frame
++    # check that range-partitioning implementation was indeed used (col widths were changed)
++    assert mf_res._column_widths_cache == [64]
++    # check that the cache and actual col widths match
++    validate_partitions_cache(mf_res, axis=1)
++    # check that the initial frame's cache wasn't changed
++    assert mf_initial._column_widths_cache == [32, 32]
++    validate_partitions_cache(mf_initial, axis=1)
+2026-12-18 04:57:40,557 - INFO - Eval script for modin-project__modin_0.24.0_0.24.1 written to logs\run_evaluation\evo-full-r2\pi-full\modin-project__modin_0.24.0_0.24.1\eval.sh; copying to container...
+2026-12-18 05:04:02,037 - INFO - Test runtime: 381.25 seconds
+2026-12-18 05:04:02,062 - INFO - Test output for modin-project__modin_0.24.0_0.24.1 written to logs\run_evaluation\evo-full-r2\pi-full\modin-project__modin_0.24.0_0.24.1\test_output.txt
+2026-12-18 05:04:02,864 - INFO - Git diff after:
+diff --git a/modin/core/dataframe/pandas/dataframe/dataframe.py b/modin/core/dataframe/pandas/dataframe/dataframe.py
+index 949040c6..d51f1b1d 100644
+--- a/modin/core/dataframe/pandas/dataframe/dataframe.py
++++ b/modin/core/dataframe/pandas/dataframe/dataframe.py
+@@ -2535,6 +2535,9 @@ class PandasDataframe(ClassLogger):
+ 
+         result.set_axis_cache(self.copy_axis_cache(axis.value ^ 1), axis=axis.value ^ 1)
+         result.set_dtypes_cache(self.copy_dtypes_cache())
++        # Sorting may reshuffle rows between partitions, so any cached row partition
++        # lengths from an earlier operation cannot be reused.
++        result._set_axis_lengths_cache(None, axis=axis.value)
+         # We perform the final steps of the sort on full axis partitions, so we know that the
+         # length of each partition is the full length of the dataframe.
+         if self.has_materialized_columns:
+diff --git a/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py b/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
+index c0bf6beb..f2284988 100644
+--- a/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
++++ b/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
+@@ -782,15 +782,25 @@ class HdkOnNativeDataframe(PandasDataframe):
+ 
+         Parameters
+         ----------
+-        agg : str
+-            Name of the aggregation function to perform.
++        agg : str or list of str
++            Name(s) of the aggregation function(s) to perform.
+ 
+         Returns
+         -------
+         HdkOnNativeDataframe
+             New frame containing the result of aggregation.
+         """
+-        assert isinstance(agg, str)
++        if isinstance(agg, list):
++            if not agg or not all(isinstance(func, str) for func in agg):
++                raise NotImplementedError(
++                    "HDK supports only non-empty lists of aggregation names."
++                )
++            frames = [self.agg(func) for func in agg]
++            result = frames[0].concat(Axis.ROW_WISE, frames[1:], ignore_index=True)
++            return result._set_index(Index(data=agg, dtype="O"))
++
++        if not isinstance(agg, str):
++            raise NotImplementedError("HDK supports only aggregation names.")
+ 
+         agg_exprs = OrderedDict()
+         for col in self.columns:
+diff --git a/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py b/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
+index 39ed182f..b4e98e1e 100644
+--- a/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
++++ b/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
+@@ -958,6 +958,12 @@ class TestGroupby:
+ 
+         run_and_compare(dict_agg_all_cols, data=self.data)
+ 
++    def test_groupby_agg_list(self):
++        def agg(df, **kwargs):
++            return df.groupby("a")[["b", "c"]].agg(["sum", "size", "mean", "median"])
++
++        run_and_compare(agg, data=self.data)
++
+     # modin-issue#3461
+     def test_groupby_pure_by(self):
+         data = [1, 1, 2, 2]
+diff --git a/modin/experimental/core/storage_formats/hdk/query_compiler.py b/modin/experimental/core/storage_formats/hdk/query_compiler.py
+index 8c9b0c56..96d7e735 100644
+--- a/modin/experimental/core/storage_formats/hdk/query_compiler.py
++++ b/modin/experimental/core/storage_formats/hdk/query_compiler.py
+@@ -389,6 +389,22 @@ class DFAlgQueryCompiler(BaseQueryCompiler):
+         )
+         return self.__constructor__(new_frame)
+ 
++    def apply(self, func, axis, raw=False, result_type=None, *args, **kwargs):
++        """Apply a list of aggregation names using the native HDK aggregation path."""
++        apply_args = kwargs.get("args", ())
++        if (
++            axis == 0
++            and isinstance(func, list)
++            and all(isinstance(agg, str) for agg in func)
++            and not raw
++            and result_type is None
++            and not args
++            and not apply_args
++            and set(kwargs).issubset({"args"})
++        ):
++            return self.__constructor__(self._modin_frame.agg(func))
++        return super().apply(func, axis, raw, result_type, *args, **kwargs)
++
+     def count(self, **kwargs):
+         return self._agg("count", **kwargs)
+ 
+diff --git a/modin/test/storage_formats/pandas/test_internals.py b/modin/test/storage_formats/pandas/test_internals.py
+index 8d421301..ddecde80 100644
+--- a/modin/test/storage_formats/pandas/test_internals.py
++++ b/modin/test/storage_formats/pandas/test_internals.py
+@@ -113,20 +113,30 @@ def construct_modin_df_by_scheme(pandas_df, partitioning_scheme):
+     return md_df
+ 
+ 
+-def validate_partitions_cache(df):
+-    """Assert that the ``PandasDataframe`` shape caches correspond to the actual partition's shapes."""
+-    row_lengths = df._row_lengths_cache
+-    column_widths = df._column_widths_cache
++def validate_partitions_cache(df, axis=None):
++    """
++    Assert that the ``PandasDataframe`` shape caches correspond to the actual partition's shapes.
+ 
+-    assert row_lengths is not None
+-    assert column_widths is not None
+-    assert df._partitions.shape[0] == len(row_lengths)
+-    assert df._partitions.shape[1] == len(column_widths)
++    Parameters
++    ----------
++    df : PandasDataframe
++    axis : int, optional
++        An axis to verify the cache for. If not specified, verify cache for both of the axes.
++    """
++    axis = [0, 1] if axis is None else [axis]
++
++    axis_lengths = [df._row_lengths_cache, df._column_widths_cache]
++
++    for ax in axis:
++        assert axis_lengths[ax] is not None
++        assert df._partitions.shape[ax] == len(axis_lengths[ax])
+ 
+     for i in range(df._partitions.shape[0]):
+         for j in range(df._partitions.shape[1]):
+-            assert df._partitions[i, j].length() == row_lengths[i]
+-            assert df._partitions[i, j].width() == column_widths[j]
++            if 0 in axis:
++                assert df._partitions[i, j].length() == axis_lengths[0][i]
++            if 1 in axis:
++                assert df._partitions[i, j].width() == axis_lengths[1][j]
+ 
+ 
+ def assert_has_no_cache(df, axis=0):
+@@ -1340,3 +1350,43 @@ def test_query_dispatching():
+         qc.rowwise_query("a < (b + @local_var + (b - e.min())) * c > 10")
+     with pytest.raises(NotImplementedError):
+         qc.rowwise_query("a < b.size")
++
++
++def test_sort_values_cache():
++    """
++    Test that the column widths cache after ``.sort_values()`` is valid:
++    https://github.com/modin-project/modin/issues/6607
++    """
++    # 1 row partition and 2 column partitions, in this case '.sort_values()' will use
++    # row-wise implementation and so the column widths WILL NOT be changed
++    modin_df = construct_modin_df_by_scheme(
++        pandas.DataFrame({f"col{i}": range(100) for i in range(64)}),
++        partitioning_scheme={"row_lengths": [100], "column_widths": [32, 32]},
++    )
++    mf_initial = modin_df._query_compiler._modin_frame
++
++    mf_res = modin_df.sort_values("col0")._query_compiler._modin_frame
++    # check that row-wise implementation was indeed used (col widths were not changed)
++    assert mf_res._column_widths_cache == [32, 32]
++    # check that the cache and actual col widths match
++    validate_partitions_cache(mf_res, axis=1)
++    # check that the initial frame's cache wasn't changed
++    assert mf_initial._column_widths_cache == [32, 32]
++    validate_partitions_cache(mf_initial, axis=1)
++
++    # 2 row partition and 2 column partitions, in this case '.sort_values()' will use
++    # range-partitioning implementation and so the column widths WILL be changed
++    modin_df = construct_modin_df_by_scheme(
++        pandas.DataFrame({f"col{i}": range(100) for i in range(64)}),
++        partitioning_scheme={"row_lengths": [50, 50], "column_widths": [32, 32]},
++    )
++    mf_initial = modin_df._query_compiler._modin_frame
++
++    mf_res = modin_df.sort_values("col0")._query_compiler._modin_frame
++    # check that range-partitioning implementation was indeed used (col widths were changed)
++    assert mf_res._column_widths_cache == [64]
++    # check that the cache and actual col widths match
++    validate_partitions_cache(mf_res, axis=1)
++    # check that the initial frame's cache wasn't changed
++    assert mf_initial._column_widths_cache == [32, 32]
++    validate_partitions_cache(mf_initial, axis=1)
+2026-12-18 05:04:02,866 - INFO - Grading answer for modin-project__modin_0.24.0_0.24.1...
+2026-12-18 05:04:02,883 - INFO - report: {'modin-project__modin_0.24.0_0.24.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['modin/test/storage_formats/pandas/test_internals.py::test_sort_values_cache']}, 'PASS_TO_PASS': {'success': ['modin/test/storage_formats/pandas/test_internals.py::TestDrainVirtualPartitionCallQueue::test_from_block_and_virtual_partition_with_call_queues[partitions_spanning_all_columns]', 'modin/test/storage_formats/pandas/test_internals.py::TestDrainVirtualPartitionCallQueue::test_from_block_and_virtual_partition_with_call_queues[partitions_spanning_all_rows]', 'modin/test/storage_formats/pandas/test_internals.py::TestDrainVirtualPartitionCallQueue::test_from_virtual_partitions_with_call_queues[partitions_spanning_all_columns]', 'modin/test/storage_formats/pandas/test_internals.py::TestDrainVirtualPartitionCallQueue::test_from_virtual_partitions_with_call_queues[partitions_spanning_all_rows]', 'modin/test/storage_formats/pandas/test_internals.py::TestDrainVirtualPartitionCallQueue::test_virtual_partition_call_queues_at_three_levels[partitions_spanning_all_columns]', 'modin/test/storage_formats/pandas/test_internals.py::TestDrainVirtualPartitionCallQueue::test_virtual_partition_call_queues_at_three_levels[partitions_spanning_all_rows]', 'modin/test/storage_formats/pandas/test_internals.py::TestModinIndexIds::test_concat_without_copartition[0]', 'modin/test/storage_formats/pandas/test_internals.py::TestModinIndexIds::test_concat_without_copartition[1]', 'modin/test/storage_formats/pandas/test_internals.py::TestModinIndexIds::test_index_updates_axis', 'modin/test/storage_formats/pandas/test_internals.py::TestModinIndexIds::test_index_updates_ref', 'modin/test/storage_formats/pandas/test_internals.py::TestModinIndexIds::test_setitem_without_copartition', 'modin/test/storage_formats/pandas/test_internals.py::test_aligning_blocks', 'modin/test/storage_formats/pandas/test_internals.py::test_aligning_blocks_with_duplicated_index', 'modin/test/storage_formats/pandas/test_internals.py::test_aligning_partitions', 'modin/test/storage_formats/pandas/test_internals.py::test_apply_func_to_both_axis[False-False]', 'modin/test/storage_formats/pandas/test_internals.py::test_apply_func_to_both_axis[False-True]', 'modin/test/storage_formats/pandas/test_internals.py::test_apply_func_to_both_axis[True-False]', 'modin/test/storage_formats/pandas/test_internals.py::test_apply_func_to_both_axis[True-True]', 'modin/test/storage_formats/pandas/test_internals.py::test_binary_op_preserve_dtypes', 'modin/test/storage_formats/pandas/test_internals.py::test_concat_dont_materialize_opposite_axis[0]', 'modin/test/storage_formats/pandas/test_internals.py::test_concat_dont_materialize_opposite_axis[1]', 'modin/test/storage_formats/pandas/test_internals.py::test_groupby_size_shuffling[modify_config0]', 'modin/test/storage_formats/pandas/test_internals.py::test_groupby_with_empty_partition', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_partitioning[modify_config0-left_partitioning0-right_partitioning0-1-2]', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_partitioning[modify_config0-left_partitioning1-right_partitioning1-3-2]', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_partitioning[modify_config0-left_partitioning2-right_partitioning2-4-2]', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_partitioning[modify_config0-left_partitioning3-right_partitioning3-4-3]', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_partitioning[modify_config0-left_partitioning4-right_partitioning4-4-4]', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_preserves_metadata[False-False]', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_preserves_metadata[False-True]', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_preserves_metadata[True-False]', 'modin/test/storage_formats/pandas/test_internals.py::test_merge_preserves_metadata[True-True]', 'modin/test/storage_formats/pandas/test_internals.py::test_query_dispatching', 'modin/test/storage_formats/pandas/test_internals.py::test_rebalance_partitions[1-concatted_df_with_small_dfs]', 'modin/test/storage_formats/pandas/test_internals.py::test_rebalance_partitions[1-large_df_plus_small_dfs]', 'modin/test/storage_formats/pandas/test_internals.py::test_rebalance_partitions[1-many_small_dfs]', 'modin/test/storage_formats/pandas/test_internals.py::test_rebalance_partitions[4-concatted_df_with_small_dfs]', 'modin/test/storage_formats/pandas/test_internals.py::test_rebalance_partitions[4-large_df_plus_small_dfs]', 'modin/test/storage_formats/pandas/test_internals.py::test_rebalance_partitions[4-many_small_dfs]', 'modin/test/storage_formats/pandas/test_internals.py::test_reindex_preserve_dtypes[kwargs0]', 'modin/test/storage_formats/pandas/test_internals.py::test_reindex_preserve_dtypes[kwargs1]', 'modin/test/storage_formats/pandas/test_internals.py::test_reindex_preserve_dtypes[kwargs2]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-no_reordering-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-no_reordering-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-no_reordering-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-no_reordering-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-projection_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-projection_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-projection_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-projection_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-reordering_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-reordering_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-reordering_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-reordering_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-size_grow-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-size_grow-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-size_grow-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[perfect_partitioning-size_grow-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-no_reordering-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-no_reordering-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-no_reordering-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-no_reordering-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-projection_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-projection_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-projection_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-projection_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-reordering_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-reordering_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-reordering_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-reordering_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-size_grow-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-size_grow-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-size_grow-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[single_partition-size_grow-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-no_reordering-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-no_reordering-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-no_reordering-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-no_reordering-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-projection_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-projection_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-projection_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-projection_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-reordering_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-reordering_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-reordering_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-reordering_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-size_grow-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-size_grow-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-size_grow-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[two_unbalanced_partitions-size_grow-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-no_reordering-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-no_reordering-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-no_reordering-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-no_reordering-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-projection_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-projection_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-projection_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-projection_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-reordering_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-reordering_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-reordering_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-reordering_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-size_grow-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-size_grow-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-size_grow-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning-size_grow-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-no_reordering-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-no_reordering-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-no_reordering-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-no_reordering-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-projection_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-projection_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-projection_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-projection_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-reordering_only-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-reordering_only-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-reordering_only-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-reordering_only-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-size_grow-no_reordering]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-size_grow-projection_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-size_grow-reordering_only]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_cache[unbalanced_partitioning_equals_npartition-size_grow-size_grow]', 'modin/test/storage_formats/pandas/test_internals.py::test_reorder_labels_dtypes', 'modin/test/storage_formats/pandas/test_internals.py::test_repartitioning[2]', 'modin/test/storage_formats/pandas/test_internals.py::test_setitem_bool_preserve_dtypes', 'modin/test/storage_formats/pandas/test_internals.py::test_setitem_unhashable_preserve_dtypes', 'modin/test/storage_formats/pandas/test_internals.py::test_shuffle_partitions_with_empty_pivots[False]', 'modin/test/storage_formats/pandas/test_internals.py::test_shuffle_partitions_with_empty_pivots[True]', 'modin/test/storage_formats/pandas/test_internals.py::test_skip_set_columns', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partition_preserve_names[False]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partition_preserve_names[True]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-1-False-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-1-False-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-1-True-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-1-True-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-2-False-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-2-False-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-2-True-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-2-True-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-3-False-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-3-False-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-3-True-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[False-3-True-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-1-False-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-1-False-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-1-True-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-1-True-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-2-False-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-2-False-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-2-True-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-2-True-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-3-False-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-3-False-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-3-True-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_kernel[True-3-True-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_with_empty_pivots[False-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_with_empty_pivots[False-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_with_empty_pivots[True-non_numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_split_partitions_with_empty_pivots[True-numeric_col]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[None-None]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[None-row_labels1]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[None-row_labels2]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[col_labels1-None]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[col_labels1-row_labels1]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[col_labels1-row_labels2]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[col_labels2-None]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[col_labels2-row_labels1]', 'modin/test/storage_formats/pandas/test_internals.py::test_take_2d_labels_or_positional[col_labels2-row_labels2]', 'modin/test/storage_formats/pandas/test_internals.py::test_virtual_partition_apply_not_returning_pandas_dataframe[partitions_spanning_all_columns]', 'modin/test/storage_formats/pandas/test_internals.py::test_virtual_partition_apply_not_returning_pandas_dataframe[partitions_spanning_all_rows]', 'modin/test/storage_formats/pandas/test_internals.py::test_virtual_partition_dup_object_ref'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for modin-project__modin_0.24.0_0.24.1: resolved: False
+2026-12-18 05:04:02,889 - INFO - Attempting to stop container sweb.eval.modin-project__modin_0.24.0_0.24.1.evo-full-r2...
+2026-12-18 05:04:19,001 - INFO - Attempting to remove container sweb.eval.modin-project__modin_0.24.0_0.24.1.evo-full-r2...
+2026-12-18 05:04:20,529 - INFO - Container sweb.eval.modin-project__modin_0.24.0_0.24.1.evo-full-r2 removed.
+2026-12-18 05:04:20,529 - INFO - Attempting to remove image sweb.eval.x86_64.modin-project__modin_0.24.0_0.24.1:latest...
+2026-12-18 05:04:20,810 - INFO - Image sweb.eval.x86_64.modin-project__modin_0.24.0_0.24.1:latest removed.

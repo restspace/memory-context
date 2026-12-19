@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_1.1.7_1.1.8",
+  "arm": "olplus",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/cli.py b/dvc/cli.py\nindex 70f8e0fd..e9fff821 100644\n--- a/dvc/cli.py\n+++ b/dvc/cli.py\n@@ -106,8 +106,24 @@ class DvcParser(argparse.ArgumentParser):\n     def parse_args(self, args=None, namespace=None):\n         args, argv = self.parse_known_args(args, namespace)\n         if argv:\n-            msg = \"unrecognized arguments: %s\"\n-            self.error(msg % \" \".join(argv), args.cmd)\n+            msg = \"unrecognized arguments: %s\" % \" \".join(argv)\n+            parser = self\n+            while True:\n+                subparsers = next(\n+                    (\n+                        action\n+                        for action in parser._actions\n+                        if isinstance(action, argparse._SubParsersAction)\n+                    ),\n+                    None,\n+                )\n+                if subparsers is None:\n+                    break\n+                command = getattr(args, subparsers.dest, None)\n+                if command not in subparsers.choices:\n+                    break\n+                parser = subparsers.choices[command]\n+            parser.error(msg)\n         return args\n \n \ndiff --git a/dvc/command/base.py b/dvc/command/base.py\nindex bde1aaee..b65f8026 100644\n--- a/dvc/command/base.py\n+++ b/dvc/command/base.py\n@@ -13,7 +13,11 @@ def fix_subparsers(subparsers):\n             subparsers: subparsers to fix.\n     \"\"\"\n     subparsers.required = True\n-    subparsers.dest = \"cmd\"\n+    prefix = subparsers._prog_prefix\n+    if len(prefix.split()) == 1:\n+        subparsers.dest = \"cmd\"\n+    else:\n+        subparsers.dest = \"_cmd_\" + prefix.replace(\" \", \"_\")\n \n \n def append_doc_link(help_message, path):\ndiff --git a/dvc/dependency/param.py b/dvc/dependency/param.py\nindex 4df6087f..12860e34 100644\n--- a/dvc/dependency/param.py\n+++ b/dvc/dependency/param.py\n@@ -45,9 +45,8 @@ class ParamsDependency(LocalDependency):\n         if not values:\n             return\n         for param in self.params:\n-            value = values.get(param)\n-            if value:\n-                self.info[param] = value\n+            if param in values:\n+                self.info[param] = values[param]\n \n     def save(self):\n         super().save()\ndiff --git a/setup.py b/setup.py\nindex 6d4831ef..b685341c 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -121,7 +121,7 @@ tests_requirements = [\n     \"pydocstyle<4.0\",\n     \"jaraco.windows==3.9.2\",\n     \"mock-ssh-server>=0.8.2\",\n-    \"moto==1.3.14.dev464\",\n+    \"moto==1.3.14\",\n     \"rangehttpserver==1.2.0\",\n     \"beautifulsoup4==4.4.0\",\n     \"flake8-bugbear\",\n",
+  "patch_lines": 78,
+  "summary": "Updated `ParamsDependency.fill_values()` to preserve falsy values from `dvc.lock`, and changed CLI argument-error handling to show help for the deepest selected subcommand, including nested commands. The params/loader tests (27), CLI tests (15), and command unit tests excluding `test_dag` (78) passed; full command-test collection is blocked by the installed NetworkX importing the removed `fractions.gcd`. I left the container-fixture and gitignore-related test-only release-note items untouched, as requested.",
+  "totals": {
+    "input": 120,
+    "output": 10819,
+    "cacheRead": 717443,
+    "cacheWrite": 34838,
+    "cost": 0.01695068,
+    "modelCalls": 40
+  },
+  "tool_calls": 43,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 232094
+}

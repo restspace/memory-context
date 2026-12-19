@@ -1,0 +1,116 @@
+2026-12-18 01:01:26,828 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_2.21.1_2.21.2
+Building instance image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest for iterative__dvc_2.21.1_2.21.2
+2026-12-18 01:01:26,837 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest already exists, skipping build.
+2026-12-18 01:01:26,837 - INFO - Creating container for iterative__dvc_2.21.1_2.21.2...
+2026-12-18 01:01:27,557 - INFO - Container for iterative__dvc_2.21.1_2.21.2 created: 064566caaa7b77c16c93320482d3f99a880228226052ea21e7378a2a9327f551
+2026-12-18 01:01:27,822 - INFO - Container for iterative__dvc_2.21.1_2.21.2 started: 064566caaa7b77c16c93320482d3f99a880228226052ea21e7378a2a9327f551
+2026-12-18 01:01:27,824 - INFO - Intermediate patch for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.21.1_2.21.2\patch.diff, now applying to container...
+2026-12-18 01:01:28,294 - INFO - >>>>> Applied Patch:
+Checking patch tests/func/api/test_params.py...
+Checking patch dvc/repo/params/show.py...
+Applied patch tests/func/api/test_params.py cleanly.
+Applied patch dvc/repo/params/show.py cleanly.
+
+2026-12-18 01:01:28,385 - INFO - Git diff before:
+diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py
+index 5a79f54a4..684eb4037 100644
+--- a/dvc/repo/params/show.py
++++ b/dvc/repo/params/show.py
+@@ -56,7 +56,9 @@ def _collect_configs(
+             default_params
+         ):
+             fs_paths.append(default_params)
+-
++    if targets and (deps or stages) and not params:
++        # A target has been provided but it is not used in the stages
++        fs_paths = []
+     return params, fs_paths
+ 
+ 
+diff --git a/tests/func/api/test_params.py b/tests/func/api/test_params.py
+index b2e954539..85e82ae88 100644
+--- a/tests/func/api/test_params.py
++++ b/tests/func/api/test_params.py
+@@ -67,6 +67,9 @@ def test_params_show_targets(params_repo):
+         "bar": 2,
+         "foobar": 3,
+     }
++    assert api.params_show("params.yaml", stages="stage-1") == {
++        "foo": 5,
++    }
+ 
+ 
+ def test_params_show_deps(params_repo):
+@@ -168,3 +171,15 @@ def test_params_show_stage_without_params(tmp_dir, dvc):
+ 
+     with pytest.raises(DvcException, match="No params found"):
+         api.params_show(deps=True)
++
++
++def test_params_show_untracked_target(params_repo, tmp_dir):
++    tmp_dir.gen("params_foo.yaml", "foo: 1")
++
++    assert api.params_show("params_foo.yaml") == {"foo": 1}
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", stages="stage-0")
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", deps=True)
+2026-12-18 01:01:28,385 - INFO - Eval script for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.21.1_2.21.2\eval.sh; copying to container...
+2026-12-18 01:01:58,438 - INFO - Test runtime: 29.97 seconds
+2026-12-18 01:01:58,440 - INFO - Test output for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.21.1_2.21.2\test_output.txt
+2026-12-18 01:01:58,554 - INFO - Git diff after:
+diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py
+index 5a79f54a4..684eb4037 100644
+--- a/dvc/repo/params/show.py
++++ b/dvc/repo/params/show.py
+@@ -56,7 +56,9 @@ def _collect_configs(
+             default_params
+         ):
+             fs_paths.append(default_params)
+-
++    if targets and (deps or stages) and not params:
++        # A target has been provided but it is not used in the stages
++        fs_paths = []
+     return params, fs_paths
+ 
+ 
+diff --git a/tests/func/api/test_params.py b/tests/func/api/test_params.py
+index b2e954539..85e82ae88 100644
+--- a/tests/func/api/test_params.py
++++ b/tests/func/api/test_params.py
+@@ -67,6 +67,9 @@ def test_params_show_targets(params_repo):
+         "bar": 2,
+         "foobar": 3,
+     }
++    assert api.params_show("params.yaml", stages="stage-1") == {
++        "foo": 5,
++    }
+ 
+ 
+ def test_params_show_deps(params_repo):
+@@ -168,3 +171,15 @@ def test_params_show_stage_without_params(tmp_dir, dvc):
+ 
+     with pytest.raises(DvcException, match="No params found"):
+         api.params_show(deps=True)
++
++
++def test_params_show_untracked_target(params_repo, tmp_dir):
++    tmp_dir.gen("params_foo.yaml", "foo: 1")
++
++    assert api.params_show("params_foo.yaml") == {"foo": 1}
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", stages="stage-0")
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", deps=True)
+2026-12-18 01:01:58,555 - INFO - Grading answer for iterative__dvc_2.21.1_2.21.2...
+2026-12-18 01:01:58,564 - INFO - report: {'iterative__dvc_2.21.1_2.21.2': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/func/api/test_params.py::test_params_show_untracked_target'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/func/api/test_params.py::test_params_show_deps', 'tests/func/api/test_params.py::test_params_show_no_args', 'tests/func/api/test_params.py::test_params_show_no_params_found', 'tests/func/api/test_params.py::test_params_show_repo', 'tests/func/api/test_params.py::test_params_show_stage_without_params', 'tests/func/api/test_params.py::test_params_show_stages', 'tests/func/api/test_params.py::test_params_show_targets', 'tests/func/api/test_params.py::test_params_show_while_running_stage'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_2.21.1_2.21.2: resolved: True
+2026-12-18 01:01:58,566 - INFO - Attempting to stop container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-gold...
+2026-12-18 01:02:14,592 - INFO - Attempting to remove container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-gold...
+2026-12-18 01:02:14,725 - INFO - Container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-gold removed.
+2026-12-18 01:02:14,725 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest...
+2026-12-18 01:02:14,756 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest removed.

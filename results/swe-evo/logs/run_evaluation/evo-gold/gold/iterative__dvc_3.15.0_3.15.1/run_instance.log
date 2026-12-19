@@ -1,0 +1,116 @@
+2026-12-18 01:11:16,556 - INFO - Environment image sweb.env.py.x86_64.4ebcb0e7d8c9a5c9824428:latest found for iterative__dvc_3.15.0_3.15.1
+Building instance image sweb.eval.x86_64.iterative__dvc_3.15.0_3.15.1:latest for iterative__dvc_3.15.0_3.15.1
+2026-12-18 01:11:16,565 - INFO - Image sweb.eval.x86_64.iterative__dvc_3.15.0_3.15.1:latest already exists, skipping build.
+2026-12-18 01:11:16,566 - INFO - Creating container for iterative__dvc_3.15.0_3.15.1...
+2026-12-18 01:11:17,748 - INFO - Container for iterative__dvc_3.15.0_3.15.1 created: 177297efa810a403d34ea1a4100fae06b6b8fed0dd8714aca87209016f5af9f5
+2026-12-18 01:11:18,041 - INFO - Container for iterative__dvc_3.15.0_3.15.1 started: 177297efa810a403d34ea1a4100fae06b6b8fed0dd8714aca87209016f5af9f5
+2026-12-18 01:11:18,043 - INFO - Intermediate patch for iterative__dvc_3.15.0_3.15.1 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_3.15.0_3.15.1\patch.diff, now applying to container...
+2026-12-18 01:11:18,658 - INFO - >>>>> Applied Patch:
+Checking patch tests/func/repro/test_repro.py...
+Checking patch dvc/output.py...
+Applied patch tests/func/repro/test_repro.py cleanly.
+Applied patch dvc/output.py cleanly.
+
+2026-12-18 01:11:18,762 - INFO - Git diff before:
+diff --git a/dvc/output.py b/dvc/output.py
+index 43387e784..fa73c4ba0 100644
+--- a/dvc/output.py
++++ b/dvc/output.py
+@@ -1090,7 +1090,7 @@ class Output:
+         return len(obj) if obj else 0
+ 
+     def unprotect(self):
+-        if self.exists:
++        if self.exists and self.use_cache:
+             self.cache.unprotect(self.fs_path)
+ 
+     def get_dir_cache(self, **kwargs) -> Optional["Tree"]:
+diff --git a/tests/func/repro/test_repro.py b/tests/func/repro/test_repro.py
+index 551e70527..5f68c1e60 100644
+--- a/tests/func/repro/test_repro.py
++++ b/tests/func/repro/test_repro.py
+@@ -1366,3 +1366,27 @@ def test_repro_ignore_errors(mocker, tmp_dir, dvc, copy_script):
+         [bar_call, stage1_call, foo_call, stage2_call],
+         [foo_call, bar_call, stage1_call, stage2_call],
+     )
++
++
++@pytest.mark.parametrize("persist", [True, False])
++def test_repro_external_outputs(tmp_dir, dvc, local_workspace, persist):
++    local_workspace.gen("foo", "foo")
++    foo_path = str(local_workspace / "foo")
++    bar_path = str(local_workspace / "bar")
++    outs = {"outs_no_cache": [bar_path]}
++    if persist:
++        outs = {"outs_persist_no_cache": [bar_path]}
++    dvc.run(
++        name="mystage",
++        cmd=f"cp {foo_path} {bar_path}",
++        deps=[foo_path],
++        no_exec=True,
++        **outs,
++    )
++
++    dvc.reproduce()
++    dvc.reproduce(force=True)
++
++    assert (local_workspace / "foo").read_text() == "foo"
++    assert (local_workspace / "bar").read_text() == "foo"
++    assert not (local_workspace / "cache").exists()
+2026-12-18 01:11:18,766 - INFO - Eval script for iterative__dvc_3.15.0_3.15.1 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_3.15.0_3.15.1\eval.sh; copying to container...
+2026-12-18 01:12:05,724 - INFO - Test runtime: 46.85 seconds
+2026-12-18 01:12:05,728 - INFO - Test output for iterative__dvc_3.15.0_3.15.1 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_3.15.0_3.15.1\test_output.txt
+2026-12-18 01:12:05,816 - INFO - Git diff after:
+diff --git a/dvc/output.py b/dvc/output.py
+index 43387e784..fa73c4ba0 100644
+--- a/dvc/output.py
++++ b/dvc/output.py
+@@ -1090,7 +1090,7 @@ class Output:
+         return len(obj) if obj else 0
+ 
+     def unprotect(self):
+-        if self.exists:
++        if self.exists and self.use_cache:
+             self.cache.unprotect(self.fs_path)
+ 
+     def get_dir_cache(self, **kwargs) -> Optional["Tree"]:
+diff --git a/tests/func/repro/test_repro.py b/tests/func/repro/test_repro.py
+index 551e70527..5f68c1e60 100644
+--- a/tests/func/repro/test_repro.py
++++ b/tests/func/repro/test_repro.py
+@@ -1366,3 +1366,27 @@ def test_repro_ignore_errors(mocker, tmp_dir, dvc, copy_script):
+         [bar_call, stage1_call, foo_call, stage2_call],
+         [foo_call, bar_call, stage1_call, stage2_call],
+     )
++
++
++@pytest.mark.parametrize("persist", [True, False])
++def test_repro_external_outputs(tmp_dir, dvc, local_workspace, persist):
++    local_workspace.gen("foo", "foo")
++    foo_path = str(local_workspace / "foo")
++    bar_path = str(local_workspace / "bar")
++    outs = {"outs_no_cache": [bar_path]}
++    if persist:
++        outs = {"outs_persist_no_cache": [bar_path]}
++    dvc.run(
++        name="mystage",
++        cmd=f"cp {foo_path} {bar_path}",
++        deps=[foo_path],
++        no_exec=True,
++        **outs,
++    )
++
++    dvc.reproduce()
++    dvc.reproduce(force=True)
++
++    assert (local_workspace / "foo").read_text() == "foo"
++    assert (local_workspace / "bar").read_text() == "foo"
++    assert not (local_workspace / "cache").exists()
+2026-12-18 01:12:05,816 - INFO - Grading answer for iterative__dvc_3.15.0_3.15.1...
+2026-12-18 01:12:05,906 - INFO - report: {'iterative__dvc_3.15.0_3.15.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/func/repro/test_repro.py::test_repro_external_outputs[True]'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/func/repro/test_repro.py::TestReproAlreadyCached::test', 'tests/func/repro/test_repro.py::TestReproAlreadyCached::test_force_import', 'tests/func/repro/test_repro.py::TestReproAlreadyCached::test_force_with_dependencies', 'tests/func/repro/test_repro.py::test_cmd_repro', 'tests/func/repro/test_repro.py::test_cyclic_graph_error', 'tests/func/repro/test_repro.py::test_downstream', 'tests/func/repro/test_repro.py::test_freeze_non_existing[Dvcfile:name]', 'tests/func/repro/test_repro.py::test_freeze_non_existing[Dvcfile]', 'tests/func/repro/test_repro.py::test_freeze_non_existing[not-existing-stage.json]', 'tests/func/repro/test_repro.py::test_freeze_non_existing[pipelines.yaml:name]', 'tests/func/repro/test_repro.py::test_freeze_non_existing[pipelines.yaml]', 'tests/func/repro/test_repro.py::test_freeze_non_existing[stage.dvc:name]', 'tests/func/repro/test_repro.py::test_freeze_non_existing[stage.dvc]', 'tests/func/repro/test_repro.py::test_non_existing_output', 'tests/func/repro/test_repro.py::test_non_existing_stage_name', 'tests/func/repro/test_repro.py::test_repro_all_pipelines', 'tests/func/repro/test_repro.py::test_repro_allow_missing', 'tests/func/repro/test_repro.py::test_repro_allow_missing_and_pull', 'tests/func/repro/test_repro.py::test_repro_changed_code', 'tests/func/repro/test_repro.py::test_repro_changed_data', 'tests/func/repro/test_repro.py::test_repro_changed_deep_data', 'tests/func/repro/test_repro.py::test_repro_changed_dir', 'tests/func/repro/test_repro.py::test_repro_changed_dir_data', 'tests/func/repro/test_repro.py::test_repro_data_source', 'tests/func/repro/test_repro.py::test_repro_dep_dir_with_outputs_under_it', 'tests/func/repro/test_repro.py::test_repro_dep_under_dir', 'tests/func/repro/test_repro.py::test_repro_dry', 'tests/func/repro/test_repro.py::test_repro_dry_no_exec', 'tests/func/repro/test_repro.py::test_repro_external_outputs[False]', 'tests/func/repro/test_repro.py::test_repro_fail', 'tests/func/repro/test_repro.py::test_repro_force', 'tests/func/repro/test_repro.py::test_repro_force_downstream', 'tests/func/repro/test_repro.py::test_repro_force_downstream_do_not_force_independent_stages', 'tests/func/repro/test_repro.py::test_repro_frozen', 'tests/func/repro/test_repro.py::test_repro_frozen_callback', 'tests/func/repro/test_repro.py::test_repro_frozen_unchanged', 'tests/func/repro/test_repro.py::test_repro_list_of_commands_in_order[False]', 'tests/func/repro/test_repro.py::test_repro_list_of_commands_in_order[True]', 'tests/func/repro/test_repro.py::test_repro_list_of_commands_raise_and_stops_after_failure[False]', 'tests/func/repro/test_repro.py::test_repro_list_of_commands_raise_and_stops_after_failure[True]', 'tests/func/repro/test_repro.py::test_repro_metrics_add_unchanged', 'tests/func/repro/test_repro.py::test_repro_missing_lock_info', 'tests/func/repro/test_repro.py::test_repro_multiple_params', 'tests/func/repro/test_repro.py::test_repro_no_commit', 'tests/func/repro/test_repro.py::test_repro_phony', 'tests/func/repro/test_repro.py::test_repro_pipeline', 'tests/func/repro/test_repro.py::test_repro_pipeline_cli', 'tests/func/repro/test_repro.py::test_repro_pipelines', 'tests/func/repro/test_repro.py::test_repro_pipelines_cli', 'tests/func/repro/test_repro.py::test_repro_pulls_continue_without_run_cache', 'tests/func/repro/test_repro.py::test_repro_pulls_mising_data_source', 'tests/func/repro/test_repro.py::test_repro_rm_recursive', 'tests/func/repro/test_repro.py::test_repro_shell', 'tests/func/repro/test_repro.py::test_repro_single_item_with_multiple_targets', 'tests/func/repro/test_repro.py::test_repro_skip_pull_if_no_run_cache_is_passed', 'tests/func/repro/test_repro.py::test_repro_up_to_date', 'tests/func/repro/test_repro.py::test_repro_when_cmd_changes', 'tests/func/repro/test_repro.py::test_repro_when_lockfile_gets_deleted', 'tests/func/repro/test_repro.py::test_repro_when_new_deps_added_does_not_exist', 'tests/func/repro/test_repro.py::test_repro_when_new_deps_is_added_in_dvcfile', 'tests/func/repro/test_repro.py::test_repro_when_new_deps_is_moved', 'tests/func/repro/test_repro.py::test_repro_when_new_out_overlaps_others_stage_outs', 'tests/func/repro/test_repro.py::test_repro_when_new_outs_added_does_not_exist', 'tests/func/repro/test_repro.py::test_repro_when_new_outs_is_added_in_dvcfile'], 'failure': ['tests/func/repro/test_repro.py::test_repro_ignore_errors', 'tests/func/repro/test_repro.py::test_repro_keep_going']}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_3.15.0_3.15.1: resolved: False
+2026-12-18 01:12:05,908 - INFO - Attempting to stop container sweb.eval.iterative__dvc_3.15.0_3.15.1.evo-gold...
+2026-12-18 01:12:21,282 - INFO - Attempting to remove container sweb.eval.iterative__dvc_3.15.0_3.15.1.evo-gold...
+2026-12-18 01:12:21,390 - INFO - Container sweb.eval.iterative__dvc_3.15.0_3.15.1.evo-gold removed.
+2026-12-18 01:12:21,390 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_3.15.0_3.15.1:latest...
+2026-12-18 01:12:21,416 - INFO - Image sweb.eval.x86_64.iterative__dvc_3.15.0_3.15.1:latest removed.

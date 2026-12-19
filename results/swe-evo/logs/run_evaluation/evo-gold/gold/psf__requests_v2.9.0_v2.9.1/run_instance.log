@@ -1,0 +1,372 @@
+2026-12-18 02:58:13,182 - INFO - Environment image sweb.env.py.x86_64.1f92e6d7cef88badc4f744:latest found for psf__requests_v2.9.0_v2.9.1
+Building instance image sweb.eval.x86_64.psf__requests_v2.9.0_v2.9.1:latest for psf__requests_v2.9.0_v2.9.1
+2026-12-18 02:58:13,192 - INFO - Image sweb.eval.x86_64.psf__requests_v2.9.0_v2.9.1:latest already exists, skipping build.
+2026-12-18 02:58:13,193 - INFO - Creating container for psf__requests_v2.9.0_v2.9.1...
+2026-12-18 02:58:13,594 - INFO - Container for psf__requests_v2.9.0_v2.9.1 created: f95443c75323ba1b273157e51d1e1a3c890771ded92726b56d52c771aaf2abba
+2026-12-18 02:58:14,134 - INFO - Container for psf__requests_v2.9.0_v2.9.1 started: f95443c75323ba1b273157e51d1e1a3c890771ded92726b56d52c771aaf2abba
+2026-12-18 02:58:14,135 - INFO - Intermediate patch for psf__requests_v2.9.0_v2.9.1 written to logs\run_evaluation\evo-gold\gold\psf__requests_v2.9.0_v2.9.1\patch.diff, now applying to container...
+2026-12-18 02:58:14,916 - INFO - >>>>> Applied Patch:
+Checking patch test_requests.py...
+Checking patch HISTORY.rst...
+Checking patch requests/__init__.py...
+Checking patch requests/cookies.py...
+Checking patch requests/models.py...
+Checking patch requests/packages/urllib3/__init__.py...
+Checking patch requests/packages/urllib3/connection.py...
+Checking patch requests/utils.py...
+Applied patch test_requests.py cleanly.
+Applied patch HISTORY.rst cleanly.
+Applied patch requests/__init__.py cleanly.
+Applied patch requests/cookies.py cleanly.
+Applied patch requests/models.py cleanly.
+Applied patch requests/packages/urllib3/__init__.py cleanly.
+Applied patch requests/packages/urllib3/connection.py cleanly.
+Applied patch requests/utils.py cleanly.
+
+2026-12-18 02:58:15,068 - INFO - Git diff before:
+diff --git a/HISTORY.rst b/HISTORY.rst
+index d2bbdd91..f8c1a545 100644
+--- a/HISTORY.rst
++++ b/HISTORY.rst
+@@ -3,6 +3,19 @@
+ Release History
+ ---------------
+ 
++2.9.1 (2015-12-21)
++++++++++++++++++++
++
++**Bugfixes**
++
++- Resolve regression introduced in 2.9.0 that made it impossible to send binary
++  strings as bodies in Python 3.
++- Fixed errors when calculating cookie expiration dates in certain locales.
++
++**Miscellaneous**
++
++- Updated bundled urllib3 to 1.13.1.
++
+ 2.9.0 (2015-12-15)
+ ++++++++++++++++++
+ 
+@@ -34,6 +47,10 @@ Release History
+   provided at all.
+ - Minor performance improvements when removing specific cookies by name.
+ 
++**Miscellaneous**
++
++- Updated urllib3 to 1.13.
++
+ 2.8.1 (2015-10-13)
+ ++++++++++++++++++
+ 
+diff --git a/requests/__init__.py b/requests/__init__.py
+index 35987f95..bd5b5b97 100644
+--- a/requests/__init__.py
++++ b/requests/__init__.py
+@@ -42,8 +42,8 @@ is at <http://python-requests.org>.
+ """
+ 
+ __title__ = 'requests'
+-__version__ = '2.9.0'
+-__build__ = 0x020900
++__version__ = '2.9.1'
++__build__ = 0x020901
+ __author__ = 'Kenneth Reitz'
+ __license__ = 'Apache 2.0'
+ __copyright__ = 'Copyright 2015 Kenneth Reitz'
+diff --git a/requests/cookies.py b/requests/cookies.py
+index d61ec2da..b85fd2b6 100644
+--- a/requests/cookies.py
++++ b/requests/cookies.py
+@@ -8,6 +8,7 @@ requests.utils imports from here, so be careful with imports.
+ 
+ import copy
+ import time
++import calendar
+ import collections
+ from .compat import cookielib, urlparse, urlunparse, Morsel
+ 
+@@ -424,8 +425,9 @@ def morsel_to_cookie(morsel):
+             raise TypeError('max-age: %s must be integer' % morsel['max-age'])
+     elif morsel['expires']:
+         time_template = '%a, %d-%b-%Y %H:%M:%S GMT'
+-        expires = int(time.mktime(
+-            time.strptime(morsel['expires'], time_template)) - time.timezone)
++        expires = calendar.timegm(
++            time.strptime(morsel['expires'], time_template)
++        )
+     return create_cookie(
+         comment=morsel['comment'],
+         comment_url=bool(morsel['comment']),
+diff --git a/requests/models.py b/requests/models.py
+index 9c624d3c..4bcbc548 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -81,7 +81,7 @@ class RequestEncodingMixin(object):
+         """
+ 
+         if isinstance(data, (str, bytes)):
+-            return to_native_string(data)
++            return data
+         elif hasattr(data, 'read'):
+             return data
+         elif hasattr(data, '__iter__'):
+@@ -385,6 +385,9 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+             if isinstance(fragment, str):
+                 fragment = fragment.encode('utf-8')
+ 
++        if isinstance(params, (str, bytes)):
++            params = to_native_string(params)
++
+         enc_params = self._encode_params(params)
+         if enc_params:
+             if query:
+diff --git a/requests/packages/urllib3/__init__.py b/requests/packages/urllib3/__init__.py
+index 43c88b14..e43991a9 100644
+--- a/requests/packages/urllib3/__init__.py
++++ b/requests/packages/urllib3/__init__.py
+@@ -32,7 +32,7 @@ except ImportError:
+ 
+ __author__ = 'Andrey Petrov (andrey.petrov@shazow.net)'
+ __license__ = 'MIT'
+-__version__ = '1.13'
++__version__ = '1.13.1'
+ 
+ __all__ = (
+     'HTTPConnectionPool',
+diff --git a/requests/packages/urllib3/connection.py b/requests/packages/urllib3/connection.py
+index bb7f3e55..1e4cd417 100644
+--- a/requests/packages/urllib3/connection.py
++++ b/requests/packages/urllib3/connection.py
+@@ -265,7 +265,16 @@ class VerifiedHTTPSConnection(HTTPSConnection):
+                     'for details.)'.format(hostname)),
+                     SubjectAltNameWarning
+                 )
+-            match_hostname(cert, self.assert_hostname or hostname)
++
++            # In case the hostname is an IPv6 address, strip the square
++            # brackets from it before using it to validate. This is because
++            # a certificate with an IPv6 address in it won't have square
++            # brackets around that address. Sadly, match_hostname won't do this
++            # for us: it expects the plain host part without any extra work
++            # that might have been done to make it palatable to httplib.
++            asserted_hostname = self.assert_hostname or hostname
++            asserted_hostname = asserted_hostname.strip('[]')
++            match_hostname(cert, asserted_hostname)
+ 
+         self.is_verified = (resolved_cert_reqs == ssl.CERT_REQUIRED or
+                             self.assert_fingerprint is not None)
+diff --git a/requests/utils.py b/requests/utils.py
+index 132cd2b5..c5c3fd01 100644
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -115,8 +115,12 @@ def get_netrc_auth(url, raise_errors=False):
+ 
+         ri = urlparse(url)
+ 
+-        # Strip port numbers from netloc
+-        host = ri.netloc.split(':')[0]
++        # Strip port numbers from netloc. This weird `if...encode`` dance is
++        # used for Python 3.2, which doesn't support unicode literals.
++        splitstr = b':'
++        if isinstance(url, str):
++            splitstr = splitstr.decode('ascii')
++        host = ri.netloc.split(splitstr)[0]
+ 
+         try:
+             _netrc = netrc(netrc_path).authenticators(host)
+diff --git a/test_requests.py b/test_requests.py
+index 137edc08..07952418 100755
+--- a/test_requests.py
++++ b/test_requests.py
+@@ -157,6 +157,11 @@ class TestRequests(object):
+                                    params=b'test=foo').prepare()
+         assert request.url == 'http://example.com/?test=foo'
+ 
++    def test_binary_put(self):
++        request = requests.Request('PUT', 'http://example.com',
++                                   data=u"ööö".encode("utf-8")).prepare()
++        assert isinstance(request.body, bytes)
++
+     def test_mixed_case_scheme_acceptable(self, httpbin):
+         s = requests.Session()
+         s.proxies = getproxies()
+2026-12-18 02:58:15,071 - INFO - Eval script for psf__requests_v2.9.0_v2.9.1 written to logs\run_evaluation\evo-gold\gold\psf__requests_v2.9.0_v2.9.1\eval.sh; copying to container...
+2026-12-18 02:58:20,050 - INFO - Test runtime: 4.80 seconds
+2026-12-18 02:58:20,053 - INFO - Test output for psf__requests_v2.9.0_v2.9.1 written to logs\run_evaluation\evo-gold\gold\psf__requests_v2.9.0_v2.9.1\test_output.txt
+2026-12-18 02:58:20,180 - INFO - Git diff after:
+diff --git a/HISTORY.rst b/HISTORY.rst
+index d2bbdd91..f8c1a545 100644
+--- a/HISTORY.rst
++++ b/HISTORY.rst
+@@ -3,6 +3,19 @@
+ Release History
+ ---------------
+ 
++2.9.1 (2015-12-21)
++++++++++++++++++++
++
++**Bugfixes**
++
++- Resolve regression introduced in 2.9.0 that made it impossible to send binary
++  strings as bodies in Python 3.
++- Fixed errors when calculating cookie expiration dates in certain locales.
++
++**Miscellaneous**
++
++- Updated bundled urllib3 to 1.13.1.
++
+ 2.9.0 (2015-12-15)
+ ++++++++++++++++++
+ 
+@@ -34,6 +47,10 @@ Release History
+   provided at all.
+ - Minor performance improvements when removing specific cookies by name.
+ 
++**Miscellaneous**
++
++- Updated urllib3 to 1.13.
++
+ 2.8.1 (2015-10-13)
+ ++++++++++++++++++
+ 
+diff --git a/requests/__init__.py b/requests/__init__.py
+index 35987f95..bd5b5b97 100644
+--- a/requests/__init__.py
++++ b/requests/__init__.py
+@@ -42,8 +42,8 @@ is at <http://python-requests.org>.
+ """
+ 
+ __title__ = 'requests'
+-__version__ = '2.9.0'
+-__build__ = 0x020900
++__version__ = '2.9.1'
++__build__ = 0x020901
+ __author__ = 'Kenneth Reitz'
+ __license__ = 'Apache 2.0'
+ __copyright__ = 'Copyright 2015 Kenneth Reitz'
+diff --git a/requests/cookies.py b/requests/cookies.py
+index d61ec2da..b85fd2b6 100644
+--- a/requests/cookies.py
++++ b/requests/cookies.py
+@@ -8,6 +8,7 @@ requests.utils imports from here, so be careful with imports.
+ 
+ import copy
+ import time
++import calendar
+ import collections
+ from .compat import cookielib, urlparse, urlunparse, Morsel
+ 
+@@ -424,8 +425,9 @@ def morsel_to_cookie(morsel):
+             raise TypeError('max-age: %s must be integer' % morsel['max-age'])
+     elif morsel['expires']:
+         time_template = '%a, %d-%b-%Y %H:%M:%S GMT'
+-        expires = int(time.mktime(
+-            time.strptime(morsel['expires'], time_template)) - time.timezone)
++        expires = calendar.timegm(
++            time.strptime(morsel['expires'], time_template)
++        )
+     return create_cookie(
+         comment=morsel['comment'],
+         comment_url=bool(morsel['comment']),
+diff --git a/requests/models.py b/requests/models.py
+index 9c624d3c..4bcbc548 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -81,7 +81,7 @@ class RequestEncodingMixin(object):
+         """
+ 
+         if isinstance(data, (str, bytes)):
+-            return to_native_string(data)
++            return data
+         elif hasattr(data, 'read'):
+             return data
+         elif hasattr(data, '__iter__'):
+@@ -385,6 +385,9 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+             if isinstance(fragment, str):
+                 fragment = fragment.encode('utf-8')
+ 
++        if isinstance(params, (str, bytes)):
++            params = to_native_string(params)
++
+         enc_params = self._encode_params(params)
+         if enc_params:
+             if query:
+diff --git a/requests/packages/urllib3/__init__.py b/requests/packages/urllib3/__init__.py
+index 43c88b14..e43991a9 100644
+--- a/requests/packages/urllib3/__init__.py
++++ b/requests/packages/urllib3/__init__.py
+@@ -32,7 +32,7 @@ except ImportError:
+ 
+ __author__ = 'Andrey Petrov (andrey.petrov@shazow.net)'
+ __license__ = 'MIT'
+-__version__ = '1.13'
++__version__ = '1.13.1'
+ 
+ __all__ = (
+     'HTTPConnectionPool',
+diff --git a/requests/packages/urllib3/connection.py b/requests/packages/urllib3/connection.py
+index bb7f3e55..1e4cd417 100644
+--- a/requests/packages/urllib3/connection.py
++++ b/requests/packages/urllib3/connection.py
+@@ -265,7 +265,16 @@ class VerifiedHTTPSConnection(HTTPSConnection):
+                     'for details.)'.format(hostname)),
+                     SubjectAltNameWarning
+                 )
+-            match_hostname(cert, self.assert_hostname or hostname)
++
++            # In case the hostname is an IPv6 address, strip the square
++            # brackets from it before using it to validate. This is because
++            # a certificate with an IPv6 address in it won't have square
++            # brackets around that address. Sadly, match_hostname won't do this
++            # for us: it expects the plain host part without any extra work
++            # that might have been done to make it palatable to httplib.
++            asserted_hostname = self.assert_hostname or hostname
++            asserted_hostname = asserted_hostname.strip('[]')
++            match_hostname(cert, asserted_hostname)
+ 
+         self.is_verified = (resolved_cert_reqs == ssl.CERT_REQUIRED or
+                             self.assert_fingerprint is not None)
+diff --git a/requests/utils.py b/requests/utils.py
+index 132cd2b5..c5c3fd01 100644
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -115,8 +115,12 @@ def get_netrc_auth(url, raise_errors=False):
+ 
+         ri = urlparse(url)
+ 
+-        # Strip port numbers from netloc
+-        host = ri.netloc.split(':')[0]
++        # Strip port numbers from netloc. This weird `if...encode`` dance is
++        # used for Python 3.2, which doesn't support unicode literals.
++        splitstr = b':'
++        if isinstance(url, str):
++            splitstr = splitstr.decode('ascii')
++        host = ri.netloc.split(splitstr)[0]
+ 
+         try:
+             _netrc = netrc(netrc_path).authenticators(host)
+diff --git a/test_requests.py b/test_requests.py
+index 137edc08..07952418 100755
+--- a/test_requests.py
++++ b/test_requests.py
+@@ -157,6 +157,11 @@ class TestRequests(object):
+                                    params=b'test=foo').prepare()
+         assert request.url == 'http://example.com/?test=foo'
+ 
++    def test_binary_put(self):
++        request = requests.Request('PUT', 'http://example.com',
++                                   data=u"ööö".encode("utf-8")).prepare()
++        assert isinstance(request.body, bytes)
++
+     def test_mixed_case_scheme_acceptable(self, httpbin):
+         s = requests.Session()
+         s.proxies = getproxies()
+2026-12-18 02:58:20,181 - INFO - Grading answer for psf__requests_v2.9.0_v2.9.1...
+2026-12-18 02:58:20,206 - INFO - report: {'psf__requests_v2.9.0_v2.9.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_requests.py::TestRequests::test_binary_put'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_requests.py::TestCaseInsensitiveDict::test_contains', 'test_requests.py::TestCaseInsensitiveDict::test_copy', 'test_requests.py::TestCaseInsensitiveDict::test_delitem', 'test_requests.py::TestCaseInsensitiveDict::test_docstring_example', 'test_requests.py::TestCaseInsensitiveDict::test_equality', 'test_requests.py::TestCaseInsensitiveDict::test_fixes_649', 'test_requests.py::TestCaseInsensitiveDict::test_get', 'test_requests.py::TestCaseInsensitiveDict::test_getitem', 'test_requests.py::TestCaseInsensitiveDict::test_iter', 'test_requests.py::TestCaseInsensitiveDict::test_iterable_init', 'test_requests.py::TestCaseInsensitiveDict::test_kwargs_init', 'test_requests.py::TestCaseInsensitiveDict::test_len', 'test_requests.py::TestCaseInsensitiveDict::test_lower_items', 'test_requests.py::TestCaseInsensitiveDict::test_mapping_init', 'test_requests.py::TestCaseInsensitiveDict::test_preserve_key_case', 'test_requests.py::TestCaseInsensitiveDict::test_preserve_last_key_case', 'test_requests.py::TestCaseInsensitiveDict::test_setdefault', 'test_requests.py::TestCaseInsensitiveDict::test_update', 'test_requests.py::TestCaseInsensitiveDict::test_update_retains_unchanged', 'test_requests.py::TestContentEncodingDetection::test_html4_pragma', 'test_requests.py::TestContentEncodingDetection::test_html_charset', 'test_requests.py::TestContentEncodingDetection::test_none', 'test_requests.py::TestContentEncodingDetection::test_precedence', 'test_requests.py::TestContentEncodingDetection::test_xhtml_pragma', 'test_requests.py::TestContentEncodingDetection::test_xml', 'test_requests.py::TestMorselToCookieExpires::test_expires_invalid_int', 'test_requests.py::TestMorselToCookieExpires::test_expires_invalid_str', 'test_requests.py::TestMorselToCookieExpires::test_expires_none', 'test_requests.py::TestMorselToCookieExpires::test_expires_valid_str', 'test_requests.py::TestMorselToCookieMaxAge::test_max_age_invalid_str', 'test_requests.py::TestMorselToCookieMaxAge::test_max_age_valid_int', 'test_requests.py::TestRequests::test_LocationParseError', 'test_requests.py::TestRequests::test_basic_auth_str_is_always_native', 'test_requests.py::TestRequests::test_basic_building', 'test_requests.py::TestRequests::test_connection_error_invalid_domain', 'test_requests.py::TestRequests::test_connection_error_invalid_port', 'test_requests.py::TestRequests::test_cookie_as_dict_items', 'test_requests.py::TestRequests::test_cookie_as_dict_keeps_items', 'test_requests.py::TestRequests::test_cookie_as_dict_keeps_len', 'test_requests.py::TestRequests::test_cookie_as_dict_keys', 'test_requests.py::TestRequests::test_cookie_as_dict_values', 'test_requests.py::TestRequests::test_cookie_parameters', 'test_requests.py::TestRequests::test_entry_points', 'test_requests.py::TestRequests::test_get_auth_from_url', 'test_requests.py::TestRequests::test_get_auth_from_url_encoded_hashes', 'test_requests.py::TestRequests::test_get_auth_from_url_encoded_spaces', 'test_requests.py::TestRequests::test_get_auth_from_url_not_encoded_spaces', 'test_requests.py::TestRequests::test_get_auth_from_url_percent_chars', 'test_requests.py::TestRequests::test_http_error', 'test_requests.py::TestRequests::test_invalid_url', 'test_requests.py::TestRequests::test_links', 'test_requests.py::TestRequests::test_long_authinfo_in_url', 'test_requests.py::TestRequests::test_nonhttp_schemes_dont_check_URLs', 'test_requests.py::TestRequests::test_params_are_added_before_fragment', 'test_requests.py::TestRequests::test_params_bytes_are_encoded', 'test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default', 'test_requests.py::TestRequests::test_path_is_not_double_encoded', 'test_requests.py::TestRequests::test_prepare_request_with_bytestring_url', 'test_requests.py::TestRequests::test_response_decode_unicode', 'test_requests.py::TestRequests::test_response_is_iterable', 'test_requests.py::TestRequests::test_transport_adapter_ordering', 'test_requests.py::TestTimeout::test_connect_timeout', 'test_requests.py::TestTimeout::test_total_timeout_connect', 'test_requests.py::UtilsTestCase::test_address_in_network', 'test_requests.py::UtilsTestCase::test_dotted_netmask', 'test_requests.py::UtilsTestCase::test_get_auth_from_url', 'test_requests.py::UtilsTestCase::test_get_environ_proxies', 'test_requests.py::UtilsTestCase::test_get_environ_proxies_ip_ranges', 'test_requests.py::UtilsTestCase::test_guess_filename_when_filename_is_an_int', 'test_requests.py::UtilsTestCase::test_guess_filename_when_int', 'test_requests.py::UtilsTestCase::test_guess_filename_with_file_like_obj', 'test_requests.py::UtilsTestCase::test_guess_filename_with_unicode_name', 'test_requests.py::UtilsTestCase::test_is_ipv4_address', 'test_requests.py::UtilsTestCase::test_is_valid_cidr', 'test_requests.py::UtilsTestCase::test_requote_uri_properly_requotes', 'test_requests.py::UtilsTestCase::test_requote_uri_with_unquoted_percents', 'test_requests.py::UtilsTestCase::test_select_proxies', 'test_requests.py::UtilsTestCase::test_super_len_correctly_calculates_len_of_partially_read_file', 'test_requests.py::UtilsTestCase::test_super_len_io_streams', 'test_requests.py::test_data_argument_accepts_tuples', 'test_requests.py::test_prepare_unicode_url', 'test_requests.py::test_prepared_request_complete_copy', 'test_requests.py::test_prepared_request_empty_copy', 'test_requests.py::test_prepared_request_no_cookies_copy', 'test_requests.py::test_vendor_aliases'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for psf__requests_v2.9.0_v2.9.1: resolved: True
+2026-12-18 02:58:20,206 - INFO - Attempting to stop container sweb.eval.psf__requests_v2.9.0_v2.9.1.evo-gold...
+2026-12-18 02:58:35,862 - INFO - Attempting to remove container sweb.eval.psf__requests_v2.9.0_v2.9.1.evo-gold...
+2026-12-18 02:58:35,900 - INFO - Container sweb.eval.psf__requests_v2.9.0_v2.9.1.evo-gold removed.
+2026-12-18 02:58:35,900 - INFO - Attempting to remove image sweb.eval.x86_64.psf__requests_v2.9.0_v2.9.1:latest...
+2026-12-18 02:58:35,918 - INFO - Image sweb.eval.x86_64.psf__requests_v2.9.0_v2.9.1:latest removed.

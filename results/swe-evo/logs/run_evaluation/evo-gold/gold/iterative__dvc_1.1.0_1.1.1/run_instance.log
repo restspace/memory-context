@@ -1,0 +1,270 @@
+2026-12-18 00:48:07,393 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_1.1.0_1.1.1
+Building instance image sweb.eval.x86_64.iterative__dvc_1.1.0_1.1.1:latest for iterative__dvc_1.1.0_1.1.1
+2026-12-18 00:48:07,413 - INFO - Image sweb.eval.x86_64.iterative__dvc_1.1.0_1.1.1:latest already exists, skipping build.
+2026-12-18 00:48:07,413 - INFO - Creating container for iterative__dvc_1.1.0_1.1.1...
+2026-12-18 00:48:13,439 - INFO - Container for iterative__dvc_1.1.0_1.1.1 created: dacbdfba976fc8dc681ac1ad81a4b1c0753ac770a6d28077fdcf1ec859361eb2
+2026-12-18 00:48:13,997 - INFO - Container for iterative__dvc_1.1.0_1.1.1 started: dacbdfba976fc8dc681ac1ad81a4b1c0753ac770a6d28077fdcf1ec859361eb2
+2026-12-18 00:48:13,998 - INFO - Intermediate patch for iterative__dvc_1.1.0_1.1.1 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_1.1.0_1.1.1\patch.diff, now applying to container...
+2026-12-18 00:48:14,670 - INFO - >>>>> Applied Patch:
+Checking patch tests/unit/command/test_diff.py...
+Checking patch tests/unit/command/test_metrics.py...
+Checking patch tests/unit/command/test_params.py...
+Checking patch dvc/utils/diff.py...
+Checking patch dvc/version.py...
+Checking patch setup.py...
+Applied patch tests/unit/command/test_diff.py cleanly.
+Applied patch tests/unit/command/test_metrics.py cleanly.
+Applied patch tests/unit/command/test_params.py cleanly.
+Applied patch dvc/utils/diff.py cleanly.
+Applied patch dvc/version.py cleanly.
+Applied patch setup.py cleanly.
+
+2026-12-18 00:48:14,768 - INFO - Git diff before:
+diff --git a/dvc/utils/diff.py b/dvc/utils/diff.py
+index b412aafeb..7442564a4 100644
+--- a/dvc/utils/diff.py
++++ b/dvc/utils/diff.py
+@@ -91,7 +91,7 @@ def table(header, rows, markdown=False):
+     if not rows and not markdown:
+         return ""
+ 
+-    return tabulate(
++    ret = tabulate(
+         rows,
+         header,
+         tablefmt="github" if markdown else "plain",
+@@ -100,6 +100,12 @@ def table(header, rows, markdown=False):
+         missingval="None",
+     )
+ 
++    if markdown:
++        # NOTE: md table is incomplete without the trailing newline
++        ret += "\n"
++
++    return ret
++
+ 
+ def format_dict(d):
+     ret = {}
+diff --git a/dvc/version.py b/dvc/version.py
+index 3956652f7..2c8b1d5f6 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "1.1.0"
++_BASE_VERSION = "1.1.1"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/setup.py b/setup.py
+index bf0250bf1..537a7dc38 100644
+--- a/setup.py
++++ b/setup.py
+@@ -78,7 +78,7 @@ install_requires = [
+     "tabulate>=0.8.7",
+     "pygtrie==2.3.2",
+     "dpath>=2.0.1,<3",
+-    "shtab>=1.0.2",
++    "shtab>=1.0.3",
+ ]
+ 
+ 
+diff --git a/tests/unit/command/test_diff.py b/tests/unit/command/test_diff.py
+index c52837f7e..529cbe37a 100644
+--- a/tests/unit/command/test_diff.py
++++ b/tests/unit/command/test_diff.py
+@@ -114,7 +114,7 @@ def test_no_changes(mocker, caplog):
+ 
+ 
+ def test_show_md_empty():
+-    assert _show_md({}) == ("| Status   | Path   |\n" "|----------|--------|")
++    assert _show_md({}) == ("| Status   | Path   |\n|----------|--------|\n")
+ 
+ 
+ def test_show_md():
+@@ -138,5 +138,5 @@ def test_show_md():
+         "| deleted  | data{sep}bar |\n"
+         "| deleted  | data{sep}foo |\n"
+         "| deleted  | zoo      |\n"
+-        "| modified | file     |"
++        "| modified | file     |\n"
+     ).format(sep=os.path.sep)
+diff --git a/tests/unit/command/test_metrics.py b/tests/unit/command/test_metrics.py
+index 45392ad91..89429eb79 100644
+--- a/tests/unit/command/test_metrics.py
++++ b/tests/unit/command/test_metrics.py
+@@ -171,7 +171,8 @@ def test_metrics_diff_markdown_empty():
+     assert _show_diff({}, markdown=True) == textwrap.dedent(
+         """\
+         | Path   | Metric   | Value   | Change   |
+-        |--------|----------|---------|----------|"""
++        |--------|----------|---------|----------|
++        """
+     )
+ 
+ 
+@@ -191,7 +192,8 @@ def test_metrics_diff_markdown():
+         |--------------|----------|---------|--------------------|
+         | metrics.yaml | a.b.c    | 2       | 1                  |
+         | metrics.yaml | a.d.e    | 4       | 1                  |
+-        | metrics.yaml | x.b      | 6       | diff not supported |"""
++        | metrics.yaml | x.b      | 6       | diff not supported |
++        """
+     )
+ 
+ 
+diff --git a/tests/unit/command/test_params.py b/tests/unit/command/test_params.py
+index 787110145..de55499cd 100644
+--- a/tests/unit/command/test_params.py
++++ b/tests/unit/command/test_params.py
+@@ -129,7 +129,8 @@ def test_params_diff_markdown_empty():
+     assert _show_diff({}, markdown=True) == textwrap.dedent(
+         """\
+         | Path   | Param   | Old   | New   |
+-        |--------|---------|-------|-------|"""
++        |--------|---------|-------|-------|
++        """
+     )
+ 
+ 
+@@ -149,7 +150,8 @@ def test_params_diff_markdown():
+         |-------------|---------|-------|-------|
+         | params.yaml | a.b.c   | 1     | None  |
+         | params.yaml | a.d.e   | None  | 4     |
+-        | params.yaml | x.b     | 5     | 6     |"""
++        | params.yaml | x.b     | 5     | 6     |
++        """
+     )
+2026-12-18 00:48:14,771 - INFO - Eval script for iterative__dvc_1.1.0_1.1.1 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_1.1.0_1.1.1\eval.sh; copying to container...
+2026-12-18 00:48:44,842 - INFO - Test runtime: 29.97 seconds
+2026-12-18 00:48:44,845 - INFO - Test output for iterative__dvc_1.1.0_1.1.1 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_1.1.0_1.1.1\test_output.txt
+2026-12-18 00:48:44,967 - INFO - Git diff after:
+diff --git a/dvc/utils/diff.py b/dvc/utils/diff.py
+index b412aafeb..7442564a4 100644
+--- a/dvc/utils/diff.py
++++ b/dvc/utils/diff.py
+@@ -91,7 +91,7 @@ def table(header, rows, markdown=False):
+     if not rows and not markdown:
+         return ""
+ 
+-    return tabulate(
++    ret = tabulate(
+         rows,
+         header,
+         tablefmt="github" if markdown else "plain",
+@@ -100,6 +100,12 @@ def table(header, rows, markdown=False):
+         missingval="None",
+     )
+ 
++    if markdown:
++        # NOTE: md table is incomplete without the trailing newline
++        ret += "\n"
++
++    return ret
++
+ 
+ def format_dict(d):
+     ret = {}
+diff --git a/dvc/version.py b/dvc/version.py
+index 3956652f7..2c8b1d5f6 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "1.1.0"
++_BASE_VERSION = "1.1.1"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/setup.py b/setup.py
+index bf0250bf1..537a7dc38 100644
+--- a/setup.py
++++ b/setup.py
+@@ -78,7 +78,7 @@ install_requires = [
+     "tabulate>=0.8.7",
+     "pygtrie==2.3.2",
+     "dpath>=2.0.1,<3",
+-    "shtab>=1.0.2",
++    "shtab>=1.0.3",
+ ]
+ 
+ 
+diff --git a/tests/unit/command/test_diff.py b/tests/unit/command/test_diff.py
+index c52837f7e..529cbe37a 100644
+--- a/tests/unit/command/test_diff.py
++++ b/tests/unit/command/test_diff.py
+@@ -114,7 +114,7 @@ def test_no_changes(mocker, caplog):
+ 
+ 
+ def test_show_md_empty():
+-    assert _show_md({}) == ("| Status   | Path   |\n" "|----------|--------|")
++    assert _show_md({}) == ("| Status   | Path   |\n|----------|--------|\n")
+ 
+ 
+ def test_show_md():
+@@ -138,5 +138,5 @@ def test_show_md():
+         "| deleted  | data{sep}bar |\n"
+         "| deleted  | data{sep}foo |\n"
+         "| deleted  | zoo      |\n"
+-        "| modified | file     |"
++        "| modified | file     |\n"
+     ).format(sep=os.path.sep)
+diff --git a/tests/unit/command/test_metrics.py b/tests/unit/command/test_metrics.py
+index 45392ad91..89429eb79 100644
+--- a/tests/unit/command/test_metrics.py
++++ b/tests/unit/command/test_metrics.py
+@@ -171,7 +171,8 @@ def test_metrics_diff_markdown_empty():
+     assert _show_diff({}, markdown=True) == textwrap.dedent(
+         """\
+         | Path   | Metric   | Value   | Change   |
+-        |--------|----------|---------|----------|"""
++        |--------|----------|---------|----------|
++        """
+     )
+ 
+ 
+@@ -191,7 +192,8 @@ def test_metrics_diff_markdown():
+         |--------------|----------|---------|--------------------|
+         | metrics.yaml | a.b.c    | 2       | 1                  |
+         | metrics.yaml | a.d.e    | 4       | 1                  |
+-        | metrics.yaml | x.b      | 6       | diff not supported |"""
++        | metrics.yaml | x.b      | 6       | diff not supported |
++        """
+     )
+ 
+ 
+diff --git a/tests/unit/command/test_params.py b/tests/unit/command/test_params.py
+index 787110145..de55499cd 100644
+--- a/tests/unit/command/test_params.py
++++ b/tests/unit/command/test_params.py
+@@ -129,7 +129,8 @@ def test_params_diff_markdown_empty():
+     assert _show_diff({}, markdown=True) == textwrap.dedent(
+         """\
+         | Path   | Param   | Old   | New   |
+-        |--------|---------|-------|-------|"""
++        |--------|---------|-------|-------|
++        """
+     )
+ 
+ 
+@@ -149,7 +150,8 @@ def test_params_diff_markdown():
+         |-------------|---------|-------|-------|
+         | params.yaml | a.b.c   | 1     | None  |
+         | params.yaml | a.d.e   | None  | 4     |
+-        | params.yaml | x.b     | 5     | 6     |"""
++        | params.yaml | x.b     | 5     | 6     |
++        """
+     )
+2026-12-18 00:48:44,967 - INFO - Grading answer for iterative__dvc_1.1.0_1.1.1...
+2026-12-18 00:48:44,970 - INFO - report: {'iterative__dvc_1.1.0_1.1.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/unit/command/test_diff.py::test_show_md', 'tests/unit/command/test_diff.py::test_show_md_empty', 'tests/unit/command/test_metrics.py::test_metrics_diff_markdown', 'tests/unit/command/test_metrics.py::test_metrics_diff_markdown_empty', 'tests/unit/command/test_params.py::test_params_diff_markdown', 'tests/unit/command/test_params.py::test_params_diff_markdown_empty'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/unit/command/test_diff.py::test_default', 'tests/unit/command/test_diff.py::test_no_changes', 'tests/unit/command/test_diff.py::test_show_hash', 'tests/unit/command/test_diff.py::test_show_json', 'tests/unit/command/test_diff.py::test_show_json_and_hash', 'tests/unit/command/test_metrics.py::test_metrics_diff', 'tests/unit/command/test_metrics.py::test_metrics_diff_deleted_metric', 'tests/unit/command/test_metrics.py::test_metrics_diff_new_metric', 'tests/unit/command/test_metrics.py::test_metrics_diff_no_changes', 'tests/unit/command/test_metrics.py::test_metrics_diff_no_diff', 'tests/unit/command/test_metrics.py::test_metrics_diff_no_path', 'tests/unit/command/test_metrics.py::test_metrics_diff_precision', 'tests/unit/command/test_metrics.py::test_metrics_diff_sorted', 'tests/unit/command/test_metrics.py::test_metrics_diff_with_old', 'tests/unit/command/test_metrics.py::test_metrics_show', 'tests/unit/command/test_metrics.py::test_metrics_show_json_diff', 'tests/unit/command/test_metrics.py::test_metrics_show_raw_diff', 'tests/unit/command/test_params.py::test_params_diff', 'tests/unit/command/test_params.py::test_params_diff_changed', 'tests/unit/command/test_params.py::test_params_diff_deleted', 'tests/unit/command/test_params.py::test_params_diff_list', 'tests/unit/command/test_params.py::test_params_diff_new', 'tests/unit/command/test_params.py::test_params_diff_no_changes', 'tests/unit/command/test_params.py::test_params_diff_no_path', 'tests/unit/command/test_params.py::test_params_diff_prec', 'tests/unit/command/test_params.py::test_params_diff_show_json', 'tests/unit/command/test_params.py::test_params_diff_sorted', 'tests/unit/command/test_params.py::test_params_diff_unchanged'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_1.1.0_1.1.1: resolved: True
+2026-12-18 00:48:44,972 - INFO - Attempting to stop container sweb.eval.iterative__dvc_1.1.0_1.1.1.evo-gold...
+2026-12-18 00:49:00,588 - INFO - Attempting to remove container sweb.eval.iterative__dvc_1.1.0_1.1.1.evo-gold...
+2026-12-18 00:49:00,703 - INFO - Container sweb.eval.iterative__dvc_1.1.0_1.1.1.evo-gold removed.
+2026-12-18 00:49:00,703 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_1.1.0_1.1.1:latest...
+2026-12-18 00:49:00,773 - INFO - Image sweb.eval.x86_64.iterative__dvc_1.1.0_1.1.1:latest removed.

@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_2.21.1_2.21.2",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py\nindex 5a79f54a..6785e83d 100644\n--- a/dvc/repo/params/show.py\n+++ b/dvc/repo/params/show.py\n@@ -92,9 +92,11 @@ def _read_params(\n         fs_paths += [param.fs_path for param in params]\n \n     for fs_path in fs_paths:\n+        name = os.sep.join(repo.fs.path.relparts(fs_path))\n+        if not repo.fs.path.isabs(fs_path):\n+            fs_path = repo.fs.path.join(repo.root_dir, fs_path)\n         from_path = _read_fs_path(repo.fs, fs_path, onerror=onerror)\n         if from_path:\n-            name = os.sep.join(repo.fs.path.relparts(fs_path))\n             res[name] = from_path\n \n     return res\n",
+  "patch_lines": 18,
+  "summary": "Updated `dvc/repo/params/show.py` to resolve relative parameter-file paths against the repository root before reading them, so `params_show` can load untracked targets when the repository is opened from elsewhere; retained the original path for the reported parameter-file name. No tests were modified. The targeted API tests passed (8 passed); the broader parameter-show suite had unrelated failures because the installed `pygit2` lacks `GIT_OBJ_COMMIT`.",
+  "totals": {
+    "input": 60,
+    "output": 8072,
+    "cacheRead": 330652,
+    "cacheWrite": 37654,
+    "cost": 0.012055270000000002,
+    "modelCalls": 20
+  },
+  "tool_calls": 36,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 116183
+}

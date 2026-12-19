@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_0.35.3_0.35.4",
+  "arm": "olplus",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/remote/local.py b/dvc/remote/local.py\nindex 833f59b..2898f53 100644\n--- a/dvc/remote/local.py\n+++ b/dvc/remote/local.py\n@@ -129,7 +129,7 @@ class RemoteLOCAL(RemoteBase):\n     def exists(self, path_info):\n         assert not isinstance(path_info, list)\n         assert path_info[\"scheme\"] == \"local\"\n-        return os.path.exists(path_info[\"path\"])\n+        return os.path.lexists(path_info[\"path\"])\n \n     def changed_cache(self, md5):\n         cache = self.get(md5)\n@@ -316,7 +316,7 @@ class RemoteLOCAL(RemoteBase):\n         cache = self.get(checksum)\n \n         if not self.is_dir_cache(cache):\n-            if os.path.exists(path):\n+            if os.path.lexists(path):\n                 self.safe_remove(path_info, force=force)\n \n             self.link(cache, path)\n@@ -328,6 +328,8 @@ class RemoteLOCAL(RemoteBase):\n         # Create dir separately so that dir is created\n         # even if there are no files in it\n         if not os.path.exists(path):\n+            if os.path.lexists(path):\n+                self.safe_remove(path_info, force=force)\n             os.makedirs(path)\n \n         dir_relpath = os.path.relpath(path)\n@@ -347,7 +349,7 @@ class RemoteLOCAL(RemoteBase):\n             entry_checksum_info = {self.PARAM_CHECKSUM: m}\n \n             if self.changed(entry_info, entry_checksum_info):\n-                if os.path.exists(p):\n+                if os.path.lexists(p):\n                     self.safe_remove(entry_info, force=force)\n \n                 self.link(c, p)\ndiff --git a/dvc/utils/__init__.py b/dvc/utils/__init__.py\nindex 553f503..cfd4a43 100644\n--- a/dvc/utils/__init__.py\n+++ b/dvc/utils/__init__.py\n@@ -157,11 +157,15 @@ def move(src, dst):\n \n \n def remove(path):\n-    if not os.path.exists(path):\n+    if not os.path.lexists(path):\n         return\n \n     logger.debug(\"Removing '{}'\".format(os.path.relpath(path)))\n \n+    if os.path.islink(path):\n+        os.unlink(path)\n+        return\n+\n     def _chmod(func, p, excinfo):\n         perm = os.stat(p).st_mode\n         perm |= stat.S_IWRITE\n",
+  "patch_lines": 62,
+  "summary": "Updated `dvc/remote/local.py` so checkout recognizes dangling symlinks and removes them before recreating outputs, and updated `dvc/utils/__init__.py` so removal unlinks symlinks directly. Manual broken-symlink checkout/removal checks passed, as did `tests/test_remove.py`, `tests/test_utils.py`, and syntax/diff checks. The broader focused run had one unrelated failure: `TestCheckoutWithDeps` is incompatible with the installed NetworkX version (`DiGraph.node` is missing).",
+  "totals": {
+    "input": 78,
+    "output": 6647,
+    "cacheRead": 586496,
+    "cacheWrite": 45016,
+    "cost": 0.014823260000000001,
+    "modelCalls": 26
+  },
+  "tool_calls": 41,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 482819
+}

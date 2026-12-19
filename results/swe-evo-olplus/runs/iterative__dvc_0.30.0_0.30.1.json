@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_0.30.0_0.30.1",
+  "arm": "olplus",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/stage.py b/dvc/stage.py\nindex 29f176f..aba500a 100644\n--- a/dvc/stage.py\n+++ b/dvc/stage.py\n@@ -568,7 +568,10 @@ class Stage(object):\n         # wdir has the same md5 as a file with the default value specified.\n         # It's important for backward compatibility with pipelines that\n         # didn't have WDIR in their stage files.\n-        if d.get(self.PARAM_WDIR) == \".\":\n+        if (\n+            self.PARAM_WDIR in d\n+            and os.path.relpath(self.wdir, os.path.dirname(self.path)) == \".\"\n+        ):\n             del d[self.PARAM_WDIR]\n \n         # NOTE: excluding parameters that don't affect the state of the\n",
+  "patch_lines": 17,
+  "summary": "Updated `dvc/stage.py` so stage checksum calculation recognizes the default working directory relative to the stage file and excludes it from the checksum, while safely handling a missing `wdir` field. The focused checks passed: 14 tests. A broader run had three unrelated filesystem-permission assertion failures when run as root. No test files were modified.",
+  "totals": {
+    "input": 48,
+    "output": 4049,
+    "cacheRead": 239561,
+    "cacheWrite": 39501,
+    "cost": 0.009362535000000002,
+    "modelCalls": 16
+  },
+  "tool_calls": 19,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 128117
+}

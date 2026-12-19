@@ -1,0 +1,132 @@
+diff --git a/tests/func/test_config.py b/tests/func/test_config.py
+index 9829b3ad1..ac812836d 100644
+--- a/tests/func/test_config.py
++++ b/tests/func/test_config.py
+@@ -265,14 +265,16 @@ def test_load_relative_paths(dvc, field, remote_url):
+ 
+     # check if written paths are correct
+     dvc_dir = dvc.config.dvc_dir
+-    assert dvc.config["remote"]["test"][field] == os.path.join(
+-        dvc_dir, "..", "file.txt"
++    assert dvc.config["remote"]["test"][field] == os.path.abspath(
++        os.path.join(dvc_dir, "..", "file.txt")
+     )
+ 
+     # load config and check that it contains what we expect
+     # (relative paths are evaluated correctly)
+     cfg = Config(dvc_dir)
+-    assert cfg["remote"]["test"][field] == os.path.join(dvc_dir, "..", "file.txt")
++    assert cfg["remote"]["test"][field] == os.path.abspath(
++        os.path.join(dvc_dir, "..", "file.txt")
++    )
+ 
+ 
+ def test_config_gdrive_fields(tmp_dir, dvc):
+diff --git a/tests/unit/test_config.py b/tests/unit/test_config.py
+index 6f2ad6a7f..9c7f2dc9d 100644
+--- a/tests/unit/test_config.py
++++ b/tests/unit/test_config.py
+@@ -21,6 +21,29 @@ def test_to_relpath(path, expected):
+     assert Config._to_relpath(os.path.join(".", "config"), path) == expected
+ 
+ 
++@pytest.mark.parametrize(
++    "path, expected",
++    [
++        ("cache", os.path.abspath(os.path.join("conf_dir", "cache"))),
++        ("dir/cache", os.path.abspath(os.path.join("conf_dir", "dir", "cache"))),
++        ("../cache", os.path.abspath("cache")),
++        (os.getcwd(), os.getcwd()),
++        ("ssh://some/path", "ssh://some/path"),
++    ],
++)
++def test_resolve(path, expected):
++    conf_dir = os.path.abspath("conf_dir")
++    assert Config._resolve(conf_dir, path) == expected
++
++
++def test_resolve_homedir():
++    # NOTE: our test suit patches $HOME, but that only works within the
++    # test itself, so we can't use expanduser in @parametrize here.
++    conf_dir = os.path.abspath("conf_dir")
++    expected = os.path.expanduser(os.path.join("~", "cache"))
++    assert Config._resolve(conf_dir, "~/cache") == expected
++
++
+ def test_get_fs(tmp_dir, scm):
+     tmp_dir.scm_gen("foo", "foo", commit="add foo")
+ 
+diff --git a/dvc/config.py b/dvc/config.py
+index 77f086c1..ccf1580a 100644
+--- a/dvc/config.py
++++ b/dvc/config.py
+@@ -95,6 +95,7 @@ class Config(dict):
+         config: Optional["DictStrAny"] = None,
+         remote: Optional[str] = None,
+         remote_config: Optional["DictStrAny"] = None,
++        local_dvc_dir: Optional["StrPath"] = None,
+     ):  # pylint: disable=super-init-not-called
+         from dvc.fs import LocalFileSystem
+ 
+@@ -104,6 +105,9 @@ class Config(dict):
+ 
+         if dvc_dir:
+             self.dvc_dir = self.fs.path.abspath(dvc_dir)
++        self.local_dvc_dir = (
++            self.wfs.path.abspath(local_dvc_dir) if local_dvc_dir else self.dvc_dir
++        )
+ 
+         self.load(
+             validate=validate, config=config, remote=remote, remote_config=remote_config
+@@ -139,8 +143,9 @@ class Config(dict):
+         }
+ 
+         if self.dvc_dir is not None:
++            assert self.local_dvc_dir is not None
+             files["repo"] = self.fs.path.join(self.dvc_dir, self.CONFIG)
+-            files["local"] = self.fs.path.join(self.dvc_dir, self.CONFIG_LOCAL)
++            files["local"] = self.wfs.path.join(self.local_dvc_dir, self.CONFIG_LOCAL)
+ 
+         return files
+ 
+@@ -256,6 +261,7 @@ class Config(dict):
+         def resolve(path):
+             from .config_schema import RelPath
+ 
++            path = os.path.expanduser(path)
+             if os.path.isabs(path) or re.match(r"\w+://", path):
+                 return path
+ 
+diff --git a/dvc/repo/__init__.py b/dvc/repo/__init__.py
+index dea0f455..f02af017 100644
+--- a/dvc/repo/__init__.py
++++ b/dvc/repo/__init__.py
+@@ -245,6 +245,7 @@ class Repo:
+         return Config(
+             self.dvc_dir,
+             fs=self.fs,
++            local_dvc_dir=self.local_dvc_dir,
+             config=self._config,
+             remote=self._remote,
+             remote_config=self._remote_config,
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index 034f2a3e..97d61e89 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -1,6 +1,7 @@
+ import logging
+ from typing import List, Tuple
+ 
++from dvc.config import merge
+ from dvc.exceptions import DownloadError
+ from dvc_data.index import DataIndex, FileStorage
+ 
+@@ -48,7 +49,7 @@ def _collect_indexes(  # noqa: PLR0913
+         all_commits=all_commits,
+     ):
+         try:
+-            repo.config.update(config)
++            merge(repo.config, config)
+ 
+             idx = repo.index.targets_view(
+                 targets,

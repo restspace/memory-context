@@ -1,0 +1,224 @@
+2026-12-18 00:54:48,032 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_1.11.12_1.11.13
+Building instance image sweb.eval.x86_64.iterative__dvc_1.11.12_1.11.13:latest for iterative__dvc_1.11.12_1.11.13
+2026-12-18 00:54:48,042 - INFO - Image sweb.eval.x86_64.iterative__dvc_1.11.12_1.11.13:latest already exists, skipping build.
+2026-12-18 00:54:48,043 - INFO - Creating container for iterative__dvc_1.11.12_1.11.13...
+2026-12-18 00:54:48,352 - INFO - Container for iterative__dvc_1.11.12_1.11.13 created: 463f4676103388c2b08ddd83621f8078f1750fd4fd854df8cb127f3247ee6087
+2026-12-18 00:54:48,695 - INFO - Container for iterative__dvc_1.11.12_1.11.13 started: 463f4676103388c2b08ddd83621f8078f1750fd4fd854df8cb127f3247ee6087
+2026-12-18 00:54:48,696 - INFO - Intermediate patch for iterative__dvc_1.11.12_1.11.13 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_1.11.12_1.11.13\patch.diff, now applying to container...
+2026-12-18 00:54:49,382 - INFO - >>>>> Applied Patch:
+Checking patch tests/docker-compose.yml...
+Checking patch tests/unit/remote/test_local.py...
+Checking patch dvc/tree/local.py...
+Checking patch dvc/version.py...
+Applied patch tests/docker-compose.yml cleanly.
+Applied patch tests/unit/remote/test_local.py cleanly.
+Applied patch dvc/tree/local.py cleanly.
+Applied patch dvc/version.py cleanly.
+
+2026-12-18 00:54:49,541 - INFO - Git diff before:
+diff --git a/dvc/tree/local.py b/dvc/tree/local.py
+index 0be9a1dbe..1b3bba426 100644
+--- a/dvc/tree/local.py
++++ b/dvc/tree/local.py
+@@ -1,4 +1,3 @@
+-import errno
+ import logging
+ import os
+ import stat
+@@ -247,19 +246,11 @@ class LocalTree(BaseTree):
+         path = os.fspath(path_info)
+         try:
+             os.chmod(path, mode)
+-        except OSError as exc:
+-            # There is nothing we need to do in case of a read-only file system
+-            if exc.errno == errno.EROFS:
+-                return
+-
+-            # In shared cache scenario, we might not own the cache file, so we
+-            # need to check if cache file is already protected.
+-            if exc.errno not in [errno.EPERM, errno.EACCES]:
+-                raise
+-
+-            actual = stat.S_IMODE(os.stat(path).st_mode)
+-            if actual != mode:
+-                raise
++        except OSError:
++            # NOTE: not being able to protect cache file is not fatal, it
++            # might happen on funky filesystems (e.g. Samba, see #5255),
++            # read-only filesystems or in a shared cache scenario.
++            logger.trace("failed to protect '%s'", path_info, exc_info=True)
+ 
+     def _unprotect_file(self, path):
+         if System.is_symlink(path) or System.is_hardlink(path):
+diff --git a/dvc/version.py b/dvc/version.py
+index 9369f70de..8d408ffd7 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "1.11.12"
++_BASE_VERSION = "1.11.13"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/tests/docker-compose.yml b/tests/docker-compose.yml
+index 7dfab75de..6cd84986b 100644
+--- a/tests/docker-compose.yml
++++ b/tests/docker-compose.yml
+@@ -2,7 +2,8 @@
+ version: '3.2'
+ services:
+   azurite:
+-    image: mcr.microsoft.com/azure-storage/azurite:3.9.0
++    image: mcr.microsoft.com/azure-storage/azurite:3.10.0
++    command: azurite -L -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0
+     ports:
+       - "10000"
+   oss:
+diff --git a/tests/unit/remote/test_local.py b/tests/unit/remote/test_local.py
+index 5846c1ddf..ccd8049fb 100644
+--- a/tests/unit/remote/test_local.py
++++ b/tests/unit/remote/test_local.py
+@@ -65,28 +65,12 @@ def test_is_protected(tmp_dir, dvc, link_name):
+         assert tree.is_protected(foo)
+ 
+ 
+-@pytest.mark.parametrize("err", [errno.EPERM, errno.EACCES])
+-def test_protect_ignore_errors(tmp_dir, mocker, err):
++@pytest.mark.parametrize("err", [errno.EPERM, errno.EACCES, errno.EROFS])
++def test_protect_ignore_errors(tmp_dir, dvc, mocker, err):
+     tmp_dir.gen("foo", "foo")
+-    foo = PathInfo("foo")
+-    tree = LocalTree(None, {})
+-
+-    tree.protect(foo)
+ 
+     mock_chmod = mocker.patch(
+         "os.chmod", side_effect=OSError(err, "something")
+     )
+-    tree.protect(foo)
+-    assert mock_chmod.called
+-
+-
+-def test_protect_ignore_erofs(tmp_dir, mocker):
+-    tmp_dir.gen("foo", "foo")
+-    foo = PathInfo("foo")
+-    tree = LocalTree(None, {})
+-
+-    mock_chmod = mocker.patch(
+-        "os.chmod", side_effect=OSError(errno.EROFS, "read-only fs")
+-    )
+-    tree.protect(foo)
++    LocalTree(None, {}).protect(PathInfo("foo"))
+     assert mock_chmod.called
+2026-12-18 00:54:49,542 - INFO - Eval script for iterative__dvc_1.11.12_1.11.13 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_1.11.12_1.11.13\eval.sh; copying to container...
+2026-12-18 00:55:11,018 - INFO - Test runtime: 21.35 seconds
+2026-12-18 00:55:11,020 - INFO - Test output for iterative__dvc_1.11.12_1.11.13 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_1.11.12_1.11.13\test_output.txt
+2026-12-18 00:55:11,134 - INFO - Git diff after:
+diff --git a/dvc/tree/local.py b/dvc/tree/local.py
+index 0be9a1dbe..1b3bba426 100644
+--- a/dvc/tree/local.py
++++ b/dvc/tree/local.py
+@@ -1,4 +1,3 @@
+-import errno
+ import logging
+ import os
+ import stat
+@@ -247,19 +246,11 @@ class LocalTree(BaseTree):
+         path = os.fspath(path_info)
+         try:
+             os.chmod(path, mode)
+-        except OSError as exc:
+-            # There is nothing we need to do in case of a read-only file system
+-            if exc.errno == errno.EROFS:
+-                return
+-
+-            # In shared cache scenario, we might not own the cache file, so we
+-            # need to check if cache file is already protected.
+-            if exc.errno not in [errno.EPERM, errno.EACCES]:
+-                raise
+-
+-            actual = stat.S_IMODE(os.stat(path).st_mode)
+-            if actual != mode:
+-                raise
++        except OSError:
++            # NOTE: not being able to protect cache file is not fatal, it
++            # might happen on funky filesystems (e.g. Samba, see #5255),
++            # read-only filesystems or in a shared cache scenario.
++            logger.trace("failed to protect '%s'", path_info, exc_info=True)
+ 
+     def _unprotect_file(self, path):
+         if System.is_symlink(path) or System.is_hardlink(path):
+diff --git a/dvc/version.py b/dvc/version.py
+index 9369f70de..8d408ffd7 100644
+--- a/dvc/version.py
++++ b/dvc/version.py
+@@ -6,7 +6,7 @@
+ import os
+ import subprocess
+ 
+-_BASE_VERSION = "1.11.12"
++_BASE_VERSION = "1.11.13"
+ 
+ 
+ def _generate_version(base_version):
+diff --git a/tests/docker-compose.yml b/tests/docker-compose.yml
+index 7dfab75de..6cd84986b 100644
+--- a/tests/docker-compose.yml
++++ b/tests/docker-compose.yml
+@@ -2,7 +2,8 @@
+ version: '3.2'
+ services:
+   azurite:
+-    image: mcr.microsoft.com/azure-storage/azurite:3.9.0
++    image: mcr.microsoft.com/azure-storage/azurite:3.10.0
++    command: azurite -L -l /data --blobHost 0.0.0.0 --queueHost 0.0.0.0
+     ports:
+       - "10000"
+   oss:
+diff --git a/tests/unit/remote/test_local.py b/tests/unit/remote/test_local.py
+index 5846c1ddf..ccd8049fb 100644
+--- a/tests/unit/remote/test_local.py
++++ b/tests/unit/remote/test_local.py
+@@ -65,28 +65,12 @@ def test_is_protected(tmp_dir, dvc, link_name):
+         assert tree.is_protected(foo)
+ 
+ 
+-@pytest.mark.parametrize("err", [errno.EPERM, errno.EACCES])
+-def test_protect_ignore_errors(tmp_dir, mocker, err):
++@pytest.mark.parametrize("err", [errno.EPERM, errno.EACCES, errno.EROFS])
++def test_protect_ignore_errors(tmp_dir, dvc, mocker, err):
+     tmp_dir.gen("foo", "foo")
+-    foo = PathInfo("foo")
+-    tree = LocalTree(None, {})
+-
+-    tree.protect(foo)
+ 
+     mock_chmod = mocker.patch(
+         "os.chmod", side_effect=OSError(err, "something")
+     )
+-    tree.protect(foo)
+-    assert mock_chmod.called
+-
+-
+-def test_protect_ignore_erofs(tmp_dir, mocker):
+-    tmp_dir.gen("foo", "foo")
+-    foo = PathInfo("foo")
+-    tree = LocalTree(None, {})
+-
+-    mock_chmod = mocker.patch(
+-        "os.chmod", side_effect=OSError(errno.EROFS, "read-only fs")
+-    )
+-    tree.protect(foo)
++    LocalTree(None, {}).protect(PathInfo("foo"))
+     assert mock_chmod.called
+2026-12-18 00:55:11,134 - INFO - Grading answer for iterative__dvc_1.11.12_1.11.13...
+2026-12-18 00:55:11,137 - INFO - report: {'iterative__dvc_1.11.12_1.11.13': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/unit/remote/test_local.py::test_protect_ignore_errors[13]', 'tests/unit/remote/test_local.py::test_protect_ignore_errors[1]'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/unit/remote/test_local.py::test_is_protected[hardlink]', 'tests/unit/remote/test_local.py::test_is_protected[symlink]', 'tests/unit/remote/test_local.py::test_protect_ignore_errors[30]', 'tests/unit/remote/test_local.py::test_status_download_optimization'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_1.11.12_1.11.13: resolved: True
+2026-12-18 00:55:11,139 - INFO - Attempting to stop container sweb.eval.iterative__dvc_1.11.12_1.11.13.evo-gold...
+2026-12-18 00:55:26,623 - INFO - Attempting to remove container sweb.eval.iterative__dvc_1.11.12_1.11.13.evo-gold...
+2026-12-18 00:55:26,679 - INFO - Container sweb.eval.iterative__dvc_1.11.12_1.11.13.evo-gold removed.
+2026-12-18 00:55:26,679 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_1.11.12_1.11.13:latest...
+2026-12-18 00:55:26,710 - INFO - Image sweb.eval.x86_64.iterative__dvc_1.11.12_1.11.13:latest removed.

@@ -1,0 +1,196 @@
+2026-12-18 03:29:51,822 - INFO - Environment image sweb.env.py.x86_64.ac854d228b933236eed97a:latest found for iterative__dvc_0.30.0_0.30.1
+Building instance image sweb.eval.x86_64.iterative__dvc_0.30.0_0.30.1:latest for iterative__dvc_0.30.0_0.30.1
+2026-12-18 03:29:51,831 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.30.0_0.30.1:latest already exists, skipping build.
+2026-12-18 03:29:51,831 - INFO - Creating container for iterative__dvc_0.30.0_0.30.1...
+2026-12-18 03:29:52,012 - INFO - Container for iterative__dvc_0.30.0_0.30.1 created: 88a710debb0b6e390e7a05a4e68a718500c04a4b69f3f398980ff8ab5a94e065
+2026-12-18 03:29:52,410 - INFO - Container for iterative__dvc_0.30.0_0.30.1 started: 88a710debb0b6e390e7a05a4e68a718500c04a4b69f3f398980ff8ab5a94e065
+2026-12-18 03:29:52,415 - INFO - Intermediate patch for iterative__dvc_0.30.0_0.30.1 written to logs\run_evaluation\evo-full-r2\pi-full\iterative__dvc_0.30.0_0.30.1\patch.diff, now applying to container...
+2026-12-18 03:29:53,066 - INFO - >>>>> Applied Patch:
+Checking patch tests/test_stage.py...
+Checking patch tests/unit/stage.py...
+Checking patch dvc/stage.py...
+Applied patch tests/test_stage.py cleanly.
+Applied patch tests/unit/stage.py cleanly.
+Applied patch dvc/stage.py cleanly.
+
+2026-12-18 03:29:53,196 - INFO - Git diff before:
+diff --git a/dvc/stage.py b/dvc/stage.py
+index 29f176fa7..4d8c523ec 100644
+--- a/dvc/stage.py
++++ b/dvc/stage.py
+@@ -567,8 +567,10 @@ class Stage(object):
+         # Ignore the wdir default value. In this case stage file w/o
+         # wdir has the same md5 as a file with the default value specified.
+         # It's important for backward compatibility with pipelines that
+-        # didn't have WDIR in their stage files.
+-        if d.get(self.PARAM_WDIR) == ".":
++        # didn't have WDIR in their stage files. dumpd() stores the absolute
++        # working directory, so compare it to the stage file's directory.
++        wdir = os.path.relpath(d[self.PARAM_WDIR], os.path.dirname(self.path))
++        if wdir == ".":
+             del d[self.PARAM_WDIR]
+ 
+         # NOTE: excluding parameters that don't affect the state of the
+diff --git a/tests/test_stage.py b/tests/test_stage.py
+index b1ef539ee..67266ada9 100644
+--- a/tests/test_stage.py
++++ b/tests/test_stage.py
+@@ -103,6 +103,9 @@ class TestDefaultWorkingDirectory(TestDvc):
+             outs=[self.FOO],
+         )
+ 
++        d = stage.dumpd()
++        self.assertEqual(d[stage.PARAM_WDIR], ".")
++
+         with open(stage.relpath, "r") as fobj:
+             d = yaml.safe_load(fobj)
+         self.assertEqual(d[stage.PARAM_WDIR], ".")
+@@ -111,6 +114,10 @@ class TestDefaultWorkingDirectory(TestDvc):
+         with open(stage.relpath, "w") as fobj:
+             yaml.safe_dump(d, fobj, default_flow_style=False)
+ 
++        with open(stage.relpath, "r") as fobj:
++            d = yaml.safe_load(fobj)
++        self.assertIsNone(d.get(stage.PARAM_WDIR))
++
+         with self.dvc.state:
+             stage = Stage.load(self.dvc, stage.relpath)
+             self.assertFalse(stage.changed())
+diff --git a/tests/unit/stage.py b/tests/unit/stage.py
+index add84d171..39aea09b2 100644
+--- a/tests/unit/stage.py
++++ b/tests/unit/stage.py
+@@ -14,3 +14,37 @@ class TestStageChecksum(TestCase):
+             self.assertEqual(
+                 stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+             )
++
++    def test_wdir_default_ignored(self):
++        stage = Stage(None, "path")
++        outs = [{"path": "a", "md5": "123456789"}]
++        deps = [{"path": "b", "md5": "987654321"}]
++        d = {
++            "md5": "123456",
++            "cmd": "mycmd",
++            "outs": outs,
++            "deps": deps,
++            "wdir": ".",
++        }
++
++        with mock.patch.object(stage, "dumpd", return_value=d):
++            self.assertEqual(
++                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
++            )
++
++    def test_wdir_non_default_is_not_ignored(self):
++        stage = Stage(None, "path")
++        outs = [{"path": "a", "md5": "123456789"}]
++        deps = [{"path": "b", "md5": "987654321"}]
++        d = {
++            "md5": "123456",
++            "cmd": "mycmd",
++            "outs": outs,
++            "deps": deps,
++            "wdir": "..",
++        }
++
++        with mock.patch.object(stage, "dumpd", return_value=d):
++            self.assertEqual(
++                stage._compute_md5(), "2ceba15e87f6848aa756502c1e6d24e9"
++            )
+2026-12-18 03:29:53,199 - INFO - Eval script for iterative__dvc_0.30.0_0.30.1 written to logs\run_evaluation\evo-full-r2\pi-full\iterative__dvc_0.30.0_0.30.1\eval.sh; copying to container...
+2026-12-18 03:30:28,676 - INFO - Test runtime: 35.32 seconds
+2026-12-18 03:30:28,679 - INFO - Test output for iterative__dvc_0.30.0_0.30.1 written to logs\run_evaluation\evo-full-r2\pi-full\iterative__dvc_0.30.0_0.30.1\test_output.txt
+2026-12-18 03:30:28,911 - INFO - Git diff after:
+diff --git a/dvc/stage.py b/dvc/stage.py
+index 29f176fa7..4d8c523ec 100644
+--- a/dvc/stage.py
++++ b/dvc/stage.py
+@@ -567,8 +567,10 @@ class Stage(object):
+         # Ignore the wdir default value. In this case stage file w/o
+         # wdir has the same md5 as a file with the default value specified.
+         # It's important for backward compatibility with pipelines that
+-        # didn't have WDIR in their stage files.
+-        if d.get(self.PARAM_WDIR) == ".":
++        # didn't have WDIR in their stage files. dumpd() stores the absolute
++        # working directory, so compare it to the stage file's directory.
++        wdir = os.path.relpath(d[self.PARAM_WDIR], os.path.dirname(self.path))
++        if wdir == ".":
+             del d[self.PARAM_WDIR]
+ 
+         # NOTE: excluding parameters that don't affect the state of the
+diff --git a/tests/test_stage.py b/tests/test_stage.py
+index b1ef539ee..67266ada9 100644
+--- a/tests/test_stage.py
++++ b/tests/test_stage.py
+@@ -103,6 +103,9 @@ class TestDefaultWorkingDirectory(TestDvc):
+             outs=[self.FOO],
+         )
+ 
++        d = stage.dumpd()
++        self.assertEqual(d[stage.PARAM_WDIR], ".")
++
+         with open(stage.relpath, "r") as fobj:
+             d = yaml.safe_load(fobj)
+         self.assertEqual(d[stage.PARAM_WDIR], ".")
+@@ -111,6 +114,10 @@ class TestDefaultWorkingDirectory(TestDvc):
+         with open(stage.relpath, "w") as fobj:
+             yaml.safe_dump(d, fobj, default_flow_style=False)
+ 
++        with open(stage.relpath, "r") as fobj:
++            d = yaml.safe_load(fobj)
++        self.assertIsNone(d.get(stage.PARAM_WDIR))
++
+         with self.dvc.state:
+             stage = Stage.load(self.dvc, stage.relpath)
+             self.assertFalse(stage.changed())
+diff --git a/tests/unit/stage.py b/tests/unit/stage.py
+index add84d171..39aea09b2 100644
+--- a/tests/unit/stage.py
++++ b/tests/unit/stage.py
+@@ -14,3 +14,37 @@ class TestStageChecksum(TestCase):
+             self.assertEqual(
+                 stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
+             )
++
++    def test_wdir_default_ignored(self):
++        stage = Stage(None, "path")
++        outs = [{"path": "a", "md5": "123456789"}]
++        deps = [{"path": "b", "md5": "987654321"}]
++        d = {
++            "md5": "123456",
++            "cmd": "mycmd",
++            "outs": outs,
++            "deps": deps,
++            "wdir": ".",
++        }
++
++        with mock.patch.object(stage, "dumpd", return_value=d):
++            self.assertEqual(
++                stage._compute_md5(), "e9521a22111493406ea64a88cda63e0b"
++            )
++
++    def test_wdir_non_default_is_not_ignored(self):
++        stage = Stage(None, "path")
++        outs = [{"path": "a", "md5": "123456789"}]
++        deps = [{"path": "b", "md5": "987654321"}]
++        d = {
++            "md5": "123456",
++            "cmd": "mycmd",
++            "outs": outs,
++            "deps": deps,
++            "wdir": "..",
++        }
++
++        with mock.patch.object(stage, "dumpd", return_value=d):
++            self.assertEqual(
++                stage._compute_md5(), "2ceba15e87f6848aa756502c1e6d24e9"
++            )
+2026-12-18 03:30:28,912 - INFO - Grading answer for iterative__dvc_0.30.0_0.30.1...
+2026-12-18 03:30:28,920 - INFO - report: {'iterative__dvc_0.30.0_0.30.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/test_stage.py::TestDefaultWorkingDirectory::test_ignored_in_checksum']}, 'PASS_TO_PASS': {'success': ['tests/test_stage.py::TestReload::test', 'tests/test_stage.py::TestSchemaCmd::test_cmd_none', 'tests/test_stage.py::TestSchemaCmd::test_cmd_object', 'tests/test_stage.py::TestSchemaCmd::test_cmd_str', 'tests/test_stage.py::TestSchemaCmd::test_no_cmd', 'tests/test_stage.py::TestSchemaDepsOuts::test_empty_list', 'tests/test_stage.py::TestSchemaDepsOuts::test_list', 'tests/test_stage.py::TestSchemaDepsOuts::test_none', 'tests/test_stage.py::TestSchemaDepsOuts::test_object', 'tests/unit/stage.py::TestStageChecksum::test_wdir_default_ignored', 'tests/unit/stage.py::TestStageChecksum::test_wdir_non_default_is_not_ignored'], 'failure': ['tests/unit/stage.py::TestStageChecksum::test']}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_0.30.0_0.30.1: resolved: False
+2026-12-18 03:30:28,923 - INFO - Attempting to stop container sweb.eval.iterative__dvc_0.30.0_0.30.1.evo-full-r2...
+2026-12-18 03:30:45,591 - INFO - Attempting to remove container sweb.eval.iterative__dvc_0.30.0_0.30.1.evo-full-r2...
+2026-12-18 03:30:45,793 - INFO - Container sweb.eval.iterative__dvc_0.30.0_0.30.1.evo-full-r2 removed.
+2026-12-18 03:30:45,793 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_0.30.0_0.30.1:latest...
+2026-12-18 03:30:45,823 - INFO - Image sweb.eval.x86_64.iterative__dvc_0.30.0_0.30.1:latest removed.

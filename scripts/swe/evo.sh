@@ -6,6 +6,7 @@
 # returns a stored report for a run_id it has seen, so a repeat needs its own). Patches lose their .github/
 # changes before grading: agents edit CI workflows that the hidden test patch also changes, and the clash
 # makes the test patch fail to apply (dvc 2.8.2).
+# GRADE_TIMEOUT (seconds, default 1800) raises the grader's test time limit: dask 2024.1.1 runs 8,552 tests.
 cd /c/dev/memory-context
 ARMS=${ARMS:-"full off32 compact32"}
 CAP=${CAP:-20}
@@ -21,7 +22,7 @@ grade() { # grade <predictions|gold> <run_id> <id> -> "resolved=... F2P a/b P2P 
   # new patch: delete it first (gold reports are kept: the gold patch never changes).
   [ "$2" != evo-gold ] && rm -rf results/swe-evo/logs/run_evaluation/$2/*/$3
   (cd results/swe-evo && PYTHONUTF8=1 PYTHONIOENCODING=utf-8 $EV ../../scripts/swe/evo-grade.py --dataset ../../data/swe/sweevo.jsonl \
-    --predictions $1 --run_id $2 --ids $3 --max_workers 1 > logs/$3.$2.log 2>&1)
+    --predictions $1 --run_id $2 --ids $3 --max_workers 1 --timeout ${GRADE_TIMEOUT:-1800} > logs/$3.$2.log 2>&1)
   grep -E "^$3: " results/swe-evo/logs/$3.$2.log | sed "s/^$3: //" | sed 's/resolved=//'
 }
 
@@ -55,7 +56,7 @@ one() {
   echo "$line | free $free | spent \$$(spent)"
 }
 export -f one spent grade
-export EV ARMS CAP SUF
+export EV ARMS CAP SUF GRADE_TIMEOUT
 
 cat ${LIST:-data/swe/evo-large.txt} | tr -d '\r' | xargs -P 2 -I{} bash -c 'one {}'
 echo "EVO DONE spent \$$(spent)"

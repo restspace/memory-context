@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_2.21.1_2.21.2",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py\nindex 5a79f54a..a35ab21d 100644\n--- a/dvc/repo/params/show.py\n+++ b/dvc/repo/params/show.py\n@@ -84,17 +84,19 @@ def _read_params(\n                 onerror=onerror, flatten=False\n             )\n             if params_dict:\n-                name = os.sep.join(repo.fs.path.relparts(param.fs_path))\n+                fs_path = repo.dvcfs.from_os_path(param.fs_path)\n+                name = os.sep.join(repo.dvcfs.path.parts(fs_path))\n                 res[name][\"data\"].update(params_dict[\"data\"])\n-                if name in fs_paths:\n-                    fs_paths.remove(name)\n+                if fs_path in fs_paths:\n+                    fs_paths.remove(fs_path)\n     else:\n         fs_paths += [param.fs_path for param in params]\n \n     for fs_path in fs_paths:\n-        from_path = _read_fs_path(repo.fs, fs_path, onerror=onerror)\n+        fs_path = repo.dvcfs.from_os_path(fs_path)\n+        from_path = _read_fs_path(repo.dvcfs, fs_path, onerror=onerror)\n         if from_path:\n-            name = os.sep.join(repo.fs.path.relparts(fs_path))\n+            name = os.sep.join(repo.dvcfs.path.parts(fs_path))\n             res[name] = from_path\n \n     return res\n",
+  "patch_lines": 30,
+  "summary": "Updated `dvc/repo/params/show.py` to read parameter targets through the repository-aware DVC filesystem and normalize their paths relative to the repository, so untracked targets work when `params_show` is called from outside the repo. The focused API tests passed (8 passed); broader params-show tests had 5 failures caused by the environment’s incompatible `pygit2` installation. No test files were changed.",
+  "totals": {
+    "input": 72,
+    "output": 12254,
+    "cacheRead": 470102,
+    "cacheWrite": 44080,
+    "cost": 0.01634522,
+    "modelCalls": 24
+  },
+  "tool_calls": 39,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 195626
+}

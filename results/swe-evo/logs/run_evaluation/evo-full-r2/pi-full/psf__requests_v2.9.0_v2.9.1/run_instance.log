@@ -1,0 +1,152 @@
+2026-12-18 06:47:41,761 - INFO - Environment image sweb.env.py.x86_64.1f92e6d7cef88badc4f744:latest found for psf__requests_v2.9.0_v2.9.1
+Building instance image sweb.eval.x86_64.psf__requests_v2.9.0_v2.9.1:latest for psf__requests_v2.9.0_v2.9.1
+2026-12-18 06:47:41,772 - INFO - Image sweb.eval.x86_64.psf__requests_v2.9.0_v2.9.1:latest already exists, skipping build.
+2026-12-18 06:47:41,772 - INFO - Creating container for psf__requests_v2.9.0_v2.9.1...
+2026-12-18 06:47:41,834 - INFO - Container for psf__requests_v2.9.0_v2.9.1 created: 73377a5c5618ed90f1d7b489232786771863e29fe6d3d30aacfa4ee4588e76d2
+2026-12-18 06:47:42,118 - INFO - Container for psf__requests_v2.9.0_v2.9.1 started: 73377a5c5618ed90f1d7b489232786771863e29fe6d3d30aacfa4ee4588e76d2
+2026-12-18 06:47:42,120 - INFO - Intermediate patch for psf__requests_v2.9.0_v2.9.1 written to logs\run_evaluation\evo-full-r2\pi-full\psf__requests_v2.9.0_v2.9.1\patch.diff, now applying to container...
+2026-12-18 06:47:42,525 - INFO - >>>>> Applied Patch:
+Checking patch test_requests.py...
+Checking patch requests/cookies.py...
+Checking patch requests/models.py...
+Applied patch test_requests.py cleanly.
+Applied patch requests/cookies.py cleanly.
+Applied patch requests/models.py cleanly.
+
+2026-12-18 06:47:42,614 - INFO - Git diff before:
+diff --git a/requests/cookies.py b/requests/cookies.py
+index d61ec2da..e1b6ebc4 100644
+--- a/requests/cookies.py
++++ b/requests/cookies.py
+@@ -9,7 +9,8 @@ requests.utils imports from here, so be careful with imports.
+ import copy
+ import time
+ import collections
+-from .compat import cookielib, urlparse, urlunparse, Morsel
++from email.utils import mktime_tz, parsedate_tz
++from .compat import cookielib, urlparse, urlunparse, Morsel, basestring
+ 
+ try:
+     import threading
+@@ -423,9 +424,13 @@ def morsel_to_cookie(morsel):
+         except ValueError:
+             raise TypeError('max-age: %s must be integer' % morsel['max-age'])
+     elif morsel['expires']:
+-        time_template = '%a, %d-%b-%Y %H:%M:%S GMT'
+-        expires = int(time.mktime(
+-            time.strptime(morsel['expires'], time_template)) - time.timezone)
++        expires_date = morsel['expires']
++        if not isinstance(expires_date, basestring):
++            raise TypeError('expires must be a string')
++        expires_date = parsedate_tz(expires_date)
++        if expires_date is None:
++            raise ValueError('Invalid date value')
++        expires = int(mktime_tz(expires_date))
+     return create_cookie(
+         comment=morsel['comment'],
+         comment_url=bool(morsel['comment']),
+diff --git a/requests/models.py b/requests/models.py
+index 9c624d3c..fa86d138 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -444,7 +444,9 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+                 (body, content_type) = self._encode_files(files, data)
+             else:
+                 if data:
+-                    body = self._encode_params(data)
++                    # Keep bytes as bytes: _encode_params() converts them to
++                    # native text, which can fail for arbitrary binary data.
++                    body = data if isinstance(data, bytes) else self._encode_params(data)
+                     if isinstance(data, basestring) or hasattr(data, 'read'):
+                         content_type = None
+                     else:
+diff --git a/test_requests.py b/test_requests.py
+index 137edc08..07952418 100755
+--- a/test_requests.py
++++ b/test_requests.py
+@@ -157,6 +157,11 @@ class TestRequests(object):
+                                    params=b'test=foo').prepare()
+         assert request.url == 'http://example.com/?test=foo'
+ 
++    def test_binary_put(self):
++        request = requests.Request('PUT', 'http://example.com',
++                                   data=u"ööö".encode("utf-8")).prepare()
++        assert isinstance(request.body, bytes)
++
+     def test_mixed_case_scheme_acceptable(self, httpbin):
+         s = requests.Session()
+         s.proxies = getproxies()
+2026-12-18 06:47:42,615 - INFO - Eval script for psf__requests_v2.9.0_v2.9.1 written to logs\run_evaluation\evo-full-r2\pi-full\psf__requests_v2.9.0_v2.9.1\eval.sh; copying to container...
+2026-12-18 06:47:46,204 - INFO - Test runtime: 3.49 seconds
+2026-12-18 06:47:46,206 - INFO - Test output for psf__requests_v2.9.0_v2.9.1 written to logs\run_evaluation\evo-full-r2\pi-full\psf__requests_v2.9.0_v2.9.1\test_output.txt
+2026-12-18 06:47:46,320 - INFO - Git diff after:
+diff --git a/requests/cookies.py b/requests/cookies.py
+index d61ec2da..e1b6ebc4 100644
+--- a/requests/cookies.py
++++ b/requests/cookies.py
+@@ -9,7 +9,8 @@ requests.utils imports from here, so be careful with imports.
+ import copy
+ import time
+ import collections
+-from .compat import cookielib, urlparse, urlunparse, Morsel
++from email.utils import mktime_tz, parsedate_tz
++from .compat import cookielib, urlparse, urlunparse, Morsel, basestring
+ 
+ try:
+     import threading
+@@ -423,9 +424,13 @@ def morsel_to_cookie(morsel):
+         except ValueError:
+             raise TypeError('max-age: %s must be integer' % morsel['max-age'])
+     elif morsel['expires']:
+-        time_template = '%a, %d-%b-%Y %H:%M:%S GMT'
+-        expires = int(time.mktime(
+-            time.strptime(morsel['expires'], time_template)) - time.timezone)
++        expires_date = morsel['expires']
++        if not isinstance(expires_date, basestring):
++            raise TypeError('expires must be a string')
++        expires_date = parsedate_tz(expires_date)
++        if expires_date is None:
++            raise ValueError('Invalid date value')
++        expires = int(mktime_tz(expires_date))
+     return create_cookie(
+         comment=morsel['comment'],
+         comment_url=bool(morsel['comment']),
+diff --git a/requests/models.py b/requests/models.py
+index 9c624d3c..fa86d138 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -444,7 +444,9 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+                 (body, content_type) = self._encode_files(files, data)
+             else:
+                 if data:
+-                    body = self._encode_params(data)
++                    # Keep bytes as bytes: _encode_params() converts them to
++                    # native text, which can fail for arbitrary binary data.
++                    body = data if isinstance(data, bytes) else self._encode_params(data)
+                     if isinstance(data, basestring) or hasattr(data, 'read'):
+                         content_type = None
+                     else:
+diff --git a/test_requests.py b/test_requests.py
+index 137edc08..07952418 100755
+--- a/test_requests.py
++++ b/test_requests.py
+@@ -157,6 +157,11 @@ class TestRequests(object):
+                                    params=b'test=foo').prepare()
+         assert request.url == 'http://example.com/?test=foo'
+ 
++    def test_binary_put(self):
++        request = requests.Request('PUT', 'http://example.com',
++                                   data=u"ööö".encode("utf-8")).prepare()
++        assert isinstance(request.body, bytes)
++
+     def test_mixed_case_scheme_acceptable(self, httpbin):
+         s = requests.Session()
+         s.proxies = getproxies()
+2026-12-18 06:47:46,320 - INFO - Grading answer for psf__requests_v2.9.0_v2.9.1...
+2026-12-18 06:47:46,340 - INFO - report: {'psf__requests_v2.9.0_v2.9.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['test_requests.py::TestRequests::test_binary_put'], 'failure': []}, 'PASS_TO_PASS': {'success': ['test_requests.py::TestCaseInsensitiveDict::test_contains', 'test_requests.py::TestCaseInsensitiveDict::test_copy', 'test_requests.py::TestCaseInsensitiveDict::test_delitem', 'test_requests.py::TestCaseInsensitiveDict::test_docstring_example', 'test_requests.py::TestCaseInsensitiveDict::test_equality', 'test_requests.py::TestCaseInsensitiveDict::test_fixes_649', 'test_requests.py::TestCaseInsensitiveDict::test_get', 'test_requests.py::TestCaseInsensitiveDict::test_getitem', 'test_requests.py::TestCaseInsensitiveDict::test_iter', 'test_requests.py::TestCaseInsensitiveDict::test_iterable_init', 'test_requests.py::TestCaseInsensitiveDict::test_kwargs_init', 'test_requests.py::TestCaseInsensitiveDict::test_len', 'test_requests.py::TestCaseInsensitiveDict::test_lower_items', 'test_requests.py::TestCaseInsensitiveDict::test_mapping_init', 'test_requests.py::TestCaseInsensitiveDict::test_preserve_key_case', 'test_requests.py::TestCaseInsensitiveDict::test_preserve_last_key_case', 'test_requests.py::TestCaseInsensitiveDict::test_setdefault', 'test_requests.py::TestCaseInsensitiveDict::test_update', 'test_requests.py::TestCaseInsensitiveDict::test_update_retains_unchanged', 'test_requests.py::TestContentEncodingDetection::test_html4_pragma', 'test_requests.py::TestContentEncodingDetection::test_html_charset', 'test_requests.py::TestContentEncodingDetection::test_none', 'test_requests.py::TestContentEncodingDetection::test_precedence', 'test_requests.py::TestContentEncodingDetection::test_xhtml_pragma', 'test_requests.py::TestContentEncodingDetection::test_xml', 'test_requests.py::TestMorselToCookieExpires::test_expires_invalid_int', 'test_requests.py::TestMorselToCookieExpires::test_expires_invalid_str', 'test_requests.py::TestMorselToCookieExpires::test_expires_none', 'test_requests.py::TestMorselToCookieExpires::test_expires_valid_str', 'test_requests.py::TestMorselToCookieMaxAge::test_max_age_invalid_str', 'test_requests.py::TestMorselToCookieMaxAge::test_max_age_valid_int', 'test_requests.py::TestRequests::test_LocationParseError', 'test_requests.py::TestRequests::test_basic_auth_str_is_always_native', 'test_requests.py::TestRequests::test_basic_building', 'test_requests.py::TestRequests::test_connection_error_invalid_domain', 'test_requests.py::TestRequests::test_connection_error_invalid_port', 'test_requests.py::TestRequests::test_cookie_as_dict_items', 'test_requests.py::TestRequests::test_cookie_as_dict_keeps_items', 'test_requests.py::TestRequests::test_cookie_as_dict_keeps_len', 'test_requests.py::TestRequests::test_cookie_as_dict_keys', 'test_requests.py::TestRequests::test_cookie_as_dict_values', 'test_requests.py::TestRequests::test_cookie_parameters', 'test_requests.py::TestRequests::test_entry_points', 'test_requests.py::TestRequests::test_get_auth_from_url', 'test_requests.py::TestRequests::test_get_auth_from_url_encoded_hashes', 'test_requests.py::TestRequests::test_get_auth_from_url_encoded_spaces', 'test_requests.py::TestRequests::test_get_auth_from_url_not_encoded_spaces', 'test_requests.py::TestRequests::test_get_auth_from_url_percent_chars', 'test_requests.py::TestRequests::test_http_error', 'test_requests.py::TestRequests::test_invalid_url', 'test_requests.py::TestRequests::test_links', 'test_requests.py::TestRequests::test_long_authinfo_in_url', 'test_requests.py::TestRequests::test_nonhttp_schemes_dont_check_URLs', 'test_requests.py::TestRequests::test_params_are_added_before_fragment', 'test_requests.py::TestRequests::test_params_bytes_are_encoded', 'test_requests.py::TestRequests::test_params_original_order_is_preserved_by_default', 'test_requests.py::TestRequests::test_path_is_not_double_encoded', 'test_requests.py::TestRequests::test_prepare_request_with_bytestring_url', 'test_requests.py::TestRequests::test_response_decode_unicode', 'test_requests.py::TestRequests::test_response_is_iterable', 'test_requests.py::TestRequests::test_transport_adapter_ordering', 'test_requests.py::TestTimeout::test_connect_timeout', 'test_requests.py::TestTimeout::test_total_timeout_connect', 'test_requests.py::UtilsTestCase::test_address_in_network', 'test_requests.py::UtilsTestCase::test_dotted_netmask', 'test_requests.py::UtilsTestCase::test_get_auth_from_url', 'test_requests.py::UtilsTestCase::test_get_environ_proxies', 'test_requests.py::UtilsTestCase::test_get_environ_proxies_ip_ranges', 'test_requests.py::UtilsTestCase::test_guess_filename_when_filename_is_an_int', 'test_requests.py::UtilsTestCase::test_guess_filename_when_int', 'test_requests.py::UtilsTestCase::test_guess_filename_with_file_like_obj', 'test_requests.py::UtilsTestCase::test_guess_filename_with_unicode_name', 'test_requests.py::UtilsTestCase::test_is_ipv4_address', 'test_requests.py::UtilsTestCase::test_is_valid_cidr', 'test_requests.py::UtilsTestCase::test_requote_uri_properly_requotes', 'test_requests.py::UtilsTestCase::test_requote_uri_with_unquoted_percents', 'test_requests.py::UtilsTestCase::test_select_proxies', 'test_requests.py::UtilsTestCase::test_super_len_correctly_calculates_len_of_partially_read_file', 'test_requests.py::UtilsTestCase::test_super_len_io_streams', 'test_requests.py::test_data_argument_accepts_tuples', 'test_requests.py::test_prepare_unicode_url', 'test_requests.py::test_prepared_request_complete_copy', 'test_requests.py::test_prepared_request_empty_copy', 'test_requests.py::test_prepared_request_no_cookies_copy', 'test_requests.py::test_vendor_aliases'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for psf__requests_v2.9.0_v2.9.1: resolved: True
+2026-12-18 06:47:46,340 - INFO - Attempting to stop container sweb.eval.psf__requests_v2.9.0_v2.9.1.evo-full-r2...
+2026-12-18 06:48:01,645 - INFO - Attempting to remove container sweb.eval.psf__requests_v2.9.0_v2.9.1.evo-full-r2...
+2026-12-18 06:48:01,689 - INFO - Container sweb.eval.psf__requests_v2.9.0_v2.9.1.evo-full-r2 removed.
+2026-12-18 06:48:01,689 - INFO - Attempting to remove image sweb.eval.x86_64.psf__requests_v2.9.0_v2.9.1:latest...
+2026-12-18 06:48:01,702 - INFO - Image sweb.eval.x86_64.psf__requests_v2.9.0_v2.9.1:latest removed.

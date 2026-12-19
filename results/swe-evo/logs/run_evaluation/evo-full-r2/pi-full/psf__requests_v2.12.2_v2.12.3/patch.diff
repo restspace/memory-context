@@ -1,0 +1,145 @@
+diff --git a/tests/test_requests.py b/tests/test_requests.py
+index ca90297e..2c298bab 100755
+--- a/tests/test_requests.py
++++ b/tests/test_requests.py
+@@ -2177,18 +2177,72 @@ class TestPreparingURLs(object):
+             r.prepare()
+ 
+     @pytest.mark.parametrize(
+-        'protocol, url',
++        'input, expected',
+         (
+-            ("http+unix://", b"http+unix://%2Fvar%2Frun%2Fsocket/path"),
+-            ("http+unix://", u"http+unix://%2Fvar%2Frun%2Fsocket/path"),
+-            ("mailto", b"mailto:user@example.org"),
+-            ("mailto", u"mailto:user@example.org"),
+-            ("data", b"data:SSDimaUgUHl0aG9uIQ=="),
++            (
++                b"http+unix://%2Fvar%2Frun%2Fsocket/path",
++                u"http+unix://%2fvar%2frun%2fsocket/path",
++            ),
++            (
++                u"http+unix://%2Fvar%2Frun%2Fsocket/path",
++                u"http+unix://%2fvar%2frun%2fsocket/path",
++            ),
++            (
++                b"mailto:user@example.org",
++                u"mailto:user@example.org",
++            ),
++            (
++                u"mailto:user@example.org",
++                u"mailto:user@example.org",
++            ),
++            (
++                b"data:SSDimaUgUHl0aG9uIQ==",
++                u"data:SSDimaUgUHl0aG9uIQ==",
++            )
+         )
+     )
+-    def test_url_passthrough(self, protocol, url):
+-        session = requests.Session()
+-        session.mount(protocol, HTTPAdapter())
+-        p = requests.Request('GET', url=url)
+-        p.prepare()
+-        assert p.url == url
++    def test_url_mutation(self, input, expected):
++        """
++        This test validates that we correctly exclude some URLs from
++        preparation, and that we handle others. Specifically, it tests that
++        any URL whose scheme doesn't begin with "http" is left alone, and
++        those whose scheme *does* begin with "http" are mutated.
++        """
++        r = requests.Request('GET', url=input)
++        p = r.prepare()
++        assert p.url == expected
++
++    @pytest.mark.parametrize(
++        'input, params, expected',
++        (
++            (
++                b"http+unix://%2Fvar%2Frun%2Fsocket/path",
++                {"key": "value"},
++                u"http+unix://%2fvar%2frun%2fsocket/path?key=value",
++            ),
++            (
++                u"http+unix://%2Fvar%2Frun%2Fsocket/path",
++                {"key": "value"},
++                u"http+unix://%2fvar%2frun%2fsocket/path?key=value",
++            ),
++            (
++                b"mailto:user@example.org",
++                {"key": "value"},
++                u"mailto:user@example.org",
++            ),
++            (
++                u"mailto:user@example.org",
++                {"key": "value"},
++                u"mailto:user@example.org",
++            ),
++        )
++    )
++    def test_parameters_for_nonstandard_schemes(self, input, params, expected):
++        """
++        Setting paramters for nonstandard schemes is allowed if those schemes
++        begin with "http", and is forbidden otherwise.
++        """
++        r = requests.Request('GET', url=input, params=params)
++        p = r.prepare()
++        assert p.url == expected
++
+diff --git a/HISTORY.rst b/HISTORY.rst
+index 78184790..ac79ed54 100644
+--- a/HISTORY.rst
++++ b/HISTORY.rst
+@@ -3,6 +3,16 @@
+ Release History
+ ---------------
+ 
++2.12.3 (2016-12-01)
+++++++++++++++++++++
++
++**Bugfixes**
++
++- Restored historical handling of URLs with schemes beginning with ``http``.
++  These URLs are prepared as HTTP URLs, including appending request parameters.
++  This behavior was removed in 2.12.2 while working around IDNA encoding issues,
++  but the other IDNA fixes were sufficient to restore the prior behavior.
++
+ 2.12.2 (2016-11-30)
+ +++++++++++++++++++
+ 
+diff --git a/requests/__init__.py b/requests/__init__.py
+index cf76ae04..c41c54f6 100644
+--- a/requests/__init__.py
++++ b/requests/__init__.py
+@@ -41,8 +41,8 @@ is at <http://python-requests.org>.
+ """
+ 
+ __title__ = 'requests'
+-__version__ = '2.12.2'
+-__build__ = 0x021202
++__version__ = '2.12.3'
++__build__ = 0x021203
+ __author__ = 'Kenneth Reitz'
+ __license__ = 'Apache 2.0'
+ __copyright__ = 'Copyright 2016 Kenneth Reitz'
+diff --git a/requests/models.py b/requests/models.py
+index cb44eddd..0e9a6467 100644
+--- a/requests/models.py
++++ b/requests/models.py
+@@ -346,10 +346,11 @@ class PreparedRequest(RequestEncodingMixin, RequestHooksMixin):
+         # Remove leading whitespaces from url
+         url = url.lstrip()
+ 
+-        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+-        # `data`, `http+unix` etc to work around exceptions from `url_parse`,
+-        # which handles RFC 3986 only.
+-        if ':' in url and not url.lower().startswith(('http://', 'https://')):
++        # Historically, schemes beginning with `http` are processed as HTTP
++        # URLs. Avoid URL preparation for other schemes like `mailto` and
++        # `data` to work around exceptions from `url_parse`, which handles RFC
++        # 3986 only.
++        if ':' in url and not url.lower().startswith('http'):
+             self.url = url
+             return
+ 

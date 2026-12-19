@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_0.30.0_0.30.1",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/stage.py b/dvc/stage.py\nindex 29f176f..4d8c523 100644\n--- a/dvc/stage.py\n+++ b/dvc/stage.py\n@@ -567,8 +567,10 @@ class Stage(object):\n         # Ignore the wdir default value. In this case stage file w/o\n         # wdir has the same md5 as a file with the default value specified.\n         # It's important for backward compatibility with pipelines that\n-        # didn't have WDIR in their stage files.\n-        if d.get(self.PARAM_WDIR) == \".\":\n+        # didn't have WDIR in their stage files. dumpd() stores the absolute\n+        # working directory, so compare it to the stage file's directory.\n+        wdir = os.path.relpath(d[self.PARAM_WDIR], os.path.dirname(self.path))\n+        if wdir == \".\":\n             del d[self.PARAM_WDIR]\n \n         # NOTE: excluding parameters that don't affect the state of the\n",
+  "patch_lines": 18,
+  "summary": "Updated `dvc/stage.py` so stage checksum calculation compares the absolute working directory with the stage file’s directory and omits `wdir` when it resolves to the default `\".\"`, preserving compatibility with stage files that omit `wdir`. The stage tests and targeted working-directory tests passed (10 and 4 tests, respectively); `tests/test_run.py` had 3 unrelated permission failures when run as root, with 45 tests passing.",
+  "totals": {
+    "input": 51,
+    "output": 6878,
+    "cacheRead": 258196,
+    "cacheWrite": 44969,
+    "cost": 0.011647185,
+    "modelCalls": 17
+  },
+  "tool_calls": 22,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 168939
+}

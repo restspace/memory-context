@@ -1,0 +1,20 @@
+{
+  "instance_id": "psf__requests_v2.27.0_v2.27.1",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/HISTORY.md b/HISTORY.md\nindex 9acc1c59..fcb275d8 100644\n--- a/HISTORY.md\n+++ b/HISTORY.md\n@@ -6,6 +6,14 @@ dev\n \n - \\[Short description of non-trivial change.\\]\n \n+2.27.1 (2022-01-05)\n+-------------------\n+\n+**Bugfixes**\n+\n+- Fixed parsing issue that resulted in the `auth` component being dropped from\n+  proxy URLs. (#6028)\n+\n 2.27.0 (2022-01-03)\n -------------------\n \ndiff --git a/requests/__version__.py b/requests/__version__.py\nindex cd009315..e973b03b 100644\n--- a/requests/__version__.py\n+++ b/requests/__version__.py\n@@ -5,8 +5,8 @@\n __title__ = 'requests'\n __description__ = 'Python HTTP for Humans.'\n __url__ = 'https://requests.readthedocs.io'\n-__version__ = '2.27.0'\n-__build__ = 0x022700\n+__version__ = '2.27.1'\n+__build__ = 0x022701\n __author__ = 'Kenneth Reitz'\n __author_email__ = 'me@kennethreitz.org'\n __license__ = 'Apache 2.0'\ndiff --git a/requests/utils.py b/requests/utils.py\nindex 1c2ae4e0..8aa3c633 100644\n--- a/requests/utils.py\n+++ b/requests/utils.py\n@@ -973,6 +973,8 @@ def prepend_scheme_if_needed(url, new_scheme):\n     netloc = parsed.netloc\n     if not netloc:\n         netloc, path = path, netloc\n+    if parsed.auth:\n+        netloc = '%s@%s' % (parsed.auth, netloc or '')\n \n     if scheme is None:\n         scheme = new_scheme\n",
+  "patch_lines": 48,
+  "summary": "Updated `requests/utils.py` so `prepend_scheme_if_needed()` preserves the parsed authentication component when rebuilding proxy URLs, and advanced the version/build metadata and `HISTORY.md` to 2.27.1. Manual proxy-URL checks passed, and the focused utility tests passed (193 passed, 11 skipped); the full suite could not run cleanly because the environment lacks dependencies and network access.",
+  "totals": {
+    "input": 48,
+    "output": 5101,
+    "cacheRead": 176284,
+    "cacheWrite": 30337,
+    "cost": 0.008110265,
+    "modelCalls": 16
+  },
+  "tool_calls": 29,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 110288
+}

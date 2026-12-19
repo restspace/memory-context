@@ -1,0 +1,194 @@
+2026-12-18 01:03:24,150 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_2.58.1_2.58.2
+Building instance image sweb.eval.x86_64.iterative__dvc_2.58.1_2.58.2:latest for iterative__dvc_2.58.1_2.58.2
+2026-12-18 01:03:24,157 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.58.1_2.58.2:latest already exists, skipping build.
+2026-12-18 01:03:24,158 - INFO - Creating container for iterative__dvc_2.58.1_2.58.2...
+2026-12-18 01:03:24,591 - INFO - Container for iterative__dvc_2.58.1_2.58.2 created: 151f0244ddfa4937ca60fcbd2ed0b507fac5f74fd047fad49765a5b63a8af83b
+2026-12-18 01:03:24,912 - INFO - Container for iterative__dvc_2.58.1_2.58.2 started: 151f0244ddfa4937ca60fcbd2ed0b507fac5f74fd047fad49765a5b63a8af83b
+2026-12-18 01:03:24,913 - INFO - Intermediate patch for iterative__dvc_2.58.1_2.58.2 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.58.1_2.58.2\patch.diff, now applying to container...
+2026-12-18 01:03:25,582 - INFO - >>>>> Applied Patch:
+Checking patch tests/func/test_repro_multistage.py...
+Checking patch dvc/repo/reproduce.py...
+Checking patch pyproject.toml...
+Applied patch tests/func/test_repro_multistage.py cleanly.
+Applied patch dvc/repo/reproduce.py cleanly.
+Applied patch pyproject.toml cleanly.
+
+2026-12-18 01:03:25,735 - INFO - Git diff before:
+diff --git a/dvc/repo/reproduce.py b/dvc/repo/reproduce.py
+index fdf4999b0..43d9a27dd 100644
+--- a/dvc/repo/reproduce.py
++++ b/dvc/repo/reproduce.py
+@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Iterator, List
+ 
+ from dvc.exceptions import DvcException, ReproductionError
+ from dvc.repo.scm_context import scm_context
++from dvc.stage.cache import RunCacheNotSupported
+ from dvc.stage.exceptions import CheckpointKilledError
+ 
+ from . import locked
+@@ -125,9 +126,12 @@ def reproduce(  # noqa: C901, PLR0912
+                 )
+             )
+ 
+-    if kwargs.get("pull", False):
++    if kwargs.get("pull", False) and kwargs.get("run_cache", True):
+         logger.debug("Pulling run cache")
+-        self.stage_cache.pull(None)
++        try:
++            self.stage_cache.pull(None)
++        except RunCacheNotSupported as e:
++            logger.warning("Failed to pull run cache: %s", e)
+ 
+     return _reproduce_stages(self.index.graph, list(stages), **kwargs)
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index 2393842e0..c623bc7e5 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -67,7 +67,7 @@ dependencies = [
+ ]
+ [project.optional-dependencies]
+ all = ["dvc[azure,gdrive,gs,hdfs,oss,s3,ssh,webdav,webhdfs]"]
+-azure = ["dvc-azure==2.21.1"]
++azure = ["dvc-azure>=2.21.2"]
+ dev = ["dvc[azure,gdrive,gs,hdfs,lint,oss,s3,ssh,terraform,tests,webdav,webhdfs]"]
+ gdrive = ["dvc-gdrive==2.19.2"]
+ gs = ["dvc-gs==2.22.0"]
+diff --git a/tests/func/test_repro_multistage.py b/tests/func/test_repro_multistage.py
+index 7c8563419..6f98e0d8b 100644
+--- a/tests/func/test_repro_multistage.py
++++ b/tests/func/test_repro_multistage.py
+@@ -9,6 +9,7 @@ from dvc.cli import main
+ from dvc.dvcfile import LOCK_FILE, PROJECT_FILE
+ from dvc.exceptions import CyclicGraphError, ReproductionError
+ from dvc.stage import PipelineStage
++from dvc.stage.cache import RunCacheNotSupported
+ from dvc.stage.exceptions import StageNotFound
+ from dvc.utils.fs import remove
+ 
+@@ -457,3 +458,30 @@ def test_repro_allow_missing_and_pull(tmp_dir, dvc, mocker, local_remote):
+     ret = dvc.reproduce(pull=True, allow_missing=True)
+     # create-foo is skipped ; copy-foo pulls missing dep
+     assert len(ret) == 1
++
++
++def test_repro_pulls_continue_without_run_cache(tmp_dir, dvc, mocker, local_remote):
++    (foo,) = tmp_dir.dvc_gen("foo", "foo")
++
++    dvc.push()
++    mocker.patch.object(
++        dvc.stage_cache, "pull", side_effect=RunCacheNotSupported("foo")
++    )
++    dvc.stage.add(name="copy-foo", cmd="cp foo bar", deps=["foo"], outs=["bar"])
++    remove("foo")
++    remove(foo.outs[0].cache_path)
++
++    assert dvc.reproduce(pull=True)
++
++
++def test_repro_skip_pull_if_no_run_cache_is_passed(tmp_dir, dvc, mocker, local_remote):
++    (foo,) = tmp_dir.dvc_gen("foo", "foo")
++
++    dvc.push()
++    spy_pull = mocker.spy(dvc.stage_cache, "pull")
++    dvc.stage.add(name="copy-foo", cmd="cp foo bar", deps=["foo"], outs=["bar"])
++    remove("foo")
++    remove(foo.outs[0].cache_path)
++
++    assert dvc.reproduce(pull=True, run_cache=False)
++    assert not spy_pull.called
+2026-12-18 01:03:25,737 - INFO - Eval script for iterative__dvc_2.58.1_2.58.2 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.58.1_2.58.2\eval.sh; copying to container...
+2026-12-18 01:03:55,997 - INFO - Test runtime: 30.15 seconds
+2026-12-18 01:03:56,000 - INFO - Test output for iterative__dvc_2.58.1_2.58.2 written to logs\run_evaluation\evo-gold\gold\iterative__dvc_2.58.1_2.58.2\test_output.txt
+2026-12-18 01:03:56,085 - INFO - Git diff after:
+diff --git a/dvc/repo/reproduce.py b/dvc/repo/reproduce.py
+index fdf4999b0..43d9a27dd 100644
+--- a/dvc/repo/reproduce.py
++++ b/dvc/repo/reproduce.py
+@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Iterator, List
+ 
+ from dvc.exceptions import DvcException, ReproductionError
+ from dvc.repo.scm_context import scm_context
++from dvc.stage.cache import RunCacheNotSupported
+ from dvc.stage.exceptions import CheckpointKilledError
+ 
+ from . import locked
+@@ -125,9 +126,12 @@ def reproduce(  # noqa: C901, PLR0912
+                 )
+             )
+ 
+-    if kwargs.get("pull", False):
++    if kwargs.get("pull", False) and kwargs.get("run_cache", True):
+         logger.debug("Pulling run cache")
+-        self.stage_cache.pull(None)
++        try:
++            self.stage_cache.pull(None)
++        except RunCacheNotSupported as e:
++            logger.warning("Failed to pull run cache: %s", e)
+ 
+     return _reproduce_stages(self.index.graph, list(stages), **kwargs)
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index 2393842e0..c623bc7e5 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -67,7 +67,7 @@ dependencies = [
+ ]
+ [project.optional-dependencies]
+ all = ["dvc[azure,gdrive,gs,hdfs,oss,s3,ssh,webdav,webhdfs]"]
+-azure = ["dvc-azure==2.21.1"]
++azure = ["dvc-azure>=2.21.2"]
+ dev = ["dvc[azure,gdrive,gs,hdfs,lint,oss,s3,ssh,terraform,tests,webdav,webhdfs]"]
+ gdrive = ["dvc-gdrive==2.19.2"]
+ gs = ["dvc-gs==2.22.0"]
+diff --git a/tests/func/test_repro_multistage.py b/tests/func/test_repro_multistage.py
+index 7c8563419..6f98e0d8b 100644
+--- a/tests/func/test_repro_multistage.py
++++ b/tests/func/test_repro_multistage.py
+@@ -9,6 +9,7 @@ from dvc.cli import main
+ from dvc.dvcfile import LOCK_FILE, PROJECT_FILE
+ from dvc.exceptions import CyclicGraphError, ReproductionError
+ from dvc.stage import PipelineStage
++from dvc.stage.cache import RunCacheNotSupported
+ from dvc.stage.exceptions import StageNotFound
+ from dvc.utils.fs import remove
+ 
+@@ -457,3 +458,30 @@ def test_repro_allow_missing_and_pull(tmp_dir, dvc, mocker, local_remote):
+     ret = dvc.reproduce(pull=True, allow_missing=True)
+     # create-foo is skipped ; copy-foo pulls missing dep
+     assert len(ret) == 1
++
++
++def test_repro_pulls_continue_without_run_cache(tmp_dir, dvc, mocker, local_remote):
++    (foo,) = tmp_dir.dvc_gen("foo", "foo")
++
++    dvc.push()
++    mocker.patch.object(
++        dvc.stage_cache, "pull", side_effect=RunCacheNotSupported("foo")
++    )
++    dvc.stage.add(name="copy-foo", cmd="cp foo bar", deps=["foo"], outs=["bar"])
++    remove("foo")
++    remove(foo.outs[0].cache_path)
++
++    assert dvc.reproduce(pull=True)
++
++
++def test_repro_skip_pull_if_no_run_cache_is_passed(tmp_dir, dvc, mocker, local_remote):
++    (foo,) = tmp_dir.dvc_gen("foo", "foo")
++
++    dvc.push()
++    spy_pull = mocker.spy(dvc.stage_cache, "pull")
++    dvc.stage.add(name="copy-foo", cmd="cp foo bar", deps=["foo"], outs=["bar"])
++    remove("foo")
++    remove(foo.outs[0].cache_path)
++
++    assert dvc.reproduce(pull=True, run_cache=False)
++    assert not spy_pull.called
+2026-12-18 01:03:56,085 - INFO - Grading answer for iterative__dvc_2.58.1_2.58.2...
+2026-12-18 01:03:56,105 - INFO - report: {'iterative__dvc_2.58.1_2.58.2': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/func/test_repro_multistage.py::test_repro_pulls_continue_without_run_cache', 'tests/func/test_repro_multistage.py::test_repro_skip_pull_if_no_run_cache_is_passed'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/func/test_repro_multistage.py::test_cyclic_graph_error', 'tests/func/test_repro_multistage.py::test_downstream', 'tests/func/test_repro_multistage.py::test_non_existing_stage_name', 'tests/func/test_repro_multistage.py::test_repro_allow_missing', 'tests/func/test_repro_multistage.py::test_repro_allow_missing_and_pull', 'tests/func/test_repro_multistage.py::test_repro_frozen', 'tests/func/test_repro_multistage.py::test_repro_list_of_commands_in_order[False]', 'tests/func/test_repro_multistage.py::test_repro_list_of_commands_in_order[True]', 'tests/func/test_repro_multistage.py::test_repro_list_of_commands_raise_and_stops_after_failure[False]', 'tests/func/test_repro_multistage.py::test_repro_list_of_commands_raise_and_stops_after_failure[True]', 'tests/func/test_repro_multistage.py::test_repro_multiple_params', 'tests/func/test_repro_multistage.py::test_repro_pulls_mising_data_source', 'tests/func/test_repro_multistage.py::test_repro_when_cmd_changes', 'tests/func/test_repro_multistage.py::test_repro_when_lockfile_gets_deleted', 'tests/func/test_repro_multistage.py::test_repro_when_new_deps_added_does_not_exist', 'tests/func/test_repro_multistage.py::test_repro_when_new_deps_is_added_in_dvcfile', 'tests/func/test_repro_multistage.py::test_repro_when_new_deps_is_moved', 'tests/func/test_repro_multistage.py::test_repro_when_new_out_overlaps_others_stage_outs', 'tests/func/test_repro_multistage.py::test_repro_when_new_outs_added_does_not_exist', 'tests/func/test_repro_multistage.py::test_repro_when_new_outs_is_added_in_dvcfile'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_2.58.1_2.58.2: resolved: True
+2026-12-18 01:03:56,107 - INFO - Attempting to stop container sweb.eval.iterative__dvc_2.58.1_2.58.2.evo-gold...
+2026-12-18 01:04:11,568 - INFO - Attempting to remove container sweb.eval.iterative__dvc_2.58.1_2.58.2.evo-gold...
+2026-12-18 01:04:11,707 - INFO - Container sweb.eval.iterative__dvc_2.58.1_2.58.2.evo-gold removed.
+2026-12-18 01:04:11,707 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_2.58.1_2.58.2:latest...
+2026-12-18 01:04:11,740 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.58.1_2.58.2:latest removed.

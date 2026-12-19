@@ -1,0 +1,316 @@
+2026-12-18 04:32:44,164 - INFO - Environment image sweb.env.py.x86_64.4ebcb0e7d8c9a5c9824428:latest found for iterative__dvc_3.13.3_3.14.0
+Building instance image sweb.eval.x86_64.iterative__dvc_3.13.3_3.14.0:latest for iterative__dvc_3.13.3_3.14.0
+2026-12-18 04:32:44,173 - INFO - Image sweb.eval.x86_64.iterative__dvc_3.13.3_3.14.0:latest already exists, skipping build.
+2026-12-18 04:32:44,173 - INFO - Creating container for iterative__dvc_3.13.3_3.14.0...
+2026-12-18 04:32:44,264 - INFO - Container for iterative__dvc_3.13.3_3.14.0 created: 07cba855800a78d1d34aae19416f59817ed2e909e0adda5302ead4359118b3a6
+2026-12-18 04:32:44,559 - INFO - Container for iterative__dvc_3.13.3_3.14.0 started: 07cba855800a78d1d34aae19416f59817ed2e909e0adda5302ead4359118b3a6
+2026-12-18 04:32:44,561 - INFO - Intermediate patch for iterative__dvc_3.13.3_3.14.0 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_3.13.3_3.14.0\patch.diff, now applying to container...
+2026-12-18 04:32:45,213 - INFO - >>>>> Applied Patch:
+Checking patch tests/func/test_config.py...
+Checking patch tests/unit/test_config.py...
+Checking patch dvc/config.py...
+Checking patch dvc/repo/__init__.py...
+Checking patch dvc/repo/fetch.py...
+Applied patch tests/func/test_config.py cleanly.
+Applied patch tests/unit/test_config.py cleanly.
+Applied patch dvc/config.py cleanly.
+Applied patch dvc/repo/__init__.py cleanly.
+Applied patch dvc/repo/fetch.py cleanly.
+
+2026-12-18 04:32:45,355 - INFO - Git diff before:
+diff --git a/dvc/config.py b/dvc/config.py
+index 77f086c14..e908272c1 100644
+--- a/dvc/config.py
++++ b/dvc/config.py
+@@ -72,6 +72,8 @@ class Config(dict):
+         dvc_dir (str): optional path to `.dvc` directory, that is used to
+             access repo-specific configs like .dvc/config and
+             .dvc/config.local.
++        local_dvc_dir (str): optional path to the local `.dvc` directory used
++            to access .dvc/config.local.
+         validate (bool): optional flag to tell dvc if it should validate the
+             config or just load it as is. 'True' by default.
+ 
+@@ -95,6 +97,7 @@ class Config(dict):
+         config: Optional["DictStrAny"] = None,
+         remote: Optional[str] = None,
+         remote_config: Optional["DictStrAny"] = None,
++        local_dvc_dir: Optional["StrPath"] = None,
+     ):  # pylint: disable=super-init-not-called
+         from dvc.fs import LocalFileSystem
+ 
+@@ -105,6 +108,12 @@ class Config(dict):
+         if dvc_dir:
+             self.dvc_dir = self.fs.path.abspath(dvc_dir)
+ 
++        self.local_dvc_dir = (
++            self.wfs.path.abspath(local_dvc_dir or self.dvc_dir)
++            if local_dvc_dir or self.dvc_dir
++            else None
++        )
++
+         self.load(
+             validate=validate, config=config, remote=remote, remote_config=remote_config
+         )
+@@ -140,7 +149,8 @@ class Config(dict):
+ 
+         if self.dvc_dir is not None:
+             files["repo"] = self.fs.path.join(self.dvc_dir, self.CONFIG)
+-            files["local"] = self.fs.path.join(self.dvc_dir, self.CONFIG_LOCAL)
++            local_dvc_dir = self.local_dvc_dir or self.dvc_dir
++            files["local"] = os.path.join(local_dvc_dir, self.CONFIG_LOCAL)
+ 
+         return files
+ 
+@@ -256,6 +266,7 @@ class Config(dict):
+         def resolve(path):
+             from .config_schema import RelPath
+ 
++            path = os.path.expanduser(path)
+             if os.path.isabs(path) or re.match(r"\w+://", path):
+                 return path
+ 
+diff --git a/dvc/repo/__init__.py b/dvc/repo/__init__.py
+index dea0f4558..499fd8a0f 100644
+--- a/dvc/repo/__init__.py
++++ b/dvc/repo/__init__.py
+@@ -248,6 +248,7 @@ class Repo:
+             config=self._config,
+             remote=self._remote,
+             remote_config=self._remote_config,
++            local_dvc_dir=self.local_dvc_dir,
+         )
+ 
+     @cached_property
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index 034f2a3e3..97d61e892 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -1,6 +1,7 @@
+ import logging
+ from typing import List, Tuple
+ 
++from dvc.config import merge
+ from dvc.exceptions import DownloadError
+ from dvc_data.index import DataIndex, FileStorage
+ 
+@@ -48,7 +49,7 @@ def _collect_indexes(  # noqa: PLR0913
+         all_commits=all_commits,
+     ):
+         try:
+-            repo.config.update(config)
++            merge(repo.config, config)
+ 
+             idx = repo.index.targets_view(
+                 targets,
+diff --git a/tests/func/test_config.py b/tests/func/test_config.py
+index 9829b3ad1..ac812836d 100644
+--- a/tests/func/test_config.py
++++ b/tests/func/test_config.py
+@@ -265,14 +265,16 @@ def test_load_relative_paths(dvc, field, remote_url):
+ 
+     # check if written paths are correct
+     dvc_dir = dvc.config.dvc_dir
+-    assert dvc.config["remote"]["test"][field] == os.path.join(
+-        dvc_dir, "..", "file.txt"
++    assert dvc.config["remote"]["test"][field] == os.path.abspath(
++        os.path.join(dvc_dir, "..", "file.txt")
+     )
+ 
+     # load config and check that it contains what we expect
+     # (relative paths are evaluated correctly)
+     cfg = Config(dvc_dir)
+-    assert cfg["remote"]["test"][field] == os.path.join(dvc_dir, "..", "file.txt")
++    assert cfg["remote"]["test"][field] == os.path.abspath(
++        os.path.join(dvc_dir, "..", "file.txt")
++    )
+ 
+ 
+ def test_config_gdrive_fields(tmp_dir, dvc):
+diff --git a/tests/unit/test_config.py b/tests/unit/test_config.py
+index 6f2ad6a7f..9c7f2dc9d 100644
+--- a/tests/unit/test_config.py
++++ b/tests/unit/test_config.py
+@@ -21,6 +21,29 @@ def test_to_relpath(path, expected):
+     assert Config._to_relpath(os.path.join(".", "config"), path) == expected
+ 
+ 
++@pytest.mark.parametrize(
++    "path, expected",
++    [
++        ("cache", os.path.abspath(os.path.join("conf_dir", "cache"))),
++        ("dir/cache", os.path.abspath(os.path.join("conf_dir", "dir", "cache"))),
++        ("../cache", os.path.abspath("cache")),
++        (os.getcwd(), os.getcwd()),
++        ("ssh://some/path", "ssh://some/path"),
++    ],
++)
++def test_resolve(path, expected):
++    conf_dir = os.path.abspath("conf_dir")
++    assert Config._resolve(conf_dir, path) == expected
++
++
++def test_resolve_homedir():
++    # NOTE: our test suit patches $HOME, but that only works within the
++    # test itself, so we can't use expanduser in @parametrize here.
++    conf_dir = os.path.abspath("conf_dir")
++    expected = os.path.expanduser(os.path.join("~", "cache"))
++    assert Config._resolve(conf_dir, "~/cache") == expected
++
++
+ def test_get_fs(tmp_dir, scm):
+     tmp_dir.scm_gen("foo", "foo", commit="add foo")
+2026-12-18 04:32:45,357 - INFO - Eval script for iterative__dvc_3.13.3_3.14.0 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_3.13.3_3.14.0\eval.sh; copying to container...
+2026-12-18 04:33:13,338 - INFO - Test runtime: 27.85 seconds
+2026-12-18 04:33:13,339 - INFO - Test output for iterative__dvc_3.13.3_3.14.0 written to logs\run_evaluation\evo-olplus-r2\pi-olplus\iterative__dvc_3.13.3_3.14.0\test_output.txt
+2026-12-18 04:33:13,458 - INFO - Git diff after:
+diff --git a/dvc/config.py b/dvc/config.py
+index 77f086c14..e908272c1 100644
+--- a/dvc/config.py
++++ b/dvc/config.py
+@@ -72,6 +72,8 @@ class Config(dict):
+         dvc_dir (str): optional path to `.dvc` directory, that is used to
+             access repo-specific configs like .dvc/config and
+             .dvc/config.local.
++        local_dvc_dir (str): optional path to the local `.dvc` directory used
++            to access .dvc/config.local.
+         validate (bool): optional flag to tell dvc if it should validate the
+             config or just load it as is. 'True' by default.
+ 
+@@ -95,6 +97,7 @@ class Config(dict):
+         config: Optional["DictStrAny"] = None,
+         remote: Optional[str] = None,
+         remote_config: Optional["DictStrAny"] = None,
++        local_dvc_dir: Optional["StrPath"] = None,
+     ):  # pylint: disable=super-init-not-called
+         from dvc.fs import LocalFileSystem
+ 
+@@ -105,6 +108,12 @@ class Config(dict):
+         if dvc_dir:
+             self.dvc_dir = self.fs.path.abspath(dvc_dir)
+ 
++        self.local_dvc_dir = (
++            self.wfs.path.abspath(local_dvc_dir or self.dvc_dir)
++            if local_dvc_dir or self.dvc_dir
++            else None
++        )
++
+         self.load(
+             validate=validate, config=config, remote=remote, remote_config=remote_config
+         )
+@@ -140,7 +149,8 @@ class Config(dict):
+ 
+         if self.dvc_dir is not None:
+             files["repo"] = self.fs.path.join(self.dvc_dir, self.CONFIG)
+-            files["local"] = self.fs.path.join(self.dvc_dir, self.CONFIG_LOCAL)
++            local_dvc_dir = self.local_dvc_dir or self.dvc_dir
++            files["local"] = os.path.join(local_dvc_dir, self.CONFIG_LOCAL)
+ 
+         return files
+ 
+@@ -256,6 +266,7 @@ class Config(dict):
+         def resolve(path):
+             from .config_schema import RelPath
+ 
++            path = os.path.expanduser(path)
+             if os.path.isabs(path) or re.match(r"\w+://", path):
+                 return path
+ 
+diff --git a/dvc/repo/__init__.py b/dvc/repo/__init__.py
+index dea0f4558..499fd8a0f 100644
+--- a/dvc/repo/__init__.py
++++ b/dvc/repo/__init__.py
+@@ -248,6 +248,7 @@ class Repo:
+             config=self._config,
+             remote=self._remote,
+             remote_config=self._remote_config,
++            local_dvc_dir=self.local_dvc_dir,
+         )
+ 
+     @cached_property
+diff --git a/dvc/repo/fetch.py b/dvc/repo/fetch.py
+index 034f2a3e3..97d61e892 100644
+--- a/dvc/repo/fetch.py
++++ b/dvc/repo/fetch.py
+@@ -1,6 +1,7 @@
+ import logging
+ from typing import List, Tuple
+ 
++from dvc.config import merge
+ from dvc.exceptions import DownloadError
+ from dvc_data.index import DataIndex, FileStorage
+ 
+@@ -48,7 +49,7 @@ def _collect_indexes(  # noqa: PLR0913
+         all_commits=all_commits,
+     ):
+         try:
+-            repo.config.update(config)
++            merge(repo.config, config)
+ 
+             idx = repo.index.targets_view(
+                 targets,
+diff --git a/tests/func/test_config.py b/tests/func/test_config.py
+index 9829b3ad1..ac812836d 100644
+--- a/tests/func/test_config.py
++++ b/tests/func/test_config.py
+@@ -265,14 +265,16 @@ def test_load_relative_paths(dvc, field, remote_url):
+ 
+     # check if written paths are correct
+     dvc_dir = dvc.config.dvc_dir
+-    assert dvc.config["remote"]["test"][field] == os.path.join(
+-        dvc_dir, "..", "file.txt"
++    assert dvc.config["remote"]["test"][field] == os.path.abspath(
++        os.path.join(dvc_dir, "..", "file.txt")
+     )
+ 
+     # load config and check that it contains what we expect
+     # (relative paths are evaluated correctly)
+     cfg = Config(dvc_dir)
+-    assert cfg["remote"]["test"][field] == os.path.join(dvc_dir, "..", "file.txt")
++    assert cfg["remote"]["test"][field] == os.path.abspath(
++        os.path.join(dvc_dir, "..", "file.txt")
++    )
+ 
+ 
+ def test_config_gdrive_fields(tmp_dir, dvc):
+diff --git a/tests/unit/test_config.py b/tests/unit/test_config.py
+index 6f2ad6a7f..9c7f2dc9d 100644
+--- a/tests/unit/test_config.py
++++ b/tests/unit/test_config.py
+@@ -21,6 +21,29 @@ def test_to_relpath(path, expected):
+     assert Config._to_relpath(os.path.join(".", "config"), path) == expected
+ 
+ 
++@pytest.mark.parametrize(
++    "path, expected",
++    [
++        ("cache", os.path.abspath(os.path.join("conf_dir", "cache"))),
++        ("dir/cache", os.path.abspath(os.path.join("conf_dir", "dir", "cache"))),
++        ("../cache", os.path.abspath("cache")),
++        (os.getcwd(), os.getcwd()),
++        ("ssh://some/path", "ssh://some/path"),
++    ],
++)
++def test_resolve(path, expected):
++    conf_dir = os.path.abspath("conf_dir")
++    assert Config._resolve(conf_dir, path) == expected
++
++
++def test_resolve_homedir():
++    # NOTE: our test suit patches $HOME, but that only works within the
++    # test itself, so we can't use expanduser in @parametrize here.
++    conf_dir = os.path.abspath("conf_dir")
++    expected = os.path.expanduser(os.path.join("~", "cache"))
++    assert Config._resolve(conf_dir, "~/cache") == expected
++
++
+ def test_get_fs(tmp_dir, scm):
+     tmp_dir.scm_gen("foo", "foo", commit="add foo")
+2026-12-18 04:33:13,458 - INFO - Grading answer for iterative__dvc_3.13.3_3.14.0...
+2026-12-18 04:33:13,464 - INFO - report: {'iterative__dvc_3.13.3_3.14.0': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/func/test_config.py::test_load_relative_paths[cert_path-webdavs://example.com/files/USERNAME/]', 'tests/func/test_config.py::test_load_relative_paths[credentialpath-gs://my-bucket/path]', 'tests/func/test_config.py::test_load_relative_paths[credentialpath-s3://mybucket/my/path]', 'tests/func/test_config.py::test_load_relative_paths[gdrive_service_account_json_file_path-gdrive://root/test]', 'tests/func/test_config.py::test_load_relative_paths[gdrive_user_credentials_file-gdrive://root/test]', 'tests/func/test_config.py::test_load_relative_paths[key_path-webdavs://example.com/files/USERNAME/]', 'tests/func/test_config.py::test_load_relative_paths[keyfile-ssh://user@example.com:1234/path/to/dir]', 'tests/unit/test_config.py::test_resolve[../cache-/testbed/cache]', 'tests/unit/test_config.py::test_resolve[/testbed-/testbed]', 'tests/unit/test_config.py::test_resolve[cache-/testbed/conf_dir/cache]', 'tests/unit/test_config.py::test_resolve[dir/cache-/testbed/conf_dir/dir/cache]', 'tests/unit/test_config.py::test_resolve[ssh://some/path-ssh://some/path]', 'tests/unit/test_config.py::test_resolve_homedir']}, 'PASS_TO_PASS': {'success': ['tests/func/test_config.py::test_config_gdrive_fields', 'tests/func/test_config.py::test_config_get[args0-0-False]', 'tests/func/test_config.py::test_config_get[args1-0-myremote]', 'tests/func/test_config.py::test_config_get[args2-0-iterative]', 'tests/func/test_config.py::test_config_get[args3-0-iterative]', 'tests/func/test_config.py::test_config_get[args4-251-option', 'tests/func/test_config.py::test_config_get[args5-0-gs://bucket/path]', 'tests/func/test_config.py::test_config_get[args6-0-gs://bucket/path]', 'tests/func/test_config.py::test_config_get[args7-251-remote', 'tests/func/test_config.py::test_config_get_in_non_dvc_repo[args0-251]', 'tests/func/test_config.py::test_config_get_in_non_dvc_repo[args1-251]', 'tests/func/test_config.py::test_config_get_in_non_dvc_repo[args2-0]', 'tests/func/test_config.py::test_config_list', 'tests/func/test_config.py::test_config_list_in_non_dvc_repo[args0-251]', 'tests/func/test_config.py::test_config_list_in_non_dvc_repo[args1-251]', 'tests/func/test_config.py::test_config_list_in_non_dvc_repo[args2-0]', 'tests/func/test_config.py::test_config_loads_without_error_for_non_dvc_repo', 'tests/func/test_config.py::test_config_remote', 'tests/func/test_config.py::test_config_set', 'tests/func/test_config.py::test_config_set_in_non_dvc_repo', 'tests/func/test_config.py::test_config_set_local', 'tests/func/test_config.py::test_config_show_origin_merged', 'tests/func/test_config.py::test_config_show_origin_single', 'tests/func/test_config.py::test_list_bad_args[args0]', 'tests/func/test_config.py::test_list_bad_args[args1]', 'tests/func/test_config.py::test_list_bad_args[args2]', 'tests/func/test_config.py::test_merging_two_levels', 'tests/func/test_config.py::test_set_invalid_key', 'tests/unit/test_config.py::test_feature_section_supports_arbitrary_values', 'tests/unit/test_config.py::test_load_configob_error', 'tests/unit/test_config.py::test_load_unicode_error', 'tests/unit/test_config.py::test_s3_ssl_verify', 'tests/unit/test_config.py::test_to_relpath[../cache-../../cache]', 'tests/unit/test_config.py::test_to_relpath[/testbed-/testbed]', 'tests/unit/test_config.py::test_to_relpath[cache-../cache]', 'tests/unit/test_config.py::test_to_relpath[ssh://some/path-ssh://some/path]'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_3.13.3_3.14.0: resolved: False
+2026-12-18 04:33:13,466 - INFO - Attempting to stop container sweb.eval.iterative__dvc_3.13.3_3.14.0.evo-olplus-r2...
+2026-12-18 04:33:28,997 - INFO - Attempting to remove container sweb.eval.iterative__dvc_3.13.3_3.14.0.evo-olplus-r2...
+2026-12-18 04:33:29,095 - INFO - Container sweb.eval.iterative__dvc_3.13.3_3.14.0.evo-olplus-r2 removed.
+2026-12-18 04:33:29,095 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_3.13.3_3.14.0:latest...
+2026-12-18 04:33:29,124 - INFO - Image sweb.eval.x86_64.iterative__dvc_3.13.3_3.14.0:latest removed.

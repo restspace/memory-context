@@ -1,0 +1,144 @@
+2026-12-18 01:07:17,859 - INFO - Environment image sweb.env.py.x86_64.2f217c8b4490bfa0e2ba14:latest found for iterative__dvc_2.21.1_2.21.2
+Building instance image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest for iterative__dvc_2.21.1_2.21.2
+2026-12-18 01:07:17,868 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest already exists, skipping build.
+2026-12-18 01:07:17,868 - INFO - Creating container for iterative__dvc_2.21.1_2.21.2...
+2026-12-18 01:07:18,004 - INFO - Container for iterative__dvc_2.21.1_2.21.2 created: aa35e0f13d575c59a7956ac435476032ca84ca4757d8368b5e44099ebbc69e6b
+2026-12-18 01:07:18,373 - INFO - Container for iterative__dvc_2.21.1_2.21.2 started: aa35e0f13d575c59a7956ac435476032ca84ca4757d8368b5e44099ebbc69e6b
+2026-12-18 01:07:18,375 - INFO - Intermediate patch for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-full\pi-full\iterative__dvc_2.21.1_2.21.2\patch.diff, now applying to container...
+2026-12-18 01:07:18,935 - INFO - >>>>> Applied Patch:
+Checking patch tests/func/api/test_params.py...
+Checking patch dvc/repo/params/show.py...
+Applied patch tests/func/api/test_params.py cleanly.
+Applied patch dvc/repo/params/show.py cleanly.
+
+2026-12-18 01:07:19,057 - INFO - Git diff before:
+diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py
+index 5a79f54a4..a35ab21d5 100644
+--- a/dvc/repo/params/show.py
++++ b/dvc/repo/params/show.py
+@@ -84,17 +84,19 @@ def _read_params(
+                 onerror=onerror, flatten=False
+             )
+             if params_dict:
+-                name = os.sep.join(repo.fs.path.relparts(param.fs_path))
++                fs_path = repo.dvcfs.from_os_path(param.fs_path)
++                name = os.sep.join(repo.dvcfs.path.parts(fs_path))
+                 res[name]["data"].update(params_dict["data"])
+-                if name in fs_paths:
+-                    fs_paths.remove(name)
++                if fs_path in fs_paths:
++                    fs_paths.remove(fs_path)
+     else:
+         fs_paths += [param.fs_path for param in params]
+ 
+     for fs_path in fs_paths:
+-        from_path = _read_fs_path(repo.fs, fs_path, onerror=onerror)
++        fs_path = repo.dvcfs.from_os_path(fs_path)
++        from_path = _read_fs_path(repo.dvcfs, fs_path, onerror=onerror)
+         if from_path:
+-            name = os.sep.join(repo.fs.path.relparts(fs_path))
++            name = os.sep.join(repo.dvcfs.path.parts(fs_path))
+             res[name] = from_path
+ 
+     return res
+diff --git a/tests/func/api/test_params.py b/tests/func/api/test_params.py
+index b2e954539..85e82ae88 100644
+--- a/tests/func/api/test_params.py
++++ b/tests/func/api/test_params.py
+@@ -67,6 +67,9 @@ def test_params_show_targets(params_repo):
+         "bar": 2,
+         "foobar": 3,
+     }
++    assert api.params_show("params.yaml", stages="stage-1") == {
++        "foo": 5,
++    }
+ 
+ 
+ def test_params_show_deps(params_repo):
+@@ -168,3 +171,15 @@ def test_params_show_stage_without_params(tmp_dir, dvc):
+ 
+     with pytest.raises(DvcException, match="No params found"):
+         api.params_show(deps=True)
++
++
++def test_params_show_untracked_target(params_repo, tmp_dir):
++    tmp_dir.gen("params_foo.yaml", "foo: 1")
++
++    assert api.params_show("params_foo.yaml") == {"foo": 1}
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", stages="stage-0")
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", deps=True)
+2026-12-18 01:07:19,058 - INFO - Eval script for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-full\pi-full\iterative__dvc_2.21.1_2.21.2\eval.sh; copying to container...
+2026-12-18 01:07:48,951 - INFO - Test runtime: 29.76 seconds
+2026-12-18 01:07:48,954 - INFO - Test output for iterative__dvc_2.21.1_2.21.2 written to logs\run_evaluation\evo-full\pi-full\iterative__dvc_2.21.1_2.21.2\test_output.txt
+2026-12-18 01:07:49,062 - INFO - Git diff after:
+diff --git a/dvc/repo/params/show.py b/dvc/repo/params/show.py
+index 5a79f54a4..a35ab21d5 100644
+--- a/dvc/repo/params/show.py
++++ b/dvc/repo/params/show.py
+@@ -84,17 +84,19 @@ def _read_params(
+                 onerror=onerror, flatten=False
+             )
+             if params_dict:
+-                name = os.sep.join(repo.fs.path.relparts(param.fs_path))
++                fs_path = repo.dvcfs.from_os_path(param.fs_path)
++                name = os.sep.join(repo.dvcfs.path.parts(fs_path))
+                 res[name]["data"].update(params_dict["data"])
+-                if name in fs_paths:
+-                    fs_paths.remove(name)
++                if fs_path in fs_paths:
++                    fs_paths.remove(fs_path)
+     else:
+         fs_paths += [param.fs_path for param in params]
+ 
+     for fs_path in fs_paths:
+-        from_path = _read_fs_path(repo.fs, fs_path, onerror=onerror)
++        fs_path = repo.dvcfs.from_os_path(fs_path)
++        from_path = _read_fs_path(repo.dvcfs, fs_path, onerror=onerror)
+         if from_path:
+-            name = os.sep.join(repo.fs.path.relparts(fs_path))
++            name = os.sep.join(repo.dvcfs.path.parts(fs_path))
+             res[name] = from_path
+ 
+     return res
+diff --git a/tests/func/api/test_params.py b/tests/func/api/test_params.py
+index b2e954539..85e82ae88 100644
+--- a/tests/func/api/test_params.py
++++ b/tests/func/api/test_params.py
+@@ -67,6 +67,9 @@ def test_params_show_targets(params_repo):
+         "bar": 2,
+         "foobar": 3,
+     }
++    assert api.params_show("params.yaml", stages="stage-1") == {
++        "foo": 5,
++    }
+ 
+ 
+ def test_params_show_deps(params_repo):
+@@ -168,3 +171,15 @@ def test_params_show_stage_without_params(tmp_dir, dvc):
+ 
+     with pytest.raises(DvcException, match="No params found"):
+         api.params_show(deps=True)
++
++
++def test_params_show_untracked_target(params_repo, tmp_dir):
++    tmp_dir.gen("params_foo.yaml", "foo: 1")
++
++    assert api.params_show("params_foo.yaml") == {"foo": 1}
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", stages="stage-0")
++
++    with pytest.raises(DvcException, match="No params found"):
++        api.params_show("params_foo.yaml", deps=True)
+2026-12-18 01:07:49,062 - INFO - Grading answer for iterative__dvc_2.21.1_2.21.2...
+2026-12-18 01:07:49,070 - INFO - report: {'iterative__dvc_2.21.1_2.21.2': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': False, 'tests_status': {'FAIL_TO_PASS': {'success': [], 'failure': ['tests/func/api/test_params.py::test_params_show_untracked_target']}, 'PASS_TO_PASS': {'success': ['tests/func/api/test_params.py::test_params_show_deps', 'tests/func/api/test_params.py::test_params_show_no_args', 'tests/func/api/test_params.py::test_params_show_no_params_found', 'tests/func/api/test_params.py::test_params_show_repo', 'tests/func/api/test_params.py::test_params_show_stage_without_params', 'tests/func/api/test_params.py::test_params_show_stages', 'tests/func/api/test_params.py::test_params_show_targets', 'tests/func/api/test_params.py::test_params_show_while_running_stage'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for iterative__dvc_2.21.1_2.21.2: resolved: False
+2026-12-18 01:07:49,070 - INFO - Attempting to stop container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-full...
+2026-12-18 01:08:04,631 - INFO - Attempting to remove container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-full...
+2026-12-18 01:08:04,749 - INFO - Container sweb.eval.iterative__dvc_2.21.1_2.21.2.evo-full removed.
+2026-12-18 01:08:04,753 - INFO - Attempting to remove image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest...
+2026-12-18 01:08:04,779 - INFO - Image sweb.eval.x86_64.iterative__dvc_2.21.1_2.21.2:latest removed.

@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_1.1.7_1.1.8",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/cli.py b/dvc/cli.py\nindex 70f8e0fd..c86b97c1 100644\n--- a/dvc/cli.py\n+++ b/dvc/cli.py\n@@ -80,9 +80,32 @@ COMMANDS = [\n ]\n \n \n+class DvcSubParsersAction(argparse._SubParsersAction):\n+    \"\"\"Remember which nested parser handled the command line.\"\"\"\n+\n+    def __call__(self, parser, namespace, values, option_string=None):\n+        parser_name = values[0]\n+        selected_parser = self._name_parser_map.get(parser_name)\n+        if selected_parser is not None:\n+            parser._selected_parser = selected_parser\n+        super().__call__(parser, namespace, values, option_string)\n+\n+\n class DvcParser(argparse.ArgumentParser):\n     \"\"\"Custom parser class for dvc CLI.\"\"\"\n \n+    def add_subparsers(self, **kwargs):\n+        kwargs.setdefault(\"action\", DvcSubParsersAction)\n+        return super().add_subparsers(**kwargs)\n+\n+    def _reset_selected_parsers(self):\n+        self._selected_parser = None\n+        for action in self._actions:\n+            if isinstance(action, argparse._SubParsersAction):\n+                for parser in action.choices.values():\n+                    if isinstance(parser, DvcParser):\n+                        parser._reset_selected_parsers()\n+\n     def error(self, message, command=None):  # pylint: disable=arguments-differ\n         \"\"\"Custom error method.\n         Args:\n@@ -104,10 +127,14 @@ class DvcParser(argparse.ArgumentParser):\n \n     # override this to send subcommand name to error method\n     def parse_args(self, args=None, namespace=None):\n+        self._reset_selected_parsers()\n         args, argv = self.parse_known_args(args, namespace)\n         if argv:\n             msg = \"unrecognized arguments: %s\"\n-            self.error(msg % \" \".join(argv), args.cmd)\n+            parser = self\n+            while getattr(parser, \"_selected_parser\", None) is not None:\n+                parser = parser._selected_parser\n+            parser.error(msg % \" \".join(argv))\n         return args\n \n \ndiff --git a/dvc/dependency/param.py b/dvc/dependency/param.py\nindex 4df6087f..12860e34 100644\n--- a/dvc/dependency/param.py\n+++ b/dvc/dependency/param.py\n@@ -45,9 +45,8 @@ class ParamsDependency(LocalDependency):\n         if not values:\n             return\n         for param in self.params:\n-            value = values.get(param)\n-            if value:\n-                self.info[param] = value\n+            if param in values:\n+                self.info[param] = values[param]\n \n     def save(self):\n         super().save()\ndiff --git a/dvc/version.py b/dvc/version.py\nindex a635a15e..a22db6ec 100644\n--- a/dvc/version.py\n+++ b/dvc/version.py\n@@ -6,7 +6,7 @@\n import os\n import subprocess\n \n-_BASE_VERSION = \"1.1.7\"\n+_BASE_VERSION = \"1.1.8\"\n \n \n def _generate_version(base_version):\ndiff --git a/setup.py b/setup.py\nindex 6d4831ef..b685341c 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -121,7 +121,7 @@ tests_requirements = [\n     \"pydocstyle<4.0\",\n     \"jaraco.windows==3.9.2\",\n     \"mock-ssh-server>=0.8.2\",\n-    \"moto==1.3.14.dev464\",\n+    \"moto==1.3.14\",\n     \"rangehttpserver==1.2.0\",\n     \"beautifulsoup4==4.4.0\",\n     \"flake8-bugbear\",\n",
+  "patch_lines": 96,
+  "summary": "Updated the version to 1.1.8, preserved falsy parameter values when loading them from lock data, and routed CLI argument errors to the deepest selected subcommand’s help. The CLI tests passed (15/15); the broader run also encountered unrelated environment issues with the installed NetworkX and pathspec versions. No test files were changed.",
+  "totals": {
+    "input": 81,
+    "output": 11474,
+    "cacheRead": 723221,
+    "cacheWrite": 47266,
+    "cost": 0.01888556,
+    "modelCalls": 27
+  },
+  "tool_calls": 44,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 173469
+}

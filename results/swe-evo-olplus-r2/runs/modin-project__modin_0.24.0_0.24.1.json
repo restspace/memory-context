@@ -1,0 +1,20 @@
+{
+  "instance_id": "modin-project__modin_0.24.0_0.24.1",
+  "arm": "olplus",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/modin/core/dataframe/pandas/dataframe/dataframe.py b/modin/core/dataframe/pandas/dataframe/dataframe.py\nindex 949040c6..a0a8a64b 100644\n--- a/modin/core/dataframe/pandas/dataframe/dataframe.py\n+++ b/modin/core/dataframe/pandas/dataframe/dataframe.py\n@@ -2535,11 +2535,9 @@ class PandasDataframe(ClassLogger):\n \n         result.set_axis_cache(self.copy_axis_cache(axis.value ^ 1), axis=axis.value ^ 1)\n         result.set_dtypes_cache(self.copy_dtypes_cache())\n-        # We perform the final steps of the sort on full axis partitions, so we know that the\n-        # length of each partition is the full length of the dataframe.\n-        if self.has_materialized_columns:\n-            result._set_axis_lengths_cache([len(self.columns)], axis=axis.value ^ 1)\n-\n+        # The sort may either preserve the existing column partitioning or combine it,\n+        # depending on the number of row partitions. Leave the widths uncached so they\n+        # are computed from the result's actual partitions when needed.\n         if kwargs.get(\"ignore_index\", False):\n             result.index = RangeIndex(len(self.get_axis(axis.value)))\n \ndiff --git a/modin/experimental/core/storage_formats/hdk/query_compiler.py b/modin/experimental/core/storage_formats/hdk/query_compiler.py\nindex 8c9b0c56..f0fbf865 100644\n--- a/modin/experimental/core/storage_formats/hdk/query_compiler.py\n+++ b/modin/experimental/core/storage_formats/hdk/query_compiler.py\n@@ -418,6 +418,29 @@ class DFAlgQueryCompiler(BaseQueryCompiler):\n             )\n         return self._agg(\"nunique\")\n \n+    def apply(self, func, axis, raw=False, result_type=None, *args, **kwargs):\n+        \"\"\"Apply a function or a list of functions along an axis.\"\"\"\n+        if \"args\" in kwargs:\n+            args = kwargs.pop(\"args\")\n+        if (\n+            isinstance(func, list)\n+            and func\n+            and all(isinstance(f, str) for f in func)\n+            and axis == 0\n+            and not raw\n+            and result_type is None\n+            and not args\n+            and not kwargs\n+            and len(self._modin_frame.columns) > 0\n+        ):\n+            agg_frames = [self._modin_frame.agg(agg) for agg in func]\n+            result = agg_frames[0].concat(\n+                0, agg_frames[1:], ignore_index=True\n+            ).copy(index=pandas.Index(func))\n+            return self.__constructor__(result)\n+\n+        return super().apply(func, axis, raw, result_type, *args, **kwargs)\n+\n     def _agg(self, agg, axis=0, level=None, **kwargs):\n         \"\"\"\n         Perform specified aggregation along rows/columns.\n",
+  "patch_lines": 54,
+  "summary": "Implemented HDK support for axis-0 lists of string aggregations in `modin/experimental/core/storage_formats/hdk/query_compiler.py`, using native aggregate plans with pandas fallback for other cases. Fixed `.sort_values()` cache handling in `modin/core/dataframe/pandas/dataframe/dataframe.py` so column widths are derived from the result’s actual partitions. Syntax and diff checks, a mocked HDK dispatch check, and four targeted sort tests passed; the broader sort test run timed out, and a real HDK run wasn’t available because `pyhdk` is not installed.",
+  "totals": {
+    "input": 321,
+    "output": 24934,
+    "cacheRead": 4101368,
+    "cacheWrite": 127518,
+    "cost": 0.06945252999999998,
+    "modelCalls": 107
+  },
+  "tool_calls": 106,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 578632
+}

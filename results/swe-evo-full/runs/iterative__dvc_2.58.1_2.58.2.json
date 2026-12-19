@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_2.58.1_2.58.2",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/repo/reproduce.py b/dvc/repo/reproduce.py\nindex fdf4999b..0ac316ff 100644\n--- a/dvc/repo/reproduce.py\n+++ b/dvc/repo/reproduce.py\n@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING, Iterator, List\n \n from dvc.exceptions import DvcException, ReproductionError\n from dvc.repo.scm_context import scm_context\n+from dvc.stage.cache import RunCacheNotSupported\n from dvc.stage.exceptions import CheckpointKilledError\n \n from . import locked\n@@ -127,7 +128,10 @@ def reproduce(  # noqa: C901, PLR0912\n \n     if kwargs.get(\"pull\", False):\n         logger.debug(\"Pulling run cache\")\n-        self.stage_cache.pull(None)\n+        try:\n+            self.stage_cache.pull(None)\n+        except RunCacheNotSupported as exc:\n+            logger.debug(\"Skipping run-cache pull: %s\", exc)\n \n     return _reproduce_stages(self.index.graph, list(stages), **kwargs)\n \ndiff --git a/pyproject.toml b/pyproject.toml\nindex 2393842e..c623bc7e 100644\n--- a/pyproject.toml\n+++ b/pyproject.toml\n@@ -67,7 +67,7 @@ dependencies = [\n ]\n [project.optional-dependencies]\n all = [\"dvc[azure,gdrive,gs,hdfs,oss,s3,ssh,webdav,webhdfs]\"]\n-azure = [\"dvc-azure==2.21.1\"]\n+azure = [\"dvc-azure>=2.21.2\"]\n dev = [\"dvc[azure,gdrive,gs,hdfs,lint,oss,s3,ssh,terraform,tests,webdav,webhdfs]\"]\n gdrive = [\"dvc-gdrive==2.19.2\"]\n gs = [\"dvc-gs==2.22.0\"]\n",
+  "patch_lines": 38,
+  "summary": "Updated `dvc/repo/reproduce.py` to continue reproducing when pulling the run cache raises `RunCacheNotSupported`, and changed the Azure extra in `pyproject.toml` to require `dvc-azure>=2.21.2`. Compilation and `git diff --check` passed; 30 targeted tests passed, while one failed because the installed `pygit2` is incompatible with the test’s SCM dependency.",
+  "totals": {
+    "input": 60,
+    "output": 5855,
+    "cacheRead": 359963,
+    "cacheWrite": 31685,
+    "cost": 0.010493754999999999,
+    "modelCalls": 20
+  },
+  "tool_calls": 36,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 115850
+}

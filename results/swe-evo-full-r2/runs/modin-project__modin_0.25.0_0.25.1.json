@@ -1,0 +1,20 @@
+{
+  "instance_id": "modin-project__modin_0.25.0_0.25.1",
+  "arm": "full",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/modin/pandas/base.py b/modin/pandas/base.py\nindex b2540685..aba1eeb7 100644\n--- a/modin/pandas/base.py\n+++ b/modin/pandas/base.py\n@@ -2488,6 +2488,10 @@ class BasePandasDataset(ClassLogger):\n         \"\"\"\n         from .resample import Resampler\n \n+        # Importing a submodule makes it available as an attribute on its parent\n+        # package. ``resample`` is an implementation detail, not a top-level API.\n+        pd.__dict__.pop(\"resample\", None)\n+\n         if axis is not lib.no_default:\n             axis = self._get_axis_number(axis)\n             if axis == 1:\ndiff --git a/requirements/env_unidist_linux.yml b/requirements/env_unidist_linux.yml\nindex 7589560c..85c39465 100644\n--- a/requirements/env_unidist_linux.yml\n+++ b/requirements/env_unidist_linux.yml\n@@ -7,7 +7,7 @@ dependencies:\n   # required dependencies\n   - pandas>=2.1,<2.2\n   - numpy>=1.22.4\n-  - unidist-mpi>=0.2.1\n+  - unidist-mpi>=0.2.1,<=0.4.1\n   - mpich\n   - fsspec>=2022.05.0\n   - packaging>=21.0\ndiff --git a/requirements/env_unidist_win.yml b/requirements/env_unidist_win.yml\nindex f3b3459d..84faaef5 100644\n--- a/requirements/env_unidist_win.yml\n+++ b/requirements/env_unidist_win.yml\n@@ -7,7 +7,7 @@ dependencies:\n   # required dependencies\n   - pandas>=2.1,<2.2\n   - numpy>=1.22.4\n-  - unidist-mpi>=0.2.1\n+  - unidist-mpi>=0.2.1,<=0.4.1\n   - msmpi\n   - fsspec>=2022.05.0\n   - packaging>=21.0\ndiff --git a/setup.py b/setup.py\nindex b1b6f39f..f5c9ab72 100644\n--- a/setup.py\n+++ b/setup.py\n@@ -9,7 +9,7 @@ dask_deps = [\"dask>=2.22.0\", \"distributed>=2.22.0\"]\n # ray==2.5.0 broken: https://github.com/conda-forge/ray-packages-feedstock/issues/100\n # pydantic<2: https://github.com/modin-project/modin/issues/6336\n ray_deps = [\"ray[default]>=1.13.0,!=2.5.0\", \"pyarrow>=7.0.0\", \"pydantic<2\"]\n-unidist_deps = [\"unidist[mpi]>=0.2.1\"]\n+unidist_deps = [\"unidist[mpi]>=0.2.1,<=0.4.1\"]\n spreadsheet_deps = [\"modin-spreadsheet>=0.1.0\"]\n all_deps = dask_deps + ray_deps + unidist_deps + spreadsheet_deps\n \n",
+  "patch_lines": 55,
+  "summary": "Updated Unidist dependency constraints in `setup.py` and both Unidist environment files to cap the version at `0.4.1`. Also prevented calls to `resample` from exposing its implementation module as a top-level `modin.pandas` attribute. Verification passed for the API checks, targeted resampling tests (77 passed, 8 xfailed), and generated dependency metadata.",
+  "totals": {
+    "input": 147,
+    "output": 22867,
+    "cacheRead": 2977790,
+    "cacheWrite": 92907,
+    "cost": 0.05283947499999999,
+    "modelCalls": 49
+  },
+  "tool_calls": 59,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 1717257
+}

@@ -1,0 +1,180 @@
+diff --git a/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py b/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
+index 39ed182f..b4e98e1e 100644
+--- a/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
++++ b/modin/experimental/core/execution/native/implementations/hdk_on_native/test/test_dataframe.py
+@@ -958,6 +958,12 @@ class TestGroupby:
+ 
+         run_and_compare(dict_agg_all_cols, data=self.data)
+ 
++    def test_groupby_agg_list(self):
++        def agg(df, **kwargs):
++            return df.groupby("a")[["b", "c"]].agg(["sum", "size", "mean", "median"])
++
++        run_and_compare(agg, data=self.data)
++
+     # modin-issue#3461
+     def test_groupby_pure_by(self):
+         data = [1, 1, 2, 2]
+diff --git a/modin/test/storage_formats/pandas/test_internals.py b/modin/test/storage_formats/pandas/test_internals.py
+index 8d421301..ddecde80 100644
+--- a/modin/test/storage_formats/pandas/test_internals.py
++++ b/modin/test/storage_formats/pandas/test_internals.py
+@@ -113,20 +113,30 @@ def construct_modin_df_by_scheme(pandas_df, partitioning_scheme):
+     return md_df
+ 
+ 
+-def validate_partitions_cache(df):
+-    """Assert that the ``PandasDataframe`` shape caches correspond to the actual partition's shapes."""
+-    row_lengths = df._row_lengths_cache
+-    column_widths = df._column_widths_cache
++def validate_partitions_cache(df, axis=None):
++    """
++    Assert that the ``PandasDataframe`` shape caches correspond to the actual partition's shapes.
+ 
+-    assert row_lengths is not None
+-    assert column_widths is not None
+-    assert df._partitions.shape[0] == len(row_lengths)
+-    assert df._partitions.shape[1] == len(column_widths)
++    Parameters
++    ----------
++    df : PandasDataframe
++    axis : int, optional
++        An axis to verify the cache for. If not specified, verify cache for both of the axes.
++    """
++    axis = [0, 1] if axis is None else [axis]
++
++    axis_lengths = [df._row_lengths_cache, df._column_widths_cache]
++
++    for ax in axis:
++        assert axis_lengths[ax] is not None
++        assert df._partitions.shape[ax] == len(axis_lengths[ax])
+ 
+     for i in range(df._partitions.shape[0]):
+         for j in range(df._partitions.shape[1]):
+-            assert df._partitions[i, j].length() == row_lengths[i]
+-            assert df._partitions[i, j].width() == column_widths[j]
++            if 0 in axis:
++                assert df._partitions[i, j].length() == axis_lengths[0][i]
++            if 1 in axis:
++                assert df._partitions[i, j].width() == axis_lengths[1][j]
+ 
+ 
+ def assert_has_no_cache(df, axis=0):
+@@ -1340,3 +1350,43 @@ def test_query_dispatching():
+         qc.rowwise_query("a < (b + @local_var + (b - e.min())) * c > 10")
+     with pytest.raises(NotImplementedError):
+         qc.rowwise_query("a < b.size")
++
++
++def test_sort_values_cache():
++    """
++    Test that the column widths cache after ``.sort_values()`` is valid:
++    https://github.com/modin-project/modin/issues/6607
++    """
++    # 1 row partition and 2 column partitions, in this case '.sort_values()' will use
++    # row-wise implementation and so the column widths WILL NOT be changed
++    modin_df = construct_modin_df_by_scheme(
++        pandas.DataFrame({f"col{i}": range(100) for i in range(64)}),
++        partitioning_scheme={"row_lengths": [100], "column_widths": [32, 32]},
++    )
++    mf_initial = modin_df._query_compiler._modin_frame
++
++    mf_res = modin_df.sort_values("col0")._query_compiler._modin_frame
++    # check that row-wise implementation was indeed used (col widths were not changed)
++    assert mf_res._column_widths_cache == [32, 32]
++    # check that the cache and actual col widths match
++    validate_partitions_cache(mf_res, axis=1)
++    # check that the initial frame's cache wasn't changed
++    assert mf_initial._column_widths_cache == [32, 32]
++    validate_partitions_cache(mf_initial, axis=1)
++
++    # 2 row partition and 2 column partitions, in this case '.sort_values()' will use
++    # range-partitioning implementation and so the column widths WILL be changed
++    modin_df = construct_modin_df_by_scheme(
++        pandas.DataFrame({f"col{i}": range(100) for i in range(64)}),
++        partitioning_scheme={"row_lengths": [50, 50], "column_widths": [32, 32]},
++    )
++    mf_initial = modin_df._query_compiler._modin_frame
++
++    mf_res = modin_df.sort_values("col0")._query_compiler._modin_frame
++    # check that range-partitioning implementation was indeed used (col widths were changed)
++    assert mf_res._column_widths_cache == [64]
++    # check that the cache and actual col widths match
++    validate_partitions_cache(mf_res, axis=1)
++    # check that the initial frame's cache wasn't changed
++    assert mf_initial._column_widths_cache == [32, 32]
++    validate_partitions_cache(mf_initial, axis=1)
+diff --git a/modin/core/dataframe/pandas/dataframe/dataframe.py b/modin/core/dataframe/pandas/dataframe/dataframe.py
+index 949040c6..d51f1b1d 100644
+--- a/modin/core/dataframe/pandas/dataframe/dataframe.py
++++ b/modin/core/dataframe/pandas/dataframe/dataframe.py
+@@ -2535,6 +2535,9 @@ class PandasDataframe(ClassLogger):
+ 
+         result.set_axis_cache(self.copy_axis_cache(axis.value ^ 1), axis=axis.value ^ 1)
+         result.set_dtypes_cache(self.copy_dtypes_cache())
++        # Sorting may reshuffle rows between partitions, so any cached row partition
++        # lengths from an earlier operation cannot be reused.
++        result._set_axis_lengths_cache(None, axis=axis.value)
+         # We perform the final steps of the sort on full axis partitions, so we know that the
+         # length of each partition is the full length of the dataframe.
+         if self.has_materialized_columns:
+diff --git a/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py b/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
+index c0bf6beb..f2284988 100644
+--- a/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
++++ b/modin/experimental/core/execution/native/implementations/hdk_on_native/dataframe/dataframe.py
+@@ -782,15 +782,25 @@ class HdkOnNativeDataframe(PandasDataframe):
+ 
+         Parameters
+         ----------
+-        agg : str
+-            Name of the aggregation function to perform.
++        agg : str or list of str
++            Name(s) of the aggregation function(s) to perform.
+ 
+         Returns
+         -------
+         HdkOnNativeDataframe
+             New frame containing the result of aggregation.
+         """
+-        assert isinstance(agg, str)
++        if isinstance(agg, list):
++            if not agg or not all(isinstance(func, str) for func in agg):
++                raise NotImplementedError(
++                    "HDK supports only non-empty lists of aggregation names."
++                )
++            frames = [self.agg(func) for func in agg]
++            result = frames[0].concat(Axis.ROW_WISE, frames[1:], ignore_index=True)
++            return result._set_index(Index(data=agg, dtype="O"))
++
++        if not isinstance(agg, str):
++            raise NotImplementedError("HDK supports only aggregation names.")
+ 
+         agg_exprs = OrderedDict()
+         for col in self.columns:
+diff --git a/modin/experimental/core/storage_formats/hdk/query_compiler.py b/modin/experimental/core/storage_formats/hdk/query_compiler.py
+index 8c9b0c56..96d7e735 100644
+--- a/modin/experimental/core/storage_formats/hdk/query_compiler.py
++++ b/modin/experimental/core/storage_formats/hdk/query_compiler.py
+@@ -389,6 +389,22 @@ class DFAlgQueryCompiler(BaseQueryCompiler):
+         )
+         return self.__constructor__(new_frame)
+ 
++    def apply(self, func, axis, raw=False, result_type=None, *args, **kwargs):
++        """Apply a list of aggregation names using the native HDK aggregation path."""
++        apply_args = kwargs.get("args", ())
++        if (
++            axis == 0
++            and isinstance(func, list)
++            and all(isinstance(agg, str) for agg in func)
++            and not raw
++            and result_type is None
++            and not args
++            and not apply_args
++            and set(kwargs).issubset({"args"})
++        ):
++            return self.__constructor__(self._modin_frame.agg(func))
++        return super().apply(func, axis, raw, result_type, *args, **kwargs)
++
+     def count(self, **kwargs):
+         return self._agg("count", **kwargs)
+ 

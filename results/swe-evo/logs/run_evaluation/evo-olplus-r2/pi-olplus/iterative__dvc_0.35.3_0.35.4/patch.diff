@@ -1,0 +1,165 @@
+diff --git a/tests/requirements.txt b/tests/requirements.txt
+index 71ad79e5b..fade9c8b1 100644
+--- a/tests/requirements.txt
++++ b/tests/requirements.txt
+@@ -13,3 +13,4 @@ collective.checkdocs
+ black==19.3b0 ; python_version >= '3.6'
+ flake8
+ flake8-docstrings
++jaraco.windows==3.9.2
+diff --git a/tests/test_checkout.py b/tests/test_checkout.py
+index e263c1938..f987f1376 100644
+--- a/tests/test_checkout.py
++++ b/tests/test_checkout.py
+@@ -517,3 +517,52 @@ class TestCheckoutRecursiveNotDirectory(TestDvc):
+ 
+         with self.assertRaises(TargetNotDirectoryError):
+             self.dvc.checkout(target=self.FOO, recursive=True)
++
++
++class TestCheckoutMovedCacheDirWithSymlinks(TestDvc):
++    def test(self):
++        ret = main(["config", "cache.type", "symlink"])
++        self.assertEqual(ret, 0)
++
++        ret = main(["add", self.FOO])
++        self.assertEqual(ret, 0)
++
++        ret = main(["add", self.DATA_DIR])
++        self.assertEqual(ret, 0)
++
++        if os.name == "nt":
++            from jaraco.windows.filesystem import readlink
++        else:
++            readlink = os.readlink
++
++        self.assertTrue(System.is_symlink(self.FOO))
++        old_foo_link = readlink(self.FOO)
++
++        self.assertTrue(System.is_symlink(self.DATA))
++        old_data_link = readlink(self.DATA)
++
++        old_cache_dir = self.dvc.cache.local.cache_dir
++        new_cache_dir = old_cache_dir + "_new"
++        os.rename(old_cache_dir, new_cache_dir)
++
++        ret = main(["cache", "dir", new_cache_dir])
++        self.assertEqual(ret, 0)
++
++        ret = main(["checkout", "-f"])
++        self.assertEqual(ret, 0)
++
++        self.assertTrue(System.is_symlink(self.FOO))
++        new_foo_link = readlink(self.FOO)
++
++        self.assertTrue(System.is_symlink(self.DATA))
++        new_data_link = readlink(self.DATA)
++
++        self.assertEqual(
++            os.path.relpath(old_foo_link, old_cache_dir),
++            os.path.relpath(new_foo_link, new_cache_dir),
++        )
++
++        self.assertEqual(
++            os.path.relpath(old_data_link, old_cache_dir),
++            os.path.relpath(new_data_link, new_cache_dir),
++        )
+diff --git a/tests/test_remove.py b/tests/test_remove.py
+index d0511e1e6..beab5c2b5 100644
+--- a/tests/test_remove.py
++++ b/tests/test_remove.py
+@@ -1,6 +1,8 @@
+ import os
++import shutil
+ 
+ from dvc.main import main
++from dvc.system import System
+ from dvc.stage import Stage, StageFileDoesNotExistError
+ from dvc.exceptions import DvcException
+ 
+@@ -33,6 +35,24 @@ class TestRemoveNonExistentFile(TestDvc):
+             self.dvc.remove("non_existent_dvc_file")
+ 
+ 
++class TestRemoveBrokenSymlink(TestDvc):
++    def test(self):
++        ret = main(["config", "cache.type", "symlink"])
++        self.assertEqual(ret, 0)
++
++        ret = main(["add", self.FOO])
++        self.assertEqual(ret, 0)
++
++        shutil.rmtree(self.dvc.cache.local.cache_dir)
++
++        self.assertTrue(System.is_symlink(self.FOO))
++
++        ret = main(["remove", self.FOO + ".dvc"])
++        self.assertEqual(ret, 0)
++
++        self.assertFalse(os.path.lexists(self.FOO))
++
++
+ class TestRemoveDirectory(TestDvc):
+     def test(self):
+         stages = self.dvc.add(self.DATA_DIR)
+diff --git a/dvc/remote/local.py b/dvc/remote/local.py
+index 833f59b..2898f53 100644
+--- a/dvc/remote/local.py
++++ b/dvc/remote/local.py
+@@ -129,7 +129,7 @@ class RemoteLOCAL(RemoteBase):
+     def exists(self, path_info):
+         assert not isinstance(path_info, list)
+         assert path_info["scheme"] == "local"
+-        return os.path.exists(path_info["path"])
++        return os.path.lexists(path_info["path"])
+ 
+     def changed_cache(self, md5):
+         cache = self.get(md5)
+@@ -316,7 +316,7 @@ class RemoteLOCAL(RemoteBase):
+         cache = self.get(checksum)
+ 
+         if not self.is_dir_cache(cache):
+-            if os.path.exists(path):
++            if os.path.lexists(path):
+                 self.safe_remove(path_info, force=force)
+ 
+             self.link(cache, path)
+@@ -328,6 +328,8 @@ class RemoteLOCAL(RemoteBase):
+         # Create dir separately so that dir is created
+         # even if there are no files in it
+         if not os.path.exists(path):
++            if os.path.lexists(path):
++                self.safe_remove(path_info, force=force)
+             os.makedirs(path)
+ 
+         dir_relpath = os.path.relpath(path)
+@@ -347,7 +349,7 @@ class RemoteLOCAL(RemoteBase):
+             entry_checksum_info = {self.PARAM_CHECKSUM: m}
+ 
+             if self.changed(entry_info, entry_checksum_info):
+-                if os.path.exists(p):
++                if os.path.lexists(p):
+                     self.safe_remove(entry_info, force=force)
+ 
+                 self.link(c, p)
+diff --git a/dvc/utils/__init__.py b/dvc/utils/__init__.py
+index 553f503..cfd4a43 100644
+--- a/dvc/utils/__init__.py
++++ b/dvc/utils/__init__.py
+@@ -157,11 +157,15 @@ def move(src, dst):
+ 
+ 
+ def remove(path):
+-    if not os.path.exists(path):
++    if not os.path.lexists(path):
+         return
+ 
+     logger.debug("Removing '{}'".format(os.path.relpath(path)))
+ 
++    if os.path.islink(path):
++        os.unlink(path)
++        return
++
+     def _chmod(func, p, excinfo):
+         perm = os.stat(p).st_mode
+         perm |= stat.S_IWRITE

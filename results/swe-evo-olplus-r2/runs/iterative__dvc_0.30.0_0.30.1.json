@@ -1,0 +1,20 @@
+{
+  "instance_id": "iterative__dvc_0.30.0_0.30.1",
+  "arm": "olplus",
+  "model": "openrouter/openai/gpt-6-luna",
+  "patch": "diff --git a/dvc/stage.py b/dvc/stage.py\nindex 29f176f..6b39eb3 100644\n--- a/dvc/stage.py\n+++ b/dvc/stage.py\n@@ -568,7 +568,11 @@ class Stage(object):\n         # wdir has the same md5 as a file with the default value specified.\n         # It's important for backward compatibility with pipelines that\n         # didn't have WDIR in their stage files.\n-        if d.get(self.PARAM_WDIR) == \".\":\n+        if (\n+            self.PARAM_WDIR in d\n+            and os.path.relpath(d[self.PARAM_WDIR], os.path.dirname(self.path))\n+            == \".\"\n+        ):\n             del d[self.PARAM_WDIR]\n \n         # NOTE: excluding parameters that don't affect the state of the\n",
+  "patch_lines": 18,
+  "summary": "Updated `dvc/stage.py` so stage checksum calculation identifies the default working directory relative to the stage file and excludes it from the checksum. The focused checks passed: 13 tests in `tests/test_stage.py` and the working-directory tests. A broader run also encountered three unrelated output-protection failures in the root container.",
+  "totals": {
+    "input": 60,
+    "output": 4240,
+    "cacheRead": 330658,
+    "cacheWrite": 38066,
+    "cost": 0.01019083,
+    "modelCalls": 20
+  },
+  "tool_calls": 19,
+  "memory_calls": 0,
+  "compactions": 0,
+  "ms": 175734
+}

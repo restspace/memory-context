@@ -1,0 +1,75 @@
+diff --git a/tests/func/test_repro_multistage.py b/tests/func/test_repro_multistage.py
+index 7c8563419..6f98e0d8b 100644
+--- a/tests/func/test_repro_multistage.py
++++ b/tests/func/test_repro_multistage.py
+@@ -9,6 +9,7 @@ from dvc.cli import main
+ from dvc.dvcfile import LOCK_FILE, PROJECT_FILE
+ from dvc.exceptions import CyclicGraphError, ReproductionError
+ from dvc.stage import PipelineStage
++from dvc.stage.cache import RunCacheNotSupported
+ from dvc.stage.exceptions import StageNotFound
+ from dvc.utils.fs import remove
+ 
+@@ -457,3 +458,30 @@ def test_repro_allow_missing_and_pull(tmp_dir, dvc, mocker, local_remote):
+     ret = dvc.reproduce(pull=True, allow_missing=True)
+     # create-foo is skipped ; copy-foo pulls missing dep
+     assert len(ret) == 1
++
++
++def test_repro_pulls_continue_without_run_cache(tmp_dir, dvc, mocker, local_remote):
++    (foo,) = tmp_dir.dvc_gen("foo", "foo")
++
++    dvc.push()
++    mocker.patch.object(
++        dvc.stage_cache, "pull", side_effect=RunCacheNotSupported("foo")
++    )
++    dvc.stage.add(name="copy-foo", cmd="cp foo bar", deps=["foo"], outs=["bar"])
++    remove("foo")
++    remove(foo.outs[0].cache_path)
++
++    assert dvc.reproduce(pull=True)
++
++
++def test_repro_skip_pull_if_no_run_cache_is_passed(tmp_dir, dvc, mocker, local_remote):
++    (foo,) = tmp_dir.dvc_gen("foo", "foo")
++
++    dvc.push()
++    spy_pull = mocker.spy(dvc.stage_cache, "pull")
++    dvc.stage.add(name="copy-foo", cmd="cp foo bar", deps=["foo"], outs=["bar"])
++    remove("foo")
++    remove(foo.outs[0].cache_path)
++
++    assert dvc.reproduce(pull=True, run_cache=False)
++    assert not spy_pull.called
+diff --git a/dvc/repo/reproduce.py b/dvc/repo/reproduce.py
+index fdf4999b..5d738213 100644
+--- a/dvc/repo/reproduce.py
++++ b/dvc/repo/reproduce.py
+@@ -126,8 +126,13 @@ def reproduce(  # noqa: C901, PLR0912
+             )
+ 
+     if kwargs.get("pull", False):
++        from dvc.stage.cache import RunCacheNotSupported
++
+         logger.debug("Pulling run cache")
+-        self.stage_cache.pull(None)
++        try:
++            self.stage_cache.pull(None)
++        except RunCacheNotSupported as exc:
++            logger.warning("Unable to pull run cache: %s", exc)
+ 
+     return _reproduce_stages(self.index.graph, list(stages), **kwargs)
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index 2393842e..c623bc7e 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -67,7 +67,7 @@ dependencies = [
+ ]
+ [project.optional-dependencies]
+ all = ["dvc[azure,gdrive,gs,hdfs,oss,s3,ssh,webdav,webhdfs]"]
+-azure = ["dvc-azure==2.21.1"]
++azure = ["dvc-azure>=2.21.2"]
+ dev = ["dvc[azure,gdrive,gs,hdfs,lint,oss,s3,ssh,terraform,tests,webdav,webhdfs]"]
+ gdrive = ["dvc-gdrive==2.19.2"]
+ gs = ["dvc-gs==2.22.0"]

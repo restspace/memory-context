@@ -1,0 +1,166 @@
+2026-12-18 02:50:46,539 - INFO - Environment image sweb.env.py.x86_64.1f92e6d7cef88badc4f744:latest found for psf__requests_v2.27.0_v2.27.1
+Building instance image sweb.eval.x86_64.psf__requests_v2.27.0_v2.27.1:latest for psf__requests_v2.27.0_v2.27.1
+2026-12-18 02:50:46,551 - INFO - Image sweb.eval.x86_64.psf__requests_v2.27.0_v2.27.1:latest already exists, skipping build.
+2026-12-18 02:50:46,552 - INFO - Creating container for psf__requests_v2.27.0_v2.27.1...
+2026-12-18 02:50:46,998 - INFO - Container for psf__requests_v2.27.0_v2.27.1 created: d9d339032b1dfd387e92fdf77f2544f10ca2ecaa9e08f58c143a9a272839108b
+2026-12-18 02:50:47,574 - INFO - Container for psf__requests_v2.27.0_v2.27.1 started: d9d339032b1dfd387e92fdf77f2544f10ca2ecaa9e08f58c143a9a272839108b
+2026-12-18 02:50:47,576 - INFO - Intermediate patch for psf__requests_v2.27.0_v2.27.1 written to logs\run_evaluation\evo-gold\gold\psf__requests_v2.27.0_v2.27.1\patch.diff, now applying to container...
+2026-12-18 02:50:48,495 - INFO - >>>>> Applied Patch:
+Checking patch tests/test_utils.py...
+Checking patch HISTORY.md...
+Checking patch requests/__version__.py...
+Checking patch requests/utils.py...
+Applied patch tests/test_utils.py cleanly.
+Applied patch HISTORY.md cleanly.
+Applied patch requests/__version__.py cleanly.
+Applied patch requests/utils.py cleanly.
+
+2026-12-18 02:50:48,673 - INFO - Git diff before:
+diff --git a/HISTORY.md b/HISTORY.md
+index 9acc1c59..0b0521c9 100644
+--- a/HISTORY.md
++++ b/HISTORY.md
+@@ -6,6 +6,14 @@ dev
+ 
+ - \[Short description of non-trivial change.\]
+ 
++2.27.1 (2022-01-05)
++-------------------
++
++**Bugfixes**
++
++- Fixed parsing issue that resulted in the `auth` component being
++  dropped from proxy URLs. (#6028)
++
+ 2.27.0 (2022-01-03)
+ -------------------
+ 
+diff --git a/requests/__version__.py b/requests/__version__.py
+index cd009315..e973b03b 100644
+--- a/requests/__version__.py
++++ b/requests/__version__.py
+@@ -5,8 +5,8 @@
+ __title__ = 'requests'
+ __description__ = 'Python HTTP for Humans.'
+ __url__ = 'https://requests.readthedocs.io'
+-__version__ = '2.27.0'
+-__build__ = 0x022700
++__version__ = '2.27.1'
++__build__ = 0x022701
+ __author__ = 'Kenneth Reitz'
+ __author_email__ = 'me@kennethreitz.org'
+ __license__ = 'Apache 2.0'
+diff --git a/requests/utils.py b/requests/utils.py
+index 1c2ae4e0..153776c7 100644
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -974,6 +974,10 @@ def prepend_scheme_if_needed(url, new_scheme):
+     if not netloc:
+         netloc, path = path, netloc
+ 
++    if auth:
++        # parse_url doesn't provide the netloc with auth
++        # so we'll add it ourselves.
++        netloc = '@'.join([auth, netloc])
+     if scheme is None:
+         scheme = new_scheme
+     if path is None:
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+index c2186b88..8e983972 100644
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -602,6 +602,14 @@ def test_parse_header_links(value, expected):
+         ('example.com/path', 'http://example.com/path'),
+         ('//example.com/path', 'http://example.com/path'),
+         ('example.com:80', 'http://example.com:80'),
++        (
++            'http://user:pass@example.com/path?query',
++            'http://user:pass@example.com/path?query'
++        ),
++        (
++            'http://user@example.com/path?query',
++            'http://user@example.com/path?query'
++        )
+     ))
+ def test_prepend_scheme_if_needed(value, expected):
+     assert prepend_scheme_if_needed(value, 'http') == expected
+2026-12-18 02:50:48,676 - INFO - Eval script for psf__requests_v2.27.0_v2.27.1 written to logs\run_evaluation\evo-gold\gold\psf__requests_v2.27.0_v2.27.1\eval.sh; copying to container...
+2026-12-18 02:50:53,438 - INFO - Test runtime: 4.62 seconds
+2026-12-18 02:50:53,439 - INFO - Test output for psf__requests_v2.27.0_v2.27.1 written to logs\run_evaluation\evo-gold\gold\psf__requests_v2.27.0_v2.27.1\test_output.txt
+2026-12-18 02:50:53,594 - INFO - Git diff after:
+diff --git a/HISTORY.md b/HISTORY.md
+index 9acc1c59..0b0521c9 100644
+--- a/HISTORY.md
++++ b/HISTORY.md
+@@ -6,6 +6,14 @@ dev
+ 
+ - \[Short description of non-trivial change.\]
+ 
++2.27.1 (2022-01-05)
++-------------------
++
++**Bugfixes**
++
++- Fixed parsing issue that resulted in the `auth` component being
++  dropped from proxy URLs. (#6028)
++
+ 2.27.0 (2022-01-03)
+ -------------------
+ 
+diff --git a/requests/__version__.py b/requests/__version__.py
+index cd009315..e973b03b 100644
+--- a/requests/__version__.py
++++ b/requests/__version__.py
+@@ -5,8 +5,8 @@
+ __title__ = 'requests'
+ __description__ = 'Python HTTP for Humans.'
+ __url__ = 'https://requests.readthedocs.io'
+-__version__ = '2.27.0'
+-__build__ = 0x022700
++__version__ = '2.27.1'
++__build__ = 0x022701
+ __author__ = 'Kenneth Reitz'
+ __author_email__ = 'me@kennethreitz.org'
+ __license__ = 'Apache 2.0'
+diff --git a/requests/utils.py b/requests/utils.py
+index 1c2ae4e0..153776c7 100644
+--- a/requests/utils.py
++++ b/requests/utils.py
+@@ -974,6 +974,10 @@ def prepend_scheme_if_needed(url, new_scheme):
+     if not netloc:
+         netloc, path = path, netloc
+ 
++    if auth:
++        # parse_url doesn't provide the netloc with auth
++        # so we'll add it ourselves.
++        netloc = '@'.join([auth, netloc])
+     if scheme is None:
+         scheme = new_scheme
+     if path is None:
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+index c2186b88..8e983972 100644
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -602,6 +602,14 @@ def test_parse_header_links(value, expected):
+         ('example.com/path', 'http://example.com/path'),
+         ('//example.com/path', 'http://example.com/path'),
+         ('example.com:80', 'http://example.com:80'),
++        (
++            'http://user:pass@example.com/path?query',
++            'http://user:pass@example.com/path?query'
++        ),
++        (
++            'http://user@example.com/path?query',
++            'http://user@example.com/path?query'
++        )
+     ))
+ def test_prepend_scheme_if_needed(value, expected):
+     assert prepend_scheme_if_needed(value, 'http') == expected
+2026-12-18 02:50:53,594 - INFO - Grading answer for psf__requests_v2.27.0_v2.27.1...
+2026-12-18 02:50:53,610 - INFO - report: {'psf__requests_v2.27.0_v2.27.1': {'patch_is_None': False, 'patch_exists': True, 'patch_successfully_applied': True, 'resolved': True, 'tests_status': {'FAIL_TO_PASS': {'success': ['tests/test_utils.py::test_prepend_scheme_if_needed[http://user:pass@example.com/path?query-http://user:pass@example.com/path?query]', 'tests/test_utils.py::test_prepend_scheme_if_needed[http://user@example.com/path?query-http://user@example.com/path?query]'], 'failure': []}, 'PASS_TO_PASS': {'success': ['tests/test_utils.py::TestAddressInNetwork::test_invalid', 'tests/test_utils.py::TestAddressInNetwork::test_valid', 'tests/test_utils.py::TestContentEncodingDetection::test_none', 'tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<?xml', 'tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<meta', 'tests/test_utils.py::TestContentEncodingDetection::test_precedence', 'tests/test_utils.py::TestExtractZippedPaths::test_invalid_unc_path', 'tests/test_utils.py::TestExtractZippedPaths::test_unzipped_paths_unchanged[/]', 'tests/test_utils.py::TestExtractZippedPaths::test_unzipped_paths_unchanged[/__init__.py]', 'tests/test_utils.py::TestExtractZippedPaths::test_unzipped_paths_unchanged[/location]', 'tests/test_utils.py::TestExtractZippedPaths::test_unzipped_paths_unchanged[/test_utils.py]', 'tests/test_utils.py::TestExtractZippedPaths::test_zipped_paths_extracted', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[NO_PROXY-http://172.16.1.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[NO_PROXY-http://172.16.1.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[NO_PROXY-http://192.168.0.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[NO_PROXY-http://192.168.0.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[NO_PROXY-http://localhost.localdomain:5000/v1.0/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[no_proxy-http://172.16.1.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[no_proxy-http://172.16.1.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[no_proxy-http://192.168.0.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[no_proxy-http://192.168.0.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass[no_proxy-http://localhost.localdomain:5000/v1.0/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass_no_proxy_keyword[NO_PROXY-http://192.168.1.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass_no_proxy_keyword[NO_PROXY-http://192.168.1.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass_no_proxy_keyword[NO_PROXY-http://www.requests.com/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass_no_proxy_keyword[no_proxy-http://192.168.1.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass_no_proxy_keyword[no_proxy-http://192.168.1.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_bypass_no_proxy_keyword[no_proxy-http://www.requests.com/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass[NO_PROXY-http://192.168.1.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass[NO_PROXY-http://192.168.1.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass[NO_PROXY-http://www.requests.com/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass[no_proxy-http://192.168.1.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass[no_proxy-http://192.168.1.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass[no_proxy-http://www.requests.com/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[NO_PROXY-http://172.16.1.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[NO_PROXY-http://172.16.1.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[NO_PROXY-http://192.168.0.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[NO_PROXY-http://192.168.0.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[NO_PROXY-http://localhost.localdomain:5000/v1.0/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[no_proxy-http://172.16.1.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[no_proxy-http://172.16.1.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[no_proxy-http://192.168.0.1/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[no_proxy-http://192.168.0.1:5000/]', 'tests/test_utils.py::TestGetEnvironProxies::test_not_bypass_no_proxy_keyword[no_proxy-http://localhost.localdomain:5000/v1.0/]', 'tests/test_utils.py::TestGuessFilename::test_guess_filename_invalid[1]', 'tests/test_utils.py::TestGuessFilename::test_guess_filename_invalid[value1]', 'tests/test_utils.py::TestGuessFilename::test_guess_filename_valid[value-bytes]', 'tests/test_utils.py::TestGuessFilename::test_guess_filename_valid[value-str]', 'tests/test_utils.py::TestGuessJSONUTF::test_bad_utf_like_encoding', 'tests/test_utils.py::TestGuessJSONUTF::test_encoded[utf-16-be]', 'tests/test_utils.py::TestGuessJSONUTF::test_encoded[utf-16-le]', 'tests/test_utils.py::TestGuessJSONUTF::test_encoded[utf-16]', 'tests/test_utils.py::TestGuessJSONUTF::test_encoded[utf-32-be]', 'tests/test_utils.py::TestGuessJSONUTF::test_encoded[utf-32-le]', 'tests/test_utils.py::TestGuessJSONUTF::test_encoded[utf-32]', 'tests/test_utils.py::TestGuessJSONUTF::test_encoded[utf-8-sig]', 'tests/test_utils.py::TestGuessJSONUTF::test_encoded[utf-8]', 'tests/test_utils.py::TestGuessJSONUTF::test_guess_by_bom[utf-16-be-utf-16]', 'tests/test_utils.py::TestGuessJSONUTF::test_guess_by_bom[utf-16-le-utf-16]', 'tests/test_utils.py::TestGuessJSONUTF::test_guess_by_bom[utf-32-be-utf-32]', 'tests/test_utils.py::TestGuessJSONUTF::test_guess_by_bom[utf-32-le-utf-32]', 'tests/test_utils.py::TestIsIPv4Address::test_invalid[8.8.8.8.8]', 'tests/test_utils.py::TestIsIPv4Address::test_invalid[localhost.localdomain]', 'tests/test_utils.py::TestIsIPv4Address::test_valid', 'tests/test_utils.py::TestIsValidCIDR::test_invalid[192.168.1.0/-1]', 'tests/test_utils.py::TestIsValidCIDR::test_invalid[192.168.1.0/128]', 'tests/test_utils.py::TestIsValidCIDR::test_invalid[192.168.1.0/a]', 'tests/test_utils.py::TestIsValidCIDR::test_invalid[192.168.1.999/24]', 'tests/test_utils.py::TestIsValidCIDR::test_invalid[8.8.8.8]', 'tests/test_utils.py::TestIsValidCIDR::test_valid', 'tests/test_utils.py::TestSuperLen::test_file[r-1]', 'tests/test_utils.py::TestSuperLen::test_file[rb-0]', 'tests/test_utils.py::TestSuperLen::test_io_streams[BytesIO-Test]', 'tests/test_utils.py::TestSuperLen::test_io_streams[StringIO-Test]', 'tests/test_utils.py::TestSuperLen::test_string', 'tests/test_utils.py::TestSuperLen::test_super_len_correctly_calculates_len_of_partially_read_file', 'tests/test_utils.py::TestSuperLen::test_super_len_handles_files_raising_weird_errors_in_tell[OSError0]', 'tests/test_utils.py::TestSuperLen::test_super_len_handles_files_raising_weird_errors_in_tell[OSError1]', 'tests/test_utils.py::TestSuperLen::test_super_len_tell_ioerror[OSError0]', 'tests/test_utils.py::TestSuperLen::test_super_len_tell_ioerror[OSError1]', 'tests/test_utils.py::TestSuperLen::test_super_len_with__len__', 'tests/test_utils.py::TestSuperLen::test_super_len_with_fileno', 'tests/test_utils.py::TestSuperLen::test_super_len_with_no__len__', 'tests/test_utils.py::TestSuperLen::test_super_len_with_no_matches', 'tests/test_utils.py::TestSuperLen::test_super_len_with_tell', 'tests/test_utils.py::TestSuperLen::test_tarfile_member', 'tests/test_utils.py::TestToKeyValList::test_invalid', 'tests/test_utils.py::TestToKeyValList::test_valid[None-None]', 'tests/test_utils.py::TestToKeyValList::test_valid[value0-expected0]', 'tests/test_utils.py::TestToKeyValList::test_valid[value1-expected1]', 'tests/test_utils.py::TestToKeyValList::test_valid[value2-expected2]', 'tests/test_utils.py::TestUnquoteHeaderValue::test_is_filename', 'tests/test_utils.py::TestUnquoteHeaderValue::test_valid["Test"-Test]', 'tests/test_utils.py::TestUnquoteHeaderValue::test_valid["Test\\\\\\\\"-Test\\\\]', 'tests/test_utils.py::TestUnquoteHeaderValue::test_valid["\\\\\\\\Comp\\\\Res"-\\\\Comp\\\\Res]', 'tests/test_utils.py::TestUnquoteHeaderValue::test_valid[None-None]', 'tests/test_utils.py::TestUnquoteHeaderValue::test_valid[Test-Test]', 'tests/test_utils.py::test__parse_content_type_header[application/json', 'tests/test_utils.py::test__parse_content_type_header[application/xml-expected0]', 'tests/test_utils.py::test__parse_content_type_header[multipart/form-data;', 'tests/test_utils.py::test__parse_content_type_header[text/plain-expected3]', 'tests/test_utils.py::test_add_dict_to_cookiejar[cookiejar0]', 'tests/test_utils.py::test_add_dict_to_cookiejar[cookiejar1]', 'tests/test_utils.py::test_dotted_netmask[24-255.255.255.0]', 'tests/test_utils.py::test_dotted_netmask[25-255.255.255.128]', 'tests/test_utils.py::test_dotted_netmask[8-255.0.0.0]', 'tests/test_utils.py::test_get_auth_from_url[http://%25%21%2A%27%28%29%3B%3A%40%26%3D%2B%24%2C%2F%3F%23%5B%5D%20:%25%21%2A%27%28%29%3B%3A%40%26%3D%2B%24%2C%2F%3F%23%5B%5D%20@request.com/url.html#test-auth0]', 'tests/test_utils.py::test_get_auth_from_url[http://complex.url.com/path?query=yes-auth6]', 'tests/test_utils.py::test_get_auth_from_url[http://user%25user:pass@complex.url.com/path?query=yes-auth4]', 'tests/test_utils.py::test_get_auth_from_url[http://user:pass', 'tests/test_utils.py::test_get_auth_from_url[http://user:pass%20pass@complex.url.com/path?query=yes-auth2]', 'tests/test_utils.py::test_get_auth_from_url[http://user:pass%23pass@complex.url.com/path?query=yes-auth5]', 'tests/test_utils.py::test_get_auth_from_url[http://user:pass@complex.url.com/path?query=yes-auth1]', 'tests/test_utils.py::test_get_encoding_from_headers[value0-None]', 'tests/test_utils.py::test_get_encoding_from_headers[value1-utf-8]', 'tests/test_utils.py::test_get_encoding_from_headers[value2-ISO-8859-1]', 'tests/test_utils.py::test_iter_slices[-0]', 'tests/test_utils.py::test_iter_slices[Cont-0]', 'tests/test_utils.py::test_iter_slices[Content-None]', 'tests/test_utils.py::test_iter_slices[Other--5]', 'tests/test_utils.py::test_iter_slices[T-1]', 'tests/test_utils.py::test_iter_slices[Test-4]', 'tests/test_utils.py::test_parse_dict_header[foo="is', 'tests/test_utils.py::test_parse_dict_header[key_without_value-expected1]', 'tests/test_utils.py::test_parse_header_links[-expected4]', 'tests/test_utils.py::test_parse_header_links[<http:/.../front.jpeg>-expected1]', 'tests/test_utils.py::test_parse_header_links[<http:/.../front.jpeg>;', 'tests/test_utils.py::test_parse_header_links[<http:/.../front.jpeg>;-expected2]', 'tests/test_utils.py::test_prepend_scheme_if_needed[//example.com/path-http://example.com/path]', 'tests/test_utils.py::test_prepend_scheme_if_needed[example.com/path-http://example.com/path]', 'tests/test_utils.py::test_prepend_scheme_if_needed[example.com:80-http://example.com:80]', 'tests/test_utils.py::test_requote_uri_with_unquoted_percents[http://example.com/fiz?buz=%25ppicture-http://example.com/fiz?buz=%25ppicture]', 'tests/test_utils.py::test_requote_uri_with_unquoted_percents[http://example.com/fiz?buz=%ppicture-http://example.com/fiz?buz=%25ppicture]', 'tests/test_utils.py::test_select_proxies[file:///etc/motd-None-proxies4]', 'tests/test_utils.py::test_select_proxies[file:///etc/motd-socks5://http.proxy-proxies14]', 'tests/test_utils.py::test_select_proxies[hTTp:///path-http://http.proxy-proxies2]', 'tests/test_utils.py::test_select_proxies[hTTp:///path-socks5://http.proxy-proxies7]', 'tests/test_utils.py::test_select_proxies[hTTp://u:p@Other.Host/path-http://http.proxy-proxies1]', 'tests/test_utils.py::test_select_proxies[hTTp://u:p@Other.Host/path-socks5://http.proxy-proxies6]', 'tests/test_utils.py::test_select_proxies[hTTp://u:p@Some.Host/path-http://some.host.proxy-proxies0]', 'tests/test_utils.py::test_select_proxies[hTTp://u:p@Some.Host/path-socks5://some.host.proxy-proxies5]', 'tests/test_utils.py::test_select_proxies[hTTps://Other.Host-None-proxies3]', 'tests/test_utils.py::test_select_proxies[hTTps://Other.Host-socks5://http.proxy-proxies8]', 'tests/test_utils.py::test_select_proxies[http://u:p@other.host/path-http://http.proxy-proxies9]', 'tests/test_utils.py::test_select_proxies[http://u:p@some.host/path-http://some.host.proxy-proxies10]', 'tests/test_utils.py::test_select_proxies[https://-socks5://http.proxy-proxies13]', 'tests/test_utils.py::test_select_proxies[https://u:p@other.host/path-socks5://http.proxy-proxies11]', 'tests/test_utils.py::test_select_proxies[https://u:p@some.host/path-socks5://http.proxy-proxies12]', 'tests/test_utils.py::test_set_environ[a_new_key-192.168.0.0/24,127.0.0.1,localhost.localdomain]', 'tests/test_utils.py::test_set_environ[a_new_key-None]', 'tests/test_utils.py::test_set_environ[no_proxy-192.168.0.0/24,127.0.0.1,localhost.localdomain]', 'tests/test_utils.py::test_set_environ[no_proxy-None]', 'tests/test_utils.py::test_set_environ_raises_exception', 'tests/test_utils.py::test_should_bypass_proxies[file:///some/path/on/disk-True]', 'tests/test_utils.py::test_should_bypass_proxies[http://172.16.1.1/-True]', 'tests/test_utils.py::test_should_bypass_proxies[http://172.16.1.12/-False]', 'tests/test_utils.py::test_should_bypass_proxies[http://172.16.1.12:5000/-False]', 'tests/test_utils.py::test_should_bypass_proxies[http://172.16.1.1:5000/-True]', 'tests/test_utils.py::test_should_bypass_proxies[http://192.168.0.1/-True]', 'tests/test_utils.py::test_should_bypass_proxies[http://192.168.0.1:5000/-True]', 'tests/test_utils.py::test_should_bypass_proxies[http://google.com:5000/v1.0/-False]', 'tests/test_utils.py::test_should_bypass_proxies[http://google.com:6000/-True]', 'tests/test_utils.py::test_should_bypass_proxies[http://localhost.localdomain:5000/v1.0/-True]', 'tests/test_utils.py::test_should_bypass_proxies_no_proxy[http://172.16.1.1/-True]', 'tests/test_utils.py::test_should_bypass_proxies_no_proxy[http://172.16.1.12/-False]', 'tests/test_utils.py::test_should_bypass_proxies_no_proxy[http://172.16.1.12:5000/-False]', 'tests/test_utils.py::test_should_bypass_proxies_no_proxy[http://172.16.1.1:5000/-True]', 'tests/test_utils.py::test_should_bypass_proxies_no_proxy[http://192.168.0.1/-True]', 'tests/test_utils.py::test_should_bypass_proxies_no_proxy[http://192.168.0.1:5000/-True]', 'tests/test_utils.py::test_should_bypass_proxies_no_proxy[http://google.com:5000/v1.0/-False]', 'tests/test_utils.py::test_should_bypass_proxies_no_proxy[http://localhost.localdomain:5000/v1.0/-True]', 'tests/test_utils.py::test_to_native_string[T-T0]', 'tests/test_utils.py::test_to_native_string[T-T1]', 'tests/test_utils.py::test_to_native_string[T-T2]', 'tests/test_utils.py::test_unicode_is_ascii[\\u30b8\\u30a7\\u30fc\\u30d4\\u30fc\\u30cb\\u30c3\\u30af-False]', 'tests/test_utils.py::test_unicode_is_ascii[\\xe6\\xed\\xf6\\xfb-False]', 'tests/test_utils.py::test_unicode_is_ascii[test-True]', 'tests/test_utils.py::test_unquote_unreserved[http://example.com/?a=%---http://example.com/?a=%--]', 'tests/test_utils.py::test_unquote_unreserved[http://example.com/?a=%300-http://example.com/?a=00]', 'tests/test_utils.py::test_urldefragauth[//example.com/path-//example.com/path]', 'tests/test_utils.py::test_urldefragauth[//u:p@example.com/path-//example.com/path]', 'tests/test_utils.py::test_urldefragauth[example.com/path-//example.com/path]', 'tests/test_utils.py::test_urldefragauth[http://example.com/path-http://example.com/path]', 'tests/test_utils.py::test_urldefragauth[http://u:p@example.com/path?a=1#test-http://example.com/path?a=1]', 'tests/test_utils.py::test_urldefragauth[scheme:u:p@example.com/path-scheme://example.com/path]'], 'failure': []}, 'FAIL_TO_FAIL': {'success': [], 'failure': []}, 'PASS_TO_FAIL': {'success': [], 'failure': []}}}}
+Result for psf__requests_v2.27.0_v2.27.1: resolved: True
+2026-12-18 02:50:53,610 - INFO - Attempting to stop container sweb.eval.psf__requests_v2.27.0_v2.27.1.evo-gold...
+2026-12-18 02:51:09,211 - INFO - Attempting to remove container sweb.eval.psf__requests_v2.27.0_v2.27.1.evo-gold...
+2026-12-18 02:51:09,245 - INFO - Container sweb.eval.psf__requests_v2.27.0_v2.27.1.evo-gold removed.
+2026-12-18 02:51:09,245 - INFO - Attempting to remove image sweb.eval.x86_64.psf__requests_v2.27.0_v2.27.1:latest...
+2026-12-18 02:51:09,264 - INFO - Image sweb.eval.x86_64.psf__requests_v2.27.0_v2.27.1:latest removed.
